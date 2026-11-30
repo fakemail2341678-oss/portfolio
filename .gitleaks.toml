@@ -1,0 +1,18 @@
+# Gitleaks (security.yml's "Secrets" job) loads this from the repository's root (0356).
+# The default rules stay on everywhere; these paths hold only made-up values on purpose:
+# test secrets and tokens, the e2e harness's fixed keys, the stories' sample tokens and
+# the SHA-256 of each shipped migration. Allowed by path, not by fingerprint: a fingerprint
+# holds its commit's id and stops matching when history is rewritten or the repository recreated.
+title = "portfolio"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up values in tests, the e2e harness, stories and migration hashes"
+paths = [
+  '''^tests/''',
+  '''^e2e/harness/config\.ts$''',
+  '''\.stories\.tsx$''',
+  '''^drizzle/shipped\.json$''',
+]

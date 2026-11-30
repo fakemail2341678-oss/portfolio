@@ -140,7 +140,7 @@ Then `pnpm auth:schema` + `pnpm db:generate` (a `passkey` table), messages in bo
 `.github/workflows/security.yml` runs on every push and pull request, and weekly (0355):
 - **`pnpm audit`:** what ships has no moderate or worse advisory, the tools no high or worse. A fixed version a dependency doesn't ask for yet goes in `pnpm-workspace.yaml`'s `overrides`, with the line dropped once nothing needs it.
 - **Dependency review** on a pull request: a new dependency with a moderate advisory fails it.
-- **Gitleaks** over the whole history (a secret deleted later is still public), pinned by version and checksum. A finding means rotating the secret first; rewriting history comes second.
+- **Gitleaks** over the whole history (a secret deleted later is still public), pinned by version and checksum. A finding means rotating the secret first; rewriting history comes second. `.gitleaks.toml` keeps the default rules and skips only the paths that hold made-up values on purpose (tests, the e2e harness's config, stories, `drizzle/shipped.json`'s hashes; 0356): a real secret never goes there.
 - **CodeQL** (`security-extended`) on the TypeScript and the workflows; findings in the repository's Security tab.
 - **Actions** are pinned to a commit, with the tag in a comment (Dependabot keeps both), and checkouts keep no token (`persist-credentials: false`).
 

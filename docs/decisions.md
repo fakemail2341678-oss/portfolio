@@ -360,6 +360,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0353](#0353-performance-measured-and-tuned-with-budgets-for-route-changes-and-each-pages-queries): Performance measured and tuned, with budgets for route changes and each page's queries
 - [0354](#0354-the-earlier-security-reviews-findings-fixed-redirects-email-codes-the-verification-link-tasklines-history-vendor-urls-blocked-links): The earlier security review's findings fixed: redirects, email codes, the verification link, Taskline's history, vendor URLs, blocked links
 - [0355](#0355-a-fresh-security-review-auths-surface-kharchas-invites-return-paths-request-bodies-rate-limit-keys-public-pages-of-banned-accounts-cis-scanners): A fresh security review: auth's surface, Kharcha's invites, return paths, request bodies, rate-limit keys, public pages of banned accounts, CI's scanners
+- [0356](#0356-gitleaks-skips-made-up-values-by-path): Gitleaks skips made-up values by path
 </details>
 
 ---
@@ -5718,3 +5719,13 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **Keeping `Server-Timing` and padding the count:** a refusal would still differ in time; off is simpler.
   - **Deleting a banned account's rows:** a ban can be lifted, and moderation keeps what was there.
   - **Upgrading Stryker's `minimatch` by an override:** Stryker asks for `~10.2`; a major version under it isn't tested.
+
+## 0356: Gitleaks skips made-up values by path
+
+- **What:** `.gitleaks.toml` at the root keeps gitleaks' default rules and adds one allowlist of paths: `tests/`, `e2e/harness/config.ts`, `*.stories.tsx` and `drizzle/shipped.json`.
+- **Why:** the repository was recreated on 2026-11-30, and the first push ran security.yml's "Secrets" job on this history for the first time. It found 26 values, every one made up on purpose: the tests' auth and cron secrets, a sample JWT for the log redaction test, the e2e harness's fixed keys, a story's invite token, and the SHA-256 of two shipped migrations (`generic-api-key` reads a long hex string as a key). None is in `.env` or anywhere real.
+- **Alternatives considered:**
+  - **A `.gitleaksignore` of fingerprints:** each holds its commit's id, so every one stops matching when history is rewritten or the repository recreated again, and each new test secret needs a new line.
+  - **Inline `gitleaks:allow` comments:** JSON has no comments (`shipped.json`), and 26 comments in tests would mark test code for a scanner's sake.
+  - **Allowlisting the values by regex:** each new test secret would need a new pattern.
+- **Trade-off:** a real secret pasted into those paths isn't caught. They hold no real configuration: tests read their env from `tests/setup/env.ts`, the harness from its own fixed config, and production secrets live only in the host's environment.
