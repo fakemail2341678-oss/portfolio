@@ -1,0 +1,51 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dist-ssr
+.output
+.vercel
+.nitro
+.playwright-mcp
+.tanstack
+.wrangler
+.vinxi
+storybook-static
+coverage
+# mutation testing (pnpm test:mutation): the sandbox and the reports
+.stryker-tmp
+reports/mutation
+# pnpm dev:local database (scripts/dev-local.ts)
+.data
+test-results
+playwright-report
+e2e/.auth
+
+# env (keep .env.example)
+.env
+.env.*
+!.env.example
+*.local
+
+# generated
+src/paraglide
+# Chaal's engine, copied from the stockfish package (pnpm engine:copy, decision 0263)
+public/chaal/engine
+
+# os / editor
+.DS_Store
+Thumbs.db
+__unconfig*
+
+# design tools' working files (taste-skill, impeccable); PRODUCT.md, DESIGN.md,
+# .impeccable/surfaces and .impeccable/design.json are committed
+.taste-skill/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/
+.impeccable/live/
+.impeccable/config.local.json
+.impeccable/*.cache.json
+# Paraglide's compile cache: inlang ignores it with its own .gitignore, which a fresh clone lacks (Task 108a).
+project.inlang/cache/

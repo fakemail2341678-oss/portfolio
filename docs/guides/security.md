@@ -1,0 +1,162 @@
+# Security
+
+What protects the app, and the rules that keep it that way. Most of it is enforced by tests or the build, not by convention. Reporting a vulnerability: [SECURITY.md](../../SECURITY.md).
+
+## Threat model
+
+What the app guards, from whom, and where. Each line names the place that holds it; the sections below say how.
+
+| Asset | Who might want it | What stands in the way |
+| --- | --- | --- |
+| An account (its session, password, second factor) | Anyone on the internet; someone who can read the person's mailbox; a script injected into a page | Rate limits per client and per address, breached passwords refused, two-factor that email codes can't skip, return paths and emailed links that stay on the site, tokens hashed at rest, session tokens never sent to the browser, `HttpOnly` `Secure` cookies, the CSP |
+| The admin's powers | A user, a custom role holder, a stolen admin session | `requirePermission` on every function, no self-escalation, the last admin kept, impersonation for admins only and never of an admin, optional admin two-factor, the audit log |
+| One user's rows in the apps and products | Another signed-in user, a guest | Rows scoped by owner (the apps) or resolved first (`resolveProject`, `resolveExpense`…), "not found" for what isn't theirs; access matrices test every function |
+| Kharcha's money records | Someone who knows a person's address | An invite is taken only by the address's verified account, or through the link in its email (0355); one person per address, merged only on proof | <!-- @kharcha -->
+| What the public sees (forms, shared notes, short links, the portfolio) | Spammers, a banned account | Guests and banned accounts publish nothing, publishing takes its own permission, moderation and takedowns |
+| The server itself | Anyone: floods, big bodies, slow calls out | A 4.5 MB body cap, rate limits in Postgres, deadlines on every request and call out, `createOutbound`'s host list (no SSRF) |
+| Secrets (env, Lichess tokens, the realtime key) | Anyone who reads logs, Sentry, the repository or a backup | Validated env, never in the browser bundle, sealed at rest (Lichess), redacted logs, gitleaks in CI |
+| Visitors' privacy | Vendors, other visitors | Analytics only after consent, no query strings or query parameters to vendors, IPs stored only as keyed hashes |
+
+**Out of scope:** the host's network and TLS (Coolify's Traefik, Vercel), Neon's and Cloudinary's own security, a compromised developer machine, and denial of service beyond what rate limits and the body cap absorb (put a CDN or WAF in front for that).
+
+**Trust boundaries:** the browser (everything it sends is checked again on the server), the proxy (only `TRUSTED_IP_HEADER` is believed, and only its last address), other services (answers validated with Zod, hosts fixed), and the database (rich text sanitized again on the way out).
+
+## Headers and CSP
+
+- **Every response** (Nitro `routeRules`, `STATIC_SECURITY_HEADERS` in `src/lib/http/csp.ts`):
+  - `Strict-Transport-Security`;
+  - `X-Content-Type-Options: nosniff`;
+  - `Referrer-Policy: strict-origin-when-cross-origin`;
+  - `Permissions-Policy` (camera, microphone, geolocation, payment, usb and topics off);
+  - `X-Frame-Options: DENY`;
+  - `Cross-Origin-Opener-Policy: same-origin`.
+- **HTML pages in production** also get a Content-Security-Policy with a fresh nonce per request (`src/middleware/security-headers.ts`, 0081):
+  - scripts only with the nonce, plus `'strict-dynamic'` for their own chunks;
+  - no `eval`;
+  - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog and Cloudinary when they're configured;
+  - `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`;
+  - `report-uri` and `report-to` pointing at `/api/csp-report` (with a `Reporting-Endpoints` header).
+- **Violation reports (0139):** `/api/csp-report` takes both report formats, strips query strings, drops extension noise, allows 10 reports a minute per IP and 100 per server instance, and turns each one into a `warn` log line and a Sentry warning grouped by directive and blocked resource. A new third-party origin that shows up there needs adding to `buildCsp`'s options, not a looser policy.
+- **Dev has no CSP,** because Vite and the devtools inject inline scripts. Check CSP on a production build.
+- **Zod** probes `eval` when a schema is created, so the app imports `"zod"`, which resolves to `src/lib/zod.ts` (jitless). Never import `zod/v4` in app code (0086).
+
+## Server functions and routes
+
+- **Authorization on the server:** every protected function runs `requirePermission("<resource>:<action>")`, resolved from the database on every call; a test lists each one ([rbac.md](rbac.md)). Route guards and hidden buttons are conveniences, never the protection.
+- **Input:** every function validates with its Zod schema before the handler runs (`validator(zodInput(schema))`).
+- **Escalation:** users can't grant permissions they don't hold or lock out the last admin (`src/server/rbac/service.ts`, 0096).
+- **CSRF:** server functions reject cross-site calls (Sec-Fetch-Site, then Origin, then Referer; `src/middleware/csrf.ts`).
+- **Errors** never leak details: anything unexpected becomes `INTERNAL` with a request id, and a mapped database or service error says only what kind it was ([routing-data.md](routing-data.md), "Errors"). Server routes answer problem JSON with the same fields.
+- **Server routes** (0300) all go through `defineApiRoute` or `defineCron`: a secret compared in constant time (unset: 404), the method (405), the origin for a write from our pages (403), the session (401), a rate limit in Postgres (429), a body limit, a deadline. The standard's `server-route` rule refuses a route written any other way.
+- **Request bodies** (0355): the Node server reads at most 4.5 MB of any body (`MAX_REQUEST_BYTES`, set in `src/server/server-options.ts`, Nitro's `serverEntry`; Vercel has the same limit), and `defineApiRoute` refuses a declared size over the route's own limit before anything reads it.
+- **Rate-limit keys** (0355): a client is its address's network (an IPv6 /64, `clientNetwork`), stored only as a keyed hash (`clientIpHash`); behind a proxy, the last address of `TRUSTED_IP_HEADER`. Unused counters go after two days (`pruneRateLimits`, in the guests' daily job).
+- **`Server-Timing`** is off in production unless `SERVER_TIMING=true` (0355): a query count tells a hidden row from a missing one.
+- **Calls out** (0300) go through `createOutbound`: only the service's own hosts, no redirect followed (no SSRF through a path or a query a user typed), a timeout, a size cap, and a log line without headers or query strings.
+- **Logs** redact secrets and personal data on the way out (field names like `password` or `token`, bearer tokens, JWTs, credentials in URLs, email addresses), so a log drain never holds them ([observability.md](observability.md)).
+- **Server-only code** can't reach the browser: import protection fails the build, and `env-boundary.test.ts` scans imports. Only `VITE_` variables are public.
+- **Dev-only pages and functions** answer 404 in production (`/dev` layout, `requireDev`).
+
+## Auth (Better Auth)
+
+- **Sessions (0300, checked against Better Auth 1.7's docs):** a signed, `HttpOnly`, `SameSite=Lax` cookie, `Secure` (with the `__Secure-` prefix) when `BETTER_AUTH_URL` is https. A session ends a week after its last use, and each day of use moves that end (`SESSION_POLICY` in `src/server/auth/auth.ts`: `expiresIn` 7 days, `updateAge` 1 day); Better Auth's `/list-sessions`, `/unlink-account` and a profile change made without the password want a sign-in from the last day (`freshAge`), so the account page lists and revokes sessions from the table (`liveSessions`, `src/server/auth/sessions.ts`): through Better Auth it failed for anyone signed in longer ago. The cookie cache is off: every request reads its session row, so a ban, a revoked session or a changed role applies on the next request. Rotating `BETTER_AUTH_SECRET` signs everyone out; Better Auth 1.7 also reads `BETTER_AUTH_SECRETS` (`2:new,1:old`: the first signs, all verify) for a rotation that keeps sessions.
+- **Email:** at most 10 auth emails an hour reach one address, whoever asks (`limitMailPerAddress`, 0355). Sign-up requires a verified email. An email change sends a notice to the old address. The verification link signs in only the browser that asked for it (signed up, or tried to sign in before verifying): `bindVerifyingBrowser` and `signInVerifyingBrowser` in `src/server/auth/verify-browser.ts`; opened elsewhere it verifies the address and the page asks for a log-in (0354).
+- **Rate limits:** stored in the database (they hold across serverless instances) and keyed by a trusted client IP (`src/server/auth/client-ip.ts`). Sign-in is limited to 5 a minute. Behind a proxy other than Vercel, set its trusted header there.
+- **Redirects (0354):** a return path goes through `sameSitePath` (`src/lib/http/redirect.ts`): no control character or backslash, the same origin once resolved, no path starting with `//`, and the normalized value is used, never the raw one. The sign-in pages' `?redirect=` uses it through `safeRedirectPath`; Better Auth's `callbackURL`, `redirectTo`, `errorCallbackURL` and `newUserCallbackURL` pass `refuseUnsafeCallbacks`; and `src/server.ts` answers a request path starting with `//` with a redirect to one slash (`collapseLeadingSlashes`) before Paraglide reads it.
+- **Expired sessions:** any server function that answers UNAUTHORIZED in the browser sends the user to `/login?redirect=…&reason=session-ended` (`src/middleware/session-expiry.ts`, 0113), and the login page says "Your session ended" above the form (0300); signing in takes them back to where they were. Client route guards read a session at most a minute old (0111); server functions always check it themselves.
+- **Endpoints no page calls are off** (`DISABLED_UNUSED_PATHS`, 0355): Google's tokens, session tokens, `/verify-password`, `/update-session`, `/delete-user/callback` and two-factor codes by email answer 404; `tests/server/auth-disabled-paths.test.ts` lists every endpoint left open.
+- **Tokens at rest** (0355): reset, deletion and invitation tokens are stored hashed, email codes and Google's tokens encrypted with the app's secret.
+- **Names and pictures** are cleaned whichever endpoint writes them (`cleanProfile`, 0355): a name is one line of at most 80 characters with nothing a mail app makes a link, a picture an https URL.
+- **Admin plugin endpoints are off:** `/api/auth/admin/*` answers 404 (`src/server/auth/disabled-paths.ts`, 0112), so nothing skips the RBAC rules in `src/server/rbac/service.ts`.
+- **Audit log:** role, user and publish/delete changes write an `audit_event` row in the same transaction, with the request id and client IP; `/admin/audit` needs `audit:read` (0132, [rbac.md](rbac.md)).
+- **Impersonation:** admins only, never of an admin, at most an hour, audited; the impersonated session can't change the account (password, email, two-factor, linked accounts, sessions, deletion: `OWNER_ONLY_PATHS`, `requireAccountOwner`; 0134).
+- **Session tokens stay on the server:** the account page lists sessions by id and revokes them with `revokeMySession` (0114); `/get-session` answers without the token (`hideSessionToken`), and `/list-sessions` is off (0355).
+- **Two-factor (0126):** TOTP with backup codes (Better Auth `twoFactor`), turned on from the account page; the login form asks for the code after the password. `AUTH_REQUIRE_ADMIN_2FA=true` (default off) holds back every admin permission until it's on: the session comes back with `permissions: []` and `twoFactorRequired`, so every `requirePermission` refuses and `/admin` redirects to the account page. Email-code sign-in is refused for accounts with two-factor on (`src/server/auth/hooks.ts`), and the code plugin's other endpoints are off (`DISABLED_EMAIL_CODE_PATHS`, 0354); Google sign-in relies on Google's own second factor.
+- **Breached passwords (0127):** sign-up, reset, change and set-password refuse passwords found in Have I Been Pwned (only 5 hash characters leave the server). `AUTH_BREACHED_PASSWORD_CHECK=false` turns it off (the e2e harness does).
+- **Bot protection (0128):** with `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` set, register, forgot-password and sign-in-code need a Turnstile token (`CAPTCHA_PATHS`, `src/server/auth/policy.ts`) and the CSP allows Cloudflare's challenge frame. Every auth form has a honeypot field (`hooks/use-turnstile.ts`).
+- **Account lifecycle (0129, 0130):** deleting an account always takes an emailed link to `/account/delete`; the last active admin can't be deleted; unsaved uploads are queued for cleanup. `GET /api/account/export` returns the user's own data (never hashes, tokens or 2FA secrets). Users can add a password, link and unlink Google, but never remove their last way in. Each change to how someone signs in emails a `security-notice`.
+- **Rate limits for each endpoint** are in `src/server/auth/auth.ts` (`customRules`): two-factor 10 a minute, account deletion 3, linking and unlinking 5, guest sign-in 30 an hour per address (`GUEST_SIGN_INS_PER_HOUR`, unlimited in dev builds; 0201).
+- **Guest sessions (0185, 0186):** visitors try the apps as guests (Better Auth's `anonymous` plugin). A guest holds no permissions, `requireUser` refuses them (the apps use `requireAppsUser`), Better Auth refuses them every account change (`GUEST_REFUSED_PATHS`), no email goes to their `.invalid` address, analytics never identifies them, and they never publish anything public. Signing up or in moves their data to the account (`onLinkAccount`, then the signed `guest_claim` cookie); the daily cleanup deletes them after 7 days. See [apps.md](apps.md).
+
+## Recipes: last login method, passkeys
+
+Not in the base (0131). Both are Better Auth plugins; add them to `src/server/auth/auth.ts` before `tanstackStartCookies()`, which stays last.
+
+**Last login method** ("you last used Google" on the login page):
+
+```ts
+// src/server/auth/auth.ts
+import { lastLoginMethod } from "better-auth/plugins";
+plugins: [/* … */ lastLoginMethod(), tanstackStartCookies()],
+
+// src/lib/auth-client.ts
+import { lastLoginMethodClient } from "better-auth/client/plugins";
+plugins: [/* … */ lastLoginMethodClient()],
+
+// login page: "email", "email-otp" or "google"
+const last = authClient.getLastUsedLoginMethod();
+```
+
+It's a cookie by default, so read it in an effect (the server-rendered page can't know it) and show a small badge that doesn't move the layout. `lastLoginMethod({ storeInDatabase: true })` keeps it on the user row instead: run `pnpm auth:schema` and `pnpm db:generate` for the new column.
+
+**Passkeys** (WebAuthn):
+
+```ts
+// pnpm add @better-auth/passkey
+// src/server/auth/auth.ts
+import { passkey } from "@better-auth/passkey";
+plugins: [/* … */ passkey({ rpID: new URL(serverEnv.BETTER_AUTH_URL).hostname, rpName: clientEnv.VITE_APP_TITLE }), tanstackStartCookies()],
+
+// src/lib/auth-client.ts
+import { passkeyClient } from "@better-auth/passkey/client";
+plugins: [/* … */ passkeyClient()],
+
+// account page: register one for the signed-in user
+await authClient.passkey.addPasskey({ name: "This device" });
+// login page
+await authClient.signIn.passkey();
+```
+
+Then `pnpm auth:schema` + `pnpm db:generate` (a `passkey` table), messages in both languages, rate limits for `/passkey/*`, and a decision on how passkeys relate to two-factor: a passkey sign-in doesn't go through the TOTP step, which is fine (a passkey is already two factors: the device and its unlock) but should be written down, together with whether a passkey counts as a "way in" when unlinking Google. `rpID` must be the site's domain, so passkeys made on a preview URL don't work in production.
+
+## Content
+
+- **Rich text:** sanitized on the server before storing and again before sending (`sanitizeRichText`). Pages render it only through `RichTextContent`, which accepts only the sanitizer's `SafeHtml` type.
+- **Images:**
+  - **Uploads:** they go to Cloudinary with a signature the server makes. The signature fixes where the file goes and which formats are allowed.
+  - **Verification:** the server checks each asset's format and size through Cloudinary's Admin API before recording it.
+  - **Linking:** only your own pending uploads can be linked to a record ([attachments.md](attachments.md)).
+- **What is public:** a guest's or a banned account's forms, shared notes and short links answer "not found" (`mayPublish`, 0355). Publishing, from a list or by a save, takes the feature's publish permission (`test-crud:publish`, `portfolio:publish`).
+- **JSON-LD** is escaped (`<`, `>` and `&`), so content can't close the script tag.
+- **Forms** handled in JavaScript use `method="post"`, so a submit before hydration never puts values (passwords) in the URL (0104).
+
+## Secrets
+
+- **Where:** `.env` holds real secrets and is gitignored. `.env.example` lists names only.
+- **Validation:** the server validates its environment at boot and refuses to start with anything missing or malformed. Production also refuses the console email provider.
+- **Cron endpoints** need `Authorization: Bearer $CRON_SECRET` (constant-time compare, `defineCron`); without the variable they answer 404.
+
+## Dependencies, secrets and code scanning
+
+`.github/workflows/security.yml` runs on every push and pull request, and weekly (0355):
+- **`pnpm audit`:** what ships has no moderate or worse advisory, the tools no high or worse. A fixed version a dependency doesn't ask for yet goes in `pnpm-workspace.yaml`'s `overrides`, with the line dropped once nothing needs it.
+- **Dependency review** on a pull request: a new dependency with a moderate advisory fails it.
+- **Gitleaks** over the whole history (a secret deleted later is still public), pinned by version and checksum. A finding means rotating the secret first; rewriting history comes second.
+- **CodeQL** (`security-extended`) on the TypeScript and the workflows; findings in the repository's Security tab.
+- **Actions** are pinned to a commit, with the tag in a comment (Dependabot keeps both), and checkouts keep no token (`persist-credentials: false`).
+
+## Pitfalls already solved
+
+Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don't reintroduce them.
+
+- **Expired sessions are handled once, globally:** `src/middleware/session-expiry.ts` sends any UNAUTHORIZED server-function answer in the browser to `/login?redirect=…` (0113). Don't add per-call login redirects; FORBIDDEN stays the caller's to show (toast, or the forbidden page via `assertRoutePermission`).
+- **Session tokens never go to the browser** (0114): revoke another device with `revokeMySession({ id })`.
+- **Auth hardening (0126–0130):** with `AUTH_REQUIRE_ADMIN_2FA=true` an admin without two-factor gets a session with **no permissions** (`twoFactorRequired`), so don't read an empty `permissions` as "not an admin" in that case. Email-code sign-in is refused for two-factor accounts by an `after` hook (`src/server/auth/hooks.ts`); keep it when touching auth hooks. Better Auth's `setPassword` has no path, so the breached-password plugin skips it: `setOwnPassword` checks itself. New auth endpoints get a rate limit in `customRules`. Account deletion goes through `/account/delete?token=…`, never Better Auth's GET callback.
+- **Ads loosen the CSP on Marquee's ad pages only** (0301): `frame-src`, `img-src` and `connect-src` take `https:` there, `worker-src 'self'`, and Marquee's paths allow pop-ups (`same-origin-allow-popups`). `script-src` never changes. Keep ads off every other page: their hosts rotate, so a looser policy can't be narrowed to them. Monetag's push worker at `/sw.js` sees the whole site for a visitor who allowed ads ([marquee.md](marquee.md), "Ads").
+- **Paraglide reads a path starting with `//` as a host** (0354): keep `collapseLeadingSlashes` first in `src/server.ts`, and resolve every return path with `sameSitePath`, never a check of its first characters (`/.//host` resolves to `//host`). A new Better Auth field that redirects or goes into an emailed link joins `CALLBACK_FIELDS` in `src/server/auth/hooks.ts`.
+- **Better Auth's auto sign-in after verification stays off** (0354): it signs in any browser that opens a link. A new plugin endpoint that starts a session from an emailed code or link is either disabled (`src/server/auth/disabled-paths.ts`) or covered by `refuseEmailCodeWithTwoFactor`.
+- **URLs to Sentry and PostHog lose their query** (`src/lib/observability/scrub.ts`, 0354): a reset or invitation link's token is in it. A new vendor gets the same scrubbing.
+- **A new Better Auth endpoint is off until decided** (0355): `auth-disabled-paths.test.ts` fails on an upgrade that adds one; turn it off (`DISABLED_UNUSED_PATHS`) or add it to the test's open list with a reason. One that emails an address joins `MAIL_PATHS` in `src/server/auth/mail-limit.ts`.
+- **A return path is resolved before it is checked** (0355): `sameSitePath` first, then any prefix test on its result; an encoded `%2e%2e` climbs out of a prefix checked on the raw text.
+- **A public row joins its owner's `user` row** and asks `mayPublish` (0355), or a banned account keeps publishing.
+- **CSP reports** go to `/api/csp-report` (0139). A violation in Sentry means a missing origin in `buildCsp`'s options or a real injection; never loosen `script-src` to silence it.
+- **Zod and the CSP:** Zod 4 probes eval when a `z.object` is created. Always import `"zod"` (aliased), never `zod/v4` in app code (0086).

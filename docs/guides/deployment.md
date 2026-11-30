@@ -1,0 +1,120 @@
+# Deployment (Coolify or Vercel, + Neon or Postgres)
+
+Production runs as a Docker image on a VPS with Coolify ("Coolify (VPS, Docker)" below, 0344). On Vercel, `pnpm build` produces Vercel output through Nitro (`vercel.json`: framework `tanstack-start`); elsewhere a Node server in `.output/`. The server validates its environment on boot and refuses to start if something is missing. The steps below that name Vercel apply to Coolify as well, with its environment page in place of Vercel's.
+
+## First deploy
+
+1. **Database:** create a Neon project. Use the pooled connection string as `DATABASE_URL` and the direct one as `DATABASE_URL_UNPOOLED` (used for migrations). On the direct connection, give the role its limits once (`alter role current_user set statement_timeout = '15s'` and `idle_in_transaction_session_timeout = '30s'`): the pooler refuses them from the app ([database.md](database.md), "The client"; `pnpm diagnose` checks).
+2. **Environment** (Vercel project settings; full table in the README):
+   - Required: `VITE_APP_TITLE`, `VITE_SITE_URL` (your domain, no trailing slash), `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `EMAIL_FROM`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`.
+   - Optional: Cloudinary (all three), `CRON_SECRET`, Sentry, PostHog, Google sign-in, Turnstile (both keys), `AUTH_REQUIRE_ADMIN_2FA=true` once every admin has set up two-factor.
+   - Maintenance: `MAINTENANCE_MODE=true` and a redeploy show every visitor the maintenance page (503) and refuse every server function; `/api/health` and the crons keep working. Set it back to `false` (or remove it) and redeploy (routing-data.md, "The status pages", 0308).
+   - `VITE_` variables are baked in at build time. Changing one needs a rebuild.
+   - `BETTER_AUTH_URL` must be https: a production deploy refuses to start with an http one, since its session cookies wouldn't be `Secure` (0355). `http://localhost` stays allowed for trying the image.
+   - `SERVER_TIMING=true` puts `Server-Timing` on responses while you measure; leave it unset otherwise (0355).
+   - Requests are capped at 4.5 MB of body on every host (Vercel's own limit; `MAX_REQUEST_BYTES`, 0355).
+3. **Migrate and seed:** from CI or locally against production, run `pnpm db:migrate` (it uses `DATABASE_URL_UNPOOLED`), then `pnpm db:seed admin --email … --password … --name …` (add `--production` where `NODE_ENV` or `VERCEL_ENV` is `production`: the admin is the one seed that runs there).
+4. **Deploy.** Then open `/health` (database status; point your uptime monitor at `/api/health`, which answers 503 when the database is down), `/robots.txt`, `/sitemap.xml` (absolute URLs on your domain) and sign in at `/login`.
+
+## Seeds
+
+One entry, `pnpm db:seed <name|all>` (decision 0303); `pnpm db:seed --help` lists the seeds. The seeds themselves, the kit and `--volume` are in [database.md](database.md), "Seeds".
+
+```bash
+pnpm db:seed admin --email … --name … --password "…"   # the first admin; the one seed for production
+pnpm db:seed all --password "…"      # every demo seed: the core's roles, users and 30 Test CRUD items (0117), then each layer's
+pnpm db:seed demo --password "…"     # one seed by name (--help lists them)
+pnpm db:seed taskline --reset --password "…"   # remove what the seed wrote, then write it again
+pnpm db:seed all --volume --password "…"       # and 20,000 rows in each big list (--size), what pnpm db:explain reads
+```
+
+`pnpm dev:local` and the e2e harness seed a fresh database with the same seeds.
+
+## Scheduled jobs
+
+`vercel.json` runs these jobs daily (Hobby plans allow daily crons only). Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; without `CRON_SECRET` the routes answer 404.
+
+- `/api/cron/attachments` (03:17 UTC) deletes removed images and day-old unlinked uploads from Cloudinary.
+- `/api/cron/guests` (03:41 UTC) deletes guest sessions older than 7 days, with their app data and uploads (decision 0186).
+- `/api/cron/taskline` (01:15 UTC: 07:00 in Kathmandu) sends Taskline's due and overdue notices and digests, runs the automations' time triggers, catches repeating tasks up, purges its trash past retention and expires invitations (decision 0214; [taskline.md](taskline.md)). <!-- @taskline -->
+- `/api/cron/chaal` (02:45 UTC) deletes Chaal's activity rows older than 90 days (decision 0266). <!-- @chaal -->
+- `/api/cron/kharcha` (01:30 UTC: 07:15 in Kathmandu) emails Kharcha's digests, purges its trash past 30 days, clears invites a month past their date and prunes read notifications older than 90 days (decision 0286). <!-- @kharcha -->
+- `/api/cron/marquee` (02:30 UTC) refreshes Marquee's title snapshot and its US certificates, rolls up the sources' plays and probe runs into the day's scores, checks followed series for new episodes (at most 1,500, under 35 TMDB requests a second: under a minute) and emails the new-episode digest through Resend (decisions 0229, 0238, 0240 and 0241). <!-- @marquee -->
+
+**Marquee's watch parties** (decision 0243) need `MARQUEE_REALTIME_KEY`, an Ably API key (the whole `appId.keyId:secret`), in the Vercel env. Without it the party's UI is hidden and its page is a 404. The key stays on the server; browsers get a token for one party's channel.
+
+**Marquee's source probe** (decision 0238) is a GitHub Actions workflow, not a Vercel cron: `.github/workflows/marquee-probe.yml` runs `pnpm marquee:probe` daily at 01:40 UTC. Set `MARQUEE_PROBE_SECRET` (16+ random characters) in the Vercel env and, with the same value, in the repo's Actions secrets, and the deployed URL as the Actions variable `MARQUEE_PROBE_URL`; without the variable the job is skipped. It takes about a minute per source and title (about 12 minutes a day for 4 sources): after the first runs, check the Actions minutes against the repo's allowance, and run it every other day if they don't fit. <!-- @marquee -->
+
+**Chaal's Lichess connection** (decisions 0255 and 0256) needs `CHAAL_TOKEN_KEY` in the Vercel env: 32 random bytes in base64 (`openssl rand -base64 32`), which seal every connected Lichess token. Without it, connecting is off and the public features work. Keep it secret and never change it in place: to rotate, set `"<new>,<old>"` and drop the old key once its tokens are gone ([chaal.md](chaal.md), "The vault"). Optionally set `LICHESS_CLIENT_ID` (your domain) and `LICHESS_APP_TOKEN` (a Lichess personal token with no scopes: the opening explorer refuses calls without one). The event stream route stays open up to 270 s, under Hobby's 300 s function limit; Chaal needs no cron yet. <!-- @chaal -->
+
+## Every release
+
+- **Gates:** CI runs `typecheck`, `check`, `knip`, `test`, `test:storybook`, `build` and `build-storybook` on every PR and on `main`. Deploy only a green commit.
+- **Schema changes:** run `pnpm db:generate`, `pnpm db:lint`, then `pnpm db:lint --ship`, commit the SQL in `drizzle/` (CI fails if the schema and migrations disagree), and run `pnpm db:migrate` before (or with) the deploy. Keep a migration compatible with the version still running (add columns and tables first; drop them in a later release). The rules, the lint, the upgrade test and the checklist for a destructive change are in [database.md](database.md), "Migrations".
+- **CSP reporting check (once per project, and after changing the CSP):** on a preview deploy with a Sentry DSN, open the browser console on any page and run `document.body.append(Object.assign(new Image(), { src: "https://csp-check.invalid/x.png" }))`. Within a minute or two Sentry shows a warning `CSP violation: img-src blocked https://csp-check.invalid/x.png`, and the function logs have a `csp violation` line (0139).
+- **Legacy images:** migration `0009` drops `test_crud.image` and `test_crud_image` (0160). If a database may still hold Part 1 images, run `attachments:import-legacy` from the commit before 0160 first.
+- **Feature flags:** set `POSTHOG_SECRET_KEY` in production so flags are evaluated on the server without a request per page (0154).
+
+## Running a production build locally
+
+```bash
+pnpm build
+EMAIL_PROVIDER=resend RESEND_API_KEY=re_placeholder BETTER_AUTH_URL=http://localhost:3000 pnpm start
+```
+
+- **Email:** production refuses the console email provider. Any `re_…` value works as long as no email is sent.
+- **Checks:** run CSP, layout-shift and SEO checks here, not in dev.
+
+## Coolify (VPS, Docker)
+
+The production setup since 0344: the `Dockerfile` at the root, run by Coolify on a VPS. The container migrates the database, then serves on port 3000; its healthcheck reads `/api/health`.
+
+**The database.** Keep Neon (nothing changes: the pooled `DATABASE_URL`, the direct `DATABASE_URL_UNPOOLED`), or add a PostgreSQL 17 resource in Coolify on the same server and use its internal URL (`postgres://user:pass@<service>:5432/<db>`, no `sslmode`: the connection never leaves the server's network). On a database of your own, the app sends the statement and idle-transaction limits itself (`sessionLimits`).
+
+**Compression (Task 124).** The build writes brotli and gzip copies of every script, style sheet and font (`compressPublicAssets`), and the server sends them by `Accept-Encoding`. The Node server compresses no page itself: leave Coolify's gzip compression on for the resource (Advanced), or a page goes out raw (Marquee's home is 711 kB raw, about 77 kB compressed). Check with `curl -sI -H "accept-encoding: br, gzip" https://<domain>/ | grep -i content-encoding`.
+
+**The region (Task 124).** Put the VPS in the same region as the Neon project, or the database on the VPS itself. Every page's loader waits for its queries one round trip after another: the portfolio's home sends 7, Marquee's 6 to 13, an admin list about 5 (the `db` line of each response's `Server-Timing` header says how many, with `SERVER_TIMING=true`). At 1 ms a round trip that is nothing; across an ocean, at 100 to 200 ms, it is a second. `pnpm diagnose`, run on the VPS with the production `DATABASE_URL`, prints the time per query and warns over 100 ms.
+
+**Option A, build on GitHub, run on the VPS (recommended; any VPS with 2 GB or more).**
+
+1. In the GitHub repository: Settings → Variables: `VITE_APP_TITLE`, `VITE_SITE_URL` (your domain) and any optional `VITE_` keys. `.github/workflows/docker.yml` builds the image on every push to `main` and pushes `ghcr.io/<owner>/<repo>:latest`.
+2. On the VPS, let Docker read the private image: `docker login ghcr.io -u <github user>` with a classic token that has `read:packages` (or make the package public in GitHub).
+3. In Coolify: New Resource → Docker Image → `ghcr.io/<owner>/<repo>:latest`. Port `3000`, your domain (Coolify's Traefik gets the certificate).
+4. Environment variables (runtime): everything from "First deploy" step 2 except the `VITE_` ones, with `BETTER_AUTH_URL` your domain, plus `TRUSTED_IP_HEADER=x-real-ip` (`cf-connecting-ip` if Cloudflare proxies the domain) and `CRON_SECRET`.
+5. Coolify → the resource → Webhooks: copy the Deploy Webhook; Keys & Tokens: create an API token with deploy access. Put them in the GitHub repository's secrets as `COOLIFY_WEBHOOK` and `COOLIFY_TOKEN`. From then on, each push to `main` builds and deploys.
+
+**Option B, build on the VPS (8 GB of memory or more).** In Coolify: New Resource → your Git repository → Build Pack **Dockerfile**. Add the `VITE_` variables with "Build Variable" ticked, the rest as in step 4. On a VPS with less memory, add the build variable `BUILD_HEAP_MB=4096` (the build may then run out of memory; use option A).
+
+**Scheduled jobs.** In Coolify → the resource → Scheduled Tasks, one task per job (the container field stays empty: there is one), each command `node cron.mjs <job>`:
+
+| Job | Command | Schedule (UTC) |
+| --- | --- | --- |
+| attachments | `node cron.mjs attachments` | `17 3 * * *` |
+| guests | `node cron.mjs guests` | `41 3 * * *` |
+| taskline | `node cron.mjs taskline` | `15 1 * * *` | <!-- @taskline -->
+| marquee | `node cron.mjs marquee` | `30 2 * * *` | <!-- @marquee -->
+| chaal | `node cron.mjs chaal` | `45 2 * * *` | <!-- @chaal -->
+| kharcha | `node cron.mjs kharcha` | `30 1 * * *` | <!-- @kharcha -->
+
+**The first admin.** Run the seed once from your machine against the production database (`pnpm db:seed admin --production --email … --name … --password "…"` with `DATABASE_URL` set to it); the image holds no seeds.
+
+**Checks after the first deploy:** `/api/health` answers 200, `/robots.txt` and `/sitemap.xml` carry your domain, sign-in works, and a scheduled task's log ends `cron <job>: 200`.
+
+**Locally:** `docker build --build-arg VITE_APP_TITLE=… --build-arg VITE_SITE_URL=http://localhost:3000 -t app .`, then `docker run -p 3000:3000 --env-file .env -e EMAIL_PROVIDER=resend app`.
+
+## Other hosts
+
+Nitro can target other presets (Node, Netlify, Cloudflare). Three things change:
+- **Client IP:** behind a reverse proxy, set `TRUSTED_IP_HEADER` to the header it sets (rate limits depend on it, 0344).
+- **Cron:** replace the Vercel Cron schedule.
+- **Neon driver:** check that the host's runtime supports it.
+
+## Pitfalls already solved
+
+Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don't reintroduce them.
+
+- **Running production locally** needs `EMAIL_PROVIDER=resend` and a `RESEND_API_KEY` (any `re_…` placeholder works when emails aren't sent). Production refuses the console email provider.
+- **Raw SQL inserts into Better Auth tables** (seeds, scripts) must set `updated_at` on `account` and `session`: those columns have no database default.
+- **Redirects and rewrites go in Nitro's `routeRules`** (`vite.config.ts`), never in `vercel.json`: Nitro writes Vercel's routing (`.vercel/output/config.json`), and a rewrite keeps the old URL, which the client router then renders. For now a Vercel build (`VERCEL=1`) sends `/` and `/ne` to Marquee with a 307; delete that block to bring the portfolio back (0252). <!-- @marquee -->
+- **Slow `pnpm dev`?** Run `pnpm diagnose`: a remote database costs a few hundred ms per query from far away; `pnpm dev:local` uses a local one (0155).
+- **`read ECONNRESET` in the dev overlay or logs:** Neon dropped an idle pooled connection (its compute suspends after a few idle minutes). `src/server/db/client.ts` listens for the pool's `error` and logs a `warn`; the next query opens a fresh connection. Keep that listener on any new `Pool` (0251).

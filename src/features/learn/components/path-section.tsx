@@ -1,0 +1,125 @@
+import { LinkIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { m } from "@/paraglide/messages";
+import type { LearnBlock, LearnInline, LearnSection } from "../schema";
+import { CodeCard } from "./code-card";
+
+/** Inline runs: code, bold, links (to a web page or an anchor; a repository path shows as code). */
+function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
+	return runs.map((run, index) => {
+		const key = `${index}-${run.kind}`;
+		switch (run.kind) {
+			case "code":
+				return (
+					<code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+						{run.text}
+					</code>
+				);
+			case "strong":
+				return <strong key={key}>{run.text}</strong>;
+			case "link":
+				return /^(https?:|#|\/)/.test(run.href) ? (
+					<a key={key} href={run.href} className="underline underline-offset-2 hover:text-primary">
+						{run.text}
+					</a>
+				) : (
+					<code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+						{run.href}
+					</code>
+				);
+			default:
+				return run.text;
+		}
+	});
+}
+
+function Block({ block }: { block: LearnBlock }): ReactNode {
+	switch (block.kind) {
+		case "heading":
+			return (
+				<h3 id={block.id} className="scroll-mt-24 pt-2 font-semibold text-heading">
+					{block.text}
+				</h3>
+			);
+		case "paragraph":
+			return (
+				<p className="max-w-prose">
+					<Inline runs={block.text} />
+				</p>
+			);
+		case "quote":
+			return (
+				<blockquote className="max-w-prose border-l-4 ps-4 text-muted-foreground">
+					<Inline runs={block.text} />
+				</blockquote>
+			);
+		case "list": {
+			const List = block.ordered ? "ol" : "ul";
+			return (
+				<List className={`max-w-prose space-y-1 ps-6 ${block.ordered ? "list-decimal" : "list-disc"}`}>
+					{block.items.map((item, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: the items are fixed text in a fixed order.
+						<li key={index}>
+							<Inline runs={item} />
+						</li>
+					))}
+				</List>
+			);
+		}
+		case "table":
+			return (
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard (axe scrollable-region-focusable).
+				<div tabIndex={0} className="overflow-x-auto rounded-lg border">
+					<table className="w-full text-left text-caption">
+						<thead className="bg-muted/50">
+							<tr>
+								{block.head.map((cell, index) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed.
+									<th key={index} scope="col" className="px-3 py-2 font-semibold">
+										<Inline runs={cell} />
+									</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{block.rows.map((row, rowIndex) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: the rows are fixed text in a fixed order.
+								<tr key={rowIndex} className="border-t align-top">
+									{row.map((cell, index) => (
+										// biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed.
+										<td key={index} className="px-3 py-2">
+											<Inline runs={cell} />
+										</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			);
+		default:
+			return <CodeCard code={block.code} source={block.source} />;
+	}
+}
+
+/** One step of the path: its heading (with a link to itself) and its blocks. */
+export function PathSection({ section }: { section: LearnSection }) {
+	return (
+		<section id={section.id} aria-labelledby={`${section.id}-title`} className="flex scroll-mt-24 flex-col gap-4">
+			<h2 id={`${section.id}-title`} className="group flex items-center gap-2 font-semibold text-title">
+				{section.title}
+				<a
+					href={`#${section.id}`}
+					aria-label={m.learn_link_here({ title: section.title })}
+					className="text-muted-foreground opacity-60 hover:text-primary hover:opacity-100 focus-visible:opacity-100"
+				>
+					<LinkIcon className="size-4" aria-hidden />
+				</a>
+			</h2>
+			{section.blocks.map((block, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: a section's blocks are fixed text in a fixed order.
+				<Block key={index} block={block} />
+			))}
+		</section>
+	);
+}

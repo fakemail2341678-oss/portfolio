@@ -1,0 +1,1277 @@
+{
+	"generated": "the e2e review, en/light/1280, AUDIT_DIR (Task 124): the db line of each page's Server-Timing, after resolving Taskline's access once per render",
+	"pages": [
+		{
+			"page": "/app/kharcha/g/$groupId as kharcha totals",
+			"queries": 64
+		},
+		{
+			"page": "/app/kharcha/f/$personId as kharcha",
+			"queries": 60
+		},
+		{
+			"page": "/app/kharcha/g/$groupId as kharcha settings",
+			"queries": 60
+		},
+		{
+			"page": "/app/kharcha/g/$groupId as kharcha",
+			"queries": 55
+		},
+		{
+			"page": "/app/kharcha/g/$groupId as kharcha balances",
+			"queries": 55
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/reports as admin",
+			"queries": 42
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/reports as admin small, four weeks",
+			"queries": 42
+		},
+		{
+			"page": "/app/taskline/$ws/t/$ref as admin",
+			"queries": 40
+		},
+		{
+			"page": "/app/kharcha/spend as kharcha chart",
+			"queries": 39
+		},
+		{
+			"page": "/app/kharcha/spend as kharcha donut",
+			"queries": 39
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/time as admin",
+			"queries": 38
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/time as admin by member",
+			"queries": 38
+		},
+		{
+			"page": "/app/kharcha/spend as kharcha",
+			"queries": 36
+		},
+		{
+			"page": "/app/kharcha/spend as kharcha search",
+			"queries": 36
+		},
+		{
+			"page": "/app/kharcha/spend as kharcha table",
+			"queries": 36
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/list as admin",
+			"queries": 35
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/list as admin grouped",
+			"queries": 35
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/automations as admin",
+			"queries": 35
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/sprints/$sprintId as admin",
+			"queries": 35
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/sprints/$sprintId as admin completed",
+			"queries": 34
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/automations as admin none of its own",
+			"queries": 33
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key as admin",
+			"queries": 32
+		},
+		{
+			"page": "/app/kharcha/e/$expenseId as kharcha",
+			"queries": 31
+		},
+		{
+			"page": "/app/marquee/party/$code as viewer viewer",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/board as admin",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/board as admin swimlanes",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/calendar as admin",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/calendar as admin a week by start date",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/members as admin",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/trash as admin",
+			"queries": 31
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/backlog as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/backlog as admin sprints off",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/milestones as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/milestones as admin none yet",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/fields as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/fields as admin none of its own",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/general as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/labels as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/settings/workflow as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/timeline as admin",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/timeline as admin days by milestone",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/p/$key/timeline as admin months by assignee",
+			"queries": 30
+		},
+		{
+			"page": "/app/taskline/$ws/t/$ref as admin unknown task",
+			"queries": 30
+		},
+		{
+			"page": "/app/marquee/account as viewer viewer",
+			"queries": 29
+		},
+		{
+			"page": "/app/marquee/library/$tab as viewer favourites",
+			"queries": 29
+		},
+		{
+			"page": "/app/marquee/schedule as viewer viewer",
+			"queries": 29
+		},
+		{
+			"page": "/app/marquee/library/$tab as viewer my list",
+			"queries": 28
+		},
+		{
+			"page": "/app/marquee/profiles as viewer viewer",
+			"queries": 28
+		},
+		{
+			"page": "/app/marquee/library/$tab as viewer continue",
+			"queries": 27
+		},
+		{
+			"page": "/app/marquee/library/$tab as viewer history",
+			"queries": 27
+		},
+		{
+			"page": "/app/kharcha/insights/$tab as kharcha budgets",
+			"queries": 26
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha recurring",
+			"queries": 25
+		},
+		{
+			"page": "/app/kharcha/home as kharcha",
+			"queries": 24
+		},
+		{
+			"page": "/app/kharcha/people as kharcha",
+			"queries": 24
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha categories",
+			"queries": 23
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha methods",
+			"queries": 23
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha notifications",
+			"queries": 23
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha profile",
+			"queries": 23
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha rules",
+			"queries": 23
+		},
+		{
+			"page": "/app/kharcha/settings/$tab as kharcha tags",
+			"queries": 23
+		},
+		{
+			"page": "/app/taskline/$ws/timesheet as admin",
+			"queries": 22
+		},
+		{
+			"page": "/app/kharcha/home as member first visit",
+			"queries": 21
+		},
+		{
+			"page": "/app/taskline/$ws/search as admin results",
+			"queries": 21
+		},
+		{
+			"page": "/app/taskline/home as admin",
+			"queries": 21
+		},
+		{
+			"page": "/app/taskline/home as admin assigned and watched",
+			"queries": 21
+		},
+		{
+			"page": "/app/taskline/account as admin",
+			"queries": 19
+		},
+		{
+			"page": "/admin/taskline as admin",
+			"queries": 18
+		},
+		{
+			"page": "/app/taskline/$ws/projects as admin",
+			"queries": 17
+		},
+		{
+			"page": "/app/taskline/settings as admin",
+			"queries": 17
+		},
+		{
+			"page": "/app/kharcha/insights/$tab as kharcha trends",
+			"queries": 16
+		},
+		{
+			"page": "/admin/kharcha as admin",
+			"queries": 15
+		},
+		{
+			"page": "/admin/taskline/projects/$id as admin",
+			"queries": 15
+		},
+		{
+			"page": "/admin/taskline/projects/$id/members as admin",
+			"queries": 15
+		},
+		{
+			"page": "/app/kharcha/account as kharcha",
+			"queries": 15
+		},
+		{
+			"page": "/app/kharcha/insights/$tab as kharcha overview",
+			"queries": 15
+		},
+		{
+			"page": "/app/kharcha/insights/$tab as kharcha statement",
+			"queries": 14
+		},
+		{
+			"page": "/app/taskline/$ws/projects as admin unknown workspace",
+			"queries": 14
+		},
+		{
+			"page": "/app/taskline/inbox as admin",
+			"queries": 14
+		},
+		{
+			"page": "/app/taskline/inbox as admin everything",
+			"queries": 14
+		},
+		{
+			"page": "/admin/chaal as admin",
+			"queries": 13
+		},
+		{
+			"page": "/admin/taskline/projects/$id/labels as admin",
+			"queries": 13
+		},
+		{
+			"page": "/admin/taskline/projects/$id/workflow as admin",
+			"queries": 13
+		},
+		{
+			"page": "/admin/taskline/reports as admin",
+			"queries": 13
+		},
+		{
+			"page": "/app/taskline/$ws/search as admin",
+			"queries": 13
+		},
+		{
+			"page": "/admin/taskline/activity as admin",
+			"queries": 12
+		},
+		{
+			"page": "/admin/taskline/timesheets as admin",
+			"queries": 12
+		},
+		{
+			"page": "/admin/apps as admin",
+			"queries": 11
+		},
+		{
+			"page": "/admin as admin",
+			"queries": 11
+		},
+		{
+			"page": "/admin/marquee as admin",
+			"queries": 11
+		},
+		{
+			"page": "/admin/taskline/members as admin",
+			"queries": 11
+		},
+		{
+			"page": "/app/taskline/home as editor no team",
+			"queries": 11
+		},
+		{
+			"page": "/admin/taskline/automations as admin",
+			"queries": 10
+		},
+		{
+			"page": "/admin/taskline/projects as admin",
+			"queries": 10
+		},
+		{
+			"page": "/admin/users as admin",
+			"queries": 10
+		},
+		{
+			"page": "/account as member",
+			"queries": 9
+		},
+		{
+			"page": "/app/kharcha/import as kharcha",
+			"queries": 9
+		},
+		{
+			"page": "/apps/links/$linkId as member",
+			"queries": 9
+		},
+		{
+			"page": "/admin/marquee/reports as admin",
+			"queries": 8
+		},
+		{
+			"page": "/admin/marquee/sources as admin",
+			"queries": 8
+		},
+		{
+			"page": "/admin/taskline/timesheets/utilization as admin",
+			"queries": 8
+		},
+		{
+			"page": "/admin/chaal/health as admin",
+			"queries": 7
+		},
+		{
+			"page": "/admin/marquee/layout as admin",
+			"queries": 7
+		},
+		{
+			"page": "/admin/roles as admin",
+			"queries": 7
+		},
+		{
+			"page": "/admin/roles/permissions as admin",
+			"queries": 7
+		},
+		{
+			"page": "/admin/taskline/invitations as admin",
+			"queries": 7
+		},
+		{
+			"page": "/admin/taskline/settings as admin",
+			"queries": 7
+		},
+		{
+			"page": "/app/chaal/puzzles as viewer viewer",
+			"queries": 7
+		},
+		{
+			"page": "/app/kharcha/join/$token as member signed in",
+			"queries": 7
+		},
+		{
+			"page": "/",
+			"queries": 7
+		},
+		{
+			"page": "/admin/marquee/collections/$id as admin",
+			"queries": 6
+		},
+		{
+			"page": "/admin/marquee/collections as admin",
+			"queries": 6
+		},
+		{
+			"page": "/admin/taskline/projects/new as admin",
+			"queries": 6
+		},
+		{
+			"page": "/admin/test-crud as admin",
+			"queries": 6
+		},
+		{
+			"page": "/app/chaal/play as viewer viewer",
+			"queries": 6
+		},
+		{
+			"page": "/app/chaal/settings as viewer viewer",
+			"queries": 6
+		},
+		{
+			"page": "/app/marquee/$hub anime",
+			"queries": 6
+		},
+		{
+			"page": "/app/marquee/$hub movies",
+			"queries": 6
+		},
+		{
+			"page": "/app/marquee/$hub series",
+			"queries": 6
+		},
+		{
+			"page": "/app/marquee",
+			"queries": 6
+		},
+		{
+			"page": "/apps/forms/$formId as member",
+			"queries": 6
+		},
+		{
+			"page": "/apps/forms/$formId/results as member",
+			"queries": 6
+		},
+		{
+			"page": "/apps/habits/$habitId as member",
+			"queries": 6
+		},
+		{
+			"page": "/apps/habits as member habits",
+			"queries": 6
+		},
+		{
+			"page": "/apps/notes/$noteId as member",
+			"queries": 6
+		},
+		{
+			"page": "/apps/notes as member notes",
+			"queries": 6
+		},
+		{
+			"page": "/admin/chaal/curation as admin",
+			"queries": 5
+		},
+		{
+			"page": "/admin/kharcha/senders as admin",
+			"queries": 5
+		},
+		{
+			"page": "/admin/marquee/billboard/$id as admin",
+			"queries": 5
+		},
+		{
+			"page": "/admin/marquee/sources/$id as admin",
+			"queries": 5
+		},
+		{
+			"page": "/admin/taskline/fields as admin",
+			"queries": 5
+		},
+		{
+			"page": "/admin/taskline/workflows as admin",
+			"queries": 5
+		},
+		{
+			"page": "/app/chaal/analysis as viewer viewer",
+			"queries": 5
+		},
+		{
+			"page": "/app/chaal as viewer viewer",
+			"queries": 5
+		},
+		{
+			"page": "/app/marquee/party/$code signed out",
+			"queries": 5
+		},
+		{
+			"page": "/apps/forms as member forms",
+			"queries": 5
+		},
+		{
+			"page": "/apps/links as member links",
+			"queries": 5
+		},
+		{
+			"page": "/about",
+			"queries": 4
+		},
+		{
+			"page": "/admin/links as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/marquee/billboard as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/marquee/player-lab as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/marquee/settings as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/marquee/titles as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/portfolio/journal as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/portfolio/projects as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/taskline/templates as admin",
+			"queries": 4
+		},
+		{
+			"page": "/admin/test-crud/$id as admin",
+			"queries": 4
+		},
+		{
+			"page": "/app/kharcha/join/$token",
+			"queries": 4
+		},
+		{
+			"page": "/app/marquee/discover default",
+			"queries": 4
+		},
+		{
+			"page": "/account/delete as member",
+			"queries": 3
+		},
+		{
+			"page": "/admin as member forbidden",
+			"queries": 3
+		},
+		{
+			"page": "/admin/audit as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/audit as editor forbidden",
+			"queries": 3
+		},
+		{
+			"page": "/admin/chaal/blocks as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/chaal/connections as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/chaal/lab as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/chaal/settings as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/kharcha/settings as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/marquee/billboard/new as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/marquee/collections/new as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/marquee/sources/new as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/marquee/titles/new as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/media as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/experience as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/journal/$id as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/messages as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/messages as editor forbidden",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/process as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/profile as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/projects/$id as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/skills as admin",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/testimonials as admin",
+			"queries": 3
+		},
+		{
+			"page": "/app/marquee/search nothing found",
+			"queries": 3
+		},
+		{
+			"page": "/app/marquee/search results",
+			"queries": 3
+		},
+		{
+			"page": "/app/marquee/watch/$type/$id movie",
+			"queries": 3
+		},
+		{
+			"page": "/app/marquee/watch/$type/$id series",
+			"queries": 3
+		},
+		{
+			"page": "/apps/notes/s/$token",
+			"queries": 3
+		},
+		{
+			"page": "/dev/test-crud",
+			"queries": 3
+		},
+		{
+			"page": "/journal/$slug",
+			"queries": 3
+		},
+		{
+			"page": "/work/$slug",
+			"queries": 3
+		},
+		{
+			"page": "/admin/portfolio/journal/new as admin",
+			"queries": 2
+		},
+		{
+			"page": "/admin/portfolio/projects/new as admin",
+			"queries": 2
+		},
+		{
+			"page": "/admin/settings/appearance as admin",
+			"queries": 2
+		},
+		{
+			"page": "/admin/test-crud/new as admin",
+			"queries": 2
+		},
+		{
+			"page": "/app/chaal/studies/$id no such study",
+			"queries": 2
+		},
+		{
+			"page": "/app/marquee/$type/$id movie",
+			"queries": 2
+		},
+		{
+			"page": "/app/marquee/$type/$id series",
+			"queries": 2
+		},
+		{
+			"page": "/app/marquee/search people",
+			"queries": 2
+		},
+		{
+			"page": "/dev/test-crud/$slug",
+			"queries": 2
+		},
+		{
+			"page": "/journal",
+			"queries": 2
+		},
+		{
+			"page": "/work",
+			"queries": 2
+		},
+		{
+			"page": "/app/chaal/broadcasts/$id no such broadcast",
+			"queries": 1
+		},
+		{
+			"page": "/app/chaal/game/$id a game being played",
+			"queries": 1
+		},
+		{
+			"page": "/app/chaal/players/$username no such player",
+			"queries": 1
+		},
+		{
+			"page": "/app/chaal/teams/$id no such team",
+			"queries": 1
+		},
+		{
+			"page": "/app/chaal/tournaments/$id no such tournament",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/$ unknown page",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/$type/$id/credits",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/about",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/c/$slug",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/collection/$id",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/discover filtered",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/library/$tab signed out",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/person/$id",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/profiles signed out",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/schedule signed out",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/search empty",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/sign-in",
+			"queries": 1
+		},
+		{
+			"page": "/app/marquee/sign-up",
+			"queries": 1
+		},
+		{
+			"page": "/apps",
+			"queries": 1
+		},
+		{
+			"page": "/apps/forms",
+			"queries": 1
+		},
+		{
+			"page": "/apps/habits",
+			"queries": 1
+		},
+		{
+			"page": "/apps/links",
+			"queries": 1
+		},
+		{
+			"page": "/apps/notes",
+			"queries": 1
+		},
+		{
+			"page": "/contact",
+			"queries": 1
+		},
+		{
+			"page": "/f/$slug",
+			"queries": 1
+		},
+		{
+			"page": "/health",
+			"queries": 1
+		},
+		{
+			"page": "/app/chaal/$ unknown page",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/about",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/analysis",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/analysis a position",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/broadcasts/$id a board",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/broadcasts/$id a tournament",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/broadcasts",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/broadcasts a search",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/broadcasts official",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/game/$id a replay",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/game/$id no such game",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/local/$id a game not in this browser",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/play",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/players/$username a player",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/players/$username their games",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/players",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/players rapid",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/puzzles/$id the daily one by id",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/puzzles",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/puzzles the streak",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/puzzles training",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/settings connect result",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/settings signed out",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/sign-in",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/sign-up",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/studies/$id a chapter",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/studies/$id a study",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/studies",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/studies mine, not connected",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/teams/$id a team",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/teams",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/teams a search",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/teams mine, not connected",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments/$id a finished arena",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments/$id a Swiss",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments/$id a Swiss coming up",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments/$id an arena being played",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments/$id an arena coming up",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments/$id standings, page 2",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments finished",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/tournaments playing now",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/watch/$channel a channel",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/watch/$channel a variant's channel",
+			"queries": 0
+		},
+		{
+			"page": "/app/chaal/watch",
+			"queries": 0
+		},
+		{
+			"page": "/app/kharcha",
+			"queries": 0
+		},
+		{
+			"page": "/app/kharcha/sign-in",
+			"queries": 0
+		},
+		{
+			"page": "/app/kharcha/sign-up",
+			"queries": 0
+		},
+		{
+			"page": "/app/taskline",
+			"queries": 0
+		},
+		{
+			"page": "/app/taskline/sign-in",
+			"queries": 0
+		},
+		{
+			"page": "/app/taskline/sign-up",
+			"queries": 0
+		},
+		{
+			"page": "/dev",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/analytics",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/attachments",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/background-jobs",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/caching",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/components",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/contact",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/data-table",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors conflict",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors crash",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors feature-off",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors forbidden",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors maintenance",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors not-found",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors offline",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors rate-limited",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors session-ended",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/errors unauthorized",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/feed",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/fields",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/filters",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/forms",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/i18n",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/idempotency",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/list-extras",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/loader-query",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/masking/$id",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/masking",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/optimistic",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/order-keys",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/pacing",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/permissions",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/preferences",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/seo",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/shortcuts",
+			"queries": 0
+		},
+		{
+			"page": "/dev/examples/streaming",
+			"queries": 0
+		},
+		{
+			"page": "/dev/forms",
+			"queries": 0
+		},
+		{
+			"page": "/dev/learn",
+			"queries": 0
+		},
+		{
+			"page": "/dev/learn/reference",
+			"queries": 0
+		},
+		{
+			"page": "/dev/stack",
+			"queries": 0
+		},
+		{
+			"page": "/forgot-password",
+			"queries": 0
+		},
+		{
+			"page": "/login",
+			"queries": 0
+		},
+		{
+			"page": "(not found)",
+			"queries": 0
+		},
+		{
+			"page": "/register",
+			"queries": 0
+		},
+		{
+			"page": "/reset-password",
+			"queries": 0
+		},
+		{
+			"page": "/sign-in-code",
+			"queries": 0
+		},
+		{
+			"page": "/upgrade",
+			"queries": 0
+		},
+		{
+			"page": "/verify-email",
+			"queries": 0
+		}
+	]
+}

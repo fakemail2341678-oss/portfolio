@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1.7
+#
+# The app as one container, for a VPS running Coolify (docs/guides/deployment.md, "Coolify";
+# decision 0344). Two stages: the builder installs everything and runs `vite build`, which writes
+# Nitro's node-server output to .output/ with the server's dependencies traced into it; the
+# runtime stage carries only .output, the migrations and two small scripts.
+#
+# The container runs the pending migrations, then starts the server on $PORT (3000).
+# VITE_ variables are baked into the browser bundle, so they are build arguments: in Coolify,
+# tick "Build Variable" on each. Every other variable is read when the container starts.
+
+ARG NODE_VERSION=24
+
+FROM node:${NODE_VERSION}-bookworm-slim AS builder
+WORKDIR /app
+# DEPLOY_TARGET: vite.config.ts opens the deployment on Marquee and refuses VITE_DEV_ROUTES (decision 0344).
+# BUILD_HEAP_MB: a full build of every layer needs more than Node's default heap.
+ARG BUILD_HEAP_MB=6144
+ENV PNPM_HOME=/pnpm \
+	PATH=/pnpm:$PATH \
+	CI=true \
+	DEPLOY_TARGET=docker \
+	NODE_OPTIONS=--max-old-space-size=${BUILD_HEAP_MB}
+RUN corepack enable
+
+# Dependencies first, so a change to the source reuses this layer.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY scripts/install-hooks.mjs scripts/install-hooks.mjs
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+	pnpm config set store-dir /pnpm/store && pnpm install --frozen-lockfile
+
+ARG VITE_APP_TITLE
+ARG VITE_SITE_URL
+ARG VITE_SENTRY_DSN
+ARG VITE_POSTHOG_KEY
+ARG VITE_POSTHOG_HOST
+ARG VITE_MONETAG_TAG_URL
+ARG VITE_MONETAG_ZONE
+ENV VITE_APP_TITLE=$VITE_APP_TITLE \
+	VITE_SITE_URL=$VITE_SITE_URL \
+	VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
+	VITE_POSTHOG_KEY=$VITE_POSTHOG_KEY \
+	VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST \
+	VITE_MONETAG_TAG_URL=$VITE_MONETAG_TAG_URL \
+	VITE_MONETAG_ZONE=$VITE_MONETAG_ZONE
+
+COPY . .
+# Then the migration runner, bundled with drizzle-orm and pg (scripts/docker/bundle-migrate.ts).
+RUN pnpm build \
+	&& node scripts/docker/bundle-migrate.ts
+
+FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+	DEPLOY_TARGET=docker \
+	HOST=0.0.0.0 \
+	PORT=3000 \
+	MIGRATIONS_DIR=/app/drizzle
+
+COPY --from=builder --chown=node:node /app/.output ./.output
+COPY --from=builder --chown=node:node /app/drizzle ./drizzle
+COPY --chown=node:node scripts/docker/cron.mjs ./cron.mjs
+
+USER node
+EXPOSE 3000
+
+# /api/health answers 503 while the database is down (decision 0124).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+	CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+
+# SKIP_MIGRATIONS=true starts the server without migrating (when migrations run elsewhere).
+CMD ["sh", "-c", "if [ \"$SKIP_MIGRATIONS\" != \"true\" ]; then node .output/migrate.mjs || exit 1; fi; exec node .output/server/index.mjs"]

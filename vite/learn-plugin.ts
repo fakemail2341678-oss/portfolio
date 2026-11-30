@@ -1,0 +1,51 @@
+import type { Plugin } from "vite";
+import { buildLearn, LEARN_ROOTS, type Learn, learnTree } from "../scripts/learn/learn.ts";
+import { buildPages } from "../scripts/learn/pages.ts";
+
+/**
+ * Serves the Learn page's data (`/dev/learn`) as the module `virtual:learn`: the path from
+ * `docs/learn.md` with its code from the real files, and the reference of every shared export.
+ * It is built from the source when the server first imports it, and again after a source file
+ * changes in dev, so nothing is committed and nothing goes stale (decision 0316).
+ *
+ * Only the server imports it (`src/server/learn/service.ts`). A build without the /dev pages
+ * (no VITE_DEV_ROUTES) gets an empty one, so a production server carries none of it.
+ *
+ * `virtual:learn-pages` is the devtools' "This page" panel's: every route with its file, feature,
+ * loader's reads, guards and guide (decision 0317). Only that panel imports it, and
+ * `@tanstack/devtools-vite` removes the panel from builds, so it is in no build's JavaScript.
+ */
+const ID = "virtual:learn";
+const PAGES_ID = "virtual:learn-pages";
+const RESOLVED = `\0${ID}`;
+const PAGES_RESOLVED = `\0${PAGES_ID}`;
+
+const EMPTY: Learn = { sections: [], areas: [] };
+
+// JSON.parse of a string is faster to load than the same object as a literal.
+const jsonModule = (value: unknown) => `export default JSON.parse(${JSON.stringify(JSON.stringify(value))});`;
+
+export function learnPlugin({ enabled }: { enabled: boolean }): Plugin {
+	return {
+		name: "learn",
+		resolveId: (source) => (source === ID ? RESOLVED : source === PAGES_ID ? PAGES_RESOLVED : undefined),
+		load(id) {
+			if (id === RESOLVED) return jsonModule(enabled ? buildLearn() : EMPTY);
+			if (id === PAGES_RESOLVED) return jsonModule(enabled ? buildPages(learnTree()) : []);
+			return undefined;
+		},
+		configureServer(server) {
+			const watched = LEARN_ROOTS.map((root) => `${server.config.root}/${root}/`.replace(/\\/g, "/"));
+			server.watcher.on("change", (path) => {
+				const file = path.replace(/\\/g, "/");
+				if (!watched.some((root) => file.startsWith(root))) return;
+				for (const environment of Object.values(server.environments)) {
+					for (const resolved of [RESOLVED, PAGES_RESOLVED]) {
+						const module = environment.moduleGraph.getModuleById(resolved);
+						if (module) environment.moduleGraph.invalidateModule(module);
+					}
+				}
+			});
+		},
+	};
+}

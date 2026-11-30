@@ -1,0 +1,87 @@
+import type { QueryClient } from "@tanstack/react-query";
+// biome-ignore lint/style/noRestrictedImports: a type only, erased at build: the standard allows it, the lint rule cannot tell
+import type { Permission } from "@/features/rbac/lib/permissions";
+
+/** Better Auth's admin flag ("admin" holds every permission; see decisions.md 0094). */
+export type Role = "user" | "admin";
+
+/** The signed-in user as the app reads them from the session. */
+export type SessionUser = {
+	id: string;
+	email: string;
+	name: string;
+	role: Role;
+	twoFactorEnabled: boolean;
+};
+
+/**
+ * Session shape shared by the router context and server middleware. `permissions`
+ * is resolved on the server for every request (roles can change at any time);
+ * the browser uses it only to show or hide UI.
+ */
+export type Session = {
+	user: SessionUser;
+	permissions: Permission[];
+	/**
+	 * Set when AUTH_REQUIRE_ADMIN_2FA is on and this user holds admin permissions
+	 * without two-factor turned on. `permissions` is then empty until they set it up
+	 * (decisions.md 0126).
+	 */
+	twoFactorRequired?: true;
+	/**
+	 * Set on a session an admin opened as this user (impersonation, decisions.md
+	 * 0134): the admin's user id. The app shows a banner with a way back.
+	 */
+	impersonatedBy?: string;
+	/**
+	 * Set on a guest session (Better Auth's anonymous plugin, decision 0185): a
+	 * visitor trying the apps without an account. `permissions` is always empty,
+	 * the account pages are closed to them, and signing up or in keeps their data.
+	 */
+	isAnonymous?: true;
+};
+
+/**
+ * A signed-in caller as a product's services see them (decision 0312: Taskline's and
+ * Kharcha's gates each built this): their id, whether they are a guest, and their
+ * permissions. Which rows they may touch is the product's resolvers' question.
+ */
+export type SessionCaller = { id: string; isGuest: boolean; permissions: ReadonlyArray<string> };
+
+/** The caller of a session, for a product's `require<Product>User`. */
+export const sessionCaller = (session: Session): SessionCaller => ({
+	id: session.user.id,
+	isGuest: session.isAnonymous === true,
+	permissions: session.permissions,
+});
+
+/** The first part of every auth query's key (`authKeys`, features/auth/keys.ts): what `refreshAuth` drops. */
+export const AUTH_KEY = ["auth"] as const;
+
+/**
+ * The session's query key. The root's `beforeLoad` puts the session there on every request
+ * (`sessionQueryOptions`, features/auth/queries.ts), and `useSession` (src/hooks) reads it
+ * there, so shared code needs no feature to know who is signed in (decision 0318).
+ */
+export const SESSION_KEY = ["auth", "session"] as const;
+
+/** How long a read session stays fresh in the browser: a minute, and every navigation reads it again. */
+export const SESSION_STALE_MS = 60_000;
+
+/**
+ * Drop cached auth state after sign-in, sign-out or account changes: what a page shows is read
+ * again now, the rest when it is next read (the root's `beforeLoad` reads the session on the next
+ * navigation). Not `refetchType: "all"`: a query the server rendered and no component reads has no
+ * `queryFn` in the browser, and refetching it threw "Missing queryFn" (decision 0306).
+ */
+export const refreshAuth = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: AUTH_KEY });
+
+/** True when `granted` contains every one of `required`. */
+export const hasAll = (granted: ReadonlyArray<string>, required: ReadonlyArray<Permission>) =>
+	required.every((permission) => granted.includes(permission));
+
+/**
+ * True when the permissions open the admin area: any one is enough. A session's permissions are
+ * the catalog's only (`permissionsForUser` drops a role's unknown ones), so holding any is the test.
+ */
+export const canEnterAdmin = (granted: ReadonlyArray<string>) => granted.length > 0;

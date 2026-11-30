@@ -1,0 +1,48 @@
+# Marquee's daily source probe (scripts/probe-sources.ts, decision 0238): plays each enabled
+# source in real Chrome on the most popular movie, series and anime, and posts what it saw
+# to the deployed app. Not part of CI: it never runs on a pull request.
+#
+# Needs, in the repo's settings:
+# - the Actions variable MARQUEE_PROBE_URL (the deployed app, e.g. https://example.com);
+# - the Actions secret MARQUEE_PROBE_SECRET (the same value as the app's env).
+# Without the variable the job is skipped.
+#
+# Cost: about a minute per source and title, so 4 sources take about 12 minutes a day,
+# roughly 360 Actions minutes a month. Check that against the repo's allowance; if it
+# doesn't fit, run every other day ("40 1 */2 * *") or lower --seconds.
+name: Marquee probe
+
+on:
+  schedule:
+    # Before the daily rollup (/api/cron/marquee at 02:30 UTC, vercel.json).
+    - cron: "40 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marquee-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Probe Marquee's sources
+    if: vars.MARQUEE_PROBE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # GitHub's runners ship Google Chrome, which the probe drives (channel "chrome").
+      - run: pnpm marquee:probe
+        env:
+          MARQUEE_PROBE_URL: ${{ vars.MARQUEE_PROBE_URL }}
+          MARQUEE_PROBE_SECRET: ${{ secrets.MARQUEE_PROBE_SECRET }}

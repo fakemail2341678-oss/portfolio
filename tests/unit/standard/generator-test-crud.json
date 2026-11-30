@@ -1,0 +1,246 @@
+{
+	"src/features/test-crud/columns.tsx": {
+		"why": "Test CRUD shows its status through labels.ts and a status map; the template's `published` switch is a boolean.",
+		"lines": [
+			"import { StatusBadge } from \"@/components/data-display/status-badge\";",
+			"import { formatDateTime } from \"@/lib/i18n/intl\";",
+			"\t\tcsv: (row) => (row.published ? m.test_crud_status_published() : m.test_crud_status_draft()),",
+			"\t\tcell: (row) =>",
+			"\t\t\trow.published ? (",
+			"\t\t\t\t<StatusBadge tone=\"success\">{m.test_crud_status_published()}</StatusBadge>",
+			"\t\t\t) : (",
+			"\t\t\t\t<StatusBadge tone=\"neutral\">{m.test_crud_status_draft()}</StatusBadge>",
+			"\t\t\t),"
+		]
+	},
+	"src/features/test-crud/components/test-crud-detail.tsx": {
+		"why": "Test CRUD's form pages have the rail (TestCrudRail).",
+		"lines": ["\t\t\t<TestCrudForm />", "\t\t\t<TestCrudForm key={crudFormKey(item)} item={item} />"]
+	},
+	"src/features/test-crud/components/test-crud-form.tsx": {
+		"why": "Test CRUD's form has images (previews, uploads), the rail, the edit dialog's props and sections of its own; the template has the `published` switch and the public page's prefix.",
+		"lines": [
+			"import { formValidators, useAppForm } from \"@/components/forms\";",
+			"import { type TestCrudDetail, type TestCrudFormValues, testCrudInputSchema } from \"../schema\";",
+			"\t\t\tpublished: item?.published ?? false,",
+			"\t\tvalidators: formValidators(testCrudInputSchema),",
+			"export function TestCrudForm({ item }: { item?: TestCrudDetail }) {",
+			"\tconst close = () => navigate({ to: \"/admin/test-crud\" });",
+			"\t\ttoInput: (values: TestCrudFormValues) => testCrudInputSchema.parse(values),",
+			"\t\t\tcreate: (input) => insertRows(rows, [draftTestCrudRow(input.id, input)]),",
+			"\t\t\tupdate: (input) => updateRows(rows, [input.id], (row) => Object.assign(row, draftTestCrudRow(input.id, input))),",
+			"\t\t<CrudForm form={form} crud={crud} data-testid=\"test-crud-form\">",
+			"\t\t\t\t\t\t\tprefix=\"/test-crud/\"",
+			"\t\t\t\t<form.AppField name=\"published\">",
+			"\t\t\t\t\t{(field) => (",
+			"\t\t\t\t\t\t<field.SwitchField",
+			"\t\t\t\t\t\t\tlabel={m.test_crud_field_published()}",
+			"\t\t\t\t\t\t\tdescription={m.test_crud_field_published_description()}",
+			"\t\t\t\t\t<Button variant=\"ghost\" asChild>",
+			"\t\t\t\t\t\t<Link to=\"/admin/test-crud\">{m.crud_back()}</Link>",
+			"\t\t\t\t\t</Button>"
+		]
+	},
+	"src/features/test-crud/components/test-crud-list.tsx": {
+		"why": "Test CRUD's list has the status action, the tag filter and the masked edit dialog (`?edit=`).",
+		"lines": [
+			"import { deleteRows } from \"@/lib/crud/collection\";",
+			"import { testCrudListQueryOptions, testCrudMutations } from \"../queries\";",
+			"/** /admin/test-crud: search, the table with edit and delete (optimistic, undone if refused), pagination. */",
+			"\tconst search = route.useSearch();",
+			"\t\t\tfilters={{ controls: <TestCrudFilterControls search={search} />, ...testCrudFilters.applied(search) }}",
+			"\t\t/>"
+		]
+	},
+	"src/features/test-crud/components/test-crud.stories.tsx": {
+		"why": "Test CRUD's stories read the shared sample data (.storybook/mocks/data) and fill its own fields.",
+		"lines": [
+			"import { expect, waitFor } from \"storybook/test\";",
+			"import { sampleTestCrud, sampleTestCrudRows } from \"../../../../.storybook/mocks/functions/test-crud\";",
+			"\t\t\trows={sampleTestCrudRows}",
+			"\targs: { item: sampleTestCrud },",
+			"\tparameters: { app: { route: `/admin/test-crud/${sampleTestCrud.id}` } },",
+			"/** Fill the form like an admin: one request is sent with the fields. */",
+			"\t\t// One JSON request: the fields."
+		]
+	},
+	"src/features/test-crud/filters.tsx": {
+		"why": "Test CRUD has filters beyond the search (status, tags, price, dates, image).",
+		"lines": [
+			"import { SearchFilter } from \"@/components/filters/filters\";",
+			"import { defineFilters, textChip } from \"@/lib/crud/filters\";",
+			"import type { TestCrudSearch } from \"./search\";",
+			"export function TestCrudFilterControls({ search }: { search: TestCrudSearch }) {",
+			"\treturn <SearchFilter label={m.crud_search()} value={search.q} placeholder={m.test_crud_search_placeholder()} />;",
+			"/** One chip per applied filter, each removable; their keys are what \"Clear all\" resets. Add a chip per filter. */",
+			"export const testCrudFilters = defineFilters<TestCrudSearch>([textChip(\"q\", m.crud_search)]);"
+		]
+	},
+	"src/features/test-crud/lib/draft-row.ts": {
+		"why": "Test CRUD's draft row has the image previews and the first publication time.",
+		"lines": [
+			"import type { TestCrudInput, TestCrudListItem } from \"../schema\";",
+			"export function draftTestCrudRow(id: string, input: TestCrudInput): TestCrudListItem {",
+			"\t\tpublished: input.published,",
+			"\t\tupdatedAt: new Date().toISOString(),"
+		]
+	},
+	"src/features/test-crud/queries.ts": {
+		"why": "Test CRUD has the tag and status functions.",
+		"lines": [
+			"import { createTestCrud, deleteTestCrud, getTestCrud, listTestCrud, updateTestCrud } from \"@/functions/test-crud\";",
+			"import type { TestCrudCreateInput, TestCrudInput } from \"./schema\";"
+		]
+	},
+	"src/features/test-crud/schema.ts": {
+		"why": "Test CRUD has a status, images (and a form schema for their previews) and a public detail; the template has the `published` switch.",
+		"lines": [
+			"import { optionalText, required, slug } from \"@/lib/validation\";",
+			"\tpublished: z.boolean(),",
+			"/** The admin form's values: the shared input, as typed. */",
+			"export type TestCrudFormValues = z.input<typeof testCrudInputSchema>;",
+			"\tpublished: z.boolean(),",
+			"// Public side (/test-crud): published items only, no auth (search params in ./search.ts).",
+			"\tupdatedAt: isoDateTime(),"
+		]
+	},
+	"src/features/test-crud/search.ts": {
+		"why": "Test CRUD has more sorts and filters, and its public pages are under /dev, newest published first.",
+		"lines": [
+			"\tsorts: [\"-updated\", \"updated\", \"title\", \"-title\"],",
+			"\tfilters: {},",
+			"// Public side (/test-crud)",
+			" * /test-crud's URL contract (the list contract): a card grid of TEST_CRUD_PUBLIC_PAGE_SIZE,",
+			"\tsorts: [\"-updated\"],"
+		]
+	},
+	"src/functions/test-crud-public.ts": {
+		"why": "Test CRUD's public reads are dev-only (requireDev) and return a detail with images.",
+		"lines": [
+			"import type { PublicTestCrudCard, PublicTestCrudPage } from \"@/features/test-crud/schema\";",
+			"\t.middleware([withPublic])",
+			"\t.middleware([withPublic])",
+			"\t.handler(({ data, context }): Promise<PublicTestCrudCard> => testCrud.getPublished(context, data.slug));"
+		]
+	},
+	"src/routes/_admin/admin/test-crud/$id.tsx": {
+		"why": "Test CRUD's edit page also loads the upload settings.",
+		"lines": [
+			"\t\tconst { testCrudDetailQueryOptions } = await import(\"@/features/test-crud/queries\");",
+			"\t\tconst item = await loadDetailOr404(context.queryClient, testCrudDetailQueryOptions(params.id));"
+		]
+	},
+	"src/routes/_admin/admin/test-crud/index.tsx": {
+		"why": "Test CRUD's list also loads the tags and has the masked `edit` param.",
+		"lines": [
+			"import { TEST_CRUD_TABLE_ID, testCrudList } from \"@/features/test-crud/search\";",
+			"\t...listSearch(testCrudList.search, testCrudList.defaults),",
+			"\tloaderDeps: ({ search }) => search,",
+			"\t\tconst { testCrudListQueryOptions } = await import(\"@/features/test-crud/queries\");"
+		]
+	},
+	"src/routes/_public/test-crud/route.tsx": {
+		"why": "Test CRUD's public pages are under /dev.",
+		"lines": [
+			"// Section layout for /test-crud/*: names its breadcrumb. Renders its child route.",
+			"export const Route = createFileRoute(\"/_public/test-crud\")({"
+		]
+	},
+	"src/server/db/schema/test-crud.ts": {
+		"why": "Test CRUD's table has a status enum, price, phone, tags and their indexes; the template's has the `published` switch.",
+		"lines": [
+			"import { boolean, index, pgTable, text, timestamp, uuid } from \"drizzle-orm/pg-core\";",
+			"/** Test CRUD (generated by `pnpm new:feature`). Add your columns here, then `pnpm db:generate`. */",
+			"\t\t/** Public pages show only published items. */",
+			"\t\tpublished: boolean().notNull().default(false),",
+			"\t(table) => [index(\"test_crud_updated_idx\").on(table.updatedAt)],"
+		]
+	},
+	"src/server/test-crud/repository.ts": {
+		"why": "Test CRUD's repository links images (an ImageStore), filters, sets the status and publication time; the template's lists its published slugs for the sitemap.",
+		"lines": [
+			"import { and, eq, inArray } from \"drizzle-orm\";",
+			"\ttype PublicTestCrudCard,",
+			"import { findOrThrow, insertOnce, isValueFree, listPage, uniqueViolation, updateVersioned } from \"@/server/db/crud\";",
+			"import { allOf, textSearch } from \"@/server/db/list\";",
+			"import { testCrud } from \"@/server/db/schema\";",
+			"const SORT_COLUMNS = { updated: testCrud.updatedAt, title: testCrud.title };",
+			"const SEARCHED = [testCrud.title, testCrud.summary];",
+			"export function listTestCrud(db: Db, input: TestCrudListInput): Promise<TestCrudPage> {",
+			"\t\twhere: allOf(textSearch(input.q, SEARCHED)),",
+			"\t\tmap: (rows) => rows.map((row): TestCrudListItem => testCrudListItemSchema.parse(row)),",
+			"export async function getTestCrud(db: Db, id: string): Promise<TestCrudDetail> {",
+			"\treturn testCrudDetailSchema.parse(await findOrThrow(db, testCrud, id, WHAT));",
+			"const saveError = (error: unknown) =>",
+			"\tuniqueViolation(error, { test_crud_slug_unique: { field: \"slug\", message: m.validation_slug_taken } });",
+			"type WriteOptions = { userId: string };",
+			" * Creates an item.",
+			"\t\t\t\t...input,",
+			"\t\treturn { item: testCrudDetailSchema.parse(row), repeat };",
+			" * Updates an item, if it still has `version` (the `updatedAt`",
+			"\toptions: { version: string },",
+			"): Promise<{ item: TestCrudDetail; before: TestCrudDetail }> {",
+			"\t\tconst before = testCrudDetailSchema.parse(await findOrThrow(tx, testCrud, id, WHAT));",
+			"\t\t\tset: input,",
+			"\t\t\t// Sent again after it landed: the item already holds the edit (decision 0304).",
+			"\t\t\trepeat: () => true,",
+			"\t\treturn { item: testCrudDetailSchema.parse(row), before };",
+			"/** Deletes rows. `items` are the rows deleted, for the audit log. */",
+			"export async function deleteTestCrud(tx: Tx, ids: ReadonlyArray<string>): Promise<{ items: TestCrudDetail[] }> {",
+			"\t\t.returning();",
+			"\treturn { items: items.map((row) => testCrudDetailSchema.parse(row)) };",
+			"const isPublished = eq(testCrud.published, true);",
+			"const publicCard = (row: typeof testCrud.$inferSelect): PublicTestCrudCard => publicTestCrudCardSchema.parse(row);",
+			"export function listPublishedTestCrud(db: Db, input: TestCrudPublicListInput): Promise<PublicTestCrudPage> {",
+			"\t\twhere: allOf(isPublished, textSearch(input.q, SEARCHED)),",
+			"\t\tsort: { columns: { updated: testCrud.updatedAt }, fallback: \"updated\" },",
+			"\t\tmap: (rows) => rows.map(publicCard),",
+			"export async function getPublishedTestCrud(db: Db, slug: string): Promise<PublicTestCrudCard | null> {",
+			"\treturn publicCard(row);",
+			"/** Every published page's slug and last change (the sitemap). */",
+			"export function publishedTestCrudSlugs(db: Db): Promise<Array<{ slug: string; updatedAt: Date }>> {",
+			"\treturn db.select({ slug: testCrud.slug, updatedAt: testCrud.updatedAt }).from(testCrud).where(isPublished);",
+			"}"
+		]
+	},
+	"src/server/test-crud/service.ts": {
+		"why": "Test CRUD's service purges images, sends analytics and sets the status; the template's public pages are in the sitemap.",
+		"lines": [
+			"\tPublicTestCrudCard,",
+			"import type { SitemapEntry } from \"@/server/seo/sitemap\";",
+			"type Reads = Pick<Services, \"db\">;",
+			"/** What an edit compares, and what its audit row shows. */",
+			"const SUMMARIZED = [\"title\", \"slug\", \"summary\", \"published\"] as const;",
+			"const COMPARED = SUMMARIZED;",
+			"const summary = (item: TestCrudDetail) => ({",
+			"\tpublished: item.published,",
+			"export const list = ({ db }: Reads, input: TestCrudListInput): Promise<TestCrudPage> => repo.listTestCrud(db, input);",
+			"export const get = ({ db }: Reads, id: string): Promise<TestCrudDetail> => repo.getTestCrud(db, id);",
+			"export async function create({ db, actor }: Services, input: TestCrudCreateInput): Promise<TestCrudDetail> {",
+			"\tconst { item } = await withAudit(db, actor, async (tx, audit) => {",
+			"\t\tconst created = await repo.createTestCrud(tx, input, { userId: actor.id });",
+			"\t\t\t\tafter: { title: created.item.title },",
+			" * Saves the item, if nobody changed it since `updatedAt` (else a",
+			"\t{ db, actor }: Services,",
+			"\tconst { item } = await withAudit(db, actor, async (tx, audit) => {",
+			"\t\tconst saved = await repo.updateTestCrud(tx, id, input, { version: updatedAt });",
+			"/** Deletes one or many, one audit row each; missing ids are ignored. */",
+			"export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {",
+			"\tconst { items } = await withAudit(db, actor, async (tx, audit) => {",
+			"\t\t\t\tbefore: { title: item.title },",
+			"// Public reads (/test-crud): no actor, published rows only.",
+			"export const listPublished = ({ db }: Reads, input: TestCrudPublicListInput): Promise<PublicTestCrudPage> =>",
+			"\trepo.listPublishedTestCrud(db, input);",
+			"export async function getPublished({ db }: Reads, slug: string): Promise<PublicTestCrudCard> {",
+			"\tconst item = await repo.getPublishedTestCrud(db, slug);",
+			"/** The public pages, for the sitemap (src/server/seo/sitemap.ts). */",
+			"export async function sitemapEntries({ db }: Reads): Promise<SitemapEntry[]> {",
+			"\tconst pages = await repo.publishedTestCrudSlugs(db);",
+			"\treturn [",
+			"\t\t{ path: \"/test-crud\" },",
+			"\t\t...pages.map((page) => ({ path: `/test-crud/${page.slug}`, lastmod: page.updatedAt })),",
+			"\t];",
+			"}"
+		]
+	}
+}

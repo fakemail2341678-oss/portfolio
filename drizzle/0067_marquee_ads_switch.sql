@@ -1,0 +1,1 @@
+ALTER TABLE "pd_settings" ADD COLUMN "ads_enabled" boolean DEFAULT true NOT NULL;

@@ -1,0 +1,65 @@
+# Builds the Docker image on GitHub's runners and pushes it to GitHub's registry (ghcr.io), then
+# tells Coolify to deploy it (docs/guides/deployment.md, "Coolify"; decision 0344). A full build
+# needs about 8 GB of memory, more than a small VPS has, so the VPS only pulls and runs the image.
+#
+# Set up once (repository Settings):
+# - Variables: VITE_APP_TITLE and VITE_SITE_URL (required), and any of VITE_SENTRY_DSN,
+#   VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, VITE_MONETAG_TAG_URL, VITE_MONETAG_ZONE.
+# - Secrets: COOLIFY_WEBHOOK (the resource's Deploy Webhook URL) and COOLIFY_TOKEN (an API token
+#   from Coolify's Keys & Tokens with the deploy permission). Without them the image is still pushed.
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Build, push, deploy
+    runs-on: ubuntu-latest
+    if: ${{ vars.VITE_SITE_URL != '' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:latest
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+          build-args: |
+            VITE_APP_TITLE=${{ vars.VITE_APP_TITLE }}
+            VITE_SITE_URL=${{ vars.VITE_SITE_URL }}
+            VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+            VITE_POSTHOG_KEY=${{ vars.VITE_POSTHOG_KEY }}
+            VITE_POSTHOG_HOST=${{ vars.VITE_POSTHOG_HOST }}
+            VITE_MONETAG_TAG_URL=${{ vars.VITE_MONETAG_TAG_URL }}
+            VITE_MONETAG_ZONE=${{ vars.VITE_MONETAG_ZONE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Deploy on Coolify
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        if: ${{ env.COOLIFY_WEBHOOK != '' }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
