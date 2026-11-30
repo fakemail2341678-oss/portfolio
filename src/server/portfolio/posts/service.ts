@@ -1,17 +1,16 @@
 import "@tanstack/react-start/server-only";
 import type { PortfolioStatus, PostDetail, PostInput, PostListItem, PostPage } from "@/features/portfolio/schema";
 import type { PostListInput } from "@/features/portfolio/search";
-import { canGrant } from "@/features/rbac/types";
 import { type Localized, localizedValue } from "@/lib/i18n/localized";
 import { changes } from "@/server/audit/record";
 import { withAudit } from "@/server/db/crud";
 import type { Services } from "@/server/services";
+import { assertMayPublish, canPublish } from "../publish";
 import * as repo from "./repository";
 
 /** What the journal's server functions do after the permission check and validation (audited, 0173). */
 
 /** Whether saves may change the status (publish or unpublish): portfolio:publish. */
-const canPublish = (actor: Services["actor"]) => canGrant(actor, ["portfolio:publish"]);
 
 type Reads = Pick<Services, "db" | "imageStore">;
 
@@ -96,6 +95,8 @@ export function setStatus(
 export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
 	const items = await withAudit(db, actor, async (tx, audit) => {
 		const deleted = await repo.deletePosts(tx, ids);
+		// Deleting what is published takes it off the site, as unpublishing does (decision 0358).
+		for (const item of deleted) assertMayPublish(actor, item.status === "published", false);
 		audit(
 			...deleted.map((item) => ({
 				action: "post.delete" as const,

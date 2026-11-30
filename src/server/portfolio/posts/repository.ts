@@ -10,7 +10,6 @@ import {
 	postListItemSchema,
 } from "@/features/portfolio/schema";
 import type { PostListInput } from "@/features/portfolio/search";
-import { ruleError } from "@/lib/errors";
 import type { Localized } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
 import type { ImageStore } from "@/server/attachments/cloudinary";
@@ -20,6 +19,7 @@ import { type PortfolioPostRow, portfolioPost } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 import { lockMedia, mediaAssets } from "@/server/media/repository";
 import { sanitizeRichText } from "@/server/rich-text/sanitize";
+import { refusePublish } from "../publish";
 
 /**
  * Journal posts (decision 0176): the body is rich-text HTML per language,
@@ -93,9 +93,6 @@ const fields = (input: PostInput) => ({ ...input, body: sanitizeLocalized(input.
  * it a save keeps the status the record had (a new one must be a draft).
  */
 type WriteOptions = { userId: string; store: ImageStore | null; canPublish: boolean; now?: Date };
-
-const refusePublish = () =>
-	ruleError("FORBIDDEN", "Missing permission: portfolio:publish", m.portfolio_error_publish());
 
 export async function createPost(tx: Tx, input: PostInput, options: WriteOptions): Promise<PostDetail> {
 	try {

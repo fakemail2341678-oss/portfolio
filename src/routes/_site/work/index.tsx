@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_site/work/")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
 		const { workQueryOptions } = await import("@/features/portfolio/queries");
-		return ensureQuery(context.queryClient, workQueryOptions());
+		await ensureQuery(context.queryClient, workQueryOptions());
 	},
 	staticData: { breadcrumb: staticCrumb(m.portfolio_nav_work) },
 	// A filtered view is the same page: noindex, canonical to the full list.

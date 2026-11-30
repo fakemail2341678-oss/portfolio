@@ -48,10 +48,19 @@ const nameOf = (id: string) => {
 	return functionNames.get(id);
 };
 
-/** Watches the server functions the page calls from now on, by name (`GET getThing`). */
-export function watchServerFunctions(page: Page) {
+/**
+ * Watches the server functions the page calls from now on, by name (`GET getThing`). With
+ * `nextDocument`, only those of the next document the page commits: a page still loaded (the review's
+ * warm-up, past its load but not yet idle) can still make its idle calls, which aren't the next load's.
+ */
+export function watchServerFunctions(page: Page, { nextDocument = false } = {}) {
 	const calls: string[] = [];
+	let armed = !nextDocument;
+	page.on("framenavigated", (frame) => {
+		if (frame === page.mainFrame()) armed = true;
+	});
 	page.on("request", (request) => {
+		if (!armed) return;
 		const url = new URL(request.url());
 		if (!url.pathname.startsWith(SERVER_FN)) return;
 		const id = url.pathname.slice(SERVER_FN.length).split("/")[0] ?? "";
@@ -78,7 +87,7 @@ export async function reviewPage(
 	// then a quiet moment for hydration and the lazy parts.
 	// Off unless AUDIT_DIR is set (Part 9 Task 98): what the measured load asks the server for, and the page's layout.
 	const audit = startAudit(page);
-	const calls = watchServerFunctions(page);
+	const calls = watchServerFunctions(page, { nextDocument: true });
 	const response = await page.goto(url, { waitUntil: live ? "load" : "networkidle" });
 	if (live) await page.waitForTimeout(LIVE_SETTLE_MS);
 	expect(response?.status(), `HTTP status of ${url}`).toBe(status);

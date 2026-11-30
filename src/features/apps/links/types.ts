@@ -5,7 +5,7 @@ export const LINKS_QUOTAS = { links: 200, createsPerHour: 30 } as const;
 export const SHORT_LINK_PREFIX = "/l/";
 
 /** Why a link doesn't redirect right now, or "live". */
-export const LINK_STATES = ["live", "paused", "expired", "blocked", "guest"] as const;
+export const LINK_STATES = ["live", "paused", "expired", "blocked", "banned", "guest"] as const;
 export type LinkState = (typeof LINK_STATES)[number];
 
 export const LINK_DEVICES = ["desktop", "mobile", "tablet", "bot"] as const;

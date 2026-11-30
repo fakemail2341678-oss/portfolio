@@ -4528,7 +4528,7 @@ As 10.1 (with 14.1's differences), and:
 | 125 | Security: the open findings of the earlier review, each fixed with a test (split; the fresh review is 125a) | xhigh | none | Done (decision 0354) |
 | 125a | Security: the fresh review area by area, dependencies and secrets in CI, the threat model and `SECURITY.md` (split from 125) | xhigh | none | Done (decision 0355) |
 | 126 | Code review: the core (`src/lib`, `src/hooks`, `src/components`, the core's server, functions, routes and features; split, the other layers are 126a–126e) | xhigh | none | Done (decision 0357) |
-| 126a | Code review: the apps, the portfolio, `scripts/` and the tests' shared code (split from 126) | xhigh | none | Planned |
+| 126a | Code review: the apps, the portfolio, `scripts/` and the tests' shared code (split from 126) | xhigh | none | Done (decision 0358) |
 | 126b | Code review: Taskline, its admin included (split from 126) | xhigh | none | Planned |
 | 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Planned |
 | 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Planned |
@@ -5568,7 +5568,21 @@ One task per product, after its standard task. The design flow of 15.7. Each sta
 - **Deviations:** R1 and R3's row locks have no test (PGlite has one connection, so no two transactions overlap); F3, F5, F6 and a few labels are fixed without one, each said in 0357's table. `as unknown as` is not gone from the core: four casts remain, each with its reason.
 - **Left for the owner:** nothing to run: no migration, no new setting.
 
-### Tasks 126a–126e: Code review of the other layers
+### Task 126a: Code review: the apps, the portfolio, scripts and the tests' shared code (done)
+
+**Done** (2026-12-01, decision 0358). The `code-review` skill at high effort in six passes (the apps; the portfolio; `scripts/` in three: the gates, the standard, `new:feature`, `strip-demo` and their lib; the seeds and the other tools; the audits and the codemod; and `tests/utils`, `tests/setup`, `e2e/harness`, `e2e/support`). Every finding was checked against the code first.
+
+- **What changed:**
+  - **The apps:** pinning or sharing a note keeps its version (an open editor keeps its text); a check-in refreshes the habit's page; a published form keeps a question; a banned account's links show as "Owner banned" in moderation, never Live, and Unblock shows the right state at once (`linkState`, shared); an edit refuses a past expiry; `/admin/apps` counts each account once and no row twice (`parts`); the CSV keeps numbers.
+  - **The portfolio:** the clock follows the profile's time zone, now an IANA zone the form checks (an older label stays Kathmandu's); deleting what is published needs `portfolio:publish` (`server/portfolio/publish.ts`, one guard for saves and deletes); a draft previewed alone has no Next link to a 404; positions taken under a lock; a reorder takes each id once; three loaders return nothing `head` doesn't read; `lang="en"` only on the profile's own text; the contact form without its script says Turnstile needs JavaScript.
+  - **Scripts:** the probe and the recorders run with no `.env`; the TMDB recorder swaps its fixtures in only when every request answered, the Lichess one keeps a fixture its stream didn't fill; seeds reset by stable ids (an owner's look-alikes stay), Kharcha's keeps a demo person others' expenses name and reruns on the trip's id; `dev:local` stops once and seeds again after a killed first start; `new:feature` finds a product's taken table, rolls back on any throw and keeps your own migrations; the gates' e2e words and the test gate's long lists; the standard's `function-validator`, `function-handler`, `bare-error` and `read-path` tightened (no new deviation), and the editor hook checks `scripts/` and `e2e/`; the audits' layer, decision, catch and log fixes; `scripts/codemods/` removed (Task 101's move, which can't run again on this history).
+  - **The tests' code:** the PGlite socket server never hands the database to a closed connection; the fake Lichess's reset, takeback and drawn mate; the build hash reads every `.env*` Vite reads; the review counts only the measured load's calls; the PGlite snapshot is written atomically; the harness's made-on-first-ask routes run one at a time; the party relay survives a frame that isn't JSON; `pressTo` looks after its last press.
+- **Numbers:** 60 findings: 58 fixed, 2 kept with their reasons (the public form's submit off the write hook, the posted contact form under Turnstile). 13 new tests and 6 extended, in 15 files (one new: `links-state.test.ts`); 3 changed with the behaviour they held (the usage shapes, the article's `next`). Every new server test was run against the old code and failed there. Known deviations: 3 → 1 (`write-path`, the contact form). `scripts/`: 1,388 lines of spent codemod gone.
+- **Gates:** typecheck, Biome on the changed files, `pnpm standard` (no new deviation), `i18n:check`, and the touched and affected test files and the docs' tests: 25 files, 361 tests. Deferred to Task 127 by the owner's rule: Storybook, e2e (the harness and review changes run there first), the builds, knip, the bundle and the full suites.
+- **Deviations:** the harness and script fixes have no test of their own (the tools' and the tests' code, read and run by Task 127 and CI); P5's lock has none (PGlite has one connection).
+- **Left for the owner:** set the profile's time zone to an IANA zone (`/admin/portfolio/profile`, "Asia/Kathmandu") the next time you save it: the old "NPT · UTC+5:45" label is refused there, and the clock reads Kathmandu's time until then. No migration, no new setting.
+
+### Tasks 126b–126e: Code review of the other layers
 
 - **By layer** (the core, the admin, the apps, each product, the portfolio, scripts and tests), with the `code-review` skill at high effort. The owner can also run `/code-review ultra`, which is theirs to start.
 - **Looks for:** wrong behaviour, races, missing error paths, dead code, copies, needless complexity, weak types (no `as unknown as` left, every `biome-ignore` justified), effects that should be derived state, names.

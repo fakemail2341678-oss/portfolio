@@ -67,20 +67,22 @@ export function ArticlePage() {
 				</p>
 			</div>
 
-			<nav aria-label={m.portfolio_journal_next()} className="hm-field-ridge">
-				<Link
-					to="/journal/$slug"
-					params={{ slug: next.slug }}
-					className="hm-focus group block py-[clamp(4rem,8vw,7rem)]"
-				>
-					<div className="hm-container flex flex-col gap-4">
-						<p className="text-hm-lead text-hm-muted">{m.portfolio_journal_next()}</p>
-						<p className="hm-display text-hm-head decoration-[0.05em] decoration-hm-accent underline-offset-[0.12em] group-hover:underline">
-							{next.title}
-						</p>
-					</div>
-				</Link>
-			</nav>
+			{next ? (
+				<nav aria-label={m.portfolio_journal_next()} className="hm-field-ridge">
+					<Link
+						to="/journal/$slug"
+						params={{ slug: next.slug }}
+						className="hm-focus group block py-[clamp(4rem,8vw,7rem)]"
+					>
+						<div className="hm-container flex flex-col gap-4">
+							<p className="text-hm-lead text-hm-muted">{m.portfolio_journal_next()}</p>
+							<p className="hm-display text-hm-head decoration-[0.05em] decoration-hm-accent underline-offset-[0.12em] group-hover:underline">
+								{next.title}
+							</p>
+						</div>
+					</Link>
+				</nav>
+			) : null}
 		</article>
 	);
 }

@@ -8,5 +8,7 @@ export const habitsKeys = {
 	all: ["apps", "habits"] as const,
 	user: (userId: string) => [...habitsKeys.all, userId] as const,
 	overview: (userId: string) => [...habitsKeys.user(userId), "overview"] as const,
-	habit: (userId: string, id: string) => [...habitsKeys.user(userId), "habit", id] as const,
+	/** Every habit's page of the user: a check-in refreshes the one it changed, whichever it was. */
+	habits: (userId: string) => [...habitsKeys.user(userId), "habit"] as const,
+	habit: (userId: string, id: string) => [...habitsKeys.habits(userId), id] as const,
 };

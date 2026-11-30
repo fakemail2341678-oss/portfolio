@@ -143,6 +143,11 @@ export async function updateNote(
 export const syncNoteImages = (tx: Tx, ownerId: string, id: string, refs: ReadonlyArray<AttachmentRef>) =>
 	syncEntityAttachments(tx, { entityType: NOTE_ENTITY, entityId: id, ownerId }, refs);
 
+/**
+ * Pins or archives a note. Like sharing below, it keeps the note's version (`updatedAt`): the
+ * editor open on the note keeps its unsaved text and can still save, and the list's
+ * "most recently changed" order moves only for an edit.
+ */
 export async function setFlags(
 	tx: Tx,
 	ownerId: string,
@@ -151,7 +156,7 @@ export async function setFlags(
 ): Promise<NoteRow | null> {
 	const [row] = await tx
 		.update(note)
-		.set(flags)
+		.set({ ...flags, updatedAt: sql`${note.updatedAt}` })
 		.where(and(eq(note.id, id), ownedBy(note, ownerId)))
 		.returning();
 	return row ?? null;
@@ -160,7 +165,7 @@ export async function setFlags(
 export async function setShareToken(tx: Tx, ownerId: string, id: string, token: string | null) {
 	const [row] = await tx
 		.update(note)
-		.set({ shareToken: token })
+		.set({ shareToken: token, updatedAt: sql`${note.updatedAt}` })
 		.where(and(eq(note.id, id), ownedBy(note, ownerId)))
 		.returning();
 	return row ?? null;
@@ -206,6 +211,7 @@ export async function notesUsage(db: Db) {
 	return {
 		accounts: owners?.accounts ?? 0,
 		guests: owners?.guests ?? 0,
-		rows: { notes: owners?.notes ?? 0, shared: owners?.shared ?? 0, images: images?.total ?? 0 },
+		rows: { notes: owners?.notes ?? 0, images: images?.total ?? 0 },
+		parts: { shared: owners?.shared ?? 0 },
 	};
 }

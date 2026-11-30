@@ -1,3 +1,5 @@
+import { isTimeZone, zoneOffset } from "@/lib/i18n/date-only";
+
 /**
  * The sky over the range at a given moment, for "Kathmandu at this hour" (decision 0182).
  *
@@ -127,5 +129,12 @@ export function skyAt(time: number): Sky {
 	};
 }
 
-/** Minutes the visitor's clock is behind Kathmandu's (negative when ahead), from their UTC offset. */
-export const minutesBehindHome = (visitorUtcOffsetMinutes: number) => HOME.utcOffsetMinutes - visitorUtcOffsetMinutes;
+/**
+ * The owner's clock (HomeTime): the profile's time zone when it is one this runtime knows,
+ * else Kathmandu's (a profile written before 0358 holds a label, "NPT · UTC+5:45").
+ */
+export const clockZone = (timeZone: string) => (isTimeZone(timeZone) ? timeZone : HOME.timeZone);
+
+/** Minutes the visitor's clock is behind the owner's in `timeZone` at `at` (negative when ahead), from their UTC offset. */
+export const minutesBehindHome = (visitorUtcOffsetMinutes: number, timeZone: string = HOME.timeZone, at = Date.now()) =>
+	Math.round(zoneOffset(at, timeZone) / 60_000) - visitorUtcOffsetMinutes;

@@ -9,6 +9,7 @@ import { useListPage } from "@/hooks/use-list-page";
 import { deleteRows, updateRows } from "@/lib/crud/collection";
 import { m } from "@/paraglide/messages";
 import { shortUrl } from "../../lib/format";
+import { linkState } from "../../lib/state";
 import { linkModerationRows } from "../collection";
 import { linkModerationColumns } from "../columns";
 import { LinkModerationFilterControls, linkModerationFilters } from "../filters";
@@ -35,7 +36,7 @@ export function LinksModeration() {
 		optimistic: ({ ids, blocked }) =>
 			updateRows(collection, ids, (row) => {
 				row.blocked = blocked;
-				if (blocked) row.state = "blocked";
+				row.state = linkState(row, { isGuest: row.owner.guest, banned: row.owner.banned }, new Date());
 			}),
 	});
 	const remove = useCrudMutation(linkModerationMutations.delete(), {

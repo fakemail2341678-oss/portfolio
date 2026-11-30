@@ -27,7 +27,13 @@ const declared = { ...manifest.dependencies, ...manifest.devDependencies };
 const run = spawnSync("pnpm outdated --format json", { shell: true, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 // A slow registry answer prints a warning line first: the JSON starts at the first line that is "{".
 const start = run.stdout.search(/^\{/m);
-const outdated = JSON.parse(start === -1 ? "{}" : run.stdout.slice(start)) as Outdated;
+// 0: nothing outdated, 1: some. Anything else (no network, a registry error), or no JSON, is no answer:
+// read as "every package current", it would save a baseline that isn't one.
+if ((run.status !== 0 && run.status !== 1) || start === -1) {
+	console.error(`libraries: pnpm outdated gave no answer (exit ${run.status}).\n${run.stderr}`);
+	process.exit(1);
+}
+const outdated = JSON.parse(run.stdout.slice(start)) as Outdated;
 
 const installed = (name: string) => {
 	const file = `node_modules/${name}/package.json`;

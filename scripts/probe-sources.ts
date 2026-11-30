@@ -24,6 +24,7 @@
  * Flags: --dry-run (print, post nothing), --seconds=N (per title, default 45),
  * --headed (watch it).
  */
+import { existsSync } from "node:fs";
 import type { Browser, Page } from "playwright";
 
 /** What the source probe should try: the titles and the sources with their URLs. */
@@ -241,7 +242,8 @@ export async function probeOne(
 const flag = (name: string) => process.argv.find((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
 
 async function main() {
-	process.loadEnvFile?.(".env");
+	// The workflow gives its settings in the environment, with no .env (loadEnvFile throws on a missing file).
+	if (existsSync(".env")) process.loadEnvFile(".env");
 	const base = process.env.MARQUEE_PROBE_URL?.replace(/\/$/, "");
 	const secret = process.env.MARQUEE_PROBE_SECRET;
 	if (!base || !secret) {

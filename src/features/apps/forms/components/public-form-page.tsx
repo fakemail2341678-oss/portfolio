@@ -87,6 +87,8 @@ function PublicFormBody({ form }: { form: PublicForm }) {
 					if (!captcha.ready) throw ruleError("BAD_REQUEST", "Captcha not solved", m.auth_error_captcha());
 					const website = bots.current?.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
 					try {
+						// write: irreversible (a visitor's response, sent once with a single-use captcha token; the
+						// write hook's retries would send it again, so the form waits for the answer, as contact-form.tsx)
 						await submitFormResponse({
 							data: { slug: form.slug, answers, website, ...(captcha.token ? { captcha: captcha.token } : {}) },
 						});

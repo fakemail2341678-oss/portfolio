@@ -34,7 +34,8 @@ const GENERATED = /^(?:Merge |Revert "|fixup! |squash! )/;
 
 /** null when the message is fine, otherwise why it isn't. */
 export function checkCommitMessage(message: string): string | null {
-	const header = message.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#")) ?? "";
+	// \r too: an editor on Windows saves the message with CRLF line ends.
+	const header = message.split(/\r?\n/).find((line) => line.trim() !== "" && !line.startsWith("#")) ?? "";
 	if (GENERATED.test(header)) return null;
 	if (HEADER.test(header)) return null;
 	return `"${header}" isn't a Conventional Commit: <type>(<scope>)?: <summary>, type one of ${COMMIT_TYPES.join(", ")} (up to 100 characters).`;

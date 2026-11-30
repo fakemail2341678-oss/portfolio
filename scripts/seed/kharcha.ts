@@ -136,8 +136,10 @@ export async function seedKharcha(
 
 	const [asha, bikash] = people;
 	if (!asha || !bikash) throw new Error("kharcha seed: no people");
-	const member = await query(`select 1 from "kh_group_member" where "person_id" = $1 limit 1`, [asha]);
-	if (member.rows.length > 0) return { accounts, expenses: 0 };
+	// Written already when the trip is there, by its own id: the rows below have fixed ids, and Asha may
+	// have left it (or her account was deleted and made again), which a membership wouldn't show.
+	const trip = await query(`select 1 from "kh_group" where "id" = $1`, [stableId("kharcha-group", "Pokhara trip")]);
+	if (trip.rows.length > 0) return { accounts, expenses: 0 };
 
 	for (const owner of people) {
 		for (const friend of people) {
@@ -348,10 +350,21 @@ export const kharchaSeed: Seed = {
 		const people = await demoPeople(query);
 		await query(`delete from "kh_group" where "created_by" = any($1::uuid[])`, [people]);
 		await query(`delete from "kh_expense" where "created_by" = any($1::uuid[])`, [people]);
-		await query(`delete from "kh_payment" where "from_person" = any($1::uuid[]) or "to_person" = any($1::uuid[])`, [
-			people,
-		]);
-		await query(`delete from "kh_person" where "id" = any($1::uuid[])`, [people]);
+		await query(
+			`delete from "kh_payment" where "from_person" = any($1::uuid[]) or "to_person" = any($1::uuid[]) or "created_by" = any($1::uuid[])`,
+			[people],
+		);
+		// A demo person another account's expense or group still names stays, as a contact with no
+		// account (as when a real account is deleted): deleting them would break that account's data.
+		await query(
+			`delete from "kh_person" p where p."id" = any($1::uuid[])
+			 and not exists (select 1 from "kh_expense_payer" r where r."person_id" = p."id")
+			 and not exists (select 1 from "kh_expense_share" r where r."person_id" = p."id")
+			 and not exists (select 1 from "kh_share_tag" r where r."person_id" = p."id")
+			 and not exists (select 1 from "kh_group_member" r where r."person_id" = p."id")
+			 and not exists (select 1 from "kh_ledger" r where r."creditor_id" = p."id" or r."debtor_id" = p."id")`,
+			[people],
+		);
 		await deleteAccounts(
 			query,
 			KHARCHA_DEMO.map((person) => person.email),

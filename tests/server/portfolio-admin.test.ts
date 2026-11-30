@@ -161,6 +161,16 @@ describe("projects", () => {
 		expect(saved).toMatchObject({ title: "Renamed", status: "draft" });
 	});
 
+	it("deletes a published project or post only with portfolio:publish: it takes it off the site (decision 0358)", async () => {
+		const live = await projects.create(services(), project({ status: "published" }));
+		const draft = await projects.create(services(WRITER), project({ slug: "a-draft" }));
+		await expect(projects.remove(services(WRITER), [live.id, draft.id])).rejects.toMatchObject({ code: "FORBIDDEN" });
+		expect(await projects.remove(services(WRITER), [draft.id])).toEqual({ deleted: 1 });
+		expect(await projects.remove(services(), [live.id])).toEqual({ deleted: 1 });
+		const article = await posts.create(services(), post({ status: "published" }));
+		await expect(posts.remove(services(WRITER), [article.id])).rejects.toMatchObject({ code: "FORBIDDEN" });
+	});
+
 	it("reorders without making open edits stale, and lists in that order", async () => {
 		const a = await projects.create(services(), project({ slug: "a", title: "A" }));
 		const b = await projects.create(services(), project({ slug: "b", title: "B" }));
@@ -245,6 +255,9 @@ describe("testimonials", () => {
 		const shown = await save(ADMIN, hidden, true);
 		await expect(save(WRITER, shown, false)).rejects.toMatchObject(refused);
 		expect((await save(WRITER, shown, true)).published).toBe(true);
+		// Deleting a shown one hides it too (decision 0358).
+		await expect(sections.testimonials.remove(services(WRITER), [shown.id])).rejects.toMatchObject(refused);
+		expect(await sections.testimonials.remove(services(ADMIN), [shown.id])).toEqual({ deleted: 1 });
 	});
 });
 

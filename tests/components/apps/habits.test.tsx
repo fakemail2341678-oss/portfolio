@@ -92,6 +92,9 @@ describe("Habits' collections", () => {
 		await waitFor(() => expect(habits.get("h2")?.name).toBe("Walk"));
 		// A habit's page keys its check-ins by day only: they stay out of the strip's collection.
 		expect([...checkins.keys()]).toEqual([checkin.id]);
+		// A check-in on the list refreshes every habit's page: its heatmap reads the check-ins too.
+		await queryClient.invalidateQueries({ queryKey: habitsKeys.habits(USER) });
+		expect(queryClient.getQueryState(habitsKeys.habit(USER, "h2"))?.isInvalidated).toBe(true);
 	});
 });
 

@@ -16,14 +16,30 @@ function verify(token: string, secret: string): { channel: string; clientId: str
 	const wanted = createHmac("sha256", secret).update(`${head}.${claims}`).digest();
 	const given = Buffer.from(signature, "base64url");
 	if (wanted.length !== given.length || !timingSafeEqual(wanted, given)) return null;
-	const payload = JSON.parse(Buffer.from(claims, "base64url").toString()) as {
-		exp: number;
-		"x-ably-capability": string;
-		"x-ably-clientId": string;
-	};
-	if (payload.exp * 1000 < Date.now()) return null;
-	const [channel] = Object.keys(JSON.parse(payload["x-ably-capability"]) as Record<string, unknown>);
-	return channel ? { channel, clientId: payload["x-ably-clientId"] } : null;
+	// A throw here is in the server's upgrade listener, where it would stop the whole harness.
+	try {
+		const payload = JSON.parse(Buffer.from(claims, "base64url").toString()) as {
+			exp: number;
+			"x-ably-capability": string;
+			"x-ably-clientId": string;
+		};
+		if (payload.exp * 1000 < Date.now()) return null;
+		const [channel] = Object.keys(JSON.parse(payload["x-ably-capability"]) as Record<string, unknown>);
+		return channel ? { channel, clientId: payload["x-ably-clientId"] } : null;
+	} catch {
+		// Claims that aren't JSON: no identity, answered 401.
+		return null;
+	}
+}
+
+/** A client's frame, or null when it isn't JSON: one bad frame is ignored, not a crash of the harness. */
+function parseFrame(text: string): { t: "publish" | "presence"; data: unknown } | null {
+	try {
+		return JSON.parse(text) as { t: "publish" | "presence"; data: unknown };
+	} catch {
+		// Not JSON: nothing to relay.
+		return null;
+	}
 }
 
 export function servePartyRelay(server: Server, key: string) {
@@ -55,7 +71,8 @@ export function servePartyRelay(server: Server, key: string) {
 			rooms.set(channel, room);
 			room.set(clientId, { socket: client, data: null });
 			client.on("message", (raw) => {
-				const frame = JSON.parse(String(raw)) as { t: "publish" | "presence"; data: unknown };
+				const frame = parseFrame(String(raw));
+				if (!frame) return;
 				if (frame.t === "publish") {
 					broadcast(room, { t: "message", from: clientId, data: frame.data }, clientId);
 					return;

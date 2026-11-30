@@ -20,7 +20,8 @@ const PROTOCOL_3 = 196608;
 /** Messages that end a turn: Sync, simple Query, Flush (the client waits for output). */
 const TURN_ENDS = new Set(["S", "Q", "H"]);
 
-type Connection = { socket: Socket; started: boolean; buffer: Buffer; pending: Uint8Array[] };
+/** `closed`: released; it may not own the database again, though a turn of it may still be running. */
+type Connection = { socket: Socket; started: boolean; buffer: Buffer; pending: Uint8Array[]; closed: boolean };
 type Turn = { conn: Connection; messages: Uint8Array[] };
 
 /** Serves `db` on host:port. Returns the bound port and stop(). */
@@ -50,7 +51,13 @@ export async function servePglite(db: PGlite, { host = "127.0.0.1", port = 0 } =
 					}
 				});
 				const openSequence = turn.messages.at(-1)?.[0] === "H".charCodeAt(0);
-				owner = db.isInTransaction() || openSequence ? turn.conn : null;
+				const holds = db.isInTransaction() || openSequence;
+				// Closed while its turn ran (release saw no owner then): roll back now, or the database
+				// waits for a connection that will never send again.
+				if (holds && turn.conn.closed) {
+					owner = null;
+					if (db.isInTransaction()) await db.exec("rollback");
+				} else owner = holds ? turn.conn : null;
 			}
 		} finally {
 			pumping = false;
@@ -58,6 +65,7 @@ export async function servePglite(db: PGlite, { host = "127.0.0.1", port = 0 } =
 	};
 
 	const release = async (conn: Connection) => {
+		conn.closed = true;
 		for (let index = queue.length - 1; index >= 0; index--) if (queue[index]?.conn === conn) queue.splice(index, 1);
 		if (owner === conn) {
 			owner = null;
@@ -69,7 +77,7 @@ export async function servePglite(db: PGlite, { host = "127.0.0.1", port = 0 } =
 	const handle = (socket: Socket) => {
 		sockets.add(socket);
 		socket.setNoDelay(true);
-		const conn: Connection = { socket, started: false, buffer: Buffer.alloc(0), pending: [] };
+		const conn: Connection = { socket, started: false, buffer: Buffer.alloc(0), pending: [], closed: false };
 
 		const take = () => {
 			for (;;) {

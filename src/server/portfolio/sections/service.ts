@@ -13,13 +13,11 @@ import {
 	type TestimonialItem,
 	testimonialItemSchema,
 } from "@/features/portfolio/schema";
-import { canGrant } from "@/features/rbac/types";
-import { ruleError } from "@/lib/errors";
 import { localizedValue } from "@/lib/i18n/localized";
-import { m } from "@/paraglide/messages";
 import { changes } from "@/server/audit/record";
 import { withAudit } from "@/server/db/crud";
 import type { Services } from "@/server/services";
+import { assertMayPublish } from "../publish";
 import type { SectionKind, SectionRow } from "./repository";
 import * as repo from "./repository";
 
@@ -39,12 +37,6 @@ type Config<K extends SectionKind, Input, Item> = {
 	/** Whether the entry is public, for a section whose entries say so: changing it takes portfolio:publish (0355). */
 	published?: (row: SectionRow<K>) => boolean;
 };
-
-/** Refuses a save that changes what is public without the permission for it. */
-function assertMayPublish(actor: Services["actor"], before: boolean, after: boolean): void {
-	if (before === after || canGrant(actor, ["portfolio:publish"])) return;
-	throw ruleError("FORBIDDEN", "Missing permission: portfolio:publish", m.portfolio_error_publish());
-}
 
 function sectionService<K extends SectionKind, Input, Item extends { id: string }>(
 	kind: K,
@@ -90,6 +82,8 @@ function sectionService<K extends SectionKind, Input, Item extends { id: string 
 		remove: async ({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> => {
 			const rows = await withAudit(db, actor, async (tx, audit) => {
 				const deleted = await repo.deleteSection(tx, kind, ids);
+				// A published testimonial deleted leaves the site, as one unpublished (decision 0358).
+				for (const row of deleted) assertMayPublish(actor, config.published?.(row) ?? false, false);
 				audit(
 					...deleted.map((row) => ({
 						action: "portfolio-section.delete" as const,

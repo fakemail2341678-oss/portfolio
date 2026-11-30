@@ -162,6 +162,9 @@ function guardTests(): string[] {
 	return found;
 }
 
+/** The most files a narrowed gate lists on its command line; past it the gate runs whole. */
+const MAX_LISTED = 150;
+
 function testPlan(): Plan {
 	// Whole, with coverage and its floors as CI runs it (Part 9 Task 123); narrowed runs measure no floor.
 	if (full) return whole(...pnpm("test:coverage"));
@@ -170,6 +173,8 @@ function testPlan(): Plan {
 		(file) => CODE.test(file) && /^(src|tests|scripts|e2e|messages|\.storybook)\//.test(file),
 	);
 	const guards = guardTests();
+	// As `checkPlan`: past MAX_LISTED files the list overflows Windows' command line (8,191 characters).
+	if (code.length + guards.length > MAX_LISTED) return whole(...pnpm("test"));
 	return {
 		scope: `tests that import ${code.length} changed file${code.length === 1 ? "" : "s"}, and the ${guards.length} that read the source`,
 		steps: [
@@ -219,7 +224,10 @@ function e2eWords(): string[] {
 		const layer = /^src\/(?:features|functions|server)\/([a-z0-9-]+)\//.exec(file)?.[1];
 		if (layer && !/^(db|auth|email|attachments|routes|plugins)$/.test(layer)) words.add(layer.replace(/-admin$/, ""));
 		const route = /^src\/routes\/(?:_[a-z]+\/)*_?([a-z0-9-]+)/.exec(file)?.[1];
-		if (route) words.add(route);
+		// A layout's own index is its "/" page, which the review's titles show as " / ". A route.tsx is a
+		// layout: its pages are found by their own words, or by the shared-code step.
+		if (route === "index") words.add(" / ");
+		else if (route && route !== "route") words.add(route);
 		const flow = /^e2e\/flows\/([a-z0-9-]+)\.spec\.ts$/.exec(file)?.[1];
 		if (flow) words.add(`flows.${flow}\\.spec`);
 	}
@@ -236,7 +244,8 @@ function e2ePlan(): Plan {
 	const scope: string[] = [];
 	if (words.length > 0) {
 		// In brackets, so Git Bash doesn't take a leading slash for a path; here there is none, but the rule holds.
-		steps.push({ command: [...playwright, "--grep", `(${words.join("|")})`] });
+		// A word can match nothing (a server folder no page is named after): that is no failure.
+		steps.push({ command: [...playwright, "--grep", `(${words.join("|")})`, "--pass-with-no-tests"] });
 		scope.push(`pages and flows matching ${words.join(", ")}`);
 	}
 	if (files.some((file) => PAGE_SETUP.test(file) && !NOT_A_PAGE.test(file))) {
@@ -251,7 +260,7 @@ function e2ePlan(): Plan {
 function checkPlan(): Plan {
 	if (full) return whole(...pnpm("check"));
 	// A long list overflows Windows' command line; Biome is quick over everything anyway.
-	if (present.length === 0 || present.length > 150) return whole(...pnpm("check"));
+	if (present.length === 0 || present.length > MAX_LISTED) return whole(...pnpm("check"));
 	return {
 		scope: `${present.length} changed file${present.length === 1 ? "" : "s"}`,
 		steps: [{ command: pnpm("check", "--no-errors-on-unmatched", "--files-ignore-unknown=true", ...present) }],

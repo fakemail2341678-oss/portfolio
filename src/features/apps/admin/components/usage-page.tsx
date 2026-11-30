@@ -18,7 +18,6 @@ import { appsUsageQueryOptions } from "../queries";
  */
 export function AppsUsagePage() {
 	const { data: usage } = useSuspenseQuery(appsUsageQueryOptions());
-	const accounts = usage.apps.reduce((total, app) => total + app.accounts, 0);
 	const rows = usage.apps.reduce(
 		(total, app) => total + Object.values(app.rows).reduce((sum, value) => sum + value, 0),
 		0,
@@ -45,7 +44,7 @@ export function AppsUsagePage() {
 						icon={UserRoundIcon}
 						hint={m.apps_usage_guests_hint()}
 					/>
-					<StatCard label={m.apps_usage_accounts()} value={accounts} icon={UsersIcon} />
+					<StatCard label={m.apps_usage_accounts()} value={usage.accounts} icon={UsersIcon} />
 					<StatCard label={m.apps_usage_rows()} value={rows} icon={DatabaseIcon} />
 				</div>
 			</section>
@@ -78,7 +77,7 @@ export function AppsUsagePage() {
 									{entry.name()}
 								</span>
 								<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body">
-									{Object.entries(app.rows).map(([key, value]) => (
+									{Object.entries({ ...app.rows, ...app.parts }).map(([key, value]) => (
 										<div key={key} className="contents">
 											<dt className="text-muted-foreground">{entry.rows[key]?.() ?? key}</dt>
 											<dd className="text-end tabular-nums">{formatNumber(value)}</dd>

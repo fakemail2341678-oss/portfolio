@@ -10,7 +10,8 @@ import type { Db } from "@/server/db/types";
  * changes their own rows. A row of someone else's is "not found", never "forbidden":
  * the answer doesn't tell whether it exists.
  */
-type Owned = PgTable & { ownerId: PgColumn };
+/** A table of an app's rows: each has its owner. */
+export type Owned = PgTable & { ownerId: PgColumn };
 
 /** The condition every query of an app's repository includes (and its claim moves rows by). */
 export const ownedBy = (table: Owned, userId: string) => eq(table.ownerId, userId);

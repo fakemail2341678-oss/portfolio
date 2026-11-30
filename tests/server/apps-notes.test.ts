@@ -100,6 +100,15 @@ describe("Notes saves", () => {
 		expect(archived?.archived).toBe(true);
 	});
 
+	it("keeps the note's version when it is pinned or shared, so an open editor can still save", async () => {
+		const note = await aliceNote();
+		await notes.setNoteFlags(alice(), { id: note.id, pinned: true });
+		await notes.shareNote(alice(), note.id);
+		await notes.unshareNote(alice(), note.id);
+		const save = { id: note.id, updatedAt: note.updatedAt, title: "Edited", body: "", tags: [], images: [] };
+		expect(await code(notes.updateNote(alice(), save))).toBe("ok");
+	});
+
 	it(`allows ${NOTES_QUOTAS.notes} notes`, async () => {
 		await env.db.transaction((tx) =>
 			repo.insertNotes(
@@ -235,7 +244,7 @@ describe("Notes for guests", () => {
 		await notes.shareNote(alice(), note.id);
 		await env.db.transaction((tx) => notes.seedNotes(tx, "guest-1", "en"));
 		const usage = await notes.notesUsage(env.db);
-		expect(usage).toMatchObject({ accounts: 1, guests: 1, rows: { notes: 4, shared: 1, images: 0 } });
+		expect(usage).toMatchObject({ accounts: 1, guests: 1, rows: { notes: 4, images: 0 }, parts: { shared: 1 } });
 	});
 });
 

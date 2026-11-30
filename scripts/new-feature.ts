@@ -59,9 +59,29 @@ const rollback = () => {
 	spawnSync("git", ["checkout", "--", "."], { cwd: root, stdio: "inherit" });
 	const generated = created.filter((file) => existsSync(path.join(root, file)));
 	if (generated.length > 0) spawnSync("git", ["clean", "-fdq", "--", ...generated], { cwd: root, stdio: "inherit" });
-	// Migrations drizzle-kit wrote for this feature (named after it).
-	spawnSync("git", ["clean", "-fdq", "--", "drizzle"], { cwd: root, stdio: "inherit" });
+	// Migrations drizzle-kit wrote for this feature: only the untracked files this run made, not
+	// someone's own uncommitted migration (the start allows untracked files).
+	const made = untrackedIn("drizzle").filter((file) => !untrackedBefore.has(file));
+	if (made.length > 0) spawnSync("git", ["clean", "-fq", "--", ...made], { cwd: root, stdio: "inherit" });
 };
+
+/** The untracked files under `folder`, as git names them. */
+function untrackedIn(folder: string): string[] {
+	const listed = spawnSync("git", ["ls-files", "--others", "--exclude-standard", "--", folder], {
+		cwd: root,
+		encoding: "utf8",
+	});
+	return listed.stdout.split("\n").filter(Boolean);
+}
+const untrackedBefore = new Set(untrackedIn("drizzle"));
+
+// A throw once files are written (a template helper, a list that no longer parses) puts the tree
+// back as `fail` does: the header promises a restore on any failure.
+process.on("uncaughtException", (error) => {
+	console.error(error);
+	rollback();
+	process.exit(1);
+});
 
 const fail = (message: string): never => {
 	console.error(`new:feature: ${message}`);
@@ -419,8 +439,18 @@ function makeModule(product: ProductName) {
 		fail(`src/features/${product}/${feature} already exists`);
 	if (existsSync(path.join(root, "src/server", product, feature)))
 		fail(`src/server/${product}/${feature} already exists`);
-	if (new RegExp(`export const ${names.table}\\b`).test(read("src/server/db/schema/index.ts"))) {
-		fail(`the schema already exports "${names.table}"`);
+	// The product's own schema files: the index holds only `export * from` lines, so it names no table.
+	const productSchema = path.join(root, "src/server/db/schema", product);
+	const tableFiles = existsSync(productSchema)
+		? readdirSync(productSchema)
+				.filter((name) => name.endsWith(".ts"))
+				.map((name) => `src/server/db/schema/${product}/${name}`)
+		: [];
+	for (const file of tableFiles) {
+		const text = read(file);
+		if (new RegExp(`export const ${names.table}\\b`).test(text) || text.includes(`"${names.tableSql}"`)) {
+			fail(`${file} already declares "${names.table}" ("${names.tableSql}")`);
+		}
 	}
 
 	// 1. Files from the templates

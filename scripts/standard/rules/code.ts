@@ -90,6 +90,22 @@ const writeClass: Rule = {
 	},
 };
 
+/**
+ * Whether a useQuery's options say `enabled` with something other than `true`: the word alone
+ * anywhere in the call (`select: (d) => d.enabled`, `enabled: true`) gates nothing. Options built
+ * by a call (`useQuery(xOptions({ …, enabled }))`) are read as text, as before.
+ */
+function gatedByEnabled(call: ts.CallExpression, source: ts.SourceFile): boolean {
+	const options = call.arguments[0];
+	if (!options) return false;
+	if (!ts.isObjectLiteralExpression(options)) return /\benabled\b/.test(options.getText(source));
+	return options.properties.some((property) => {
+		if (ts.isShorthandPropertyAssignment(property)) return property.name.text === "enabled";
+		if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return false;
+		return property.name.text === "enabled" && property.initializer.kind !== ts.SyntaxKind.TrueKeyword;
+	});
+}
+
 const readPath: Rule = {
 	id: "read-path",
 	rule: `Page data is read with useSuspenseQuery after the loader's ensureQuery; useQuery needs enabled (asked for after an interaction) or a "// ${REASON_WORDS.read}: <reason>" comment.`,
@@ -97,7 +113,7 @@ const readPath: Rule = {
 		const found: Deviation[] = [];
 		calls(tree, sourceFiles(tree), (call, source, file) => {
 			if (!isNamed(call, "useQuery")) return;
-			if (/\benabled\b/.test(call.getText(source)) || hasReason(source, call, REASON_WORDS.read)) return;
+			if (gatedByEnabled(call, source) || hasReason(source, call, REASON_WORDS.read)) return;
 			found.push({
 				key: file,
 				line: lineOf(source, call),
@@ -276,11 +292,13 @@ const bareError: Rule = {
 		for (const file of sourceFiles(tree).filter((name) => SERVER_SIDE.test(name))) {
 			const source = parse(tree, file);
 			visit(source, (node) => {
+				// `throw new Error(…)` and `throw Error(…)` make the same bare Error.
+				const made = ts.isThrowStatement(node) ? node.expression : undefined;
 				if (
-					ts.isThrowStatement(node) &&
-					ts.isNewExpression(node.expression) &&
-					ts.isIdentifier(node.expression.expression) &&
-					node.expression.expression.text === "Error"
+					made !== undefined &&
+					(ts.isNewExpression(made) || ts.isCallExpression(made)) &&
+					ts.isIdentifier(made.expression) &&
+					made.expression.text === "Error"
 				) {
 					found.push({
 						key: file,

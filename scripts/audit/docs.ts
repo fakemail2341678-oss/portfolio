@@ -136,7 +136,7 @@ for (const doc of docs) {
 	read(doc)
 		.split("\n")
 		.forEach((line, index) => {
-			for (const match of line.matchAll(/(?<![\w.#/-])(0[0-2]\d{2})(?![\w/-]|\.\d)/g)) {
+			for (const match of line.matchAll(/(?<![\w.#/-])(0\d{3})(?![\w/-]|\.\d)/g)) {
 				const decision = match[1] ?? "";
 				if (!entries.has(decision)) unknownDecisions.push({ doc, line: index + 1, decision });
 			}

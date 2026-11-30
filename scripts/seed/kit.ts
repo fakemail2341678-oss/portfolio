@@ -38,7 +38,7 @@ export type Seed = {
 	about: string;
 	/** Makes accounts, so it needs `--password` (or `DEMO_PASSWORD`). */
 	needsPassword: boolean;
-	/** Runs on production with `--production` (the admin seed, the portfolio's content). */
+	/** Runs on production with `--production`: the admin seed alone (deployment.md; the image holds no seeds). */
 	productionSafe?: boolean;
 	/** Writes the demo rows; safe to run again. Returns one line for the log. */
 	run: (context: SeedContext) => Promise<string>;

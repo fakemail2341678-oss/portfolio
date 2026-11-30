@@ -98,7 +98,12 @@ const IdentitySection = withForm({
 				<LocalizedField form={form} fields="location" label={m.portfolio_admin_field_location()} maxLength={80} />
 				<form.AppField name="timezone">
 					{(field) => (
-						<field.TextField label={m.portfolio_admin_field_timezone()} placeholder="NPT · UTC+5:45" maxLength={40} />
+						<field.TextField
+							label={m.portfolio_admin_field_timezone()}
+							description={m.portfolio_admin_field_timezone_description()}
+							placeholder="Asia/Kathmandu"
+							maxLength={40}
+						/>
 					)}
 				</form.AppField>
 				<form.AppField name="availabilityStatus">

@@ -2,6 +2,7 @@ import "@tanstack/react-start/server-only";
 import { and, asc, eq, inArray, max, ne, notInArray, sql } from "drizzle-orm";
 import type { PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { notFound, updateVersioned } from "@/server/db/crud";
+import { lockQuota } from "@/server/db/quota";
 import { portfolioExperience, portfolioProcessStep, portfolioSkill, portfolioTestimonial } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 
@@ -50,6 +51,8 @@ export async function createSection<K extends SectionKind>(
 	values: Omit<SectionTable["$inferInsert"], "id" | "sortOrder">,
 ): Promise<SectionRow<K>> {
 	const table = anyTable(kind);
+	// Two creates at once would both read the same last position (decision 0358).
+	await lockQuota(tx, `portfolio-order:${kind}`);
 	const [last] = await tx.select({ order: max(table.sortOrder) }).from(table);
 	const [row] = await tx
 		.insert(table as PgTable)

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_site")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
 		const { profileQueryOptions } = await import("@/features/portfolio/queries");
-		return ensureQuery(context.queryClient, profileQueryOptions());
+		await ensureQuery(context.queryClient, profileQueryOptions());
 	},
 	staticData: { session: "skip", breadcrumb: staticCrumb(m.portfolio_section_label) },
 	// noindex is only the fallback (a 404 inside the section): every page's own seo() overrides it.

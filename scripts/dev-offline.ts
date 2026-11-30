@@ -72,10 +72,16 @@ const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "-
 	},
 });
 
-const stop = async (code: number) => {
-	vite.kill();
-	await served.stop();
-	process.exit(code);
+// Ctrl+C reaches Vite too, whose exit calls this again: one stop, every caller waiting on it, so the
+// process never exits while the database is still being written.
+let stopping: Promise<void> | undefined;
+const stop = (code: number) => {
+	stopping ??= (async () => {
+		vite.kill();
+		await served.stop();
+		process.exit(code);
+	})();
+	return stopping;
 };
 vite.on("exit", (code) => void stop(code ?? 0));
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void stop(0));

@@ -65,12 +65,25 @@ function readChain(initializer: ts.Expression, source: ts.SourceFile) {
 		} else if (step === "handler" && first) {
 			const isFunction = ts.isArrowFunction(first) || ts.isFunctionExpression(first);
 			const body = isFunction ? first.body : undefined;
-			found.handler = body && ts.isBlock(body) && body.statements.length > 1 ? "block" : "call";
+			// A block is a call only as `{ return <call> }`: one `if` or `try` is as much logic as two lines.
+			const [only, ...more] = body && ts.isBlock(body) ? body.statements : [];
+			const returnsCall =
+				only !== undefined &&
+				more.length === 0 &&
+				ts.isReturnStatement(only) &&
+				only.expression !== undefined &&
+				(ts.isCallExpression(only.expression) ||
+					(ts.isAwaitExpression(only.expression) && ts.isCallExpression(only.expression.expression)));
+			found.handler = body && ts.isBlock(body) && !returnsCall ? "block" : "call";
 			const parameter = isFunction ? first.parameters[0]?.name : undefined;
+			// `({ data })`, or `(ctx) => …ctx.data…`: both read the input, so both need a validator.
 			found.readsData =
 				parameter !== undefined &&
-				ts.isObjectBindingPattern(parameter) &&
-				parameter.elements.some((element) => (element.propertyName ?? element.name).getText(source) === "data");
+				(ts.isObjectBindingPattern(parameter)
+					? parameter.elements.some((element) => (element.propertyName ?? element.name).getText(source) === "data")
+					: ts.isIdentifier(parameter) &&
+						body !== undefined &&
+						new RegExp(`\\b${parameter.text}\\.data\\b`).test(body.getText(source)));
 		}
 		node = callee.expression;
 	}

@@ -362,6 +362,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0355](#0355-a-fresh-security-review-auths-surface-kharchas-invites-return-paths-request-bodies-rate-limit-keys-public-pages-of-banned-accounts-cis-scanners): A fresh security review: auth's surface, Kharcha's invites, return paths, request bodies, rate-limit keys, public pages of banned accounts, CI's scanners
 - [0356](#0356-gitleaks-skips-made-up-values-by-path): Gitleaks skips made-up values by path
 - [0357](#0357-the-cores-code-review-46-findings-41-fixed-5-kept-with-their-reasons): The core's code review: 46 findings, 41 fixed, 5 kept with their reasons
+- [0358](#0358-the-apps-the-portfolios-the-scripts-and-the-tests-shared-code-review-60-findings-58-fixed-2-kept-with-their-reasons): The apps', the portfolio's, the scripts' and the tests' shared code review: 60 findings, 58 fixed, 2 kept with their reasons
 </details>
 
 ---
@@ -5792,3 +5793,77 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **C10, going back only when the dialog's component saw itself open:** Test CRUD's dialog mounts with its param, so it would never go back.
   - **R5, a failure counter column:** a migration for what the existing `deleted_at` can say.
 - **Trade-off:** S7's single deadline returns a 5xx at once when its `Retry-After` would end past the call's timeout, where the call used to wait and try again. R1 and R3's locks are proved by reading, not by a test.
+
+## 0358: The apps', the portfolio's, the scripts' and the tests' shared code review: 60 findings, 58 fixed, 2 kept with their reasons
+
+- **What:** Part 9 Task 126a reviewed the apps (`features/apps`, `server/apps`, `functions/apps`, their routes, `/f` and `/l`), the portfolio (its feature, server, functions and `_site` routes), `scripts/` and the tests' shared code (`tests/utils`, `tests/setup`, `e2e/harness`, `e2e/support`) with the `code-review` skill at high effort, in six passes. Each finding was checked against the code before anything changed; each server fix's new test was run against the old code and failed there.
+
+  | # | Where | Finding | Verdict, fix | Test |
+  | --- | --- | --- | --- | --- |
+  | A1 | `server/apps/notes/repository.ts` | Pinning or sharing bumped the note's `updatedAt`: the open editor remounted from the server and lost unsaved text, and pinning moved it up "recently changed" | Fixed: `setFlags` and `setShareToken` keep the version, as forms' `setStatus` | `apps-notes.test.ts` |
+  | A2 | `apps/habits/components/habits-home-page.tsx` | A check-in refreshed the overview only: a habit's page showed the old heatmap for a minute | Fixed: `habitsKeys.habits(userId)`, every habit's page, refreshed too | `habits.test.tsx` |
+  | A3 | `server/apps/forms/service.ts` | A published form could be saved with no question, then took empty responses | Fixed: refused until it is taken down (`forms_save_empty_published`) | `apps-forms.test.ts` |
+  | A4 | `server/apps/links/service.ts` | Moderation showed a banned account's links as live; they don't redirect (0355) | Fixed: `mayPublish` in the Live filter, a `banned` state ("Owner banned") | `apps-links.test.ts` |
+  | A5 | `apps/admin/components/usage-page.tsx` | Rows added shared notes and published forms, parts of rows already counted | Fixed: those are `parts`, shown beside the rows, not added | `apps-notes`, `apps-forms` (changed with it) |
+  | A6 | same | Accounts added each app's count: one account in three apps was 3 | Fixed: one distinct count over the apps' main tables (`owned` in `APP_SERVERS`) | `apps-usage.test.ts` |
+  | A7 | `apps/forms/lib/results.ts` | The CSV wrote -5 as text, `'-5` (`csvCell` guards text that starts with "-") | Fixed: numbers stay numbers | `forms-fields.test.ts` |
+  | A8 | `apps/links/admin/components/links-moderation-page.tsx` | Unblock left the badge on Blocked until the refetch | Fixed: the state asked again of `linkState`, now shared (`lib/state.ts`) | `links-state.test.ts` |
+  | A9 | `server/apps/links/service.ts` | An edit took an expiry already past, which a create refuses | Fixed | `apps-links.test.ts` |
+  | A10 | `apps/forms/components/public-form-page.tsx` | The public submit isn't on the write hook | Kept: the captcha's token is used once, so the hook's retries can't resend it; it waits for the server, as the contact form. Its class is said (`// write: irreversible`) | none |
+  | P1 | `server/portfolio/messages/service.ts` | With Turnstile set, the form without its script can't send (the widget is drawn by script) | Kept: a check a plain post could skip would stop no bot. The page now says the check needs JavaScript and points to the address beside the form | none (a message) |
+  | P2 | `portfolio/components/chrome/home-time-badge.tsx` | The profile's time zone was never read: the clock said Kathmandu's time "in Berlin" | Fixed: an IANA zone, checked by the form; the clock and its gap follow it on the day (`clockZone`, `minutesBehindHome`); an older label falls back to Kathmandu; the seed's is `Asia/Kathmandu` | `portfolio-ui.test.tsx`, `terrain.test.ts` |
+  | P3 | `functions/portfolio.ts`, `portfolio-sections.ts` | Deleting something published, which takes it off the site, needed only `portfolio:write` | Fixed: it needs `portfolio:publish`, one guard in `server/portfolio/publish.ts` | `portfolio-admin.test.ts` |
+  | P4 | `server/portfolio/public.ts` | A draft previewed alone linked "Next" to itself without `?preview=1`: a 404 | Fixed: no next link when the next one would be itself | `portfolio-public.test.ts` |
+  | P5 | `server/portfolio/projects/repository.ts`, `sections/repository.ts` | Two creates at once took one position | Fixed: the read of the last position under `lockQuota` | none: PGlite has one connection |
+  | P6 | `portfolio/schema.ts` | A reorder with an id twice left a gap and counted twice | Fixed: `reorderSchema` takes each id once | `portfolio-data.test.ts` |
+  | P7 | `routes/_site.tsx`, `_site/work/index.tsx`, `_site/journal/index.tsx` | Loaders returned data `head` never reads (MUST 1): sent twice in the HTML | Fixed | none |
+  | P8 | `portfolio/components/sections/hero-section.tsx` | `lang="en"` on the whole column put the Nepali sentence, clock and buttons under English | Fixed: on the name and the availability note only (and the note on the contact page and section) | none |
+  | P9 | `portfolio/components/contact/copy-email-button.tsx`, `art/drift.ts` | A timer without its reason; a module with no component in `components/` | Fixed: `// timer:`, `lib/drift.ts`; the menu's Escape got its `// keys:` too, so two of the three known deviations left the list | `standard.test.ts` |
+  | P10 | `portfolio/admin/components/messages-inbox-page.tsx` | Reply said it quoted the message and didn't; the dialog's address wasn't encoded | Fixed: the comment (a quote would pass some mail apps' 2,000-character limit), the address encoded | none |
+  | S1 | `scripts/probe-sources.ts`, `record-tmdb-fixtures.ts`, `record-lichess-fixtures.ts` | `process.loadEnvFile?.(".env")` throws with no `.env`: the daily probe failed in Actions every day | Fixed: read only when it exists | none (CI's probe run) |
+  | S2 | `scripts/seed/kharcha.ts` | `--reset` failed when another account's expense named a demo person | Fixed: a person still named stays, as a contact with no account; payments a demo person made go | `kharcha-seed.test.ts` |
+  | S3 | same | The rerun guard was Asha's membership; a deleted and remade account re-inserted the trip's fixed ids | Fixed: the trip's own id | `seed-kit.test.ts` (unchanged, green) |
+  | S4 | `scripts/seed/taskline.ts`, `core.ts` | Reset deleted by key or name: an owner's project keyed WEB or V2, an item "Volume knob" | Fixed: by stable ids; the team's own field, template and rule by name in the team workspace | `seed-kit.test.ts` |
+  | S5 | `scripts/record-tmdb-fixtures.ts` | Deleted every fixture before recording; a 429 halfway left half | Fixed: records aside, swaps at the end | none |
+  | S6 | `scripts/record-lichess-fixtures.ts` | A stream that sent nothing wrote an empty fixture over a good one | Fixed: refused, the fixture kept | none |
+  | S7 | `scripts/dev-local.ts`, `dev-offline.ts` | Ctrl+C ran `stop` twice; the second could exit while PGlite still wrote | Fixed: one stop, every caller waits on it | none |
+  | S8 | `scripts/load-test.ts` | `--concurrency=0` sent nothing and passed | Fixed: whole numbers above 0; a run with no time fails | none |
+  | S9 | `scripts/seed/kit.ts` | Said the portfolio seed runs on production; deployment.md says only the admin's | Fixed: the comment | none |
+  | S10 | `scripts/check-commit-msg.ts` | A CRLF message was refused | Fixed | `check-commit-msg.test.ts` |
+  | U1 | `scripts/audit/docs.ts` | Decision numbers from 0300 weren't checked | Fixed | none (an audit) |
+  | U2 | `scripts/audit/lib.ts` | `layerOf` put `record-link.tsx`, `skip-link.tsx` and other core files in the apps | Fixed | none |
+  | U3 | `scripts/audit/measure.ts` | Exited before the log's last chunks were written | Fixed: exits once the stream ends | none |
+  | U4 | same | Joined the command's arguments with spaces: a quoted `-t "list contract"` became two | Fixed: each quoted again | none |
+  | U5 | `scripts/audit/libraries.ts` | An offline run saved "every dependency current" | Fixed: no answer, no file, exit 1 | none |
+  | U6 | `scripts/audit/lighthouse.ts` | A page whose runs all failed was saved with scores of 0 | Fixed: nothing saved, exit 1 | none |
+  | U7 | `scripts/audit/errors.ts` | Any `//` in a `.catch` chain (a URL) counted as its comment | Fixed: the handler and the comment above its statement | none |
+  | U8 | `scripts/audit/code.ts` | "ably" matched "probably" | Fixed: a word | none |
+  | U9, U10 | `scripts/codemods/` | Chained moves mishandled; the follow-ups read commit `736a784`, gone with the history's squash | Removed: Task 101's move is done and can't run again here; the `init` commit keeps it | none |
+  | G1 | `scripts/new-feature.ts` | `--in <product>` looked for a taken table name in the schema index, which names none | Fixed: the product's schema files, the TypeScript and the SQL names | none |
+  | G2 | same | A failed run's rollback deleted every untracked file in `drizzle/`, someone's own migration too | Fixed: only the files the run made | none |
+  | G3 | same | A throw after files were written left the tree half made | Fixed: any throw rolls back | none |
+  | G4 | `scripts/gates.ts` | A word matching no test (`index`, `http`) failed the e2e gate | Fixed: a layout's index is its `/` page, `--pass-with-no-tests` | none |
+  | G5 | same | The narrowed test gate listed any number of files: past 8,191 characters cmd refuses | Fixed: past 150, whole, as `pnpm check` | none |
+  | G6 | `scripts/lib/local-db.ts` | A first `dev:local` start killed while seeding never seeded again | Fixed: `.data/pglite.seeded` written after the seeds | none |
+  | G7 | `scripts/standard/rules/functions.ts` | `handler((ctx) => … ctx.data …)` needed no validator; a one-statement `if` counted as a call | Fixed | `standard.test.ts` (no new deviation) |
+  | G8 | `scripts/standard/rules/code.ts` | `throw Error(…)` passed `bare-error` | Fixed | same |
+  | G9 | same | `read-path` took the word `enabled` anywhere, `enabled: true` too | Fixed: an `enabled` option that isn't `true` | same |
+  | G10 | `scripts/standard/hook.ts` | The editor hook ran the standard on neither `scripts/` nor `e2e/` | Fixed | none |
+  | T1 | `e2e/harness/pglite-server.ts` | A connection closed during its own turn could own the database for good: every later query hung | Fixed: a closed connection never owns it; its transaction is rolled back | none |
+  | T2 | `e2e/harness/lichess-play.ts` | Reset left games alive: a pending AI move and flag could reach a later test | Fixed: every game over first | none |
+  | T3 | `e2e/harness/build-hash.ts` | `.env.local` and `.env.production*` weren't in the build's hash: a stale build was reused | Fixed | none |
+  | T4 | `e2e/support/review.ts` | The warm-up load's idle calls could count against the measured load | Fixed: only the measured document's | none |
+  | T5 | `tests/setup/pglite.ts` | The snapshot was written in place; a killed run left a broken one for good | Fixed: written aside, renamed | none |
+  | T6 | `e2e/harness/inbox.ts` | Two workers asking for a review row at once both inserted one | Fixed: those routes run one at a time | none |
+  | T7 | `e2e/harness/marquee-relay.ts` | A frame or token that isn't JSON threw in a listener and stopped the harness | Fixed | none |
+  | T8, T9 | `e2e/harness/lichess-play.ts` | A mate that offered a draw answered 400; a takeback before the proposer's first move undid the other's | Fixed | none |
+  | T10 | `e2e/support/keyboard.ts` | `pressTo` didn't look after its last press | Fixed | none |
+
+- **Why:** the plan asks for every confirmed finding fixed, with a test where it was a bug (PLAN Task 126). The harness and script fixes have no test of their own: they are the tests' and the tools' code, proved by reading, by the next run of the suites (Task 127) and by CI. P2 makes the profile's time zone what its field says: before, it was a label nothing showed. P3 extends 0355's rule to deletes: unpublishing and deleting take a page off the site alike.
+- **Alternatives considered:**
+  - **P1, Turnstile skipped for the posted form:** every bot would post without script. **A signed token from the server in the page:** a bot reads it as easily.
+  - **P2, dropping the time zone field:** a migration for a field the clock can use. **Keeping the clock Kathmandu's and taking the place from `HOME`:** the profile's location would then disagree with it.
+  - **A5, a `total` per app:** the parts would still be listed as rows.
+  - **S4, stable ids for the team's field, template and rule:** databases seeded before would keep their copies, and the unique names would then refuse the seed.
+  - **T6, every harness route one at a time:** slows every test's resets for six routes' sake.
+- **Trade-off:** the posted contact form still can't send while Turnstile is on. Kharcha, Marquee and Taskline keep their own `isTimeZone` copies: `src/lib/i18n/date-only.ts` has one now, for 126b–126e.

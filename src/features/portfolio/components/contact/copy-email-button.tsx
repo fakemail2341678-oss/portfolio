@@ -14,6 +14,7 @@ export function CopyEmailButton({ email }: { email: string }) {
 
 	useEffect(() => {
 		if (!copied) return;
+		// timer: the "Copied" state ends once, a while after the click: nothing to debounce or throttle.
 		const timer = window.setTimeout(() => setCopied(false), RESET_AFTER_MS);
 		return () => window.clearTimeout(timer);
 	}, [copied]);

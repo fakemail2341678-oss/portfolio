@@ -5,7 +5,7 @@ import { MountainFrame } from "../art/mountain-frame";
 import { ProjectMountain } from "../art/project-mountain-image";
 
 /** The exit of a case study, on the ridge field: the next project as one large link, its mountain ready to morph. */
-export function NextProject({ next }: { next: ProjectDetail["next"] }) {
+export function NextProject({ next }: { next: NonNullable<ProjectDetail["next"]> }) {
 	return (
 		<nav aria-label={m.portfolio_case_next()} className="hm-field-ridge">
 			<Link

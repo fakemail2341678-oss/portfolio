@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { and, count, desc, eq, gte, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
-import type { LinkItem, LinkState, Tally } from "@/features/apps/links/types";
+import { type LinkOwner, linkState } from "@/features/apps/links/lib/state";
+import type { LinkItem, Tally } from "@/features/apps/links/types";
 import { mayPublish, ownedBy } from "@/server/apps/ownership";
 import { type LinkRow, link, linkClick, user } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
@@ -12,19 +13,6 @@ import type { ClickFacts } from "./clicks";
  * reads across owners under its own permission.
  */
 
-/** Why a link doesn't redirect now, in the order the redirect checks (src/routes/l/$slug.ts). */
-export function linkState(
-	row: Pick<LinkRow, "active" | "expiresAt" | "blockedAt">,
-	ownerIsGuest: boolean,
-	now: Date,
-): LinkState {
-	if (row.blockedAt) return "blocked";
-	if (ownerIsGuest) return "guest";
-	if (!row.active) return "paused";
-	if (row.expiresAt && row.expiresAt <= now) return "expired";
-	return "live";
-}
-
 const clickCounts = (db: Db | Tx) =>
 	db
 		.select({ linkId: linkClick.linkId, total: count().as("clicks") })
@@ -32,7 +20,7 @@ const clickCounts = (db: Db | Tx) =>
 		.groupBy(linkClick.linkId)
 		.as("click_counts");
 
-export const toLinkItem = (row: LinkRow & { clicks: number }, ownerIsGuest: boolean, now: Date): LinkItem => ({
+export const toLinkItem = (row: LinkRow & { clicks: number }, owner: LinkOwner, now: Date): LinkItem => ({
 	id: row.id,
 	slug: row.slug,
 	target: row.target,
@@ -40,7 +28,7 @@ export const toLinkItem = (row: LinkRow & { clicks: number }, ownerIsGuest: bool
 	active: row.active,
 	expiresAt: row.expiresAt?.toISOString() ?? null,
 	blocked: row.blockedAt !== null,
-	state: linkState(row, ownerIsGuest, now),
+	state: linkState({ ...row, blocked: row.blockedAt !== null }, owner, now),
 	clicks: row.clicks,
 	createdAt: row.createdAt.toISOString(),
 });
@@ -185,6 +173,7 @@ export function moderationRows(db: Db | Tx, where: SQL | undefined) {
 			ownerName: user.name,
 			ownerEmail: user.email,
 			ownerIsGuest: sql<boolean>`coalesce(${user.isAnonymous}, false)`,
+			ownerBanned: sql<boolean>`coalesce(${user.banned}, false)`,
 		})
 		.from(link)
 		.innerJoin(user, eq(user.id, link.ownerId))

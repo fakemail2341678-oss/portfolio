@@ -198,7 +198,8 @@ function HabitsList({ userId }: { userId: string }) {
 		undo: (id) => deletedMessage(rows, [id], (habit) => habit.name),
 	});
 	const checkin = useCrudMutation(habitMutations.checkin(), {
-		invalidate: [habitsKeys.overview(userId)],
+		// A habit's page (its heatmap, its count this year) reads the check-ins too.
+		invalidate: [habitsKeys.overview(userId), habitsKeys.habits(userId)],
 		optimistic: ({ habitId, day, count }) => {
 			const id = checkinId(habitId, day);
 			if (count === 0) deleteRows(checkinCollection, [id]);

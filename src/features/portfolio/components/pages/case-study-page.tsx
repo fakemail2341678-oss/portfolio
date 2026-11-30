@@ -67,7 +67,7 @@ export function CaseStudyPage() {
 				</div>
 			</div>
 
-			<NextProject next={next} />
+			{next ? <NextProject next={next} /> : null}
 		</article>
 	);
 }

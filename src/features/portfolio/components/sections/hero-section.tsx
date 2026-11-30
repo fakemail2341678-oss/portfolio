@@ -12,7 +12,7 @@ import { ButtonLink, TextAnchor, TextLink } from "../primitives/text-link";
 
 type HeroProfile = Pick<
 	Profile,
-	"name" | "initials" | "role" | "location" | "availability" | "resume" | "generatedAt" | "lang"
+	"name" | "initials" | "role" | "location" | "timezone" | "availability" | "resume" | "generatedAt" | "lang"
 >;
 
 type HeroSectionProps = {
@@ -49,17 +49,23 @@ export function HeroSection({ profile, projects, total }: HeroSectionProps) {
 				className="h-[clamp(8.5rem,38vw,12rem)] md:h-[clamp(8rem,18vw,20rem)]"
 			/>
 			<div className="hm-container hm-grid items-start gap-y-12 pt-[clamp(1.75rem,3.5vw,3rem)] pb-[clamp(3rem,6vw,5rem)]">
-				<div className="col-span-4 flex flex-col gap-3 md:col-span-7" lang={profile.lang}>
-					<div className="@container">
+				{/* lang only on the profile's own text: the column's sentence, clock and buttons are the page's language. */}
+				<div className="col-span-4 flex flex-col gap-3 md:col-span-7">
+					<div className="@container" lang={profile.lang}>
 						<FittedName as="h1" id="hero-title" name={profile.name} animate />
 					</div>
 					<p className="mt-[clamp(0.75rem,1.5vw,1.25rem)] font-medium text-hm-lead">
 						{m.portfolio_hero_sentence({ role: profile.role, place: profile.location })}
 					</p>
 					{profile.availability.note ? (
-						<AvailabilityNote availability={profile.availability} className="text-hm-body" />
+						<AvailabilityNote availability={profile.availability} lang={profile.lang} className="text-hm-body" />
 					) : null}
-					<HomeTime generatedAt={profile.generatedAt} location={profile.location} className="text-hm-muted" />
+					<HomeTime
+						generatedAt={profile.generatedAt}
+						location={profile.location}
+						timeZone={profile.timezone}
+						className="text-hm-muted"
+					/>
 					<div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-4">
 						<ButtonLink to="/contact">{m.portfolio_hero_contact()}</ButtonLink>
 						{profile.resume ? (

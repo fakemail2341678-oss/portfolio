@@ -78,7 +78,8 @@ export type ProjectDetail = {
 	/** 1-based position among the published projects, for the big index numeral. */
 	index: number;
 	total: number;
-	next: Pick<ProjectSummary, "slug" | "title" | "client" | "cover">;
+	/** Null when there is no other: the only project, or a draft previewed before anything is published. */
+	next: Pick<ProjectSummary, "slug" | "title" | "client" | "cover"> | null;
 	/** Shown as a draft preview (only to someone who may read drafts). */
 	draft: boolean;
 };
@@ -118,8 +119,8 @@ export type Post = PostSummary & {
 
 export type PostDetail = {
 	post: Post;
-	/** The next older post (wraps to the newest), for the article footer. */
-	next: Pick<PostSummary, "slug" | "title" | "publishedAt">;
+	/** The next older post (wraps to the newest), for the article footer; null when there is no other. */
+	next: Pick<PostSummary, "slug" | "title" | "publishedAt"> | null;
 	draft: boolean;
 };
 

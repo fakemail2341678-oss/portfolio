@@ -17,7 +17,8 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 /** What Biome reads here, and what the standard's rules read. */
 const LINTED = /\.(ts|tsx|mts|mjs|js|jsx|json|css)$/;
-const CHECKED = /^(src|tests|drizzle|messages)\//;
+/** The standard reads the same roots as `pnpm standard` (ROOTS in tree.ts). */
+const CHECKED = /^(src|tests|scripts|e2e|drizzle|messages)\//;
 /** Enough of an answer to act on; the commands print the rest. */
 const LIMIT = 4000;
 

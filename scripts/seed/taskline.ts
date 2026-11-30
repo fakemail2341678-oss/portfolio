@@ -688,15 +688,28 @@ export const tasklineSeed: Seed = {
 		);
 	},
 	reset: async (query) => {
-		const keys = PROJECTS.map((project) => project.key);
-		await query(`delete from "tl_project" where "key" = any($1::text[]) or "key" ~ $2`, [keys, VOLUME_KEY]);
-		await query(`delete from "tl_field" where "name" in ('Severity', 'Reviewer', 'Signed off')`);
-		await query(`delete from "tl_template" where "name" = 'Website launch'`);
-		await query(`delete from "tl_automation" where "name" = 'Urgent bugs tell the lead'`);
+		// Only what the seed wrote, by the ids it gave: an owner's own project keyed WEB or V2 stays
+		// (kit.ts). The demo projects' fields (Reviewer, Signed off) go with them; the team's own three
+		// are found in the team workspace, where a field's or a template's name is unique.
+		const ids = PROJECTS.map((project) => stableId("taskline-project", project.key));
+		await query(
+			`delete from "tl_project" where "id" = any($1::uuid[])
+			 or ("key" ~ $2 and "id" = ${sqlStableId(`'volume-tl-project-' || substr("key", 2)`)})`,
+			[ids, VOLUME_KEY],
+		);
+		const team = `(select "id" from "tl_workspace" where "kind" = 'team')`;
+		await query(
+			`delete from "tl_field" where "workspace_id" in ${team} and "project_id" is null and "name" = 'Severity'`,
+		);
+		await query(`delete from "tl_template" where "workspace_id" in ${team} and "name" = 'Website launch'`);
+		await query(
+			`delete from "tl_automation" where "workspace_id" in ${team} and "project_id" is null and "name" = 'Urgent bugs tell the lead'`,
+		);
 		const emails = TASKLINE_TEAM.map((person) => person.email);
 		await query(
 			`delete from "tl_member" where "user_id" in (select "id" from "user" where "email" = any($1::text[]))
-			 or ("user_id" is null and "display_name" like $2)
+			 or ("user_id" is null and "display_name" like $2
+				and "id" = ${sqlStableId(`'volume-tl-member-' || substr("display_name", 15)`)})
 			 or "id" = ${sqlStableId(`'taskline-admin-member-' || "user_id"`)}`,
 			[emails, VOLUME_MEMBER],
 		);

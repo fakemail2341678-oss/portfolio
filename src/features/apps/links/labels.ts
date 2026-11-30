@@ -8,6 +8,7 @@ export const LINK_STATE = defineStatuses<LinkState>({
 	paused: { tone: "neutral", label: m.links_state_paused },
 	expired: { tone: "warning", label: m.links_state_expired },
 	blocked: { tone: "danger", label: m.links_state_blocked },
+	banned: { tone: "danger", label: m.links_state_banned },
 	guest: { tone: "info", label: m.links_state_guest },
 });
 

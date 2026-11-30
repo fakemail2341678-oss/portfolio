@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ImageAsset } from "@/features/attachments/schema";
 import { versionSchema } from "@/lib/concurrency";
 import { isoDateTime } from "@/lib/crud/schema";
+import { isTimeZone } from "@/lib/i18n/date-only";
 import type { Localized } from "@/lib/i18n/localized";
 import type { Paged } from "@/lib/list/paging";
 import { SLUG_PATTERN } from "@/lib/slug";
@@ -165,7 +166,8 @@ const profileFields = {
 	initials: required({ max: 2 }),
 	role: localizedText({ max: 80 }),
 	location: localizedText({ max: 80 }),
-	timezone: required({ max: 40 }),
+	/** An IANA zone ("Asia/Kathmandu"): HomeTime shows its time (decision 0358). */
+	timezone: required({ max: 40 }).refine(isTimeZone, { error: () => m.portfolio_error_time_zone() }),
 	email: email(),
 	availabilityStatus: z.enum(AVAILABILITY_STATUSES),
 	availabilityNote: localizedText({ max: 200, optional: true }),
@@ -369,7 +371,14 @@ export const slugCheckSchema = z.strictObject({
 	id: z.uuid().optional(),
 });
 export const statusUpdateSchema = z.strictObject({ id: z.uuid(), status: z.enum(PORTFOLIO_STATUSES) });
-export const reorderSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(500) });
+/** A display order: each id once (a repeated one would leave a gap and count twice in the audit). */
+export const reorderSchema = z.strictObject({
+	ids: z
+		.array(z.uuid())
+		.min(1)
+		.max(500)
+		.refine((ids) => new Set(ids).size === ids.length),
+});
 
 // ---------------------------------------------------------------------------
 // Ordered sections: experience, skills, process steps, testimonials. Each is a

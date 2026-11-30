@@ -35,7 +35,8 @@ const hit = (file: string, line: number): Hit => ({ file, line, layer: layerOf(f
 const PURPOSES: ReadonlyArray<[purpose: string, pattern: RegExp]> = [
 	[
 		"subscribes to a stream, a channel or a store",
-		/EventSource|WebSocket|\.subscribe\(|BroadcastChannel|ably|\.on\(|navigator\.locks/i,
+		// Ably as a word: a bare "ably" matched "probably" and "reliably".
+		/EventSource|WebSocket|\.subscribe\(|BroadcastChannel|\bably\b|\.on\(|navigator\.locks/i,
 	],
 	["listens to key presses", /addEventListener\(\s*"key(down|up|press)"/],
 	["listens to another DOM event", /addEventListener\(/],

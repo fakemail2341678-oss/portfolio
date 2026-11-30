@@ -22,7 +22,9 @@ const control =
 const postedError = (code: AppErrorCode | undefined) => {
 	if (code === undefined) return undefined;
 	if (code === "VALIDATION") return m.portfolio_contact_form_check();
-	if (code === "BAD_REQUEST") return m.auth_error_captcha();
+	// The only refusal of a posted form that isn't its fields: Turnstile, which a page without its
+	// script can't pass (a check a post could skip would stop no bot). The address is on the page.
+	if (code === "BAD_REQUEST") return m.portfolio_contact_needs_script();
 	return errorMessage(new AppError(code, "Contact form refused"));
 };
 

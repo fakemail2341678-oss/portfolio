@@ -10,7 +10,7 @@ export const profile = {
 	initials: "AK",
 	role: { en: "Software engineer", ne: "सफ्टवेयर इन्जिनियर" },
 	location: { en: "Patan Dhoka, Lalitpur", ne: "पाटन ढोका, ललितपुर" },
-	timezone: "NPT · UTC+5:45",
+	timezone: "Asia/Kathmandu",
 	email: "hello@example.com",
 	// No note: the hero shows availability only once the owner writes one.
 	availability: { status: "open", note: { en: "", ne: "" } },

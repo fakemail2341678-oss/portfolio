@@ -21,7 +21,7 @@ export function HeroRange({ seed, sky, className }: HeroRangeProps) {
 	useEffect(() => {
 		let stop: (() => void) | undefined;
 		let cancelled = false;
-		void import("./drift").then(({ startDrift }) => {
+		void import("../../lib/drift").then(({ startDrift }) => {
 			if (!cancelled && range.current) stop = startDrift(range.current);
 		});
 		return () => {

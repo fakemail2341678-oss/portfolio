@@ -107,6 +107,10 @@ export async function saveForm(
 	return inTransaction(db, async (tx) => {
 		const row = await repo.saveForm(tx, user.id, id, updatedAt, set);
 		if (!row) throw notFound("Form");
+		// As publishing: a live form with no question would take empty responses.
+		if (row.status === "published" && row.fields.length === 0) {
+			throw ruleError("BAD_REQUEST", "A published form needs a question", m.forms_save_empty_published());
+		}
 		return toDetail(row, await repo.countResponses(tx, id));
 	});
 }

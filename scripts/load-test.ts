@@ -74,6 +74,11 @@ async function main() {
 	const base = values.url.replace(/\/$/, "");
 	const requests = Number(values.requests);
 	const concurrency = Number(values.concurrency);
+	// NaN or 0 would send nothing, and an empty run's p95 of 0 passes every budget.
+	if (![requests, concurrency].every((value) => Number.isInteger(value) && value > 0)) {
+		process.stderr.write("--requests and --concurrency take whole numbers above 0\n");
+		process.exit(1);
+	}
 	const health = await fetch(`${base}/api/health`).catch(() => null);
 	if (!health?.ok) {
 		process.stderr.write(`No server answers at ${base}. Start one: node e2e/harness/server.ts\n`);
@@ -89,7 +94,7 @@ async function main() {
 		const p95 = percentile(times, 0.95);
 		const over = p95 > target.p95Ms;
 		const bad = [...failures].map(([status, count]) => `${count}× ${status}`).join(", ");
-		failed ||= over || failures.size > 0;
+		failed ||= over || failures.size > 0 || times.length === 0;
 		const ms = (value: number) => `${Math.round(value)}`.padStart(8);
 		process.stdout.write(
 			`${target.path.padEnd(18)}${ms(percentile(times, 0.5))}${ms(p95)}${ms(Math.max(...times))}  ${target.p95Ms} ms${over ? "  OVER" : ""}${bad ? `  ${bad}` : ""}\n`,

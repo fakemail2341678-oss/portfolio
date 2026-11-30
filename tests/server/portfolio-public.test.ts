@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/server/db/schema";
 import * as portfolio from "@/server/portfolio/public";
@@ -78,8 +78,21 @@ describe("public portfolio reads", () => {
 		const detail = await portfolio.getPost(services(), "fixture-article-three", { locale: "ne" });
 		expect(detail?.post.body).toContain("<h2>");
 		expect(detail?.post.body).not.toContain("<script");
-		expect(detail?.next.slug).toBe("fixture-article-four");
+		expect(detail?.next?.slug).toBe("fixture-article-four");
 		expect(await portfolio.getPost(services(), "no-such-post", { locale: "en" })).toBeNull();
+	});
+
+	it("a draft previewed before anything is published links to no next one (it would be a 404)", async () => {
+		const post = schema.portfolioPost;
+		const hidden = await testDb.db
+			.update(post)
+			.set({ status: "draft" })
+			.where(eq(post.status, "published"))
+			.returning({ id: post.id });
+		const preview = await portfolio.getPost(services(), "fixture-article-three", { locale: "en", drafts: true });
+		expect(preview).toMatchObject({ draft: true, next: null });
+		const ids = hidden.map((row) => row.id);
+		await testDb.db.update(post).set({ status: "published" }).where(inArray(post.id, ids));
 	});
 
 	it("shows English where Nepali is missing, marked lang=en", async () => {

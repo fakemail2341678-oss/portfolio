@@ -5,6 +5,7 @@ import {
 	processStepInputSchema,
 	profileInputSchema,
 	projectInputSchema,
+	reorderSchema,
 	skillInputSchema,
 	testimonialInputSchema,
 } from "@/features/portfolio/schema";
@@ -164,5 +165,13 @@ describe("the seed's conversions", () => {
 		expect(html).toBe(
 			"<h2>Why &lt;this&gt;</h2><ul><li><p>a &amp; b</p></li><li><p>c</p></li></ul><pre><code>select 1 &lt; 2;</code></pre>",
 		);
+	});
+});
+
+describe("reorderSchema", () => {
+	it("takes each id once: a repeated one would leave a gap in the order", () => {
+		const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
+		expect(reorderSchema.safeParse({ ids: [a, b] }).success).toBe(true);
+		expect(reorderSchema.safeParse({ ids: [a, b, a] }).success).toBe(false);
 	});
 });

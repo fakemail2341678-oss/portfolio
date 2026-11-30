@@ -134,6 +134,18 @@ describe("Forms builder rules", () => {
 		expect(await code(forms.setFormStatus(guest(), { id: guestForm.id, status: "draft" }))).toBe("ok");
 	});
 
+	it("refuses to save a published form with no question, and keeps its questions", async () => {
+		const created = await forms.createForm(alice(), { id: crypto.randomUUID(), title: "Live" });
+		const input = { id: created.id, updatedAt: created.updatedAt, title: "Live", description: "", fields: FIELDS };
+		const saved = await forms.saveForm(alice(), input);
+		await forms.setFormStatus(alice(), { id: created.id, status: "published" });
+		const emptied = { ...input, updatedAt: saved.updatedAt, fields: [] };
+		expect(await code(forms.saveForm(alice(), emptied))).toBe("BAD_REQUEST");
+		expect((await forms.getForm(alice(), created.id)).fields).toHaveLength(FIELDS.length);
+		await forms.setFormStatus(alice(), { id: created.id, status: "draft" });
+		expect(await code(forms.saveForm(alice(), emptied))).toBe("ok");
+	});
+
 	it("deletes a form with its responses", async () => {
 		const form = await makeForm(alice());
 		await submit(form.slug);
@@ -304,6 +316,6 @@ describe("Forms guests and admin", () => {
 		await makeForm(alice());
 		await makeForm(guest(), { draft: true });
 		const usage = await forms.formsUsage(env.db);
-		expect(usage).toEqual({ accounts: 1, guests: 1, rows: { forms: 2, published: 1, responses: 0 } });
+		expect(usage).toEqual({ accounts: 1, guests: 1, rows: { forms: 2, responses: 0 }, parts: { published: 1 } });
 	});
 });

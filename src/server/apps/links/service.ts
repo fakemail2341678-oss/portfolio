@@ -8,7 +8,7 @@ import { addDays, startOfDayInZone, todayInZone } from "@/lib/i18n/date-only";
 import { APP_TIME_ZONE, formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
-import type { AppServices } from "@/server/apps/ownership";
+import { type AppServices, mayPublish } from "@/server/apps/ownership";
 import { notFound, uniqueViolation, withAudit } from "@/server/db/crud";
 import { allOf, orderBySort, paginate, textSearch } from "@/server/db/list";
 import { lockQuota } from "@/server/db/quota";
@@ -36,7 +36,7 @@ const slugTakenError = (error: unknown) =>
 export async function listLinks({ db, user }: AppServices): Promise<LinkList> {
 	const now = new Date();
 	const rows = await repo.listLinks(db, user.id);
-	return { links: rows.map((row) => repo.toLinkItem(row, user.isGuest, now)), now: now.toISOString() };
+	return { links: rows.map((row) => repo.toLinkItem(row, user, now)), now: now.toISOString() };
 }
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
@@ -72,7 +72,7 @@ export async function createLink(
 				{ slug, target: input.target, title: input.title, expiresAt },
 			]);
 			if (!row) throw internalError("Link insert returned no row");
-			return repo.toLinkItem({ ...row, clicks: 0 }, user.isGuest, now);
+			return repo.toLinkItem({ ...row, clicks: 0 }, user, now);
 		});
 	} catch (error) {
 		throw slugTakenError(error);
@@ -81,14 +81,17 @@ export async function createLink(
 
 export async function updateLink({ db, user }: AppServices, { id, ...changes }: UpdateLinkInput): Promise<LinkItem> {
 	const now = new Date();
+	const expiresAt =
+		changes.expiresAt === undefined ? undefined : changes.expiresAt ? new Date(changes.expiresAt) : null;
+	// As a create: an expiry already past would stop the link at once, with nothing said.
+	if (expiresAt && expiresAt <= now) {
+		throw ruleError("BAD_REQUEST", "Expiry in the past", m.links_error_expiry_past());
+	}
 	return inTransaction(db, async (tx) => {
-		const row = await repo.updateLink(tx, user.id, id, {
-			...changes,
-			expiresAt: changes.expiresAt === undefined ? undefined : changes.expiresAt ? new Date(changes.expiresAt) : null,
-		});
+		const row = await repo.updateLink(tx, user.id, id, { ...changes, expiresAt });
 		if (!row) throw notFound("Link");
 		const withClicks = await repo.getLink(tx, user.id, id);
-		return repo.toLinkItem({ ...row, clicks: withClicks?.clicks ?? 0 }, user.isGuest, now);
+		return repo.toLinkItem({ ...row, clicks: withClicks?.clicks ?? 0 }, user, now);
 	});
 }
 
@@ -125,7 +128,7 @@ export async function getLinkStats({ db, user }: AppServices, id: string, now = 
 		const key = addDays(first, index);
 		return { key, clicks: byDay.get(key) ?? 0 };
 	});
-	return { link: repo.toLinkItem(row, user.isGuest, now), days, referrers, countries, devices, total: row.clicks };
+	return { link: repo.toLinkItem(row, user, now), days, referrers, countries, devices, total: row.clicks };
 }
 
 /** The redirect's lookup: the target when the link may redirect now, else null (the 404). */
@@ -153,7 +156,8 @@ export async function listForModeration(
 		eq(link.active, true),
 		isNull(link.blockedAt),
 		or(isNull(link.expiresAt), sql`${link.expiresAt} > ${now.toISOString()}::timestamptz`),
-		sql`not ${guest}`,
+		// As the redirect: a guest's or a banned account's link goes nowhere (decision 0355).
+		mayPublish,
 	);
 	const where = allOf(
 		textSearch(input.q, [link.slug, link.target, link.title, user.email, user.name]),
@@ -174,8 +178,12 @@ export async function listForModeration(
 					.offset(offset),
 		},
 		(row): LinkModerationItem => ({
-			...repo.toLinkItem({ ...row.link, clicks: row.clicks }, row.ownerIsGuest, now),
-			owner: { name: row.ownerName, email: row.ownerEmail, guest: row.ownerIsGuest },
+			...repo.toLinkItem(
+				{ ...row.link, clicks: row.clicks },
+				{ isGuest: row.ownerIsGuest, banned: row.ownerBanned },
+				now,
+			),
+			owner: { name: row.ownerName, email: row.ownerEmail, guest: row.ownerIsGuest, banned: row.ownerBanned },
 		}),
 	);
 }

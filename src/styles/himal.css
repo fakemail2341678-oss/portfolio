@@ -893,7 +893,7 @@
 		animation-delay: calc(var(--hm-i, 0) * 90ms + 500ms);
 	}
 
-	/* The cursor moves the sheets by depth (components/art/drift.ts sets --hm-px / --hm-py). */
+	/* The cursor moves the sheets by depth (lib/drift.ts sets --hm-px / --hm-py). */
 	.hm-relief-depth {
 		translate: calc(var(--hm-px, 0) * var(--hm-depth) * 7px) calc(var(--hm-py, 0) * var(--hm-depth) * 3px);
 		transition: translate 700ms var(--hm-ease-out);

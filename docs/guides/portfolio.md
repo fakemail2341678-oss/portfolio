@@ -51,7 +51,7 @@ scripts/lib/portfolio-fixtures.ts the tests' extra rows (articles, a job, a skil
 - **Projects:** the CRUD standard (list, filters, form, publish, delete) plus "Reorder" (a dialog, drag or Alt + ↑/↓): published projects show in that order. The form edits the cover (a library image, or the generated art: motif, glyph, art seed), the gallery, outcome numbers, links and the case study as typed blocks (`BlocksField`): chapter, quote, code, system diagram (boxes in tiers and arrows between them), screens (a product's screenshot and a caption per shot, 0342) and gallery (the project's uploaded pictures, one per caption). "Preview" opens the public page with `?preview=1`.
 - **Journal:** title, excerpt and body in both languages (the body is rich text, sanitized on the server), tags, a cover. Newest first; reading time is computed.
 - **Experience, skills, process, testimonials:** short lists in display order, reordered by drag and edited in a sheet. Testimonials have a "Show on the site" switch.
-- **Publishing:** needs `portfolio:publish` (from the list, or the status in the form; a testimonial's "show" switch too, 0355); without it a save keeps the status and a new record is a draft (a testimonial, hidden). Previews need `portfolio:read`.
+- **Publishing:** needs `portfolio:publish` (from the list, or the status in the form; a testimonial's "show" switch too, 0355); without it a save keeps the status and a new record is a draft (a testimonial, hidden). Deleting something published takes it off the site, so it needs the permission too (0358). One guard for all of it: `src/server/portfolio/publish.ts`. Previews need `portfolio:read`.
 - **Messages:** the contact form's inbox: open (marks read), reply (your mail app), mark read/unread, archive, delete (`messages:manage`).
 - **A new block type:** add it to `caseStudyBlockSchema` in `schema.ts` and to `CaseStudyBlocks` in `admin/components/case-study-blocks-editor.tsx`; typecheck then fails in `case-study-body-section.tsx` until it has a renderer.
 - New slugs reach the sitemap once published (`listSitemap` in `server/portfolio/public.ts`).
@@ -78,7 +78,7 @@ The case studies show the products' own pages (decision 0342). `pnpm portfolio:s
 
 ## Contact form
 
-`/contact` posts to `submitContactMessage`: a honeypot, Turnstile when `TURNSTILE_*` is set, a rate limit per sender (3 per 10 minutes, keyed by a keyed hash of the IP), then the message is saved for the inbox and emailed to the profile's address (`contact-message` template). A failed email is logged; the message is still in the inbox.
+`/contact` posts to `submitContactMessage`: a honeypot, Turnstile when `TURNSTILE_*` is set, a rate limit per sender (3 per 10 minutes, keyed by a keyed hash of the IP), then the message is saved for the inbox and emailed to the profile's address (`contact-message` template). A failed email is logged; the message is still in the inbox. Without its script the form posts to `submitContactForm` (0343); with Turnstile configured that post can't pass (the widget is drawn by script, and a check a post could skip would stop no bot), so the page says the check needs JavaScript and points to the address shown beside the form (0358).
 
 **Before the page's script runs** (decision 0343), the form posts to its own function, `submitContactForm` (`<form action={submitContactForm.url} method="post">`, a hidden `locale` field). `submitPostedContact` (`server/portfolio/messages/service.ts`) checks the fields with the same schema, runs the same submit, and answers with a 303 to `/contact` in the form's language: `?sent=1` shows the thank-you, `?error=<code>` the reason above the form (`contactSearchSchema`; `VALIDATION` asks to check the fields, `BAD_REQUEST` is the captcha, which needs the script). Once the script runs, the form calls `submitContactMessage` as before. `e2e/flows/portfolio.spec.ts` sends it with JavaScript off.
 
@@ -153,7 +153,7 @@ A band of the range under the sky, its height following the width (`18vw`, 8 to 
 
 - **Sky:** the sky, the low sun and the alpenglow come from the sun's real position over `HOME` (Asia/Kathmandu; a design setting, change it there).
 - **Hydration:** the public profile read carries `generatedAt`. Pass it to `useMinuteClock` so the server and the first browser render draw the same moment, then the clock follows the minute.
-- **Time line:** `HomeTime` prints Kathmandu's time; the gap to the visitor's clock appears only in the browser, in a reserved line.
+- **Time line:** `HomeTime` prints the time in the profile's time zone, an IANA zone the admin form checks ("Asia/Kathmandu"; a profile written before 0358 holds a label such as "NPT · UTC+5:45", and the clock then stays Kathmandu's, `clockZone`); the gap to the visitor's clock, on that day's offset, appears only in the browser, in a reserved line. The sky and the light stay `HOME`'s: a design setting, not content.
 
 ### Archival pictures (`lib/archive.ts`)
 
@@ -171,7 +171,7 @@ Content is visible and at rest by default. Animations run on screens where suppo
 | The map rises on load: each band of altitude lifts from the flat map into relief, the low land first | `.hm-relief[data-print] .hm-relief-band`, `hm-lift` (transform only) staggered by `--hm-depth` |
 | The name rises word by word | `FittedName animate` (`hm-name-in`, `--hm-i`) |
 | Scrolling spreads the sheets apart | `.hm-relief-depth`, `animation-timeline: scroll(root)` |
-| The cursor moves the sheets by depth | `art/drift.ts` (after hydration, fine pointers, paused offscreen) |
+| The cursor moves the sheets by depth | `lib/drift.ts` (after hydration, fine pointers, paused offscreen) |
 | Section parts rise into view | `hm-reveal` with `--hm-i` (`animation-timeline: view()`) |
 | Archival pictures settle from a slight zoom | `hm-settle` |
 | The work index's preview follows the pointer and focus | `SelectedWorkSection` state |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOME, minutesBehindHome, skyAt, sunTimes } from "@/features/portfolio/lib/daylight";
+import { clockZone, HOME, minutesBehindHome, skyAt, sunTimes } from "@/features/portfolio/lib/daylight";
 import { fitEm, fitEmOfWords, widthUnits } from "@/features/portfolio/lib/fit";
 
 describe("daylight", () => {
@@ -40,6 +40,14 @@ describe("daylight", () => {
 		expect(minutesBehindHome(60)).toBe(285);
 		expect(minutesBehindHome(345)).toBe(0);
 		expect(minutesBehindHome(600)).toBe(-255);
+	});
+
+	it("measures from the profile's own zone on the day: Berlin keeps summer time until 25 October 2026", () => {
+		expect(minutesBehindHome(0, "Europe/Berlin", Date.parse("2026-10-23T00:27:00Z"))).toBe(120);
+		expect(minutesBehindHome(0, "Europe/Berlin", Date.parse("2026-12-01T00:00:00Z"))).toBe(60);
+		expect(clockZone("Europe/Berlin")).toBe("Europe/Berlin");
+		// A profile written before 0358 holds a label, not a zone: the clock stays Kathmandu's.
+		expect(clockZone("NPT · UTC+5:45")).toBe(HOME.timeZone);
 	});
 });
 

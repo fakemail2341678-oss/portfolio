@@ -12,14 +12,15 @@ import {
 	projectOrderItemSchema,
 } from "@/features/portfolio/schema";
 import type { ProjectListInput } from "@/features/portfolio/search";
-import { ruleError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
 import type { ImageStore } from "@/server/attachments/cloudinary";
 import { findOrThrow, isValueFree, listPage, notFound, uniqueViolation, updateVersioned } from "@/server/db/crud";
 import { allOf, textSearch } from "@/server/db/list";
+import { lockQuota } from "@/server/db/quota";
 import { type PortfolioProjectRow, portfolioProject } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 import { lockMedia, mediaAssets } from "@/server/media/repository";
+import { refusePublish } from "../publish";
 
 /**
  * Portfolio projects (decision 0176): plain functions over an injected Drizzle
@@ -116,14 +117,13 @@ const mediaRefs = (input: ProjectInput) => [
  */
 type WriteOptions = { userId: string; store: ImageStore | null; canPublish: boolean; now?: Date };
 
-const refusePublish = () =>
-	ruleError("FORBIDDEN", "Missing permission: portfolio:publish", m.portfolio_error_publish());
-
 /** Creates a project, last in the display order. Call inside the service's transaction. */
 export async function createProject(tx: Tx, input: ProjectInput, options: WriteOptions): Promise<ProjectDetail> {
 	try {
 		if (input.status !== "draft" && !options.canPublish) throw refusePublish();
 		await lockMedia(tx, mediaRefs(input));
+		// Two creates at once would both read the same last position (decision 0358).
+		await lockQuota(tx, "portfolio-order:project");
 		const [last] = await tx.select({ order: max(portfolioProject.sortOrder) }).from(portfolioProject);
 		const [row] = await tx
 			.insert(portfolioProject)

@@ -1,6 +1,4 @@
 {
 	"//": "Known deviations from the standard (docs/guides/conventions.md). A task that fixes one takes it off (pnpm standard --prune). Nothing is added without a decision (docs/PLAN.md 15.1, decision 0297).",
-	"write-path": ["src/features/portfolio/components/contact/contact-form.tsx"],
-	"key-handler": ["src/features/portfolio/components/chrome/portfolio-menu.tsx"],
-	"timer": ["src/features/portfolio/components/contact/copy-email-button.tsx"]
+	"write-path": ["src/features/portfolio/components/contact/contact-form.tsx"]
 }

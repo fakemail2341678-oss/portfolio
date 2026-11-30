@@ -96,10 +96,13 @@ export function answerText(field: FormField, value: Answer | undefined): string 
 	}
 }
 
-/** An answer for the CSV file: like answerText, but dates and numbers as written (other programs read them). */
-export function answerCsv(field: FormField, value: Answer | undefined): string {
+/**
+ * An answer for the CSV file: like answerText, but dates and numbers as written (other programs
+ * read them). A number stays a number: `csvCell` guards only text, so -5 isn't written '-5.
+ */
+export function answerCsv(field: FormField, value: Answer | undefined): string | number {
 	if (!isAnswered(value)) return "";
-	if ((field.type === "number" || field.type === "rating") && typeof value === "number") return String(value);
+	if ((field.type === "number" || field.type === "rating") && typeof value === "number") return value;
 	if (field.type === "date" && typeof value === "string") return value;
 	return answerText(field, value);
 }

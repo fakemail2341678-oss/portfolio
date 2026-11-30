@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_site/journal/")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
 		const { journalQueryOptions } = await import("@/features/portfolio/queries");
-		return ensureQuery(context.queryClient, journalQueryOptions());
+		await ensureQuery(context.queryClient, journalQueryOptions());
 	},
 	staticData: { breadcrumb: staticCrumb(m.portfolio_nav_journal) },
 	head: () =>

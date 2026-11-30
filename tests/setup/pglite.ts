@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -45,7 +45,11 @@ export default async function setup(project: TestProject) {
 		const dump = await client.dumpDataDir("gzip");
 		await client.close();
 		mkdirSync(CACHE_DIR, { recursive: true });
-		writeFileSync(snapshot, Buffer.from(await dump.arrayBuffer()));
+		// Written aside, then renamed: a run stopped mid-write (or another process reading it now) never
+		// leaves a half tarball under the final name, which every later run would load.
+		const partial = `${snapshot}.${process.pid}.tmp`;
+		writeFileSync(partial, Buffer.from(await dump.arrayBuffer()));
+		renameSync(partial, snapshot);
 	}
 	project.provide("pgliteSnapshot", snapshot);
 }

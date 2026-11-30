@@ -404,6 +404,12 @@ export function createPlay({ emit }: PlayDeps) {
 
 	/** Undoes the proposer's last move (and the reply after it). */
 	const takeBack = (game: Game, proposer: Color) => {
+		// No move of the proposer's to take back (Black after 1. e4): Lichess refuses; the position stays.
+		if (game.moves.length <= (proposer === "white" ? 0 : 1)) {
+			game.offers = { wdraw: false, bdraw: false, wtakeback: false, btakeback: false };
+			changed(game);
+			return;
+		}
 		let undone = false;
 		while (game.moves.length > 0 && (!undone || turn(game) !== proposer)) {
 			game.chess.undo();
@@ -519,6 +525,9 @@ export function createPlay({ emit }: PlayDeps) {
 
 		reset() {
 			for (const game of games.values()) {
+				// Over, so a pending AI move (scheduleAi's timer) or a flag finds nothing to do: a game of
+				// an earlier test must not reach a later test's event stream.
+				game.status = "aborted";
 				clearTimeout(game.timer);
 				for (const set of game.streams.values()) for (const response of set) response.end();
 			}
@@ -600,7 +609,8 @@ export function createPlay({ emit }: PlayDeps) {
 				const ok =
 					action === "move"
 						? act(game, account, "move", { uci: what.slice(5) }) &&
-							(url.searchParams.get("offeringDraw") !== "true" || act(game, account, "draw-yes"))
+							// A move that ends the game was played: the draw it offered has nothing left to draw.
+							(url.searchParams.get("offeringDraw") !== "true" || over(game) || act(game, account, "draw-yes"))
 						: act(game, account, action, { text: form.get("text") ?? "" });
 				if (ok) json(response, 200, { ok: true });
 				else json(response, 400, { error: "Not your turn, or game already over" });

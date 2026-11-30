@@ -22,7 +22,12 @@ export function PortfolioMenu({ className }: { className?: string | undefined })
 	};
 
 	return (
-		<details ref={details} className={cn("group", className)} onKeyDown={onKeyDown}>
+		<details
+			ref={details}
+			className={cn("group", className)}
+			// keys: the disclosure's own model (Escape closes it and gives the focus back), not a shortcut.
+			onKeyDown={onKeyDown}
+		>
 			<summary className="hm-focus flex min-h-11 cursor-pointer list-none items-center bg-hm-ground-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
 				<span className="group-open:hidden">{m.portfolio_menu_open()}</span>
 				<span className="hidden group-open:inline">{m.portfolio_menu_close()}</span>

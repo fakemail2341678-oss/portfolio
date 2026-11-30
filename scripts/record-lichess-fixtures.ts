@@ -25,11 +25,12 @@
  * Files are named by `lichessFixtureName` (e2e/harness/lichess.ts). Tests read ids from
  * the files, so recording again changes no test.
  */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type LichessHost, lichessFixtureName } from "../e2e/harness/lichess.ts";
 
-process.loadEnvFile?.(".env");
+// A token may come in the environment alone, with no .env (loadEnvFile throws on a missing file).
+if (existsSync(".env")) process.loadEnvFile(".env");
 const BASES: Record<LichessHost, string> = {
 	api: process.env.LICHESS_API_BASE ?? "https://lichess.org",
 	explorer: process.env.LICHESS_EXPLORER_BASE ?? "https://explorer.lichess.org",
@@ -81,6 +82,7 @@ async function recordStream({ host = "api", pathname, params = {}, token, file, 
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), maxMs);
 	const kept: string[] = [];
+	let ended = false;
 	const url = new URL(`${BASES[host]}${pathname}`);
 	for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 	try {
@@ -98,6 +100,7 @@ async function recordStream({ host = "api", pathname, params = {}, token, file, 
 			kept.push(...parts.filter((line) => line.trim()));
 			if (keep === "first" && kept.length >= lines) break;
 		}
+		ended = true;
 		if (buffer.trim()) kept.push(buffer.trim());
 	} catch (error) {
 		if (!controller.signal.aborted) throw error;
@@ -106,6 +109,12 @@ async function recordStream({ host = "api", pathname, params = {}, token, file, 
 		controller.abort();
 	}
 	const name = file ?? lichessFixtureName(host, pathname, Object.entries(params)).replace(/\.json$/, ".ndjson");
+	// Nothing came in time, or a stream whose last lines matter was cut: keep the fixture there is.
+	if (kept.length === 0 || (keep === "last" && !ended)) {
+		throw new Error(
+			`${name}: ${kept.length === 0 ? "no line" : "not ended"} in ${maxMs} ms; the fixture is kept as it was`,
+		);
+	}
 	const chosen = keep === "first" ? kept.slice(0, lines) : kept.slice(-lines);
 	writeFileSync(path.join(OUT, name), `${chosen.join("\n")}\n`);
 	console.log(`  ${name} (${chosen.length} of ${kept.length} lines)`);

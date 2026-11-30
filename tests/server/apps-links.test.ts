@@ -64,6 +64,18 @@ describe("a banned account's links", () => {
 		expect((await visit("alice-trek"))?.status).toBe(302);
 		await settle();
 	});
+
+	it("show in moderation as the owner's ban, not as live", async () => {
+		await links.createLink(alice(), newLink("alice-trek"));
+		await env.db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, "alice"));
+		const live = await links.listForModeration(
+			{ db: env.db },
+			linkModerationList.input.parse({ state: "live", pageSize: 20 }),
+		);
+		expect(live.items).toEqual([]);
+		const all = await links.listForModeration({ db: env.db }, linkModerationList.input.parse({ pageSize: 20 }));
+		expect(all.items.map((item) => item.state)).toEqual(["banned"]);
+	});
 });
 
 describe("clicks", () => {
@@ -103,10 +115,14 @@ describe("Links slugs and rules", () => {
 		expect(isAppError(error) && error.fieldErrors?.slug).toBeTruthy();
 	});
 
-	it("refuses an expiry in the past", async () => {
+	it("refuses an expiry in the past, on a create and on an edit", async () => {
 		expect(await code(links.createLink(alice(), newLink("", undefined, "2020-01-01T00:00:00.000Z")))).toBe(
 			"BAD_REQUEST",
 		);
+		const created = await links.createLink(alice(), newLink("edited"));
+		const past = { id: created.id, expiresAt: "2020-01-01T00:00:00.000Z" };
+		expect(await code(links.updateLink(alice(), past))).toBe("BAD_REQUEST");
+		expect(await code(links.updateLink(alice(), { id: created.id, expiresAt: null }))).toBe("ok");
 	});
 
 	it(`allows ${LINKS_QUOTAS.createsPerHour} creates an hour`, async () => {

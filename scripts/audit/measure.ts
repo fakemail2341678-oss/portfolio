@@ -55,7 +55,13 @@ const option = (name: string) =>
 	options.filter((item) => item.startsWith(`--${name}=`)).map((item) => item.slice(name.length + 3));
 const outFile = option("out")[0] ?? "docs/history/part9-audit/gates.json";
 const extraRoots = option("with-pid").map(Number).filter(Number.isInteger);
-const command = args.slice(split + 1).join(" ");
+// Each argument quoted again for the shell (a .cmd such as pnpm needs one on Windows): `-t "list contract"`
+// stays one argument, not two.
+const quoted = (arg: string) => (/^[\w@%+=:,./\\-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`);
+const command = args
+	.slice(split + 1)
+	.map(quoted)
+	.join(" ");
 
 const logFile = path.join(".data", "audit", "logs", `${label}.log`);
 mkdirSync(path.dirname(logFile), { recursive: true });
@@ -203,7 +209,6 @@ const duration = (ms: number) => {
 
 child.on("close", (code) => {
 	stopWatching();
-	log.end();
 	const record: GateRecord = {
 		label,
 		command,
@@ -231,5 +236,6 @@ child.on("close", (code) => {
 		`\n[measure] ${label}: ${duration(record.wallMs)}, peak ${record.peakTreeMb} MB in ${peakProcesses} processes, ` +
 			`least free ${record.leastFreeMb} MB, ${busyBeforePercent}% busy before, exit ${record.exitCode} (log ${logFile})`,
 	);
-	process.exit(record.exitCode);
+	// Once the log is written whole: exiting at once would drop what is still queued in the stream.
+	log.end(() => process.exit(record.exitCode));
 });

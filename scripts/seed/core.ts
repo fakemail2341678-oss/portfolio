@@ -229,7 +229,12 @@ export const coreSeed: Seed = {
 		return `roles ${DEMO_ROLES.map((role) => role.key).join(", ")}; users ${DEMO_USERS.map((user) => user.email).join(", ")}; ${created} new Test CRUD items`;
 	},
 	reset: async (query) => {
-		await query(`delete from "test_crud" where "slug" = any($1::text[]) or "slug" like 'volume-%'`, [DEMO_SLUGS]);
+		// By the ids the seed gave: an owner's item titled "Volume knob" (slug volume-knob) stays.
+		await query(
+			`delete from "test_crud" where "id" = any($1::uuid[])
+			 or ("slug" ~ '^volume-[0-9]+$' and "id" = ${sqlStableId(`'volume-item-' || substr("slug", 8)`)})`,
+			[DEMO_SLUGS.map((slug) => stableId("test-crud", slug))],
+		);
 		await query(`delete from "audit_event" where "request_id" = $1`, [VOLUME_REQUEST]);
 		await query(`delete from "attachment" where "public_id" like 'volume/%'`);
 		await deleteAccounts(

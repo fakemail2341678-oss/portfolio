@@ -174,7 +174,7 @@ Decision 0333 (PLAN 15.6). Every write of Marquee's pages goes through the write
 - **Not on the hook:** a playback's measurements and progress (paced reports, `player/lib/report.ts`, 0332), the party's pulse (a heartbeat) and leaving a party, which is sent as the page goes away beside those reports, where no write hook outlives the page.
 - **The kids' cap** (TMDB's US ladder, the profile's or the admin's): lists TMDB can filter (discover, a type's popular, trending and top rated) are asked as discover queries with the exact certificates (`certification=G|PG`; never `certification.lte`, which lets NR in). Everything else (both types' trending, upcoming, on the air, search, recommendations, filmographies, collections) passes only titles whose US certificate `pd_title` knows to be within the cap; the daily job fills those in (400 a day, the unasked first). A title over the cap, or with no US certificate, is a 404, with its season and credits.
 - **Region:** the profile's, else the visitor's country (`x-vercel-ip-country`) when TMDB has watch data for it (`TMDB_REGIONS`), else the admin's. **Players' language:** the profile's when the admin lists it, else the page's rule.
-- **Fixtures:** `pnpm tmdb:record` records a kids' home too; `pnpm tmdb:record --kids` adds only those files.
+- **Fixtures:** `pnpm tmdb:record` records a kids' home too; `pnpm tmdb:record --kids` adds only those files. A whole run records into `.data/tmdb-recording` and replaces `tests/fixtures/tmdb/` only once every request answered (0358). Its token can come from the environment alone, with no `.env` (the probe's too).
 
 ## Schedule and alerts
 

@@ -14,6 +14,8 @@ export async function pressTo(page: Page, target: Locator, key = "Tab", limit = 
 		if (await focused(target)) return;
 		await page.keyboard.press(key);
 	}
+	// The last press may be the one that reached it.
+	if (await focused(target)) return;
 	throw new Error(`not reached with ${limit} presses of ${key}`);
 }
 

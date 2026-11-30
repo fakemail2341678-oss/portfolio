@@ -16,6 +16,7 @@ import {
 	toZodSchema,
 } from "@/features/apps/forms/lib/fields";
 import { answerCsv, answerText, summarize } from "@/features/apps/forms/lib/results";
+import { csvCell } from "@/lib/csv";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 /**
@@ -399,7 +400,9 @@ describe("results", () => {
 		expect(answerText(single(), "ogone00")).toBe("");
 		expect(answerText(consent(), true)).toBe("Yes");
 		expect(answerText(number(), 1234.5)).toBe("1,234.5");
-		expect(answerCsv(number(), 1234.5)).toBe("1234.5");
+		expect(answerCsv(number(), 1234.5)).toBe(1234.5);
+		// A negative number is a number to a spreadsheet, not a formula to neutralize.
+		expect(csvCell(answerCsv(number(), -5))).toBe("-5");
 		expect(answerCsv(date(), "2026-10-30")).toBe("2026-10-30");
 		expect(answerText(text(), undefined)).toBe("");
 		overwriteGetLocale(() => "ne");

@@ -159,7 +159,13 @@ for (const file of files) {
 		} else if (ts.isCallExpression(node) && calleeName(node) === "catch" && node.arguments[0]) {
 			const handler = node.arguments[0];
 			const body = ts.isArrowFunction(handler) || ts.isFunctionExpression(handler) ? handler.body : handler;
-			const comment = /\/\/|\/\*/.test(node.getFullText(source));
+			// The handler's own text and the comment above its statement: not the whole chain, whose
+			// receiver (a URL's "//", a comment in an earlier callback) says nothing about this catch.
+			let statement: ts.Node = node;
+			while (statement.parent && !ts.isBlock(statement.parent) && !ts.isSourceFile(statement.parent)) {
+				statement = statement.parent;
+			}
+			const comment = /\/\/|\/\*/.test(handler.getFullText(source)) || commentAbove(source, statement) !== "";
 			catches.push({
 				file,
 				line: lineOf(source, node),

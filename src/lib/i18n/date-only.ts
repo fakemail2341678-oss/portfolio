@@ -43,8 +43,19 @@ export const fromIsoDate = (value: string | undefined): Date | undefined => {
  */
 export const isoDateInstant = (value: IsoDate): Date => new Date(`${value}T12:00:00Z`);
 
+/** Whether `zone` is an IANA time zone this runtime knows ("Asia/Kathmandu"; not "NPT"). */
+export const isTimeZone = (zone: string): boolean => {
+	try {
+		new Intl.DateTimeFormat("en-US", { timeZone: zone });
+		return true;
+	} catch {
+		// Intl throws a RangeError for a zone it doesn't know: that is the answer.
+		return false;
+	}
+};
+
 /** Offset of `timeZone` from UTC at `instant`, in milliseconds (positive east of UTC). */
-const zoneOffset = (instant: number, timeZone: string): number => {
+export const zoneOffset = (instant: number, timeZone: string): number => {
 	const parts = new Intl.DateTimeFormat("en-US", {
 		timeZone,
 		hourCycle: "h23",

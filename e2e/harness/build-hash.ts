@@ -22,8 +22,12 @@ const INPUTS = [
 	"package.json",
 	"pnpm-lock.yaml",
 	"components.json",
-	// A developer's own VITE_ values, where the harness doesn't set them.
+	// A developer's own VITE_ values, where the harness doesn't set them: every file a production
+	// build of Vite reads them from.
 	".env",
+	".env.local",
+	".env.production",
+	".env.production.local",
 ];
 /** Written by the build itself or by `pnpm install`: the same for the same inputs. */
 const GENERATED = new Set(["src/paraglide", "src/routeTree.gen.ts", "public/chaal/engine", "project.inlang/cache"]);

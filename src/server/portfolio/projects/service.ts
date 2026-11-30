@@ -8,10 +8,10 @@ import type {
 	ProjectPage,
 } from "@/features/portfolio/schema";
 import type { ProjectListInput } from "@/features/portfolio/search";
-import { canGrant } from "@/features/rbac/types";
 import { changes } from "@/server/audit/record";
 import { withAudit } from "@/server/db/crud";
 import type { Services } from "@/server/services";
+import { assertMayPublish, canPublish } from "../publish";
 import * as repo from "./repository";
 
 /**
@@ -21,7 +21,6 @@ import * as repo from "./repository";
  */
 
 /** Whether saves may change the status (publish or unpublish): portfolio:publish. */
-const canPublish = (actor: Services["actor"]) => canGrant(actor, ["portfolio:publish"]);
 
 type Reads = Pick<Services, "db" | "imageStore">;
 
@@ -122,6 +121,8 @@ export function setStatus(
 export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
 	const items = await withAudit(db, actor, async (tx, audit) => {
 		const deleted = await repo.deleteProjects(tx, ids);
+		// Deleting what is published takes it off the site, as unpublishing does (decision 0358).
+		for (const item of deleted) assertMayPublish(actor, item.status === "published", false);
 		audit(
 			...deleted.map((item) => ({
 				action: "project.delete" as const,

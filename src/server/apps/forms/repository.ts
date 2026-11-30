@@ -168,6 +168,7 @@ export async function formsUsage(db: Db) {
 	return {
 		accounts: owners?.accounts ?? 0,
 		guests: owners?.guests ?? 0,
-		rows: { forms: owners?.forms ?? 0, published: owners?.published ?? 0, responses: responseRows?.total ?? 0 },
+		rows: { forms: owners?.forms ?? 0, responses: responseRows?.total ?? 0 },
+		parts: { published: owners?.published ?? 0 },
 	};
 }

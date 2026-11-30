@@ -47,9 +47,14 @@ export function ContactPage() {
 						{m.portfolio_contact_details()}
 					</h2>
 					<div className="flex flex-col gap-3 text-hm-body">
-						<AvailabilityNote availability={profile.availability} />
+						<AvailabilityNote availability={profile.availability} lang={profile.lang} />
 						<p>{profile.location}</p>
-						<HomeTime generatedAt={profile.generatedAt} location={profile.location} className="text-hm-muted" />
+						<HomeTime
+							generatedAt={profile.generatedAt}
+							location={profile.location}
+							timeZone={profile.timezone}
+							className="text-hm-muted"
+						/>
 						<p>
 							<span className="font-semibold">{m.portfolio_contact_response()}:</span>{" "}
 							{m.portfolio_contact_response_time()}

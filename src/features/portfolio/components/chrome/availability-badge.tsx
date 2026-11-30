@@ -16,14 +16,18 @@ const LABELS: Record<Availability["status"], () => string> = {
  */
 export function AvailabilityNote({
 	availability,
+	lang,
 	className,
 }: {
 	availability: Availability;
+	/** The note's language when it fell back to English (the label is the page's). */
+	lang?: "en" | undefined;
 	className?: string | undefined;
 }) {
 	return (
 		<p className={className}>
-			<span className="font-semibold">{LABELS[availability.status]()}.</span> {availability.note}
+			<span className="font-semibold">{LABELS[availability.status]()}.</span>{" "}
+			<span lang={lang}>{availability.note}</span>
 		</p>
 	);
 }

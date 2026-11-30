@@ -9,7 +9,7 @@ import * as friends from "@/server/kharcha/friends/service";
 import * as groups from "@/server/kharcha/groups/service";
 import { KHARCHA_GUEST_DATA } from "@/server/kharcha/guest-data";
 import * as me from "@/server/kharcha/me/service";
-import { KHARCHA_DEMO, seedKharcha } from "../../scripts/seed/kharcha.ts";
+import { KHARCHA_DEMO, kharchaSeed, seedKharcha } from "../../scripts/seed/kharcha.ts";
 import { createTestDb } from "../utils/test-db";
 import { caller, expectLedgerConsistent, insertUsers } from "./kharcha-helpers";
 
@@ -125,5 +125,35 @@ describe("pnpm db:seed kharcha", () => {
 		const ashasFriends = await friends.listFriends(await asha());
 		expect(ashasFriends).toHaveLength(3);
 		expect(ashasFriends.find((friend) => !friend.person.hasAccount)?.invite).not.toBeNull();
+	});
+
+	it("--reset keeps a demo person another account's expense names, as a contact, and that expense", async () => {
+		const query = async (text: string, params?: unknown[]) => {
+			const result = await env.client.query<Record<string, unknown>>(text, params);
+			return { rows: result.rows, rowCount: result.affectedRows ?? 0 };
+		};
+		await seedKharcha(query, { passwordHash: "not-a-real-hash" });
+		const maya = (await me.getMe(as("maya"))).person.id;
+		const asha = (await friends.addFriend(as("maya"), { name: "Asha", email: KHARCHA_DEMO[0].email })).person.id;
+		await expenses.createExpense(as("maya"), {
+			groupId: null,
+			kind: "expense",
+			title: "Tea with Asha",
+			merchant: "",
+			notes: "",
+			amountMinor: 1_000,
+			currency: "NPR",
+			spentOn: "2026-11-12",
+			split: { method: "equal", people: [maya, asha] },
+		});
+		// Maya's expense names Asha's own person, the demo account's.
+		const [before] = await env.db.select().from(schema.khPerson).where(eq(schema.khPerson.id, asha));
+		expect(before?.userId).not.toBeNull();
+		await kharchaSeed.reset?.(query);
+		const kept = await env.db.select().from(schema.khPerson).where(eq(schema.khPerson.id, asha));
+		expect(kept).toMatchObject([{ userId: null }]);
+		expect((await kharchaRows()).kh_group).toBe(0);
+		expect((await kharchaRows()).kh_expense).toBe(1);
+		await expectLedgerConsistent(env.db);
 	});
 });

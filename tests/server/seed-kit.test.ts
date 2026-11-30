@@ -61,6 +61,18 @@ describe("the seeds", async () => {
 		},
 	);
 
+	it("reset finds the seed's rows by their ids: an owner's look-alikes stay (decision 0358)", async () => {
+		await query(`insert into "test_crud" ("slug", "title") values ('volume-knob', 'Volume knob')`);
+		await query(
+			`insert into "tl_project" ("workspace_id", "key", "name") select "id", 'V2', 'Mine' from "tl_workspace" where "kind" = 'team'`,
+		);
+		for (const name of ["demo", "taskline"]) await SEEDS.find((seed) => seed.name === name)?.reset?.(query);
+		expect((await query(`select 1 from "test_crud" where "slug" = 'volume-knob'`)).rows).toHaveLength(1);
+		expect((await query(`select 1 from "tl_project" where "key" = 'V2'`)).rows).toHaveLength(1);
+		await query(`delete from "test_crud" where "slug" = 'volume-knob'`);
+		await query(`delete from "tl_project" where "key" = 'V2'`);
+	});
+
 	it("counts days from the app's today in Nepal, as the guests' samples do, not from UTC's", () => {
 		// 20:00 UTC on the 1st is 01:45 on the 2nd in Kathmandu.
 		const evening = new Date("2026-01-01T20:00:00Z");

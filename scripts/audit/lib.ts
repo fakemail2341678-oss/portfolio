@@ -52,7 +52,10 @@ export function layerOf(file: string): Layer {
 		if (new RegExp(`(^|[/_.-])${product}([/_.-]|$)`).test(lower)) return product;
 	}
 	if (/(^|[/_.-])(portfolio|himal)([/_.-]|$)|routes\/_site[/.]/.test(lower)) return "portfolio";
-	if (/(^|[/_])apps([/_.-]|$)|routes\/(f|l)\/|(^|[/_.-])(notes?|links?|habits?|guests?)([/_.-]|$)/.test(lower)) {
+	// The apps' own folders and routes, and the tests named after an app: not any name with "-link" or
+	// "-note" in it (the core's record-link.tsx, skip-link.tsx).
+	const appTest = /^tests\/(unit|server|components)\/(notes|links|habits)-/;
+	if (/(^|[/_])apps([/_.-]|$)|routes\/(f|l)\/|(^|[/_.-])guests?([/_.-]|$)/.test(lower) || appTest.test(lower)) {
 		return "apps";
 	}
 	if (/(^|\/)dev([/_.-]|$)|features\/stack\/|functions\/(examples|stack)/.test(lower)) return "dev";

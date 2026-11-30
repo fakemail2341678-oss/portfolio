@@ -8,6 +8,8 @@ describe("conventional commit check (recipe)", () => {
 		expect(check("feat: add projects")).toBeNull();
 		expect(check("fix(auth): refuse stale invite tokens\n\nBody text.")).toBeNull();
 		expect(check("refactor(db)!: drop legacy images")).toBeNull();
+		// Saved on Windows, with CRLF line ends.
+		expect(check("feat: add x\r\n\r\nBody text.\r\n")).toBeNull();
 	});
 
 	it("lets git's own messages through and skips comment lines", () => {

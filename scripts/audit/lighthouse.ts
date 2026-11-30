@@ -139,6 +139,7 @@ type Run = {
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 const results: Array<{ page: string; runs: Run[]; median: Run }> = [];
+const failed: string[] = [];
 for (const page of PAGES) {
 	const runs: Run[] = [];
 	for (let run = 1; run <= RUNS; run += 1) {
@@ -173,6 +174,11 @@ for (const page of PAGES) {
 			cls: Math.round(value("cumulative-layout-shift") * 1000) / 1000,
 		});
 	}
+	// Every run failed: no median, rather than zeros a later task would compare against.
+	if (runs.length === 0) {
+		failed.push(page);
+		continue;
+	}
 	const pick = (key: keyof Run) => median(runs.map((item) => item[key]));
 	const middle: Run = {
 		performance: pick("performance"),
@@ -192,6 +198,10 @@ for (const page of PAGES) {
 	);
 }
 proxy.close();
+if (failed.length > 0) {
+	console.error(`lighthouse: no run measured ${failed.join(", ")}; nothing saved (is the harness on :3100?)`);
+	process.exit(1);
+}
 const record = {
 	generated: "node scripts/audit/lighthouse.ts",
 	setup:

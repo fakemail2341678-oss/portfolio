@@ -116,7 +116,9 @@ describe("HomeTime", () => {
 	const generatedAt = "2026-10-23T00:27:00.000Z";
 
 	it("renders Kathmandu's time for the moment the page was read, and no gap, on the server", () => {
-		const html = renderToString(<HomeTime generatedAt={generatedAt} location="Kathmandu, Nepal" />);
+		const html = renderToString(
+			<HomeTime generatedAt={generatedAt} location="Kathmandu, Nepal" timeZone="Asia/Kathmandu" />,
+		);
 		const time = formatDate(Date.parse(generatedAt), { timeStyle: "short" });
 		expect(html).toContain(m.portfolio_time_now({ time, place: "Kathmandu" }));
 		expect(html).not.toContain("ahead");
@@ -124,9 +126,22 @@ describe("HomeTime", () => {
 
 	it("tells the visitor how far ahead Kathmandu's clock is, in the browser", () => {
 		const offset = vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-60);
-		render(<HomeTime generatedAt={generatedAt} location="Kathmandu, Nepal" />);
+		render(<HomeTime generatedAt={generatedAt} location="Kathmandu, Nepal" timeZone="Asia/Kathmandu" />);
 		const gap = m.portfolio_time_hours_minutes({ hours: "4", minutes: "45" });
 		expect(screen.getByText(m.portfolio_time_ahead({ gap }))).toBeTruthy();
 		offset.mockRestore();
+	});
+
+	it("shows the profile's own time zone, and Kathmandu's for a profile's older label", () => {
+		const html = renderToString(
+			<HomeTime generatedAt={generatedAt} location="Berlin, Germany" timeZone="Europe/Berlin" />,
+		);
+		const berlin = formatDate(Date.parse(generatedAt), { timeStyle: "short", timeZone: "Europe/Berlin" });
+		expect(html).toContain(m.portfolio_time_now({ time: berlin, place: "Berlin" }));
+		const older = renderToString(
+			<HomeTime generatedAt={generatedAt} location="Kathmandu, Nepal" timeZone="NPT · UTC+5:45" />,
+		);
+		const time = formatDate(Date.parse(generatedAt), { timeStyle: "short", timeZone: "Asia/Kathmandu" });
+		expect(older).toContain(m.portfolio_time_now({ time, place: "Kathmandu" }));
 	});
 });

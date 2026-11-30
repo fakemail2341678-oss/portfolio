@@ -29,7 +29,10 @@ import { messageListQueryOptions, messageMutations } from "../queries";
 
 const route = getRouteApi("/_admin/admin/portfolio/messages");
 
-/** A reply in the visitor's own mail app, quoting their message. */
+/**
+ * A reply in the admin's own mail app: the visitor's address and a subject. The message isn't
+ * quoted: some mail apps cut a mailto link past about 2,000 characters, and a message can be longer.
+ */
 const replyHref = (message: ContactMessageItem) =>
 	`mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(m.messages_reply_subject())}`;
 
@@ -142,7 +145,7 @@ export function MessagesInbox() {
 						<DialogHeader>
 							<DialogTitle>{m.messages_from({ name: open.name })}</DialogTitle>
 							<DialogDescription>
-								<a href={`mailto:${open.email}`} className="underline underline-offset-4">
+								<a href={`mailto:${encodeURIComponent(open.email)}`} className="underline underline-offset-4">
 									{open.email}
 								</a>
 								{` · ${formatDateTime(open.createdAt)}`}

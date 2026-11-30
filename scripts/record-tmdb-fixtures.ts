@@ -18,7 +18,7 @@
  * Files are named by `fixtureName` (e2e/harness/tmdb.ts). Tests pick their ids from the
  * recorded lists, so recording again changes no test.
  */
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fixtureName } from "../e2e/harness/tmdb.ts";
 import {
@@ -37,7 +37,8 @@ import {
 	seasonPath,
 } from "../src/server/marquee/catalog/requests.ts";
 
-process.loadEnvFile?.(".env");
+// A token may come in the environment alone, with no .env (loadEnvFile throws on a missing file).
+if (existsSync(".env")) process.loadEnvFile(".env");
 const token = process.env.TMDB_READ_TOKEN;
 if (!token) {
 	console.error("record-tmdb-fixtures: set TMDB_READ_TOKEN in .env first.");
@@ -45,7 +46,11 @@ if (!token) {
 }
 
 const API = process.env.TMDB_API_BASE ?? "https://api.themoviedb.org/3";
-const OUT = path.resolve(import.meta.dirname, "../tests/fixtures/tmdb");
+const FIXTURES = path.resolve(import.meta.dirname, "../tests/fixtures/tmdb");
+const KIDS_ONLY = process.argv.includes("--kids");
+// A whole run records into a folder of its own and swaps it in at the end: a request that fails
+// halfway (a 429, the network) leaves the committed fixtures as they were. --kids adds beside them.
+const OUT = KIDS_ONLY ? FIXTURES : path.resolve(import.meta.dirname, "../.data/tmdb-recording");
 const LANGUAGES = ["en-US", "ne-NP"];
 
 type Item = {
@@ -261,13 +266,13 @@ const recordKids = async () => {
 	}
 };
 
+if (!KIDS_ONLY) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-if (process.argv.includes("--kids")) {
+if (KIDS_ONLY) {
 	await recordKids();
 	console.log("record-tmdb-fixtures: recorded the kids' home rails");
 	process.exit(0);
 }
-for (const file of readdirSync(OUT)) rmSync(path.join(OUT, file));
 
 const collections = new Set<number>();
 const remember = (details: RecordedDetails) => {
@@ -332,4 +337,7 @@ if (keyword) {
 	await discover({ keyword: keyword.id });
 }
 await recordKids();
-console.log(`record-tmdb-fixtures: wrote ${readdirSync(OUT).length} files to tests/fixtures/tmdb`);
+// Every request answered: the new set replaces the old one whole, so no stale file stays.
+rmSync(FIXTURES, { recursive: true, force: true });
+renameSync(OUT, FIXTURES);
+console.log(`record-tmdb-fixtures: wrote ${readdirSync(FIXTURES).length} files to tests/fixtures/tmdb`);

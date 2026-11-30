@@ -34,5 +34,14 @@ describe("getAppsUsage", () => {
 		// The seeded guest has sample notes; nobody else has any.
 		expect(notes).toMatchObject({ accounts: 0, guests: 1 });
 		expect(Object.values(notes?.rows ?? {}).some((rows) => rows > 0)).toBe(true);
+		expect(usage.accounts).toBe(0);
+	});
+
+	it("counts an account once, however many apps it uses", async () => {
+		await env.db.insert(schema.note).values({ ownerId: "member", title: "Mine" });
+		await env.db.insert(schema.habit).values({ ownerId: "member", name: "Walk", color: "teal" });
+		const usage = await getAppsUsage({ db: env.db }, NOW);
+		expect(usage.apps.reduce((total, app) => total + app.accounts, 0)).toBe(2);
+		expect(usage.accounts).toBe(1);
 	});
 });

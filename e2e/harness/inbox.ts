@@ -218,12 +218,30 @@ async function reviewForm(query: SeedQuery, email: string | null) {
 }
 // apps:end
 
+/** The harness's routes that make their rows the first time they are asked for. */
+const MADE_ON_FIRST_ASK = new Set([
+	"GET /e2e/note", // @apps
+	"GET /e2e/link", // @apps
+	"GET /e2e/habit", // @apps
+	"GET /e2e/form", // @apps
+	"POST /e2e/marquee-curated", // @marquee
+	"POST /e2e/marquee-party", // @marquee
+]);
+
+let firstAsks: Promise<unknown> = Promise.resolve();
+/** Runs `work` after every earlier one has ended, whatever their outcome. */
+const oneAtATime = <T>(work: () => Promise<T>): Promise<T> => {
+	const run = firstAsks.then(work, work);
+	firstAsks = run.catch(() => undefined);
+	return run;
+};
+
 export async function serveHarness(port: number, query: SeedQuery, build: string) {
 	const emails: CapturedEmail[] = [];
 	// New per start (a fresh database): tests key their saved sign-ins on it.
 	const runId = randomUUID();
 
-	const server = createServer(async (request, response) => {
+	const handle = async (request: IncomingMessage, response: ServerResponse) => {
 		try {
 			const url = new URL(request.url ?? "/", "http://harness");
 			const route = `${request.method} ${url.pathname}`;
@@ -491,6 +509,13 @@ export async function serveHarness(port: number, query: SeedQuery, build: string
 		} catch (error) {
 			return send(response, 500, { error: error instanceof Error ? error.message : String(error) });
 		}
+	};
+	const server = createServer((request, response) => {
+		const { pathname } = new URL(request.url ?? "/", "http://harness");
+		// Made on first ask (a select, then an insert): one at a time, or two workers asking at once
+		// both find nothing and both insert.
+		if (MADE_ON_FIRST_ASK.has(`${request.method} ${pathname}`)) void oneAtATime(() => handle(request, response));
+		else void handle(request, response);
 	});
 
 	servePartyRelay(server, E2E.realtimeKey); // @marquee

@@ -195,7 +195,8 @@ export async function getProject(
 		},
 		index: position + 1,
 		total: ordered.length,
-		next: { slug: next.slug, title: next.title, client: next.client, cover: next.cover },
+		// Not itself: a draft previewed alone would link to its address without the preview, a 404.
+		next: nextRow.id === row.id ? null : { slug: next.slug, title: next.title, client: next.client, cover: next.cover },
 		draft: row.status !== "published",
 	};
 }
@@ -266,7 +267,7 @@ export async function getPost(
 	const body = resolveLocalized(row.body, locale);
 	return {
 		post: { ...base, body: sanitizeRichText(body) as SafeHtml },
-		next: { slug: next.slug, title: next.title, publishedAt: next.publishedAt },
+		next: nextRow.id === row.id ? null : { slug: next.slug, title: next.title, publishedAt: next.publishedAt },
 		draft: row.status !== "published",
 	};
 }
