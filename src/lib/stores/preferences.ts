@@ -154,11 +154,28 @@ export const clearPreferenceCookie = (name: string) => {
 	document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
 };
 
+/**
+ * How big the tables' cookie may get, encoded: a browser drops a cookie over 4 KB without a
+ * word, and every later change would then be lost on reload.
+ */
+const TABLES_COOKIE_BUDGET = 3_500;
+
+/**
+ * The tables' preferences with one table's changed, that table last (the most recent). Past the
+ * budget the tables changed longest ago are forgotten: some ids are made per record (a form's
+ * responses), so the list would otherwise only grow.
+ */
 const withTable = (
 	tables: Preferences["tables"],
 	tableId: string,
 	update: (current: TablePreferences) => TablePreferences,
-) => ({ ...tables, [tableId]: update(tables[tableId] ?? {}) });
+): Preferences["tables"] => {
+	const { [tableId]: current, ...others } = tables;
+	let entries = [...Object.entries(others), [tableId, update(current ?? {})] as const];
+	const size = () => encodeURIComponent(JSON.stringify(Object.fromEntries(entries))).length;
+	while (entries.length > 1 && size() > TABLES_COOKIE_BUDGET) entries = entries.slice(1);
+	return Object.fromEntries(entries);
+};
 
 /** A preferences store; its actions update state and persist the matching cookie. */
 export const createPreferencesStore = (initial: Preferences) =>

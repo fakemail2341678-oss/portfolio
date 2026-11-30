@@ -206,6 +206,18 @@ describe("invitations", () => {
 		expect(error.fieldErrors?.email).toHaveLength(1);
 		expect(send).not.toHaveBeenCalled();
 	});
+
+	it("takes the account back when the invitation can't be made, so the address can be invited again", async () => {
+		const failing = vi.fn(async () => {
+			throw new Error("the database blinked");
+		});
+		const input = { name: "Sita", email: "sita@example.com", locale: "ne" as const };
+		await expect(rbac.inviteUser(svc(ADMIN_STUB), input, failing)).rejects.toThrow("the database blinked");
+		expect(await db().select().from(schema.user).where(eq(schema.user.email, "sita@example.com"))).toEqual([]);
+		const send = vi.fn(async () => {});
+		const { id } = await rbac.inviteUser(svc(ADMIN_STUB), input, send);
+		expect(send).toHaveBeenCalledWith({ id, name: "Sita", email: "sita@example.com" });
+	});
 });
 
 describe("impersonation", () => {

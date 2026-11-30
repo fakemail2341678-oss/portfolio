@@ -76,6 +76,16 @@ export const SESSION_STALE_MS = 60_000;
  */
 export const refreshAuth = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: AUTH_KEY });
 
+/**
+ * Forget every cached read no component on screen uses, when who is signed in changes (signing
+ * out, signing in). Loaders read with `staleTime: "static"` (`ensureQuery`), so the last user's
+ * rows would otherwise be served again from memory to whoever signs in next in the same tab;
+ * many keys (an admin list's) don't name the user. What is on screen is kept, so it doesn't
+ * suspend while the page changes, and goes the next time.
+ */
+export const forgetUnusedReads = (queryClient: QueryClient) =>
+	queryClient.removeQueries({ predicate: (query) => query.getObserversCount() === 0 });
+
 /** True when `granted` contains every one of `required`. */
 export const hasAll = (granted: ReadonlyArray<string>, required: ReadonlyArray<Permission>) =>
 	required.every((permission) => granted.includes(permission));

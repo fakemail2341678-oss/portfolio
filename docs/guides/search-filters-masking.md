@@ -16,13 +16,13 @@ A filter URL looks the same whether JavaScript built it or a plain form submitte
 
 | Param kind | Helper | URL | Parsed |
 | --- | --- | --- | --- |
-| free text | `searchParam()` (list/params.ts) | `q=momo` | `"momo"` (default `""`) |
+| free text | `searchParam()` (list/params.ts) | `q=momo` | `"momo"` (default `""`); `q=2026` from a form without JavaScript stays `"2026"` (0357) |
 | one of a list | `enumParam(values, fallback)` | `status=draft` | `"draft"` |
 | page / page size | `pageParam()`, `pageSizeParam(sizes?)` | `page=2` | `2` |
 | a feed's cursor | `cursorParam()` | `after=WyIy…` | the opaque cursor, or `undefined` (the first page) |
 | several values | `arrayParam(itemSchema, { max })` | `tags=a&tags=b` | `["a", "b"]` (default `[]`) |
 | number (range ends) | `numberParam({ min, max })` | `priceMin=100` | `100` or `undefined` |
-| calendar date | `dateParam()` | `from=2026-01-01` | `"2026-01-01"` or `undefined` |
+| calendar date | `dateParam()` | `from=2026-01-01` | `"2026-01-01"` or `undefined` (a day that doesn't exist, `2026-02-31`, too) |
 | yes / no / any | `booleanParam()` | `hasImage=true` | `true`, `false` or `undefined` |
 
 Every helper is forgiving: an empty form field means "not set", and a bad value
@@ -97,8 +97,8 @@ number that doesn't give back its own text: `?tags=1.50` stays `"1.50"`, not `1.
 **What you get without extra work:**
 - server rendering;
 - shareable URLs;
-- Back/Forward through filter states;
-- debounced typing that keeps focus (TanStack Pacer's `useDebouncer` in `FilterBar`: one history entry per pause);
+- Back/Forward through filter states (a chosen filter is a history entry);
+- debounced typing that keeps focus (TanStack Pacer's `useDebouncer` in `FilterBar`: each pause replaces the history entry, so Back leaves the list instead of stepping through what was typed);
 - no pending screen while results load (the old rows dim);
 - a working form and chips without JavaScript.
 
@@ -135,7 +135,7 @@ The list's URL gets a param (`?edit=<id>`), while the address bar shows the reco
 {search.edit ? <EditDialog id={search.edit} /> : null}
 
 // the dialog closes with
-const close = useCloseOverlay({ edit: undefined }); // Back if possible, else removes the param
+const close = useCloseOverlay({ edit: undefined }); // Back when opened from the page beneath, else removes the param (0357)
 ```
 
 **Rules:**

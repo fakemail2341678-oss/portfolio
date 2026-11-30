@@ -58,7 +58,9 @@ function FilePicker({
 	const onDrop = (event: DragEvent<HTMLDivElement>) => {
 		event.preventDefault();
 		setDragging(false);
-		setFiles(Array.from(event.dataTransfer.files));
+		// Dropped text or a link carries no file: the choice made stays.
+		const dropped = Array.from(event.dataTransfer.files);
+		if (dropped.length > 0) setFiles(dropped);
 	};
 
 	return (

@@ -22,8 +22,8 @@ import type { Db, Tx } from "@/server/db/types";
 
 const isLibrary = and(eq(attachment.entityType, MEDIA_ENTITY), isNull(attachment.deletedAt));
 
-/** The file name of a public id ("portfolio/media/<uuid>" → "<uuid>.jpg"). */
-const fileName = (row: AttachmentRow) => `${row.publicId.split("/").at(-1) ?? row.publicId}.${row.format}`;
+/** The file name of a public id ("portfolio/media/<uuid>" → "<uuid>.jpg"): what the library shows. */
+export const fileName = (row: AttachmentRow) => `${row.publicId.split("/").at(-1) ?? row.publicId}.${row.format}`;
 
 /** Every record using any of `ids`, grouped by item (one query per kind of user, never per item). */
 export async function usageOf(db: Db | Tx, ids: ReadonlyArray<string>): Promise<Map<string, MediaUsage[]>> {

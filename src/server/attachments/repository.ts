@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AttachmentRef } from "@/features/attachments/schema";
 import { internalError } from "@/lib/errors";
 import { type AttachmentRow, attachment } from "@/server/db/schema";
@@ -13,7 +13,9 @@ import type { RemoteImage } from "./cloudinary";
 
 /**
  * Records a verified upload: pending (not yet saved with an entity), or straight
- * into a library (`library`: its entity type, e.g. "media"), where it stays.
+ * into a library (`library`: its entity type, e.g. "media"), where it stays. A
+ * confirm sent twice at once finds the row the other one wrote, and returns it (the
+ * caller checks whose it is).
  */
 export async function insertUpload(
 	db: Db,
@@ -34,9 +36,11 @@ export async function insertUpload(
 			ownerId,
 			entityType: library,
 		})
+		.onConflictDoNothing({ target: attachment.publicId })
 		.returning();
-	if (!row) throw internalError("Attachment insert returned no row");
-	return row;
+	const recorded = row ?? (await getByPublicId(db, remote.publicId));
+	if (!recorded) throw internalError("Attachment insert returned no row");
+	return recorded;
 }
 
 export async function getByPublicId(db: Db, publicId: string): Promise<AttachmentRow | null> {
@@ -103,7 +107,10 @@ export async function syncEntityAttachments(
 				isNull(attachment.deletedAt),
 			),
 		);
-	const requested = ids.length === 0 ? [] : await tx.select().from(attachment).where(inArray(attachment.id, ids));
+	// Locked: two saves claiming one pending upload wait for each other, and the second finds it
+	// taken (another entity's) instead of moving it off the first.
+	const requested =
+		ids.length === 0 ? [] : await tx.select().from(attachment).where(inArray(attachment.id, ids)).for("update");
 	for (const id of ids) {
 		const row = requested.find((candidate) => candidate.id === id);
 		const linkedHere = row?.entityType === target.entityType && row.entityId === target.entityId;
@@ -154,7 +161,11 @@ export async function removeForEntities(
 		.returning();
 }
 
-/** Rows whose asset should be deleted: removed ones, and pending uploads older than `orphanAfterMs`. */
+/**
+ * Rows whose asset should be deleted: removed ones, and pending uploads older than
+ * `orphanAfterMs`, longest due first. A row whose delete failed was marked removed
+ * again then (`postponeCleanup`), so it waits behind the others.
+ */
 export async function dueForCleanup(db: Db, now: Date, orphanAfterMs: number, limit = 100): Promise<AttachmentRow[]> {
 	return db
 		.select()
@@ -165,8 +176,20 @@ export async function dueForCleanup(db: Db, now: Date, orphanAfterMs: number, li
 				and(isNull(attachment.entityType), lt(attachment.createdAt, new Date(now.getTime() - orphanAfterMs))),
 			),
 		)
-		.orderBy(asc(attachment.createdAt))
+		.orderBy(asc(sql`coalesce(${attachment.deletedAt}, ${attachment.createdAt})`), asc(attachment.id))
 		.limit(limit);
+}
+
+/**
+ * Sends rows whose asset couldn't be deleted to the back of the cleanup's queue (removed as of
+ * `now`): a hundred that always fail must not hold up every newer one.
+ */
+export async function postponeCleanup(db: Db, ids: ReadonlyArray<string>, now: Date): Promise<void> {
+	if (ids.length > 0)
+		await db
+			.update(attachment)
+			.set({ deletedAt: now })
+			.where(inArray(attachment.id, [...ids]));
 }
 
 export async function deleteRows(db: Db, ids: ReadonlyArray<string>): Promise<void> {

@@ -296,7 +296,7 @@ Nothing on it is written twice, so nothing goes stale:
 
 ## Import boundaries
 
-The standard's `import-boundary` rule holds the whole list (`FORBIDDEN_IMPORTS` in `scripts/standard/vocabulary.ts`): shared code (`src/lib`, `src/hooks`, `src/components`) imports no feature, function, route or server code; the server imports no component, hook, route or function; nothing imports a route. Type-only imports don't count. Biome fails `pnpm check`, on the line, for the boundaries that hold today (0297) and for imports that would break at runtime (0158):
+The standard's `import-boundary` rule holds the whole list (`FORBIDDEN_IMPORTS` in `scripts/standard/vocabulary.ts`): shared code (`src/lib`, `src/hooks`, `src/components`) imports no feature, function, route or server code; the server imports no component, hook, route or function; nothing imports a route. Type-only imports don't count, nor an `await import()` inside a `createIsomorphicFn`'s `.server()`, which the client build drops (`src/lib/start/page-request.ts`; decision 0357). Biome fails `pnpm check`, on the line, for the boundaries that hold today (0297) and for imports that would break at runtime (0158):
 
 - `zod/v4` or `zod/mini` anywhere: import `"zod"`, which resolves to `src/lib/zod.ts` (0086).
 - `@/server/**` or `@/lib/start/**` from `src/components/**`, `src/features/**/components/**` or `src/hooks/**`: components run in the browser and in Storybook. Call a server function, or move the Start-runtime code into a route.

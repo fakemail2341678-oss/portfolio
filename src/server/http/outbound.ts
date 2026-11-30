@@ -11,11 +11,11 @@ import { recordTiming } from "./request-scope";
  * - **the service's own hosts only.** A URL outside `bases` is refused before anything is
  *   sent, and a redirect is an error: whatever a user's input adds to a path or a query,
  *   the request can't be pointed at another machine (no SSRF);
- * - **a timeout** for the whole answer (for a stream: for its head), joined with the
- *   caller's own abort signal;
+ * - **a timeout** for the whole call, its retries included (for a stream: until its head),
+ *   joined with the caller's own abort signal;
  * - **retries with backoff** for a GET or a HEAD answered 429 or 5xx, waiting what
- *   `Retry-After` asks (capped). A write is sent once; a timeout is not tried again,
- *   because a page is waiting;
+ *   `Retry-After` asks (capped), while the wait ends before the deadline. A write is sent
+ *   once; a timeout is not tried again, because a page is waiting;
  * - **a size cap** on the answer's body;
  * - **one log line**, with the service, the path and the status, and never a header, a
  *   query string or a body. The time goes to the request's `Server-Timing` too.
@@ -138,12 +138,15 @@ export function createOutbound(options: OutboundOptions): Outbound {
 		}
 		const limit = call.timeoutMs ?? timeoutMs;
 		const attempts = method === "GET" || method === "HEAD" ? retries + 1 : 1;
+		// One deadline for the call, its retries and their waits included: a page is waiting on it.
+		const endsAt = limit > 0 ? started + limit : Number.POSITIVE_INFINITY;
+		const left = () => Math.max(endsAt - performance.now(), 0);
 
 		for (let attempt = 1; ; attempt += 1) {
 			const deadline = new AbortController();
-			// timer: this attempt's timeout, cleared when its answer (a stream: its head) has arrived.
+			// timer: what is left of the call's timeout, cleared when its answer (a stream: its head) has arrived.
 			const timer =
-				limit > 0 ? setTimeout(() => deadline.abort(new DOMException("timed out", "TimeoutError")), limit) : undefined;
+				limit > 0 ? setTimeout(() => deadline.abort(new DOMException("timed out", "TimeoutError")), left()) : undefined;
 			const settle = () => clearTimeout(timer);
 			const signal = request.signal ? AbortSignal.any([request.signal, deadline.signal]) : deadline.signal;
 
@@ -164,10 +167,15 @@ export function createOutbound(options: OutboundOptions): Outbound {
 				);
 			}
 
-			if ((response.status === 429 || response.status >= 500) && attempt < attempts) {
+			const wait =
+				(response.status === 429 || response.status >= 500) && attempt < attempts
+					? retryDelay(response, attempt, retryAfterCapMs)
+					: undefined;
+			// A wait that would end past the deadline isn't taken: this answer is the call's.
+			if (wait !== undefined && wait < left()) {
 				settle();
 				await response.body?.cancel().catch(() => {});
-				await sleep(retryDelay(response, attempt, retryAfterCapMs));
+				await sleep(wait);
 				continue;
 			}
 

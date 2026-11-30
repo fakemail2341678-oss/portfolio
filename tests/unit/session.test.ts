@@ -1,5 +1,6 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { type Session, sessionCaller } from "@/lib/session";
+import { forgetUnusedReads, type Session, sessionCaller } from "@/lib/session";
 
 describe("sessionCaller", () => {
 	it("gives a product's services the caller: id, guest or not, permissions (decision 0312)", () => {
@@ -13,5 +14,19 @@ describe("sessionCaller", () => {
 			isGuest: true,
 			permissions: [],
 		});
+	});
+});
+
+describe("forgetUnusedReads", () => {
+	it("drops every cached read nothing on screen uses, and keeps what is shown", () => {
+		const client = new QueryClient();
+		client.setQueryData(["users", "list", { page: 1 }], { items: ["the last user's row"] });
+		const shown = new QueryObserver(client, { queryKey: ["auth", "session"], queryFn: async () => null });
+		const stop = shown.subscribe(() => {});
+		client.setQueryData(["auth", "session"], null);
+		forgetUnusedReads(client);
+		expect(client.getQueryData(["users", "list", { page: 1 }])).toBeUndefined();
+		expect(client.getQueryCache().find({ queryKey: ["auth", "session"] })).toBeDefined();
+		stop();
 	});
 });

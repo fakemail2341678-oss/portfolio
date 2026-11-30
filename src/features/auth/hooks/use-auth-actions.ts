@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { refreshAuth } from "@/lib/session";
+import { forgetUnusedReads, refreshAuth } from "@/lib/session";
 import { localizeHref } from "@/paraglide/runtime";
 
 /**
@@ -25,6 +25,8 @@ export function useAuthNavigation() {
 		 */
 		afterSignIn: async (to: string) => {
 			await claimGuestDataQuietly();
+			// Nothing read before (a guest's, or a user's who left without signing out) is served to this one.
+			forgetUnusedReads(queryClient);
 			await refreshAuth(queryClient);
 			await router.navigate({ href: localizeHref(to), replace: true });
 		},

@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { rateLimit } from "../db/schema";
 import type { Db } from "../db/types";
 import { serverEnv } from "../env";
@@ -88,9 +88,13 @@ export async function acquireLease(db: Db, job: string, leaseMs: number, now = D
 	return taken.length > 0;
 }
 
-/** Frees a cron job's lease, so the next run need not wait for it to expire. */
-export async function releaseLease(db: Db, job: string): Promise<void> {
-	await db.delete(rateLimit).where(eq(rateLimit.key, leaseKey(job)));
+/**
+ * Frees the lease this run took (`takenAt`: the `now` it gave `acquireLease`), so the next run
+ * need not wait for it to expire. A run that outlived its lease finds another run's there, and
+ * leaves it alone.
+ */
+export async function releaseLease(db: Db, job: string, takenAt: number): Promise<void> {
+	await db.delete(rateLimit).where(and(eq(rateLimit.key, leaseKey(job)), eq(rateLimit.lastRequest, takenAt)));
 }
 
 /** What defineCron takes: the job's name, its steps and the lease's length. */
@@ -117,7 +121,8 @@ export function defineCron<T extends CronSteps>(options: CronOptions<T>): ApiRou
 		timeoutMs: false,
 		handler: async () => {
 			const db = options.db ?? (await import("../db/client")).db;
-			if (!(await acquireLease(db, name, leaseMs))) {
+			const takenAt = Date.now();
+			if (!(await acquireLease(db, name, leaseMs, takenAt))) {
 				log("warn", "cron skipped", { job: name, reason: "running" });
 				return jsonResponse(200, { ok: true, skipped: "running" });
 			}
@@ -133,7 +138,7 @@ export function defineCron<T extends CronSteps>(options: CronOptions<T>): ApiRou
 				});
 				return jsonResponse(run.ok ? 200 : 500, { ok: run.ok, ms: run.ms, timings: run.timings, ...run.results });
 			} finally {
-				await releaseLease(db, name).catch((error: unknown) =>
+				await releaseLease(db, name, takenAt).catch((error: unknown) =>
 					log("error", "cron lease not released", { job: name, ...errorFields(error) }),
 				);
 			}

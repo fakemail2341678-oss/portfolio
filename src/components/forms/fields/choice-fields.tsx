@@ -1,3 +1,4 @@
+import { defaultFilter } from "cmdk";
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -58,7 +59,7 @@ export function SelectField({ label, description, optional, options, placeholder
 					</SelectTrigger>
 					<SelectContent>
 						{options.map((option) => (
-							<SelectItem key={option.value} value={option.value}>
+							<SelectItem key={option.value} value={option.value} disabled={option.disabled}>
 								{option.label}
 							</SelectItem>
 						))}
@@ -80,6 +81,10 @@ type SearchableProps = FieldBaseProps & {
 	emptyText?: string;
 };
 
+/** cmdk's own ranking over what a person sees: the label, then the id (an item's `value` is its id). */
+const byLabel = (value: string, search: string, keywords?: string[]) =>
+	defaultFilter(keywords?.[0] ?? value, search, [value]);
+
 /** The listbox of a combobox's options, with the selected ones marked. */
 export function OptionList({
 	listId,
@@ -99,7 +104,7 @@ export function OptionList({
 	return (
 		// cmdk labels its search input from `label` (a visually hidden <label>); an
 		// aria-label on the input itself would be overridden by cmdk's aria-labelledby.
-		<Command label={searchPlaceholder ?? m.combobox_search()}>
+		<Command label={searchPlaceholder ?? m.combobox_search()} filter={byLabel}>
 			<CommandInput placeholder={searchPlaceholder ?? m.combobox_search()} />
 			<CommandList id={listId}>
 				<CommandEmpty>{emptyText ?? m.combobox_empty()}</CommandEmpty>
@@ -107,9 +112,10 @@ export function OptionList({
 					{options.map((option) => (
 						<CommandItem
 							key={option.value}
-							// cmdk filters on `value`; search by the visible label, keep the id as a keyword.
-							value={option.label}
-							keywords={[option.value]}
+							// cmdk tells items apart by `value`: the id, so two people of one name are two rows.
+							value={option.value}
+							keywords={[option.label]}
+							disabled={option.disabled}
 							onSelect={() => onSelect(option.value)}
 						>
 							<CheckIcon className={cn("size-4", isSelected(option.value) ? "opacity-100" : "opacity-0")} aria-hidden />
@@ -180,25 +186,28 @@ export function MultiSelectField({ label, description, optional, options, placeh
 	const toggle = (value: string) =>
 		field.handleChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
 	const labelOf = (value: string) => options.find((option) => option.value === value)?.label ?? value;
+	const fixed = (value: string) => options.some((option) => option.value === value && option.disabled);
 
 	const chips =
 		values.length > 0 ? (
 			<ul className="flex flex-wrap gap-1.5" data-testid="multiselect-chips">
 				{values.map((value) => (
 					<li key={value}>
-						<Badge variant="secondary" className="gap-1 pe-1">
+						<Badge variant="secondary" className={cn("gap-1", !fixed(value) && "pe-1")}>
 							{labelOf(value)}
-							<button
-								type="button"
-								className="rounded-sm p-0.5 outline-none hover:bg-background/60 focus-visible:ring-2 focus-visible:ring-ring"
-								aria-label={m.multiselect_remove({ label: labelOf(value) })}
-								onClick={() => {
-									toggle(value);
-									field.handleBlur();
-								}}
-							>
-								<XIcon className="size-3" aria-hidden />
-							</button>
+							{fixed(value) ? null : (
+								<button
+									type="button"
+									className="rounded-sm p-0.5 outline-none hover:bg-background/60 focus-visible:ring-2 focus-visible:ring-ring"
+									aria-label={m.multiselect_remove({ label: labelOf(value) })}
+									onClick={() => {
+										toggle(value);
+										field.handleBlur();
+									}}
+								>
+									<XIcon className="size-3" aria-hidden />
+								</button>
+							)}
 						</Badge>
 					</li>
 				))}
@@ -277,7 +286,12 @@ export function RadioGroupField({ label, description, optional, options }: Radio
 					const id = optionId(a11y.id, option.value);
 					return (
 						<Field key={option.value} orientation="horizontal">
-							<RadioGroupItem id={id} value={option.value} aria-invalid={a11y.invalid || undefined} />
+							<RadioGroupItem
+								id={id}
+								value={option.value}
+								disabled={option.disabled}
+								aria-invalid={a11y.invalid || undefined}
+							/>
 							<FieldContent>
 								<FieldLabel htmlFor={id} className="font-normal">
 									{option.label}

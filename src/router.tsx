@@ -5,6 +5,7 @@ import { getGlobalStartContext } from "@tanstack/react-start";
 import { ErrorPage } from "./components/errors/error-page";
 import { NotFoundPage } from "./components/errors/not-found-page";
 import { PendingPage } from "./components/errors/pending-page";
+import { rememberOverlayOrigins } from "./components/navigation/use-close-overlay";
 import { getSession } from "./functions/auth";
 import { parseSearch, stringifySearch } from "./lib/list/url";
 import { traceNavigation } from "./lib/observability/sentry-client";
@@ -77,6 +78,8 @@ export function getRouter() {
 
 	// Navigation performance traces in the browser (only when Sentry is on).
 	if (!router.isServer) traceNavigation(router);
+	// Where each page was opened from: a dialog in the URL closes back to the page beneath it.
+	if (!router.isServer) rememberOverlayOrigins(router);
 
 	// TanStack DB isn't wired here (decision 0189): the pages that use it mount <DbScope>
 	// (src/components/layout/db-scope.tsx), so its runtime stays out of every other page.

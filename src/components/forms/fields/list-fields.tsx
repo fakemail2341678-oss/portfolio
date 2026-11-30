@@ -232,7 +232,10 @@ export function BlocksField<B extends Block>({ label, description, optional, typ
 	const field = useFieldContext<B[]>();
 	const blocks = field.state.value ?? [];
 	const addId = `${useFieldId()}-add`;
-	const typeOf = (block: B) => types[block.type as B["type"]] as unknown as BlockType<B>;
+	// A mapped type indexed by a union key gives the union of its values: TypeScript can't tie each
+	// one to its own block (a correlated union), so this one cast says which it is.
+	const typeFor = (type: B["type"]) => types[type] as unknown as BlockType<B>;
+	const typeOf = (block: B) => typeFor(block.type);
 	const blockLabel = (block: B, index: number) =>
 		m.blocks_field_block({ n: formatNumber(index + 1), type: typeOf(block).label() });
 	const full = max !== undefined && blocks.length >= max;
@@ -251,7 +254,7 @@ export function BlocksField<B extends Block>({ label, description, optional, typ
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start">
 						{(Object.keys(types) as B["type"][]).map((type) => {
-							const blockType = types[type] as unknown as BlockType<B>;
+							const blockType = typeFor(type);
 							return (
 								<DropdownMenuItem key={type} onSelect={() => field.pushValue(blockType.create() as never)}>
 									{blockType.icon}

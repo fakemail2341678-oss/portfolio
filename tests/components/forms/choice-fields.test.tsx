@@ -81,6 +81,29 @@ describe("ComboboxField", () => {
 		await submit();
 		expectInvalid(screen.getByRole("combobox", { name: "District" }), "This field is required.");
 	});
+
+	it("tells two options of one name apart, and offers a disabled one without taking it", async () => {
+		const people: FieldOption[] = [
+			{ value: "u1", label: "Ram Sharma" },
+			{ value: "u2", label: "Ram Sharma" },
+			{ value: "u3", label: "Sita Rai", disabled: true },
+		];
+		const { user, submit, onSubmit } = renderField(<ComboboxField label="Person" options={people} />, {
+			defaultValue: "",
+			schema: choice(),
+		});
+		await user.click(screen.getByRole("combobox", { name: "Person" }));
+		const [first, second] = screen.getAllByRole("option", { name: "Ram Sharma" });
+		// One row is highlighted at a time: cmdk tells them apart by their ids.
+		await user.hover(second as HTMLElement);
+		expect(second).toHaveAttribute("aria-selected", "true");
+		expect(first).toHaveAttribute("aria-selected", "false");
+		const disabled = screen.getByRole("option", { name: "Sita Rai" });
+		expect(disabled).toHaveAttribute("aria-disabled", "true");
+		await user.click(second as HTMLElement);
+		await submit();
+		expect(onSubmit).toHaveBeenCalledWith("u2");
+	});
 });
 
 describe("MultiSelectField", () => {

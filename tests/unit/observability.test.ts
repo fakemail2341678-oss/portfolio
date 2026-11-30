@@ -103,6 +103,30 @@ describe("URLs sent to the vendors (decision 0354)", () => {
 		expect(options.beforeSendTransaction).toBe(scrubSentryEvent);
 		expect(options.beforeBreadcrumb).toBe(scrubBreadcrumb);
 	});
+
+	it("reach Sentry from the server without a token: Node's lowercase referer, and a transaction's spans", () => {
+		const server = {
+			type: undefined,
+			event_id: "2",
+			request: { url: "/x", headers: { referer: reset, accept: "*/*" } },
+		};
+		const error = dropExpectedErrors(server, { originalException: new Error("boom") });
+		expect(JSON.stringify(error)).not.toContain("secret-token");
+		expect(error?.request?.headers).toEqual({ referer: "https://site.example/ne/reset-password", accept: "*/*" });
+
+		const transaction = {
+			type: "transaction" as const,
+			contexts: { trace: { data: { "url.full": reset } } },
+			spans: [
+				{ data: { url: reset, "http.query": "?token=secret-token", "http.method": "GET" } },
+				{ data: { "http.url": reset, "url.query": "token=secret-token" } },
+				{},
+			],
+		};
+		const sent = scrubSentryEvent(transaction);
+		expect(JSON.stringify(sent)).not.toContain("secret-token");
+		expect(sent.spans[0]?.data).toEqual({ url: "https://site.example/ne/reset-password", "http.method": "GET" });
+	});
 });
 
 describe("analytics consent preference", () => {

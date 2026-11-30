@@ -47,15 +47,15 @@ export const databaseError = (error: unknown): { code: string; constraint: strin
 /**
  * What a SQLSTATE means to the caller. A repository maps the unique constraints it
  * knows onto their form fields first (`uniqueViolation`, src/server/db/crud.ts); this
- * is what is left.
+ * is what is left. The message reaches the browser, so it names no constraint: the
+ * "mapped error" log line keeps the database's own error, constraint and all.
  */
 const mapDatabase = (pg: { code: string; constraint: string | undefined }): Mapped | undefined => {
-	const on = pg.constraint ? ` (${pg.constraint})` : "";
 	switch (pg.code) {
 		case "23505":
-			return { code: "CONFLICT", message: `A row with this value exists${on}` };
+			return { code: "CONFLICT", message: "A row with this value exists" };
 		case "23503":
-			return { code: "CONFLICT", message: `A row this depends on is missing or still in use${on}` };
+			return { code: "CONFLICT", message: "A row this depends on is missing or still in use" };
 		case "23502":
 		case "23514":
 		case "22001":
@@ -63,7 +63,7 @@ const mapDatabase = (pg: { code: string; constraint: string | undefined }): Mapp
 		case "22007":
 		case "22008":
 		case "22P02":
-			return { code: "BAD_REQUEST", message: `The database refused the value${on}` };
+			return { code: "BAD_REQUEST", message: "The database refused the value" };
 		// Two transactions that could not both commit: the same call can be sent again.
 		case "40001":
 		case "40P01":

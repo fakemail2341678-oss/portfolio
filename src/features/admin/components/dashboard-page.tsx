@@ -18,7 +18,7 @@ import { permittedCommands } from "@/features/admin/commands";
 import { ADMIN_ATTENTION } from "@/features/admin/lib/attention";
 import type { Dashboard as DashboardData } from "@/features/admin/lib/dashboard";
 import { dashboardQueryOptions } from "@/features/admin/queries";
-import { AUDIT_ACTION_LABELS } from "@/features/audit/labels";
+import { auditActionLabel } from "@/features/audit/labels";
 import { usePermissions } from "@/hooks/use-can";
 import { formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
@@ -161,8 +161,8 @@ function Activity({ events, now }: { events: NonNullable<DashboardData["activity
 					events={events.map((event) => ({
 						id: event.id,
 						actor: event.actor,
-						action: AUDIT_ACTION_LABELS[event.action](),
-						target: event.target.label ?? event.target.id,
+						action: auditActionLabel(event.action),
+						target: event.target.label || event.target.id,
 						at: event.createdAt,
 					}))}
 				/>

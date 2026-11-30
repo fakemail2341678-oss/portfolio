@@ -13,7 +13,9 @@ describe("stack search params", () => {
 	});
 
 	it("corrects invalid values instead of failing", () => {
-		expect(parse({ page: "abc", sort: "bogus", q: 42 })).toEqual({ q: "", sort: "name", page: 1 });
+		expect(parse({ page: "abc", sort: "bogus", q: ["a"] })).toEqual({ q: "", sort: "name", page: 1 });
+		// `?q=42` typed in a form without JavaScript reaches the schema as 42: it is the search (0357).
+		expect(parse({ q: 42 })).toMatchObject({ q: "42" });
 		expect(parse({ page: -3 })).toMatchObject({ page: 1 });
 		expect(parse({ page: 2.5 })).toMatchObject({ page: 1 });
 		expect(parse({ simulate: "explode" }).simulate).toBeUndefined();

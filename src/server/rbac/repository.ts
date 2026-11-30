@@ -198,6 +198,24 @@ export async function getUserTarget(db: Db, userId: string): Promise<UserTarget 
 	return row ?? null;
 }
 
+/**
+ * The user as a write decides on them, locked until the transaction ends: a promotion
+ * that lands meanwhile waits, so a ban is never judged on the role the user had before it.
+ */
+export async function lockUserTarget(tx: Tx, userId: string): Promise<UserTarget | null> {
+	const [row] = await tx
+		.select({ id: user.id, name: user.name, email: user.email, role: user.role, banned: user.banned })
+		.from(user)
+		.where(eq(user.id, userId))
+		.for("update");
+	return row ?? null;
+}
+
+/** Deletes an invited account whose invitation couldn't be made: no password, no session, nothing of theirs yet. */
+export async function deleteInvitedUser(db: Db, userId: string): Promise<void> {
+	await db.delete(user).where(eq(user.id, userId));
+}
+
 /** Whether no account uses this address (stored lowercase): the invite form's check while typing. */
 export const isEmailFree = (db: Db, email: string) => isValueFree(db, user, user.email, email.toLowerCase());
 

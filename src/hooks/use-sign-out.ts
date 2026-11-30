@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { refreshAuth } from "@/lib/session";
+import { forgetUnusedReads, refreshAuth } from "@/lib/session";
 import { localizeHref } from "@/paraglide/runtime";
 
 /**
@@ -18,5 +18,7 @@ export function useSignOut({ signedOutTo = "/" }: { signedOutTo?: string } = {})
 		await authClient.signOut();
 		await refreshAuth(queryClient);
 		await router.navigate({ href: localizeHref(signedOutTo), replace: true });
+		// The previous page's reads were the user's: none stays for whoever signs in next.
+		forgetUnusedReads(queryClient);
 	};
 }

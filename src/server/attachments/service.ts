@@ -71,14 +71,15 @@ export async function confirmUpload(
 	if (!store.owns(input.publicId) || !input.publicId.startsWith(`${store.config.folder}/${input.scope}/`)) {
 		throw ruleError("BAD_REQUEST", "Foreign public_id", m.attachments_error_missing());
 	}
-	const existing = await repo.getByPublicId(db, input.publicId);
-	if (existing) {
-		// Confirming twice (a retried request) returns the same attachment, to its owner only.
-		if (existing.ownerId !== ownerId || existing.deletedAt) {
+	// Confirming twice (a retried request) returns the same attachment, to its owner only.
+	const owned = (row: AttachmentRow) => {
+		if (row.ownerId !== ownerId || row.deletedAt) {
 			throw ruleError("BAD_REQUEST", "Already claimed", m.attachments_error_missing());
 		}
-		return toImageAsset(store, existing);
-	}
+		return toImageAsset(store, row);
+	};
+	const existing = await repo.getByPublicId(db, input.publicId);
+	if (existing) return owned(existing);
 	const remote = await store.getImage(input.publicId);
 	if (!remote) throw ruleError("BAD_REQUEST", "Upload not found", m.attachments_error_missing());
 	const formatOk = remote.resourceType === "image" && rule.formats.includes(remote.format);
@@ -92,7 +93,8 @@ export async function confirmUpload(
 				)
 			: ruleError("BAD_REQUEST", "Upload format", m.attachments_error_format());
 	}
-	return toImageAsset(store, await repo.insertUpload(db, remote, ownerId, rule.library ?? null));
+	// Two confirms at once both get here: the second finds the first's row.
+	return owned(await repo.insertUpload(db, remote, ownerId, rule.library ?? null));
 }
 
 /** Throws away one's own pending upload (removed from the form before saving). */
@@ -104,28 +106,32 @@ export async function discardUpload(db: Db, store: ImageStore | null, id: string
 
 /**
  * Deletes the assets of removed or orphaned rows, then the rows. A row whose
- * asset couldn't be deleted (Cloudinary unreachable) stays for the next run.
+ * asset couldn't be deleted (Cloudinary unreachable) stays for a later run, behind
+ * the rows due before it (`postponeCleanup`).
  */
-export async function purge(db: Db, store: ImageStore | null, rows: ReadonlyArray<AttachmentRow>) {
+export async function purge(db: Db, store: ImageStore | null, rows: ReadonlyArray<AttachmentRow>, now = new Date()) {
 	const done: string[] = [];
-	let failed = 0;
+	const failed: string[] = [];
 	for (const row of rows) {
 		try {
 			if (store) await store.destroy(row.publicId);
 			done.push(row.id);
 		} catch (error) {
-			// The row stays for the next run; the count and this line say why it's still there.
+			// The row stays for a later run; the count and this line say why it's still there.
 			log("warn", "attachments: asset delete failed", { publicId: row.publicId, ...errorFields(error) });
-			failed++;
+			failed.push(row.id);
 		}
 	}
 	// Without a store (unconfigured), rows are kept: their assets still exist somewhere.
-	if (store) await repo.deleteRows(db, done);
-	return { deleted: store ? done.length : 0, failed };
+	if (store) {
+		await repo.deleteRows(db, done);
+		await repo.postponeCleanup(db, failed, now);
+	}
+	return { deleted: store ? done.length : 0, failed: failed.length };
 }
 
 /** The scheduled cleanup: removed attachments and day-old orphans. */
 export async function cleanup(db: Db, store: ImageStore | null, now = new Date()) {
 	const due = await repo.dueForCleanup(db, now, ORPHAN_AFTER_MS);
-	return purge(db, store, due);
+	return purge(db, store, due, now);
 }

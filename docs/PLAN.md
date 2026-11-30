@@ -4527,7 +4527,12 @@ As 10.1 (with 14.1's differences), and:
 | 124 | Performance: measured and tuned | high | playwright | Done (decision 0353) |
 | 125 | Security: the open findings of the earlier review, each fixed with a test (split; the fresh review is 125a) | xhigh | none | Done (decision 0354) |
 | 125a | Security: the fresh review area by area, dependencies and secrets in CI, the threat model and `SECURITY.md` (split from 125) | xhigh | none | Done (decision 0355) |
-| 126 | Code review of the whole app | xhigh | none | Planned |
+| 126 | Code review: the core (`src/lib`, `src/hooks`, `src/components`, the core's server, functions, routes and features; split, the other layers are 126a–126e) | xhigh | none | Done (decision 0357) |
+| 126a | Code review: the apps, the portfolio, `scripts/` and the tests' shared code (split from 126) | xhigh | none | Planned |
+| 126b | Code review: Taskline, its admin included (split from 126) | xhigh | none | Planned |
+| 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Planned |
+| 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Planned |
+| 126e | Code review: Chaal, its admin included (split from 126) | xhigh | none | Planned |
 | 127 | Wrap-up: full suites, the matrix, the scorecard | high | impeccable | Planned |
 
 - **Order.**
@@ -5547,11 +5552,28 @@ One task per product, after its standard task. The design flow of 15.7. Each sta
   - In GitHub: turn on private vulnerability reporting (Settings → Code security) so `SECURITY.md`'s link works; in Cloudinary, forbid unsigned and raw uploads for the account.
   - No migration and no new setting to set (`SERVER_TIMING` stays unset in production).
 
-### Task 126: Code review of the whole app
+### Task 126: Code review: the core (done)
+
+**Done** (2026-11-30, decision 0357). The `code-review` skill at high effort over the core in five passes (`src/lib` and `src/hooks`; `src/components`; the server's `db`, `http`, `auth`, `email` and top files; the rest of the core's server and its functions; the core's features and routes). Every finding was checked against the code first.
+
+- **What changed:**
+  - **Lists and URLs:** `?q=2026` from a form without JavaScript is kept, a day that doesn't exist is dropped, a list's only value comes back as it was written, the browser's saved views leave out the page.
+  - **Sessions and privacy:** signing out and signing in drop every cached read nothing on screen uses (`forgetUnusedReads`); consent withdrawn while PostHog downloads stops it; Sentry gets no query in Node's lowercase `referer` or a transaction's spans; database errors name no constraint to the browser.
+  - **Writes and jobs:** a cron run gives back only its own lease; the daily backfill starts at a UTC midnight; a call out keeps its retries inside its timeout; an upload confirmed twice at once is recorded once; a pending upload claimed by two saves is locked; assets that keep failing to delete wait behind the rest; a ban decides on the locked target; an invitation that fails takes its account back.
+  - **Auth email:** 0355's limit is now 10 an hour per client network and address and 100 per address, so one client can't shut an owner out of resets.
+  - **The kit:** the phone field keeps a 0 that is part of the number (Italy) and shows a stored number of no country; a saved slug starts unlinked; an input method's Enter adds no tag; a drop with no files keeps the choice; disabled options are disabled; two options of one name are two rows; a dialog opened from another page closes onto the page beneath (`rememberOverlayOrigins`).
+  - **The core's features:** a single image's Replace works; the dashboard survives an action a strip removed (`auditActionLabel`) and shows an event's id when it has no label; sign-up keeps `?redirect=`; a cancel while signing stops an upload; the picker refuses a file of the other kind; two-factor's form does nothing for a submit that names no button; the sidebar offers a product's page only with the product's read permission; `attachments`, `admin` and `guests` functions on `withServices`.
+- **Numbers:** 46 findings: 41 fixed, 5 kept with their reasons (the isomorphic server imports, a rate limit refusing an optimistic write, `holds()` skipping dates, the alt-text dialog off `useCrudForm`, the `/dev` examples' imports). 29 new tests in 23 files (6 of them new); every one that tests a fix and was checked fails on the old code. 6 existing tests changed with the behaviour they held (the daily cut, the error message, the capped retry in outbound and in TMDB, the mail limit's keys, `?q=42` in Stack). `as unknown as` in the core: 5 → 4, each with its reason (TypeScript can't relate a generic or a correlated union; TanStack's head type lists only <meta>). No `biome-ignore` without its reason.
+- **Gates:** typecheck, `pnpm check`, `pnpm standard` (no new deviation), `i18n:check`, and the tests narrowed to what changed: 209 files, 2,498 tests. One run of that set failed `chaal-first-load.test.ts` three times; it passes alone, in the whole unit project (122 files, 1,417 tests) and in the set run again, so it is load, not this task. Deferred to Task 127 by the owner's rule: Storybook, e2e (the sign-up flow checks F3 in a real browser), the builds, knip, the bundle and the full suites.
+- **Deviations:** R1 and R3's row locks have no test (PGlite has one connection, so no two transactions overlap); F3, F5, F6 and a few labels are fixed without one, each said in 0357's table. `as unknown as` is not gone from the core: four casts remain, each with its reason.
+- **Left for the owner:** nothing to run: no migration, no new setting.
+
+### Tasks 126a–126e: Code review of the other layers
 
 - **By layer** (the core, the admin, the apps, each product, the portfolio, scripts and tests), with the `code-review` skill at high effort. The owner can also run `/code-review ultra`, which is theirs to start.
 - **Looks for:** wrong behaviour, races, missing error paths, dead code, copies, needless complexity, weak types (no `as unknown as` left, every `biome-ignore` justified), effects that should be derived state, names.
 - **Every confirmed finding fixed,** with a test where it was a bug. A decision holds the table. May be split in two (126a the core and the small layers, 126b the products).
+- **Split (2026-11-30) by size, in six:** measured without stories, the core is about 50,000 lines (`src/lib` 4,700, `src/hooks` 600, `src/components` 15,000, the core's server 13,000, functions 1,000, routes 5,000, features 10,700), the apps 9,000, the portfolio 9,500, `scripts/` 14,700, Taskline 41,500, Kharcha 30,700, Marquee 28,400 and Chaal 37,500; the tests are 58,800 and e2e 11,800. Two sessions can't read that. **126** is the core (the features `admin`, `auth`, `rbac`, `audit`, `attachments`, `media`, `test-crud`, `dev`, `learn`, `flags`, `stack`, the core's `/admin` and `/dev` routes); **126a** the apps, the portfolio, `scripts/` and the tests' shared code (`tests/utils`, `tests/setup`, `e2e/harness`, `e2e/support`); **126b–126e** one product each, its `kit`, `shell`, `admin`, server, functions and routes. A layer's tests are read where a finding needs them. Each part has its own decision with its table.
 
 ### Task 127: Wrap-up
 

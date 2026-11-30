@@ -55,6 +55,24 @@ describe("PhoneField", () => {
 		expect(screen.getByLabelText("Phone")).toHaveValue("07400 123456");
 	});
 
+	it("keeps a leading 0 that is part of the number (Italy), and drops a trunk 0 (Nepal)", async () => {
+		const rome = renderField(<PhoneField label="Phone" defaultCountry="IT" />, { defaultValue: "", schema: phone() });
+		await rome.user.type(screen.getByLabelText("Phone"), "06 1234 5678");
+		await rome.submit();
+		expect(rome.onSubmit).toHaveBeenCalledWith("+390612345678");
+		rome.unmount();
+
+		const kathmandu = renderField(<PhoneField label="Phone" />, { defaultValue: "", schema: phone() });
+		await kathmandu.user.type(screen.getByLabelText("Phone"), "01-4412345");
+		await kathmandu.submit();
+		expect(kathmandu.onSubmit).toHaveBeenCalledWith("+97714412345");
+	});
+
+	it("shows a stored number of no country as it was stored, never an empty input", () => {
+		renderField(<PhoneField label="Phone" />, { defaultValue: "+80012345678", schema: phone() });
+		expect(screen.getByLabelText("Phone")).toHaveValue("+80012345678");
+	});
+
 	it("reports invalid numbers", async () => {
 		const { user, submit, onSubmit } = renderField(<PhoneField label="Phone" />, {
 			defaultValue: "",

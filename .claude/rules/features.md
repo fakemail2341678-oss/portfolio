@@ -22,5 +22,5 @@ Guides: `docs/guides/conventions.md` ("The standard"), `docs/guides/crud.md`, `d
 - Debouncing, throttling and queuing go through TanStack Pacer (`useDebouncedValue`, `useThrottledCallback`, `usePacedRefresh`, `createJobQueue`; state.md, "Pacing"). Another `setTimeout` or `setInterval` needs a `// timer: <reason>` comment.
 - Dates, numbers and money MUST be formatted by `src/lib/i18n`; NEVER `toLocaleString` or `new Intl.NumberFormat`.
 - NEVER add `useMemo` or `useCallback` for speed (the React Compiler memoizes).
-- `src/components`, `src/hooks` and `src/lib` know no feature: NEVER import `@/features`, `@/functions`, `@/routes` or `@/server` there. Every export there MUST say what it is for in a comment above it.
+- `src/components`, `src/hooks` and `src/lib` know no feature: NEVER import `@/features`, `@/functions`, `@/routes` or `@/server` there. A type-only import and an `await import()` inside a `createIsomorphicFn`'s `.server()` (the client build drops it) are what the `import-boundary` rule allows. Every export there MUST say what it is for in a comment above it.
 - The UI only hides what the server would refuse: `useCan` and `<Can>` are the only permission checks in UI code.

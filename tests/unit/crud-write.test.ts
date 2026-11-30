@@ -44,6 +44,11 @@ describe("failureKind", () => {
 		expect(failureKind(new AppError("CONFLICT", "lost", { reason: "retry" }))).toBe("unknown");
 		expect(failureKind(new AppError("CONFLICT", "stale", { reason: "stale" }))).toBe("refused");
 	});
+
+	it("reads a rate limit as refused: its window (a minute to a day) outlasts the retries", () => {
+		// Kharcha's once-a-day reminder says why at once; seven seconds of tries would not land (0357).
+		expect(failureKind(new AppError("RATE_LIMITED", "slow down"))).toBe("refused");
+	});
 });
 
 describe("newId", () => {

@@ -561,6 +561,16 @@ export const ADMIN_SECTIONS: ReadonlyArray<AdminSection> = [
 	// @new-feature:admin-sections
 ];
 
-/** The sections a user holding `permissions` may open, in order. */
-export const permittedSections = (permissions: ReadonlyArray<Permission>) =>
-	ADMIN_SECTIONS.filter((section) => section.permission === null || permissions.includes(section.permission));
+/**
+ * The sections a user holding `permissions` may open, in order. A product's pages sit under its
+ * overview (its first section), whose layout asks for the overview's permission too: without it
+ * none of them opens (`/admin/taskline/timesheets` needs taskline:read as well as taskline:time).
+ */
+export const permittedSections = (permissions: ReadonlyArray<Permission>) => {
+	const may = (permission: Permission | null) => permission === null || permissions.includes(permission);
+	const overview = (group: AdminGroup) =>
+		ADMIN_PRODUCT_ICONS[group] ? ADMIN_SECTIONS.find((section) => section.group === group) : undefined;
+	return ADMIN_SECTIONS.filter(
+		(section) => may(section.permission) && may(overview(section.group)?.permission ?? null),
+	);
+};

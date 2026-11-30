@@ -144,6 +144,26 @@ describe("SlugField", () => {
 		render(<TitleAndSlug slug="already-published" />);
 		expect(within(document.body).getByRole("textbox", { name: "Slug" })).toHaveValue("already-published");
 	});
+
+	it("doesn't move a saved slug when the title changes, even one made from that title", async () => {
+		const user = userEvent.setup();
+		function Saved() {
+			const form = useAppForm({ defaultValues: { title: "Top picks", slug: "top-picks" } });
+			return (
+				<form.AppForm>
+					<form.Form>
+						<form.AppField name="title">{(field) => <field.TextField label="Title" />}</form.AppField>
+						<form.AppField name="slug">{() => <SlugField label="Slug" from="title" fromLabel="Title" />}</form.AppField>
+					</form.Form>
+				</form.AppForm>
+			);
+		}
+		render(<Saved />);
+		await user.type(screen.getByRole("textbox", { name: "Title" }), " 2026");
+		// Its public address stays; linking it again is the editor's choice.
+		expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue("top-picks");
+		expect(screen.getByRole("button", { name: "Follow the Title" })).toHaveAttribute("aria-pressed", "false");
+	});
 });
 
 describe("Form with an async validator", () => {

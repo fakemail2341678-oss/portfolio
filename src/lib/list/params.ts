@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isIsoDate } from "@/lib/i18n/date-only";
 import { PAGE_SIZES } from "@/lib/stores/preferences";
 
 /**
@@ -18,8 +19,16 @@ import { PAGE_SIZES } from "@/lib/stores/preferences";
  *   to the default instead of failing the page.
  */
 
+/**
+ * A value the router read as JSON from a link or a form without JavaScript (`?q=2026`, `?q=true`)
+ * back to the text that was typed. The router quotes the strings it writes itself, so only
+ * these arrive as numbers, booleans or null.
+ */
+const asTyped = (value: unknown) =>
+	typeof value === "number" || typeof value === "boolean" || value === null ? String(value) : value;
+
 /** `?q=` free-text search (trimmed, at most `max` characters, "" when absent). */
-export const searchParam = (max = 80) => z.string().trim().max(max).default("").catch("");
+export const searchParam = (max = 80) => z.preprocess(asTyped, z.string().trim().max(max).default("")).catch("");
 
 /**
  * `?after=` where a feed's page starts (the cursor contract, `feedSchema`): an opaque cursor the
@@ -27,9 +36,13 @@ export const searchParam = (max = 80) => z.string().trim().max(max).default("").
  */
 export const cursorParam = () =>
 	z
-		.string()
-		.regex(/^[\w-]{1,400}$/)
-		.optional()
+		.preprocess(
+			asTyped,
+			z
+				.string()
+				.regex(/^[\w-]{1,400}$/)
+				.optional(),
+		)
 		.catch(undefined);
 
 /** `?page=` 1-based page number. */
@@ -83,18 +96,12 @@ export const numberParam = ({ min = 0, max = Number.MAX_SAFE_INTEGER }: { min?: 
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** An optional calendar date (`?from=2026-09-01`, what <input type="date"> submits). */
+/**
+ * An optional calendar date (`?from=2026-09-01`, what <input type="date"> submits). Only a day
+ * that exists: `Date.parse` rolls 2026-02-31 over to March, and Postgres refuses it.
+ */
 export const dateParam = () =>
-	z
-		.preprocess(
-			blankToUndefined,
-			z
-				.string()
-				.regex(DATE_ONLY)
-				.refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
-				.optional(),
-		)
-		.catch(undefined);
+	z.preprocess(blankToUndefined, z.string().regex(DATE_ONLY).refine(isIsoDate).optional()).catch(undefined);
 
 /** An optional yes/no filter (`?hasImage=true|false`); absent means "any". */
 export const booleanParam = () =>

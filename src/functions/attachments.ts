@@ -8,9 +8,8 @@ import {
 } from "@/features/attachments/schema";
 import { zodInput } from "@/functions/_lib/validator";
 import { requirePermission } from "@/middleware/auth";
+import { withServices } from "@/middleware/services";
 import { confirmUpload, discardUpload, signUpload } from "@/server/attachments/service";
-import { imageStore } from "@/server/attachments/store";
-import { db } from "@/server/db/client";
 
 /**
  * Direct uploads to Cloudinary (see src/server/attachments/service.ts for the
@@ -26,21 +25,23 @@ const uploader = (context: { user: { id: string }; permissions: ReadonlyArray<st
 
 /** Whether uploads are configured (the editor shows a note instead of the picker when not). */
 export const getUploadSettings = createServerFn({ method: "GET" })
-	.middleware([requirePermission("attachments:upload")])
-	.handler((): { enabled: boolean } => ({ enabled: imageStore !== null }));
+	.middleware([requirePermission("attachments:upload"), withServices])
+	.handler(({ context }): { enabled: boolean } => ({ enabled: context.imageStore !== null }));
 
 export const signImageUpload = createServerFn({ method: "POST" })
-	.middleware([requirePermission("attachments:upload")])
+	.middleware([requirePermission("attachments:upload"), withServices])
 	.validator(zodInput(uploadScopeSchema))
-	.handler(({ data, context }): UploadTicket => signUpload(imageStore, data.scope, uploader(context)));
+	.handler(({ data, context }): UploadTicket => signUpload(context.imageStore, data.scope, uploader(context)));
 
 export const confirmImageUpload = createServerFn({ method: "POST" })
-	.middleware([requirePermission("attachments:upload")])
+	.middleware([requirePermission("attachments:upload"), withServices])
 	.validator(zodInput(confirmUploadSchema))
-	.handler(({ data, context }): Promise<ImageAsset> => confirmUpload(db, imageStore, data, uploader(context)));
+	.handler(
+		({ data, context }): Promise<ImageAsset> => confirmUpload(context.db, context.imageStore, data, uploader(context)),
+	);
 
 /** Removes one's own upload that was never saved with an item. */
 export const discardImageUpload = createServerFn({ method: "POST" })
-	.middleware([requirePermission("attachments:upload")])
+	.middleware([requirePermission("attachments:upload"), withServices])
 	.validator(zodInput(attachmentIdSchema))
-	.handler(({ data, context }) => discardUpload(db, imageStore, data.id, context.user.id));
+	.handler(({ data, context }) => discardUpload(context.db, context.imageStore, data.id, context.user.id));

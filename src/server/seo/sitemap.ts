@@ -39,7 +39,8 @@ export async function sitemapEntries({ db }: Pick<Services, "db">): Promise<Site
 			(latest, date) => (date && (!latest || date > latest) ? date : latest),
 			undefined,
 		);
-	entries[0] = { path: "/", lastmod: newest(portfolio.projects, profile) };
+	// The home page shows the projects, the profile and the latest posts.
+	entries[0] = { path: "/", lastmod: newest(portfolio.projects, profile, newest(portfolio.posts)) };
 	entries.push(
 		{ path: "/work", lastmod: newest(portfolio.projects) },
 		...portfolio.projects.map((project) => ({ path: `/work/${project.slug}`, lastmod: project.updatedAt })),

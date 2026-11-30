@@ -82,6 +82,8 @@ export function TwoFactorSection({
 	const manage = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const intent = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+		// Only the button pressed decides: a submit that names neither does nothing, never "turn off".
+		if (intent !== "codes" && intent !== "disable") return;
 		const password = passwordOf(event.currentTarget);
 		if (!checkPassword(password)) return;
 		const body = password === undefined ? {} : { password };

@@ -10,5 +10,5 @@ import { sanitizeRichText } from "@/server/rich-text/sanitize";
  */
 export const previewRichText = createServerFn({ method: "POST" })
 	.middleware([requireDev])
-	.validator(zodInput(z.object({ html: z.string().max(100_000) })))
+	.validator(zodInput(z.strictObject({ html: z.string().max(100_000) })))
 	.handler(({ data }) => ({ html: sanitizeRichText(data.html) }));

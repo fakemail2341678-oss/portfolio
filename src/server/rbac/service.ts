@@ -126,6 +126,13 @@ async function targetOrThrow(db: Db, userId: string) {
 	return target;
 }
 
+/** The target as a write decides on them: read in its transaction and locked until it ends. */
+async function lockedTargetOrThrow(tx: Tx, userId: string) {
+	const target = await repo.lockUserTarget(tx, userId);
+	if (!target) throw notFound("User");
+	return target;
+}
+
 const userTarget = (user: { id: string; email: string }) => ({ type: "user" as const, id: user.id, label: user.email });
 
 /** A non-admin can't act on an admin (roles, ban, sign-out). */
@@ -188,9 +195,10 @@ export async function setUserBanned(
 	{ userId, banned }: { userId: string; banned: boolean },
 ): Promise<void> {
 	if (userId === actor.id) throw forbidden("Ban self", m.rbac_error_ban_self());
-	const target = await targetOrThrow(db, userId);
-	assertMayActOn(actor, target);
 	await withAudit(db, actor, async (tx, audit) => {
+		// Read in the transaction, locked: a promotion meanwhile can't slip past these checks.
+		const target = await lockedTargetOrThrow(tx, userId);
+		assertMayActOn(actor, target);
 		if (target.role === "admin" && banned) await keepAnAdmin(tx, userId);
 		await repo.setUserBanned(tx, userId, banned);
 		audit({
@@ -205,9 +213,9 @@ export async function setUserBanned(
 /** Signs a user out everywhere (deletes their sessions); returns how many there were. */
 export async function revokeUserSessions({ db, actor }: Services, userId: string): Promise<{ revoked: number }> {
 	if (userId === actor.id) throw forbidden("Own sessions", m.rbac_error_revoke_self());
-	const target = await targetOrThrow(db, userId);
-	assertMayActOn(actor, target);
 	return withAudit(db, actor, async (tx, audit) => {
+		const target = await lockedTargetOrThrow(tx, userId);
+		assertMayActOn(actor, target);
 		const revoked = await repo.deleteUserSessions(tx, userId);
 		audit({ action: "user.sessions-revoke", target: userTarget(target), after: { sessions: revoked } });
 		return { revoked };
@@ -235,7 +243,13 @@ export async function inviteUser(
 		});
 		return created;
 	});
-	await send(invited);
+	try {
+		await send(invited);
+	} catch (error) {
+		// No invitation, no account: the admin can invite the address again (the audit row says it was tried).
+		await repo.deleteInvitedUser(db, invited.id);
+		throw error;
+	}
 	return { id: invited.id };
 }
 

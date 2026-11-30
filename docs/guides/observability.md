@@ -27,7 +27,7 @@ All optional except the logs. Without their variables, Sentry and PostHog are of
 ## PostHog (`VITE_POSTHOG_KEY`, optional `VITE_POSTHOG_HOST`)
 
 - **Opt-in:** a consent banner stores the choice in a cookie (`analyticsConsent` preference), rendered on the server so nothing shifts. The footer link changes it later. The same choice covers Marquee's ads when they are configured (decision 0301): the banner then names them, and on Marquee's pages it asks even without PostHog ([marquee.md](marquee.md), "Ads").
-- **Before consent:** `posthog-js` isn't downloaded, `track()` is a no-op, and the server sends no events.
+- **Before consent:** `posthog-js` isn't downloaded, `track()` is a no-op, and the server sends no events. Consent withdrawn while it downloads: it never starts, and nothing queued is sent (0357).
 - **After consent:** pageviews on navigation, `identify` on login and `reset` on logout, plus feature events: `test_crud_created`, `test_crud_updated` and `test_crud_deleted` (server) and `test_crud_viewed` (browser).
 - **In features:** call `track("event", props)` freely; it does nothing without consent.
 - **Web Vitals (0138):** after consent, `src/lib/observability/web-vitals.ts` sends a `web_vital` event per CLS, LCP and INP measurement (`metric`, `value`, `rating`, `navigation_type`, `path`). Watch the production CLS rule with a trend insight on `web_vital` filtered to `metric = CLS`, aggregated as the 75th percentile of `value`, broken down by `path`: it should stay at or below 0.01 (and LCP under 2,500 ms, INP under 200 ms). Values cover a whole document visit, client-side navigations included.

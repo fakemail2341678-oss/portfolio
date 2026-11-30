@@ -45,7 +45,7 @@ export async function setAlt({ db, actor, imageStore }: Services, input: MediaAl
 		return mediaItemSchema.parse({
 			...row,
 			image: toImageAsset(store, row),
-			name: target(row).label,
+			name: repo.fileName(row),
 			usage: usage.get(row.id) ?? [],
 		});
 	});

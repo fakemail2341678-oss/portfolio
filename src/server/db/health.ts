@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import { AppError } from "@/lib/errors";
 import { errorFields, log } from "../log";
 
 /** What the database health check found: ok or error, with the latency and when it checked. */
@@ -24,7 +25,7 @@ export const checkDatabaseHealth = async (
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timeout = new Promise<never>((_, reject) => {
 		// timer: the timeout the database ping races against.
-		timer = setTimeout(() => reject(new Error(`Timed out after ${timeoutMs} ms`)), timeoutMs);
+		timer = setTimeout(() => reject(new AppError("TIMEOUT", `Timed out after ${timeoutMs} ms`)), timeoutMs);
 	});
 	try {
 		await Promise.race([ping(), timeout]);

@@ -33,7 +33,9 @@ export async function rollupDays<Row extends { day: string }>(
 		count,
 	}: { now: Date; backfillDays: number; count: (since: Date, until: Date) => Promise<Row[]> },
 ): Promise<Row[]> {
-	const cutoff = new Date(now.getTime() - backfillDays * DAY_MS);
+	// From the start of a UTC day: a day counted from mid-morning would be stored as the whole
+	// day, and only the latest stored day is ever counted again.
+	const cutoff = new Date(Math.floor((now.getTime() - backfillDays * DAY_MS) / DAY_MS) * DAY_MS);
 	const [latest] = (await db
 		.select({ day: table.day })
 		.from(table as PgTable)

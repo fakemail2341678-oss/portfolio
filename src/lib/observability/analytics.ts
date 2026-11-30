@@ -20,16 +20,24 @@ export const posthogCookieName = (key: string) => `ph_${key}_posthog`;
 
 let client: PostHog | null = null;
 let loading: Promise<PostHog | null> | null = null;
+/** Whether the visitor's consent stands: withdrawn while posthog-js downloads, it never starts. */
+let consented = false;
 
 /** Loads and initialises PostHog (once). Call only after consent. */
 export function startAnalytics(): Promise<PostHog | null> {
 	if (!analyticsKey || typeof window === "undefined") return Promise.resolve(null);
+	consented = true;
 	if (client) {
 		client.opt_in_capturing({ captureEventName: false });
 		return Promise.resolve(client);
 	}
 	const key = analyticsKey;
 	loading ??= import("posthog-js").then(({ default: posthog }) => {
+		// Declined after accepting, before the download finished: nothing starts, nothing queued is sent.
+		if (!consented) {
+			loading = null;
+			return null;
+		}
 		posthog.init(key, {
 			api_host: analyticsHost,
 			// Pageviews are sent on router navigation (ObservabilitySync), not by URL polling.
@@ -53,6 +61,7 @@ export function startAnalytics(): Promise<PostHog | null> {
 
 /** Consent withdrawn: stop sending, drop the identity and remove PostHog's storage. */
 export function stopAnalytics() {
+	consented = false;
 	if (client) {
 		client.opt_out_capturing();
 		client.reset();

@@ -59,6 +59,9 @@ describe("sitemap", () => {
 		for (const page of ["/", "/work", "/about", "/journal", "/contact"]) expect(byPath.get(page)).toBeInstanceOf(Date);
 		const projectDates = projects.map((path) => byPath.get(path)?.getTime() ?? 0);
 		expect(byPath.get("/work")?.getTime()).toBe(Math.max(...projectDates));
+		// The home page lists the latest posts too: a new post changes it.
+		const postDates = posts.map((path) => byPath.get(path)?.getTime() ?? 0);
+		expect(byPath.get("/")?.getTime()).toBeGreaterThanOrEqual(Math.max(...postDates));
 		// portfolio:end
 	});
 

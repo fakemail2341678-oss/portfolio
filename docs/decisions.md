@@ -361,6 +361,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0354](#0354-the-earlier-security-reviews-findings-fixed-redirects-email-codes-the-verification-link-tasklines-history-vendor-urls-blocked-links): The earlier security review's findings fixed: redirects, email codes, the verification link, Taskline's history, vendor URLs, blocked links
 - [0355](#0355-a-fresh-security-review-auths-surface-kharchas-invites-return-paths-request-bodies-rate-limit-keys-public-pages-of-banned-accounts-cis-scanners): A fresh security review: auth's surface, Kharcha's invites, return paths, request bodies, rate-limit keys, public pages of banned accounts, CI's scanners
 - [0356](#0356-gitleaks-skips-made-up-values-by-path): Gitleaks skips made-up values by path
+- [0357](#0357-the-cores-code-review-46-findings-41-fixed-5-kept-with-their-reasons): The core's code review: 46 findings, 41 fixed, 5 kept with their reasons
 </details>
 
 ---
@@ -5729,3 +5730,65 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **Inline `gitleaks:allow` comments:** JSON has no comments (`shipped.json`), and 26 comments in tests would mark test code for a scanner's sake.
   - **Allowlisting the values by regex:** each new test secret would need a new pattern.
 - **Trade-off:** a real secret pasted into those paths isn't caught. They hold no real configuration: tests read their env from `tests/setup/env.ts`, the harness from its own fixed config, and production secrets live only in the host's environment.
+
+## 0357: The core's code review: 46 findings, 41 fixed, 5 kept with their reasons
+
+- **What:** Part 9 Task 126 reviewed the core (`src/lib`, `src/hooks`, `src/components`, the core's server, functions, routes and features) with the `code-review` skill at high effort, in five passes. Each finding was checked against the code before anything changed; each fix that a test can show has one that failed before it. Task 126 was split by size (PLAN 15.3): the apps, the portfolio, `scripts/` and the tests' shared code are 126a, each product 126b–126e.
+
+  | # | Where | Finding | Verdict, fix | Test |
+  | --- | --- | --- | --- | --- |
+  | L1 | `lib/list/params.ts` | `?q=2026` (a form without JavaScript) reached `searchParam` as a number and was dropped: the list showed every row | Fixed: numbers, booleans and null back to their text (`asTyped`), the cursor too | `list.test.ts` |
+  | L2 | `lib/list/params.ts` | `dateParam` took `2026-02-31` (`Date.parse` rolls it over), and Postgres answered 500 | Fixed: `isIsoDate` | `list.test.ts` |
+  | L3 | `hooks/use-sign-out.ts` | After signing out, the last user's reads stayed in the tab (`staleTime: "static"`), served to the next user to sign in | Fixed: `forgetUnusedReads` after signing out and before signing in | `session.test.ts` |
+  | L4 | `lib/observability/analytics.ts` | Consent withdrawn while posthog-js downloaded was ignored: it started and sent what was queued | Fixed: a `consented` flag the download checks | `analytics.test.ts` |
+  | L5 | `lib/observability/scrub.ts` | Node's lowercase `referer` and a transaction's spans kept their query (a reset link's token) | Fixed: headers matched in any case, spans' URL fields cut and query fields dropped | `observability.test.ts` |
+  | L6 | `lib/list/url.ts` | A list's only value is parsed alone as JSON: `"vip"` (quoted), `[1]` or `{}` came back as something else | Fixed: such text is written quoted; plain words and numbers as before | `list-edges.test.ts` |
+  | L7 | `lib/stores/preferences.ts` | The tables' cookie only grew (ids per record); past 4 KB the browser drops it silently | Fixed: kept under 3,500 bytes encoded, the tables changed longest ago forgotten | `preferences.test.ts` |
+  | L8 | `lib/crud/write.ts` | A 429 rolls an optimistic change back as a refusal, where a retry might land | Kept: the app's limits run a minute to a day (Kharcha's reminder: once a day), past the engine's seven seconds of tries; a refusal says why at once. Tried and taken back: Kharcha's comment test showed it | `crud-write.test.ts` (says so) |
+  | L9 | `lib/start/page-request.ts` and others | Shared code imports server modules and a feature's type | Kept: a type-only import and an `await import()` in a `createIsomorphicFn`'s `.server()` never reach the browser, and the `import-boundary` rule allows both; the rule's wording now says so | none |
+  | C1 | `forms/fields/phone-field.tsx` | Every leading 0 was dropped as a trunk prefix: Rome's 06 1234 5678 was stored wrong | Fixed: libphonenumber parses the national number per country | `phone-field.test.tsx` |
+  | C2 | `forms/fields/phone-field.tsx` | A stored number of no country (+800) showed as an empty input | Fixed: shown as stored | `phone-field.test.tsx` |
+  | C3 | `forms/fields/slug-field.tsx` | A saved slug that matched its title started linked: editing the title moved a published URL (Marquee's collections) | Fixed: only an empty slug starts linked | `kit-fields.test.tsx` |
+  | C4 | `forms/fields/misc-fields.tsx` | Enter that accepts an input method's candidate (Devanagari) added a half-typed tag | Fixed: `isComposing` | `misc-fields.test.tsx` |
+  | C5 | `forms/fields/file-fields.tsx` | Dropping text or a link cleared the file chosen | Fixed: a drop with no files changes nothing | `file-fields.test.tsx` |
+  | C6 | `forms/fields/choice-fields.tsx` | `FieldOption.disabled` ignored by the combobox, select and radios | Fixed, and a disabled chip has no remove button | `choice-fields.test.tsx` |
+  | C7 | `forms/fields/choice-fields.tsx` | cmdk tells items apart by `value`, which was the label: two people of one name were one row | Fixed: the id is the value, the search ranks the label as before (`byLabel`) | `choice-fields.test.tsx` |
+  | C8 | `filters/filter-bar.tsx` | The comment said one history entry per pause; the code replaces it | The code is meant (its test says so): the comment and search-filters-masking.md fixed | existing |
+  | C9 | `data-table/saved-views.tsx` | The browser's own views kept `page` | Fixed: `omit: ["page"]` | `saved-views.test.tsx` |
+  | C10 | `navigation/use-close-overlay.ts` | Closing a dialog opened from another page (Taskline's inbox, the palette) went back to that page | Fixed: `rememberOverlayOrigins` notes where each pushed entry came from; back only to the page beneath, else the param is removed | `route-masking.test.tsx` |
+  | S1 | `server/http/cron.ts` | A run that outlived its lease deleted the lease of the run that took it over | Fixed: `releaseLease` deletes only its own (`takenAt`) | `cron.test.ts` |
+  | S2 | `server/auth/mail-limit.ts` | 0355's limit per address was shared by every requester: 10 requests an hour from one client shut the owner out of resets and sign-in codes | Fixed: 10 an hour per client network and address, 100 per address from all | `auth-mail-limit.test.ts` |
+  | S3 | `server/db/daily.ts` | The backfill's oldest day was counted from mid-day and stored as the whole day | Fixed: from UTC midnight; the test that held the old cut changed with it | `db-daily.test.ts` |
+  | S4 | `server/db/crud.ts` | `holds()` skips `Date` values | Kept: documented ("values the server computes"), comparing them would break real repeats (a `publishedAt` of now), and no caller sets a date the user picked | none |
+  | S5 | `server/http/errors.ts` | Mapped database errors told the browser constraint names | Fixed: the log line keeps them | `errors.test.ts` |
+  | S6 | `server/http/api-route.ts` | With no client address every anonymous caller shares one rate-limit count | Kept on (failing open would drop the limit); now logged once per route | none (a log line) |
+  | S7 | `server/http/outbound.ts` | The timeout was per attempt: a retried GET could take 26 s against 8 s | Fixed: one deadline for the call; a wait past it isn't taken | `outbound.test.ts` |
+  | S8 | `server/db/health.ts` | A bare `Error` (NEVER 6) | Fixed: `AppError("TIMEOUT")` | none (caught on the spot) |
+  | R1 | `server/attachments/repository.ts` | Two saves could both claim one pending upload; the second moved it off the first | Fixed: the requested rows are read `for update` | none: PGlite has one connection, so no two transactions overlap |
+  | R2 | `server/attachments/service.ts` | Two confirms at once: the second hit the unique `public_id` and answered 500 | Fixed: insert on conflict do nothing, then the row found | `attachments.test.ts` |
+  | R3 | `server/rbac/service.ts` | A ban judged the target on the role read before its transaction: a promotion meanwhile slipped past `assertMayActOn` and the last-admin guard | Fixed: read in the transaction, locked (`lockUserTarget`); sign-out everywhere too | none: as R1 |
+  | R4 | `server/rbac/service.ts` | An invitation that couldn't be made left an account no one could invite again | Fixed: the account is taken back, the error rethrown | `audit.test.ts` |
+  | R5 | `server/attachments/repository.ts` | 100 assets that always fail to delete held the cleanup's queue for good | Fixed: a failed row is marked removed as of now and waits behind the rest | `attachments.test.ts` |
+  | R6 | `server/media/service.ts` | After an alt edit the item's name lost its extension | Fixed: `fileName`, as the list | none (a label) |
+  | R7 | `server/seo/sitemap.ts` | The home page's `lastmod` ignored the posts it lists | Fixed | `sitemap.test.ts` |
+  | R8 | `functions/dev.ts` | `z.object` input | Fixed: `z.strictObject` | none |
+  | R9 | `functions/attachments.ts`, `admin.ts`, `guests.ts` | Protected functions without `withServices`, on the module's `db` | Fixed: `withServices`, the context's `db` and `imageStore` | `functions-guards.test.ts` (unchanged, green) |
+  | F1 | `features/media/components/media-field.tsx` | A single image's Replace button was always disabled | Fixed | `media-field.test.tsx` |
+  | F2 | `features/admin/components/dashboard-page.tsx` | An audit action no layer names (after `pnpm strip-demo`) crashed the dashboard | Fixed: `auditActionLabel`, shared with the log | `audit-labels.test.ts` |
+  | F3 | `routes/_auth/register.tsx` | Signing up lost `?redirect=` in the verification link | Fixed: `verifyPath` as the products' sign-up pages | none (e2e's sign-up flow, Task 127) |
+  | F4 | `features/attachments/lib/upload.ts` | A cancel while the signature was on its way didn't stop the upload; it was confirmed and shown | Fixed: checked before sending and before confirming | `upload.test.ts` |
+  | F5 | `features/media/components/media-picker.tsx` | "All files" in the dialog let a PDF into an image field | Fixed: a file of another kind shows the format error and isn't sent | none (the same predicate as the input's `accept`) |
+  | F6 | `features/auth/components/two-factor-section.tsx` | A submit naming no button fell through to turning two-factor off | Fixed: only "codes" or "disable" do anything | none (every supported browser names the submitter) |
+  | F7 | `features/admin/components/dashboard-page.tsx` | An event stored with an empty label showed no target | Fixed: `||`, as the log | none (a label) |
+  | F8 | `features/admin/lib/sections.ts` | The sidebar offered a product's page to a role without the product's read permission, which its layout asks for | Fixed: `permittedSections` asks for the overview's permission too | `admin-sections.test.ts` |
+  | F9 | `features/media/components/media-alt-dialog.tsx` | A form not on `useCrudForm` | Kept: alt text is not a versioned record (`useCrudForm` needs `updatedAt`); the write goes through `useCrudMutation` | none |
+  | F10 | `routes/dev/*` | Routes import `queries.ts` statically | Kept: the `/dev` examples are one file each on purpose (15.5, routes.md), and `/dev` answers 404 in production | none |
+
+- **Why:** the plan asks for every confirmed finding fixed, with a test where it was a bug (PLAN Task 126). S2 changes 0355's limit: counted per address alone, it let one client shut an address's owner out of resets and sign-in codes for as long as it kept asking; counted per client and address, with a total per address, one client can't, and an inbox still gets at most 100 an hour.
+- **Alternatives considered:**
+  - **S2, counting only the emails actually sent:** the owner's address has an account, so a stranger's requests for it are sent and counted: the lock-out stays.
+  - **S2, Turnstile on these paths:** optional in this template (no key, no captcha), so the limit can't rely on it.
+  - **C7, a zero-width character to make labels unique:** works, but hides a difference in the text; the id as the value with a filter over the label says what it means.
+  - **C10, going back only when the dialog's component saw itself open:** Test CRUD's dialog mounts with its param, so it would never go back.
+  - **R5, a failure counter column:** a migration for what the existing `deleted_at` can say.
+- **Trade-off:** S7's single deadline returns a 5xx at once when its `Retry-After` would end past the call's timeout, where the call used to wait and try again. R1 and R3's locks are proved by reading, not by a test.

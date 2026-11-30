@@ -2,7 +2,15 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError, FORM_ERROR_KEY } from "@/lib/errors";
 import { signParams } from "@/server/attachments/cloudinary";
-import { cleanup, confirmUpload, discardUpload, ORPHAN_AFTER_MS, signUpload } from "@/server/attachments/service";
+import { dueForCleanup } from "@/server/attachments/repository";
+import {
+	cleanup,
+	confirmUpload,
+	discardUpload,
+	ORPHAN_AFTER_MS,
+	purge,
+	signUpload,
+} from "@/server/attachments/service";
 import * as schema from "@/server/db/schema";
 import { createFakeCloudinary } from "../utils/fake-cloudinary";
 import { createTestDb } from "../utils/test-db";
@@ -209,5 +217,42 @@ describe("discard and cleanup", () => {
 		expect(await cleanup(testDb.db, cloud.store)).toEqual({ deleted: 0, failed: 1 });
 		cloud.failDestroy(false);
 		expect(await cleanup(testDb.db, cloud.store)).toEqual({ deleted: 1, failed: 0 });
+	});
+
+	it("sends a row whose delete failed behind the others, so failures never hold the queue", async () => {
+		const stuck = await pending();
+		const next = await pending();
+		const now = new Date();
+		const ago = (ms: number) => new Date(now.getTime() - ms);
+		await testDb.db
+			.update(schema.attachment)
+			.set({ createdAt: ago(3 * 3_600_000), deletedAt: ago(2 * 3_600_000) })
+			.where(eq(schema.attachment.id, stuck.id));
+		await testDb.db
+			.update(schema.attachment)
+			.set({ createdAt: ago(2 * 3_600_000), deletedAt: ago(3_600_000) })
+			.where(eq(schema.attachment.id, next.id));
+		const first = await dueForCleanup(testDb.db, now, ORPHAN_AFTER_MS, 1);
+		expect(first.map((row) => row.id)).toEqual([stuck.id]);
+		cloud.failDestroy();
+		expect(await purge(testDb.db, cloud.store, first, now)).toEqual({ deleted: 0, failed: 1 });
+		// A batch of one: the next run takes the row behind it, not the same one again.
+		expect((await dueForCleanup(testDb.db, now, ORPHAN_AFTER_MS, 1)).map((row) => row.id)).toEqual([next.id]);
+	});
+});
+
+describe("confirmUpload sent twice at once", () => {
+	it("records the upload once, and both get it", async () => {
+		const ticket = signUpload(cloud.store, "test-crud", uploader());
+		cloud.put(ticket.publicId);
+		const confirm = () =>
+			confirmUpload(testDb.db, cloud.store, { publicId: ticket.publicId, scope: "test-crud" }, uploader());
+		const [one, two] = await Promise.all([confirm(), confirm()]);
+		expect(one.id).toBe(two.id);
+		const rows = await testDb.db
+			.select({ id: schema.attachment.id })
+			.from(schema.attachment)
+			.where(eq(schema.attachment.publicId, ticket.publicId));
+		expect(rows).toHaveLength(1);
 	});
 });

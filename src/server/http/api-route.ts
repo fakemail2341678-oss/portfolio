@@ -121,6 +121,22 @@ export function sameOrigin(headers: Headers, url: string): boolean {
 
 const tooLarge = (limit: number) => new AppError("BAD_REQUEST", `The body is over ${limit} bytes`);
 
+/** The routes already said to have no client address (said once each). */
+const unknownWarned = new Set<string>();
+
+/**
+ * The rate limit's caller when the request has no client address (no socket address, no
+ * trusted header): every such caller shares one count, which keeps the limit on, and the log
+ * says so once, as the deploy needs fixing (TRUSTED_IP_HEADER, security.md).
+ */
+function unknownCaller(route: string): string {
+	if (!unknownWarned.has(route)) {
+		unknownWarned.add(route);
+		log("warn", "rate limit without a client address: every such caller shares one count", { route });
+	}
+	return "unknown";
+}
+
 /** The body as text, read no further than `limit` bytes. */
 async function readBody(request: Request, limit: number): Promise<string> {
 	if (!request.body) return "";
@@ -186,7 +202,7 @@ export function defineApiRoute<TAuth extends ApiAuth = "public">(options: ApiRou
 			// Loaded here: a route with no limit (a manifest) never opens the database.
 			const { consumeRateLimit } = await import("./rate-limit");
 			const db = options.deps?.db ?? (await import("../db/client")).db;
-			const caller = user?.id ?? clientIpHash(ip) ?? "unknown";
+			const caller = user?.id ?? clientIpHash(ip) ?? unknownCaller(name);
 			const result = await consumeRateLimit(db, `route:${name}:${caller}`, options.rateLimit);
 			if (!result.allowed) {
 				throw Object.assign(new AppError("RATE_LIMITED", `Rate limited: ${name}`), {

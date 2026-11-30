@@ -16,9 +16,28 @@ export function stringifySearch(search: Record<string, unknown>): string {
 		else rest[key] = value;
 	}
 	const params = new URLSearchParams(defaultStringifySearch(rest));
-	for (const [key, values] of arrays) for (const value of values) params.append(key, String(value));
+	for (const [key, values] of arrays) {
+		for (const value of values) params.append(key, values.length === 1 ? alone(value) : String(value));
+	}
 	const query = params.toString();
 	return query ? `?${query}` : "";
+}
+
+/**
+ * The text of a list's only value. Read alone it is parsed as JSON (`parseSearch`; repeated keys
+ * are not), so text that would come back as another string (`"vip"` with its quotes), a list or
+ * an object is written quoted, as the router writes a plain value. Numbers, booleans and null
+ * come back as their text, which is what a multi-value param keeps.
+ */
+function alone(value: unknown): string {
+	const text = String(value);
+	if (typeof value !== "string") return text;
+	try {
+		const parsed = exactJson(text);
+		return typeof parsed === "string" || (typeof parsed === "object" && parsed !== null) ? JSON.stringify(text) : text;
+	} catch {
+		return text;
+	}
 }
 
 /** What can start a JSON value in a URL (TanStack Router's own test, so plain words skip JSON.parse). */

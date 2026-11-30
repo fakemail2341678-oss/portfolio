@@ -1,6 +1,13 @@
 import { m } from "@/paraglide/messages";
 import type { AuditAction, AuditTarget } from "./schema";
 
+/**
+ * An action's localized name, or the action as recorded when no layer names it any more (a
+ * row written before `pnpm strip-demo` removed its layer): the dashboard and the log both show it.
+ */
+export const auditActionLabel = (action: string): string =>
+	(AUDIT_ACTION_LABELS as Partial<Record<string, () => string>>)[action]?.() ?? action;
+
 /** Localized names, called at render time. The Record types make every action and target have one. */
 export const AUDIT_ACTION_LABELS: Record<AuditAction, () => string> = {
 	"role.create": m.audit_action_role_create,

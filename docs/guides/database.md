@@ -31,7 +31,7 @@ A server module is a folder with `repository.ts` (SQL only, over an injected `Db
 | An edit of a form (`updated_at` is the version) | `updateVersioned(db, table, { id, version, set, what, repeat })`; with `repeat` (the rest of the edit, its child rows, is already as it wants: `() => true` when `set` is all of it), a repeat of an edit that landed returns the row instead of a stale CONFLICT (0304) |
 | An edit of a row with an integer `version` | `saveVersioned(db, table, { id, version, set, what, repeat })`, with the same `repeat` |
 | A settings table's one row | `singletonRow(db, table, id, what)`: the row, made again with its defaults when a database lost it (0312) |
-| An admin overview's counts per day | `src/server/db/daily.ts`: `utcDayOf(column)` to group by day, `rollupDays(db, table, { now, backfillDays, count })` for the daily job, `storedDays(db, table, day, before?)` for the overview (0312) |
+| An admin overview's counts per day | `src/server/db/daily.ts`: `utcDayOf(column)` to group by day, `rollupDays(db, table, { now, backfillDays, count })` for the daily job (the backfill starts at a UTC midnight, 0357), `storedDays(db, table, day, before?)` for the overview (0312) |
 | A unique value | insert, then `uniqueViolation(error, { constraint: { field, message } })`; `isValueFree` for a form's check while typing |
 | A change and its audit rows | `withAudit(db, actor, async (tx, audit) => …)` |
 | A transaction | `inTransaction(db, async (tx) => …)` |

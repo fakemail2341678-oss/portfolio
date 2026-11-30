@@ -60,6 +60,18 @@ describe("a URL's values", () => {
 		expect(stringifySearch({ ids: [1, 2], on: [true] })).toBe("?ids=1&ids=2&on=true");
 	});
 
+	it("a list's only value that reads as other JSON is quoted, so it comes back as it was", () => {
+		// One value is parsed alone: without quotes these came back as vip, [1] and {}.
+		for (const value of ['"vip"', "[1]", "{}"]) {
+			const read: Record<string, unknown> = parseSearch(stringifySearch({ tags: [value] }));
+			const tags = arrayParam(z.string()).parse(read.tags);
+			expect(tags).toEqual([value]);
+		}
+		// Plain words and numbers stay as a form writes them.
+		expect(stringifySearch({ tags: ["2026"] })).toBe("?tags=2026");
+		expect(stringifySearch({ tags: ["food"] })).toBe("?tags=food");
+	});
+
 	it("a list of objects is written as JSON, not repeated keys", () => {
 		const search = { rules: [{ field: "a", op: "eq" }], page: 2 };
 		const url = stringifySearch(search);

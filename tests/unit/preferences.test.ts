@@ -103,6 +103,18 @@ describe("preferences store", () => {
 		// A fresh store built from the cookies (what the next request does) restores everything.
 		expect(parsePreferences(parseCookieHeader(document.cookie))).toEqual(store.state);
 	});
+
+	it("keeps the tables' cookie under 4 KB, forgetting the tables changed longest ago", () => {
+		const store = createPreferencesStore(DEFAULT_PREFERENCES);
+		// Tables made per record (a form's responses) only add up.
+		for (let form = 0; form < 80; form++) store.actions.setTablePageSize(`forms-responses-${form}`, 50);
+		const cookie = parseCookieHeader(document.cookie)["table-prefs"] ?? "";
+		expect(encodeURIComponent(cookie).length).toBeLessThan(4000);
+		// The newest change is kept, and the cookie still says what the store holds.
+		expect(store.state.tables["forms-responses-79"]).toEqual({ pageSize: 50 });
+		expect(store.state.tables["forms-responses-0"]).toBeUndefined();
+		expect(parsePreferences(parseCookieHeader(document.cookie)).tables).toEqual(store.state.tables);
+	});
 });
 
 describe("analytics consent cookie", () => {

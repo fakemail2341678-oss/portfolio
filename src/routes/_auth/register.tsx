@@ -17,6 +17,8 @@ function RegisterPage() {
 	return (
 		<RegisterForm
 			turnstileSiteKey={turnstileSiteKey}
+			// The emailed link lands where the visitor was going, as the products' sign-up pages do.
+			verifyPath={search.redirect ? `/verify-email?redirect=${encodeURIComponent(search.redirect)}` : undefined}
 			signInLink={
 				<Link to="/login" search={search} className="font-medium underline underline-offset-4">
 					{m.auth_login_title()}

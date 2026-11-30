@@ -42,7 +42,8 @@ describe("rollupDays", () => {
 	it("starts at the backfill on its first run, then at the last stored day, which it writes again", async () => {
 		counts.set("2026-11-01", 3).set("2026-11-09", 5).set("2026-11-10", 1);
 		const first = await rollupDays(db, stat, { now: new Date("2026-11-10T12:00:00Z"), backfillDays: 5, count });
-		expect(asked[0]).toEqual(["2026-11-05T12:00:00.000Z", "2026-11-10T12:00:00.000Z"]);
+		// The oldest day from its start: counted from noon, its half would be stored as the whole day.
+		expect(asked[0]).toEqual(["2026-11-05T00:00:00.000Z", "2026-11-10T12:00:00.000Z"]);
 		expect(first.map((row) => row.day)).toEqual(["2026-11-09", "2026-11-10"]);
 
 		counts.set("2026-11-10", 4).set("2026-11-11", 2);

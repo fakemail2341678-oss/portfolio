@@ -54,6 +54,9 @@ export function checkImageFile(file: File, scope: UploadScope): string | null {
 	return null;
 }
 
+/** What a cancelled upload rejects with (the caller tells it from a failure by its name). */
+const cancelled = () => new DOMException("Upload cancelled", "AbortError");
+
 /** POSTs the file with the signed fields straight to Cloudinary, reporting progress (0–1). */
 function send(
 	url: string,
@@ -63,6 +66,8 @@ function send(
 	signal: AbortSignal,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
+		// Cancelled while the signature was on its way: an abort listener added now would never run.
+		if (signal.aborted) return reject(cancelled());
 		const body = new FormData();
 		for (const [name, value] of Object.entries(fields)) body.append(name, value);
 		body.append("file", file);
@@ -76,7 +81,7 @@ function send(
 			else reject(new UploadError(cloudinaryMessage(request.responseText) ?? m.attachments_error_missing()));
 		};
 		request.onerror = () => reject(new UploadError(m.attachments_error_missing()));
-		request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+		request.onabort = () => reject(cancelled());
 		signal.addEventListener("abort", () => request.abort(), { once: true });
 		request.send(body);
 	});
@@ -118,9 +123,11 @@ export async function uploadImage(
 	const problem = checkImageFile(file, scope);
 	if (problem) throw new UploadError(problem);
 	return queued(async () => {
-		if (signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
+		if (signal.aborted) throw cancelled();
 		const ticket = await transport.sign(scope);
 		await send(ticket.url, ticket.fields, file, onProgress, signal);
+		// Cancelled once the file was sent: it is never recorded (Cloudinary keeps an orphan, as for a failed confirm).
+		if (signal.aborted) throw cancelled();
 		return transport.confirm(scope, ticket.publicId);
 	});
 }

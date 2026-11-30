@@ -4,6 +4,7 @@ import {
 	createRootRoute,
 	createRoute,
 	createRouter,
+	Link,
 	Outlet,
 	RouterProvider,
 } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { useCloseOverlay } from "@/components/navigation/use-close-overlay";
+import { rememberOverlayOrigins, useCloseOverlay } from "@/components/navigation/use-close-overlay";
 import { EditItemLink } from "@/features/test-crud/components/masked-link";
 import { parseParams } from "@/lib/list/params";
 
@@ -57,13 +58,25 @@ function createApp(url: string) {
 		params: { parse: (raw) => parseParams(z.object({ id: z.uuid() }), raw) },
 		component: () => <h1>Full edit page</h1>,
 	});
+	// Another page that links straight to the dialog (an inbox, a palette).
+	const other = createRoute({
+		getParentRoute: () => root,
+		path: "/other",
+		component: () => (
+			<Link to="/admin/test-crud" search={{ edit: ID }}>
+				Open the item
+			</Link>
+		),
+	});
 	const notFound = () => <h1>Not found</h1>;
 	const history = createMemoryHistory({ initialEntries: [url] });
 	const router = createRouter({
-		routeTree: root.addChildren([section.addChildren([list, detail])]),
+		routeTree: root.addChildren([section.addChildren([list, detail]), other]),
 		history,
 		defaultNotFoundComponent: notFound,
 	});
+	// As the app's router does (src/router.tsx).
+	rememberOverlayOrigins(router);
 	return { router, history };
 }
 
@@ -99,6 +112,18 @@ describe("route masking: edit dialog over the list", () => {
 		expect(history.location.pathname).toBe("/admin/test-crud");
 		act(() => router.history.forward());
 		expect(await screen.findByRole("dialog", { name: "Edit" })).toBeInTheDocument();
+	});
+
+	it("opened from another page, closing stays on the list beneath instead of going back there", async () => {
+		const { router } = await renderApp("/other");
+		await userEvent.click(screen.getByRole("link", { name: "Open the item" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Close" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(screen.getByRole("heading", { name: "List" })).toBeInTheDocument();
+		expect(router.state.location.pathname).toBe("/admin/test-crud");
+		// Back now leaves the list for the page the user came from.
+		act(() => router.history.back());
+		expect(await screen.findByRole("link", { name: "Open the item" })).toBeInTheDocument();
 	});
 
 	it("a fresh load of the masked URL (reload, shared link) opens the full page", async () => {

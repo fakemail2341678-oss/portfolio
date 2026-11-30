@@ -45,7 +45,7 @@ A user's permissions are: everything (admin), or the baseline plus their custom 
    const canPublish = useCan("projects:publish");
    ```
 
-   Add the section to `src/features/admin/lib/sections.ts` with its `permission`: the sidebar, the palette and the dashboard's quick actions filter by it. A count on the dashboard's Needs attention carries the read permission of the page it links to (`ATTENTION_COUNTERS`, 0320), so the server counts only what the user may open.
+   Add the section to `src/features/admin/lib/sections.ts` with its `permission`: the sidebar, the palette and the dashboard's quick actions filter by it. A product's pages also need its overview's permission, which its layout asks for (`permittedSections`, 0357). A count on the dashboard's Needs attention carries the read permission of the page it links to (`ATTENTION_COUNTERS`, 0320), so the server counts only what the user may open.
 
 ## Adding a permission or a resource
 
@@ -62,7 +62,7 @@ Removing a permission from the catalog makes stored grants of it inert: resoluti
 - The Admin role is fixed and only admins make or unmake admins.
 - There is always at least one active admin. Demoting or banning an admin locks the admin rows inside the change's transaction, so two at once can't both pass (0115).
 - Nobody changes their own roles or bans themselves.
-- A non-admin only grants, revokes, assigns or removes permissions they hold themselves, and can't change an admin's roles, ban an admin or sign one out.
+- A non-admin only grants, revokes, assigns or removes permissions they hold themselves, and can't change an admin's roles, ban an admin or sign one out. A ban and a sign-out read the target in their transaction, locked, so a promotion meanwhile can't slip past (0357).
 - Nobody signs themselves out everywhere from the Users page (the account page does that).
 - Only admins impersonate, never another admin or a banned user, and never from an impersonated session (0134).
 - System roles can't be renamed or deleted, and role names are unique.
@@ -99,7 +99,7 @@ An edit records only what changed: `changes(before, after, compared, recorded)` 
 
 ## Inviting users and signing them out (0133)
 
-- **Invite** (`users:invite`): name, email and the email's language. The account is created at once with the baseline role; the email links to `/reset-password?token=…&invite=1` (a reset token valid for 3 days). Choosing the password verifies the address. Give roles from the list afterwards. An expired invitation: "Forgot password" with the same address.
+- **Invite** (`users:invite`): name, email and the email's language. The account is created at once with the baseline role (and taken back if the invitation can't be made, so the address can be invited again, 0357); the email links to `/reset-password?token=…&invite=1` (a reset token valid for 3 days). Choosing the password verifies the address. Give roles from the list afterwards. An expired invitation: "Forgot password" with the same address.
 - **Sign out everywhere** (`users:ban`): deletes all of the user's sessions. Banning does it too.
 
 ## Impersonation (0134)

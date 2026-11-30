@@ -92,7 +92,8 @@ export function FilterBar({
 	useEffect(() => {
 		if (formRef.current) syncControls(formRef.current, values);
 	}, [values]);
-	// One history entry per pause in typing, not per keystroke. A pending one is dropped on unmount.
+	// Applied at each pause in typing, replacing the history entry: Back leaves the list, it doesn't
+	// step through what was typed. A pending one is dropped on unmount.
 	const typing = useDebouncer(() => apply(true), { wait: DEBOUNCE_MS });
 
 	const onChange = (event: FormEvent<HTMLFormElement>) => {

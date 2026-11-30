@@ -138,8 +138,12 @@ describe("the one mapping of what was thrown (toAppError)", () => {
 	it("maps the database's errors, wherever they are in the cause chain", () => {
 		expect(toAppError(pgError("23505", "user_email_unique")).error).toMatchObject({
 			code: "CONFLICT",
-			message: "A row with this value exists (user_email_unique)",
+			message: "A row with this value exists",
 		});
+		// The browser is told what happened, not the schema's names.
+		expect(JSON.stringify(toAppError(pgError("23503", "kh_payment_group_id_fk")).error.toShape())).not.toContain(
+			"kh_payment",
+		);
 		expect(codeOf(pgError("23503", "tl_task_project_id_fk"))).toBe("CONFLICT");
 		expect(codeOf(pgError("23514", "kh_expense_amount_check"))).toBe("BAD_REQUEST");
 		expect(codeOf(pgError("22P02"))).toBe("BAD_REQUEST");

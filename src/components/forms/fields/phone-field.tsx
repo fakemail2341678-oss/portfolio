@@ -38,17 +38,25 @@ const COUNTRIES = getCountries()
 const digitsOnly = (value: string) =>
 	value.replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x0966)).replace(/\D/g, "");
 
-/** E.164 for a country + national digits ("" when no digits). */
+/**
+ * E.164 for a country + national digits ("" when no digits). libphonenumber knows each country's
+ * trunk prefix: Nepal's "01-4412345" drops its 0, Italy's "06 1234 5678" keeps it. A number it
+ * can't read yet (still being typed) drops its leading zeros.
+ */
 const toE164 = (country: CountryCode, national: string) => {
-	const digits = digitsOnly(national).replace(/^0+/, "");
-	return digits ? `+${getCountryCallingCode(country)}${digits}` : "";
+	const digits = digitsOnly(national);
+	const parsed = digits ? parsePhoneNumberFromString(digits, country) : undefined;
+	if (parsed) return parsed.number;
+	const rest = digits.replace(/^0+/, "");
+	return rest ? `+${getCountryCallingCode(country)}${rest}` : "";
 };
 
+/** The country and the national number of a stored value; one of no country (+800) shows as stored. */
 const fromE164 = (value: string | undefined, fallback: CountryCode) => {
 	const parsed = value ? parsePhoneNumberFromString(value) : undefined;
 	return parsed?.country
 		? { country: parsed.country, national: parsed.formatNational() }
-		: { country: fallback, national: value?.replace(/^\+\d+/, "") ?? "" };
+		: { country: fallback, national: value ?? "" };
 };
 
 /** What a PhoneField takes: the base props and the default country. */

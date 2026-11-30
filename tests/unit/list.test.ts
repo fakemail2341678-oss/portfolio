@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { feedSchema, listSchema } from "@/lib/crud/schema";
 import { bulkIdsSchema, pageWindow, paginateArray, parseSort } from "@/lib/list/paging";
-import { cursorParam, enumParam, pageParam, pageSizeParam, resolvedPageSize, searchParam } from "@/lib/list/params";
+import {
+	cursorParam,
+	dateParam,
+	enumParam,
+	pageParam,
+	pageSizeParam,
+	resolvedPageSize,
+	searchParam,
+} from "@/lib/list/params";
+import { parseSearch } from "@/lib/list/url";
 
 describe("list URL params", () => {
 	const schema = z.object({
@@ -34,6 +43,24 @@ describe("list URL params", () => {
 		});
 		expect(schema.parse({ page: "0" }).page).toBe(1);
 		expect(schema.parse({ page: "51" }).page).toBe(1);
+	});
+
+	it("keeps a search the router read as a number or a word of JSON (a form without JavaScript)", () => {
+		// `?q=2026` and `?q=true` reach the schema as 2026 and true (parseSearch).
+		expect(schema.parse(parseSearch("?q=2026")).q).toBe("2026");
+		expect(schema.parse(parseSearch("?q=true")).q).toBe("true");
+		expect(schema.parse(parseSearch("?q=null")).q).toBe("null");
+		expect(z.object({ after: cursorParam() }).parse(parseSearch("?after=12345")).after).toBe("12345");
+	});
+
+	it("takes only a calendar day that exists", () => {
+		const dates = z.object({ from: dateParam() });
+		expect(dates.parse({ from: "2026-02-28" }).from).toBe("2026-02-28");
+		expect(dates.parse({ from: "2024-02-29" }).from).toBe("2024-02-29");
+		// Date.parse rolls these over to March; Postgres refuses them.
+		expect(dates.parse({ from: "2026-02-31" }).from).toBeUndefined();
+		expect(dates.parse({ from: "2026-02-29" }).from).toBeUndefined();
+		expect(dates.parse({ from: "2026-13-01" }).from).toBeUndefined();
 	});
 
 	it("the server input only accepts real page sizes", () => {

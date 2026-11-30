@@ -35,7 +35,7 @@ const columns = (): DataTableColumn<Thing>[] => [            // built at render 
 `page`, `busy` and `pagination` come from `useListPage({ tableId: "things", search, query: thingListQueryOptions })`; the loader uses `tableListInput` so both agree on the page size ([search-filters-masking.md](search-filters-masking.md)).
 
 - **On TanStack Table v9** in manual mode (0169): it holds column visibility (the preferences cookie), selection and pinning. Sorting and paging stay URL links, so the whole table is in the HTML and works without JavaScript.
-- **Toolbar:** `toolbar` (the FilterBar) on the left; on the right a button group with saved views, CSV export and the View menu, each only when it applies. `activeFilters` (the chips) go under it. The toolbar stays when the list is empty, so filters can be cleared.
+- **Toolbar:** `toolbar` (the FilterBar) on the left; on the right a button group with saved views (a view is its filters: the browser's own leave out the page, 0357), CSV export and the View menu, each only when it applies. `activeFilters` (the chips) go under it. The toolbar stays when the list is empty, so filters can be cleared.
 - **Row actions** are `RowAction` objects: `onSelect`, or `render` for a link (it gets the label). An action with `permission` is left out for users without it, `hidden` leaves it out for one row, and the actions column disappears when no row has any. Right-clicking a row opens the same menu (non-modal, like the "…" menu).
 - **Selection** is local to the page; the bulk bar appears when rows are selected.
 - **Long pages** (more than 15 rows) scroll inside a focusable frame under a sticky header. On phones the first column (and the checkboxes) stay pinned while the table scrolls sideways.

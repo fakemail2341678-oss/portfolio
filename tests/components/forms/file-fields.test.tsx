@@ -67,6 +67,18 @@ describe("FileField", () => {
 		expect(onSubmit).toHaveBeenCalledWith([file]);
 	});
 
+	it("keeps the file chosen when text or a link is dropped (no files)", async () => {
+		const { submit, onSubmit } = renderField(<FileField label="Attachment" {...rules} />, {
+			defaultValue: [],
+			schema: files(rules),
+		});
+		const file = pdf();
+		drop([file]);
+		drop([]);
+		await submit();
+		expect(onSubmit).toHaveBeenCalledWith([file]);
+	});
+
 	it("reports oversized and wrongly typed files with their names", async () => {
 		renderField(<FileField label="Attachments" multiple {...rules} />, {
 			defaultValue: [],

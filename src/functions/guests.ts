@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/middleware/auth";
-import { db } from "@/server/db/client";
+import { withServices } from "@/middleware/services";
 import { claimFromCookie } from "@/server/guests/service";
 
 /**
@@ -12,5 +12,5 @@ import { claimFromCookie } from "@/server/guests/service";
  * Accounts only (`requireUser` refuses guests and visitors).
  */
 export const claimGuestData = createServerFn({ method: "POST" })
-	.middleware([requireUser])
-	.handler(({ context }): Promise<{ claimed: boolean }> => claimFromCookie(db, context.user.id));
+	.middleware([requireUser, withServices])
+	.handler(({ context }): Promise<{ claimed: boolean }> => claimFromCookie(context.db, context.user.id));

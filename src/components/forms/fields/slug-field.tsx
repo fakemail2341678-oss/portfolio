@@ -39,7 +39,10 @@ export function SlugField({
 	fromLabel: string;
 	/** Shown before the input: the path the slug goes under ("/work/"). */
 	prefix?: string;
-	/** Start linked (default: when the slug is empty or already matches the source). */
+	/**
+	 * Start linked (default: when the slug is empty, a new record's). A saved slug starts
+	 * unlinked even when it matches the title: editing the title must not move a published URL.
+	 */
 	linked?: boolean;
 }) {
 	const field = useFieldContext<string>();
@@ -54,7 +57,7 @@ export function SlugField({
 		return typeof value === "string" ? value : "";
 	});
 	const value = field.state.value ?? "";
-	const [linked, setLinked] = useState(() => startLinked ?? (value === "" || value === slugify(source)));
+	const [linked, setLinked] = useState(() => startLinked ?? value === "");
 	// Follows the source while linked; only on a change, so mounting never edits a saved slug.
 	const previous = useRef(source);
 	useEffect(() => {

@@ -59,14 +59,47 @@ function scrubErrors<T extends SentryErrors>(event: T): T {
 	};
 }
 
-/** A Sentry event (error or transaction) with its request's URL and Referer cut to their paths, and no query's parameters. */
-export function scrubSentryEvent<T extends { request?: SentryRequest } & SentryErrors>(original: T): T {
-	const event = scrubErrors(original);
+/** A span's data, and a transaction's spans (fetch and XHR spans, the server's request span). */
+type SpanData = { data?: Record<string, unknown> };
+type SentrySpans = { spans?: SpanData[]; contexts?: { trace?: SpanData } };
+
+/** The span attributes that hold a URL, and those that hold only its query or fragment. */
+const SPAN_URL_FIELDS = ["url", "url.full", "http.url", "http.target"] as const;
+const SPAN_QUERY_FIELDS = ["http.query", "url.query", "http.fragment", "url.fragment"] as const;
+
+/** A span's data with its URLs cut to their paths and its query fields gone. */
+function scrubSpanData<T extends SpanData>(span: T): T {
+	if (!span.data) return span;
+	const data = { ...span.data };
+	for (const field of SPAN_URL_FIELDS) {
+		const value = data[field];
+		if (typeof value === "string") data[field] = withoutQuery(value);
+	}
+	for (const field of SPAN_QUERY_FIELDS) delete data[field];
+	return { ...span, data };
+}
+
+/**
+ * A Sentry event (error or transaction) with its request's URL and Referer (however its name is
+ * cased: Node's headers are lowercase) cut to their paths, its spans' URLs too, and no query's
+ * parameters.
+ */
+export function scrubSentryEvent<T extends { request?: SentryRequest } & SentryErrors & SentrySpans>(original: T): T {
+	let event = scrubErrors(original);
+	if (event.spans) event = { ...event, spans: event.spans.map(scrubSpanData) };
+	if (event.contexts?.trace)
+		event = { ...event, contexts: { ...event.contexts, trace: scrubSpanData(event.contexts.trace) } };
 	if (!event.request) return event;
 	const { query_string: _query, ...request } = event.request;
 	if (request.url) request.url = withoutQuery(request.url);
-	if (request.headers?.Referer)
-		request.headers = { ...request.headers, Referer: withoutQuery(request.headers.Referer) };
+	if (request.headers) {
+		request.headers = Object.fromEntries(
+			Object.entries(request.headers).map(([name, value]) => [
+				name,
+				name.toLowerCase() === "referer" ? withoutQuery(value) : value,
+			]),
+		);
+	}
 	return { ...event, request };
 }
 

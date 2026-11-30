@@ -114,7 +114,8 @@ export function MediaField({
 					type="button"
 					variant="outline"
 					className="self-start"
-					disabled={room <= 0}
+					// A single image is replaced, so its button stays on; a full list has no room.
+					disabled={max > 1 && room <= 0}
 					onClick={() => setPicking(true)}
 				>
 					<ImagesIcon aria-hidden />

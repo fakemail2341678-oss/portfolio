@@ -70,6 +70,8 @@ function useLocalViews(tableId: string): SavedViewsStore {
 		views: views.map((view) => ({ ...view, id: view.name, canDelete: true })),
 		save: async ({ name, search }) => update([...views.filter((view) => view.name !== name), { name, search }]),
 		remove: async (id) => update(views.filter((view) => view.name !== id)),
+		// A view is its filters: it opens on the first page, and stays marked on every page.
+		omit: ["page"],
 	};
 }
 

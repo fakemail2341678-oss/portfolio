@@ -114,6 +114,8 @@ export function TagsInputField({ label, description, optional, placeholder }: Ta
 	};
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+		// Enter that accepts an input method's candidate (Devanagari, for one) isn't the end of a tag.
+		if (event.nativeEvent.isComposing) return;
 		if (event.key === "Enter" || event.key === ",") {
 			event.preventDefault();
 			add(draft);

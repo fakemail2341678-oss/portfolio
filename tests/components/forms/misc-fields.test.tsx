@@ -57,6 +57,16 @@ describe("TagsInputField", () => {
 		expect(onSubmit).toHaveBeenCalledWith(["react", "vite", "one", "two"]);
 	});
 
+	it("leaves an input method's Enter alone: accepting a candidate isn't the end of a tag", () => {
+		renderField(<TagsInputField label="Tags" />, { defaultValue: [], schema: tags() });
+		const input = screen.getByLabelText("Tags");
+		fireEvent.change(input, { target: { value: "नेपा" } });
+		fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+		expect(screen.queryByTestId("tags-chips")).not.toBeInTheDocument();
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(screen.getByTestId("tags-chips")).toHaveTextContent("नेपा");
+	});
+
 	it("removes tags with their button or Backspace", async () => {
 		const { user, submit, onSubmit } = renderField(<TagsInputField label="Tags" />, {
 			defaultValue: ["a", "b", "c"],

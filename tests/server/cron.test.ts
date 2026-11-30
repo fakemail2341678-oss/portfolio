@@ -98,8 +98,19 @@ describe("the lease", () => {
 		expect(await acquireLease(env.db, "x", 60_000, 30_000)).toBe(false);
 		// The run that held it died without giving it back.
 		expect(await acquireLease(env.db, "x", 60_000, 62_000)).toBe(true);
-		await releaseLease(env.db, "x");
+		await releaseLease(env.db, "x", 62_000);
 		expect(await acquireLease(env.db, "x", 60_000, 62_001)).toBe(true);
+	});
+
+	it("is given back only by the run that holds it", async () => {
+		expect(await acquireLease(env.db, "x", 60_000, 1_000)).toBe(true);
+		// The first run outlived its lease, and a second took it over.
+		expect(await acquireLease(env.db, "x", 60_000, 62_000)).toBe(true);
+		// The first one finishes: the second's lease stays, so a third waits.
+		await releaseLease(env.db, "x", 1_000);
+		expect(await acquireLease(env.db, "x", 60_000, 63_000)).toBe(false);
+		await releaseLease(env.db, "x", 62_000);
+		expect(await acquireLease(env.db, "x", 60_000, 63_001)).toBe(true);
 	});
 });
 

@@ -71,11 +71,22 @@ export function MediaPicker({
 			return room === 1 ? next.slice(-1) : next.slice(0, room);
 		});
 
+	// What this field holds: a document field takes PDFs, an image field images.
+	const fitsKind = (type: string) => (kind === "document") === (type === "application/pdf");
+
 	const upload = (files: ReadonlyArray<File>) => {
 		for (const file of files) {
 			const key = `${file.name}-${crypto.randomUUID()}`;
 			const update = (patch: Partial<Upload>) =>
 				setUploads((current) => current.map((entry) => (entry.key === key ? { ...entry, ...patch } : entry)));
+			// "All files" in the dialog lets anything through: a PDF never lands in an image field.
+			if (!fitsKind(file.type)) {
+				setUploads((current) => [
+					...current,
+					{ key, name: file.name, progress: 0, error: m.attachments_error_format() },
+				]);
+				continue;
+			}
 			setUploads((current) => [...current, { key, name: file.name, progress: 0 }]);
 			uploadImage(file, "media", {
 				signal: new AbortController().signal,
@@ -131,9 +142,7 @@ export function MediaPicker({
 									ref={inputRef}
 									type="file"
 									multiple={room > 1}
-									accept={uploadRule("media")
-										.mimeTypes.filter((type) => (kind === "document") === (type === "application/pdf"))
-										.join(",")}
+									accept={uploadRule("media").mimeTypes.filter(fitsKind).join(",")}
 									className="sr-only"
 									tabIndex={-1}
 									aria-hidden

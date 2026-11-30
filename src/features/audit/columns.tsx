@@ -4,7 +4,7 @@ import type { DataTableColumn } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
-import { AUDIT_ACTION_LABELS, AUDIT_FIELD_LABELS, AUDIT_TARGET_LABELS } from "./labels";
+import { AUDIT_FIELD_LABELS, AUDIT_TARGET_LABELS, auditActionLabel } from "./labels";
 import type { AuditEventItem, AuditValue, AuditValues } from "./schema";
 
 /** A summarized value as text: booleans and empty lists localized, lists comma-separated. */
@@ -79,8 +79,8 @@ export const auditColumns: ReadonlyArray<DataTableColumn<AuditEventItem>> = [
 	{
 		id: "action",
 		header: m.audit_col_action,
-		cell: (row) => <Badge variant="secondary">{AUDIT_ACTION_LABELS[row.action]?.() ?? row.action}</Badge>,
-		csv: (row) => AUDIT_ACTION_LABELS[row.action]?.() ?? row.action,
+		cell: (row) => <Badge variant="secondary">{auditActionLabel(row.action)}</Badge>,
+		csv: (row) => auditActionLabel(row.action),
 	},
 	{
 		id: "target",

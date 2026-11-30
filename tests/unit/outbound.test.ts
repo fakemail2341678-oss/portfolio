@@ -57,9 +57,17 @@ describe("createOutbound", () => {
 		expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([2000, 400]);
 
 		const capped = scripted(new Response("", { status: 429, headers: { "retry-after": "900" } }), new Response(""));
-		const cappedCall = outbound(capped.fetcher, { retryAfterCapMs: 10_000 });
+		const cappedCall = outbound(capped.fetcher, { retryAfterCapMs: 10_000, timeoutMs: 60_000 });
 		await cappedCall.call(`${BASE}/x`);
 		expect(cappedCall.sleep).toHaveBeenCalledWith(10_000);
+	});
+
+	it("keeps its retries inside the call's timeout: a wait past it isn't taken", async () => {
+		const { fetcher } = scripted(new Response("", { status: 503, headers: { "retry-after": "30" } }), new Response(""));
+		const { call, sleep } = outbound(fetcher, { timeoutMs: 8_000 });
+		expect((await call(`${BASE}/x`)).status).toBe(503);
+		expect(sleep).not.toHaveBeenCalled();
+		expect(fetcher).toHaveBeenCalledTimes(1);
 	});
 
 	it("returns the last answer once the retries are spent, and sends a write once", async () => {

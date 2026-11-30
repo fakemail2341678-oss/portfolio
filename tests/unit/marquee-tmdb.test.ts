@@ -49,16 +49,17 @@ describe("the TMDB client", () => {
 		expect(down.fetcher).toHaveBeenCalledTimes(2);
 	});
 
-	it("waits Retry-After once on a 429, capped, and gives up on the second", async () => {
+	it("waits Retry-After once on a 429 within the call's time, and gives up on the second", async () => {
 		const { tmdb, sleep } = clientWith(
 			new Response("", { status: 429, headers: { "retry-after": "2" } }),
 			json({ ok: 1 }),
 		);
 		expect(await tmdb.get("x")).toEqual({ ok: 1 });
 		expect(sleep).toHaveBeenCalledWith(2000);
-		const capped = clientWith(new Response("", { status: 429, headers: { "retry-after": "900" } }), json({}));
-		await capped.tmdb.get("x");
-		expect(capped.sleep).toHaveBeenCalledWith(10_000);
+		// A wait that would end past the call's 8 s isn't taken: a page is waiting (0357).
+		const late = clientWith(new Response("", { status: 429, headers: { "retry-after": "900" } }), json({}));
+		expect(await codeOf(late.tmdb.get("x"))).toBe("UPSTREAM_UNAVAILABLE");
+		expect(late.sleep).not.toHaveBeenCalled();
 		const twice = clientWith(new Response("", { status: 429 }), new Response("", { status: 429 }));
 		expect(await codeOf(twice.tmdb.get("x"))).toBe("UPSTREAM_UNAVAILABLE");
 	});

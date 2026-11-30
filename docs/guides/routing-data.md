@@ -150,7 +150,7 @@ export default defineApiRoute({
 ```
 
 - **In this order:** the request's scope, the secret (`secret: () => env.X`: unset is 404, another token 401, compared in constant time), the method, the origin, the session, the rate limit, the body, then the handler under its deadline. What any of them throws is problem JSON with the envelope, and every request leaves one `api-route` log line with its status and time.
-- **Jobs** are `defineCron({ name, steps })` (`src/server/http/cron.ts`): `Authorization: Bearer $CRON_SECRET` (unset: 404), one run at a time on every instance (a lease in the `rate_limit` table; a second request answers `{ ok: true, skipped: "running" }`, a lease older than 15 minutes is taken over), and named steps, each timed and on its own: one that throws is logged with its stack and sent to Sentry, the others still run, and the run answers 500 with `ok: false`. The answer is `{ ok, ms, timings, <step>: { ok, … } }`. A product's job exports its steps (`kharchaCronSteps(db)`), and `run<Product>Cron` runs them for its tests.
+- **Jobs** are `defineCron({ name, steps })` (`src/server/http/cron.ts`): `Authorization: Bearer $CRON_SECRET` (unset: 404), one run at a time on every instance (a lease in the `rate_limit` table; a second request answers `{ ok: true, skipped: "running" }`, a lease older than 15 minutes is taken over, and a run gives back only its own lease, 0357), and named steps, each timed and on its own: one that throws is logged with its stack and sent to Sentry, the others still run, and the run answers 500 with `ok: false`. The answer is `{ ok, ms, timings, <step>: { ok, … } }`. A product's job exports its steps (`kharchaCronSteps(db)`), and `run<Product>Cron` runs them for its tests.
 - **Tests:** `tests/server/api-route.test.ts` and `cron.test.ts` for the helpers; `tests/server/routes.test.ts` calls every route with the wrong method, without its secret and with bad input.
 
 ## Calls out (0300)
@@ -158,8 +158,8 @@ export default defineApiRoute({
 Every call to another service goes through `createOutbound` (`src/server/http/outbound.ts`): TMDB, Lichess, Cloudinary, Turnstile and PostHog get their `fetch` from it, and Resend's SDK call is wrapped in `outboundCall`.
 
 - **Its hosts only:** a URL outside the service's base URLs is refused before anything is sent, and a redirect is an error, so nothing a user types can point a call at another machine.
-- **A timeout** (8 s by default, the whole answer; a stream's head only, with `outbound: { stream: true }`), joined with the caller's own signal.
-- **Retries** for a GET or a HEAD answered 429 or 5xx (`retries`, 1 by default), waiting what `Retry-After` asks (capped at 10 s) or backing off from 200 ms. A write is sent once, a timeout isn't tried again.
+- **A timeout** (8 s by default, for the whole call, its retries and their waits included, 0357; a stream's head only, with `outbound: { stream: true }`), joined with the caller's own signal.
+- **Retries** for a GET or a HEAD answered 429 or 5xx (`retries`, 1 by default), waiting what `Retry-After` asks (capped at 10 s) or backing off from 200 ms, while the wait ends before the timeout (else the answer is returned). A write is sent once, a timeout isn't tried again.
 - **A size cap** (5 MB by default) on the answer's body, declared or streamed.
 - **One log line** (`outbound`: service, method, path, status, time, attempts) and a `Server-Timing` part; never a header, a query string or a body. A failure throws `UpstreamError`, which the error mapper makes `UPSTREAM_UNAVAILABLE`.
 - Lichess keeps its own lanes, cooldowns and timeouts (0255) and takes the host allowlist and the size cap from it.
