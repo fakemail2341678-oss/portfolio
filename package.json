@@ -52,7 +52,7 @@
 		"prepare": "node scripts/install-hooks.mjs"
 	},
 	"dependencies": {
-		"@better-auth/drizzle-adapter": "^1.7.25",
+		"@better-auth/drizzle-adapter": "^1.7.28",
 		"@dnd-kit/dom": "0.5.3",
 		"@dnd-kit/react": "0.5.3",
 		"@fontsource-variable/anek-devanagari": "5.3.0",
@@ -91,7 +91,7 @@
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/functions": "^3.11.3",
 		"ably": "^2.30.0",
-		"better-auth": "^1.7.25",
+		"better-auth": "^1.7.28",
 		"chess.js": "1.4.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
@@ -156,7 +156,7 @@
 		"@vitest/browser": "5.1.0",
 		"@vitest/browser-playwright": "5.1.0",
 		"@vitest/coverage-v8": "5.1.0",
-		"auth": "^1.7.25",
+		"auth": "^1.7.28",
 		"babel-plugin-react-compiler": "1.0.0",
 		"drizzle-kit": "^0.31.11",
 		"fast-check": "4.11.0",
