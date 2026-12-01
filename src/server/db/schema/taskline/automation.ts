@@ -44,7 +44,7 @@ export const tlAutomation = pgTable(
 		conditions: jsonb().$type<AutomationCondition[]>().notNull().default([]),
 		actions: jsonb().$type<AutomationAction[]>().notNull(),
 		createdById: uuid().references(() => tlMember.id, { onDelete: "set null" }),
-		/** Goes up when the builder's form saves (a stale save is refused); switching on and off doesn't. */
+		/** Goes up when the builder's form saves or the rule is switched on or off (a stale save is refused). */
 		version: integer().notNull().default(1),
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp({ withTimezone: true })

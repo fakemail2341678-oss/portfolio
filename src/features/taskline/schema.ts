@@ -404,7 +404,7 @@ const importName = z.string().trim().max(IMPORT_NAME_MAX);
  * the server checks again): names (a status, an assignee, labels) are matched on the
  * server without case; one that matches nothing is left blank and reported.
  */
-export const importTaskRowSchema = z.object({
+export const importTaskRowSchema = z.strictObject({
 	title: required({ max: TASK_TITLE_MAX }),
 	/** Plain text: the server escapes it into paragraphs. */
 	description: z.string().max(IMPORT_DESCRIPTION_MAX),

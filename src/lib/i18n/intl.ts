@@ -222,16 +222,17 @@ export const formatRelativeTimeFrom = (
 
 const DEVANAGARI_ZERO = 0x0966;
 
+/** Devanagari digits written as Latin ones ("२०२६-११-२०" → "2026-11-20"); everything else kept. */
+export const latinDigits = (text: string): string =>
+	text.replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - DEVANAGARI_ZERO));
+
 /**
  * Parses a number typed by a user in either locale: accepts Devanagari digits
  * (१२,३४५.६७), Latin digits, grouping commas and surrounding spaces. Returns
  * undefined for empty input and NaN for anything that isn't a plain decimal.
  */
 export const parseLocaleNumber = (input: string): number | undefined => {
-	const latin = input
-		.trim()
-		.replace(/[\u0966-\u096F]/g, (digit) => String(digit.charCodeAt(0) - DEVANAGARI_ZERO))
-		.replace(/[,\s\u00a0\u202f]/g, "");
+	const latin = latinDigits(input.trim()).replace(/[,\s\u00a0\u202f]/g, "");
 	if (latin === "") return undefined;
 	return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(latin) ? Number(latin) : Number.NaN;
 };

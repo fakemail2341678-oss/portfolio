@@ -7,6 +7,8 @@ import {
 	endPosition,
 	type TaskMove,
 } from "@/features/taskline/board/lib/moves";
+import { filtersOf, matchesFilters } from "@/features/taskline/lib/filters";
+import { boardSearch } from "@/features/taskline/search";
 import type { TasklineStatus, TaskSummary } from "@/features/taskline/types";
 
 /** The board's moves (Kanban's, decision 0188, on statuses): each one is a single new position, the same for pointer and keys. */
@@ -125,5 +127,21 @@ describe("task moves", () => {
 		expect(endPosition(layout.cards.get("todo") ?? [])).toBe("a3");
 		expect(endPosition([task("q", "todo", "a2"), task("p", "todo", "a0")])).toBe("a3");
 		expect(endPosition([])).toBe("a0");
+	});
+});
+
+/** Task 126b: the board's `q` reads a number as the list's server does, a ref of any key included. */
+describe("the board's search", () => {
+	const filters = (q: string) => filtersOf({ ...boardSearch.parse({}), q });
+	const context = { me: null, today: "2026-11-30" };
+	const twelve = { ...task("t", "todo", "a0"), number: 12, ref: "WEB-12", title: "Fix the invoice" };
+
+	it("finds a task by its number, its ref (any key, any case) or words of its title", () => {
+		for (const q of ["12", "WEB-12", "web-12", "OLD-12", "invoice"]) {
+			expect(matchesFilters(twelve, filters(q), context)).toBe(true);
+		}
+		for (const q of ["13", "WEB-13", "-12", "receipt"]) {
+			expect(matchesFilters(twelve, filters(q), context)).toBe(false);
+		}
 	});
 });

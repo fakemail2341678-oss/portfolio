@@ -96,6 +96,29 @@ describe("the calendar", () => {
 		expect(within(screen.getByTestId("calendar-undated")).queryByText("Logo")).toBeNull();
 	});
 
+	it("gives a task still being created no handle and no link: it has no number yet (126b)", () => {
+		const draft = { ...task("c", "Draft", "2026-11-06"), number: 0, ref: "WEB-…" };
+		render(
+			<Calendar
+				weeks={calendarWeeks("2026-11-04", "month", 0)}
+				month="2026-11"
+				today="2026-11-04"
+				anchor="2026-11-10"
+				workingDays={[0, 1, 2, 3, 4, 5]}
+				tasks={[task("a", "Brief", "2026-11-04"), draft]}
+				dayOf={(each) => each.dueOn}
+				statuses={STATUSES}
+				canEdit
+				onMove={() => undefined}
+				renderOpen={(_task, children) => <a href="#open">{children}</a>}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "Reschedule Brief" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Reschedule Draft" })).toBeNull();
+		expect(screen.getByText("Draft").closest("a")).toBeNull();
+		expect(screen.getByText("Brief").closest("a")).not.toBeNull();
+	});
+
 	it("gives a reader no handles", () => {
 		render(<Harness canEdit={false} />);
 		expect(screen.queryAllByRole("button", { name: /Reschedule/ })).toEqual([]);

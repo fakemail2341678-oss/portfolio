@@ -233,6 +233,15 @@ describe("rescheduling", () => {
 			startOn: "2026-11-05",
 			dueOn: "2026-11-07",
 		});
+		// Only a due date, resized back onto its one day: nothing changes, no start is added (126b).
+		expect(shiftDates({ startOn: null, dueOn: "2026-11-05" }, -1, "resize", ANCHOR)).toEqual({
+			startOn: null,
+			dueOn: "2026-11-05",
+		});
+		expect(shiftDates({ startOn: null, dueOn: "2026-11-05" }, 2, "resize", ANCHOR)).toEqual({
+			startOn: "2026-11-05",
+			dueOn: "2026-11-07",
+		});
 		// No dates: scheduled on the day shown.
 		expect(shiftDates({ startOn: null, dueOn: null }, 1, "move", ANCHOR)).toEqual({
 			startOn: ANCHOR,

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { isIsoDate } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
 import { tasklineColor } from "../../lib/colors";
 import { activeFields, FIELD_TEXT_MAX, FIELD_URL_MAX, fieldValueText, isEmptyFieldValue } from "../../lib/fields";
@@ -128,13 +129,13 @@ function FieldEditor({
 		case "date":
 			return (
 				<Input
-					{...common}
+					{...typed}
 					type="date"
-					key={`${field.id}:${String(value ?? "")}`}
-					defaultValue={typeof value === "string" ? value : ""}
-					onChange={(event) => {
-						const day = event.target.value;
-						if (day === "" || /^\d{4}-\d{2}-\d{2}$/.test(day)) onChange(day || null);
+					// Saved when left or on Enter, as the text fields: while a year is typed digit by
+					// digit, the field's value passes through 0002-…, which a save on change would keep.
+					onBlur={(event) => {
+						const day = event.currentTarget.value;
+						if (day === "" || isIsoDate(day)) commit(day);
 					}}
 				/>
 			);

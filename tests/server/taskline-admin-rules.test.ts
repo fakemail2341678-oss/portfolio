@@ -64,6 +64,10 @@ describe("Taskline admin: automations", () => {
 
 		const off = await automations.toggleAutomation(admin(), { id: rule.id, enabled: false });
 		expect(off.automations[0]?.enabled).toBe(false);
+		// A form opened before the switch is stale now: it would switch the rule back on (126b).
+		expect(
+			await code(automations.updateAutomation(admin(), { id: rule.id, version: rule.version + 1, automation: RULE })),
+		).toBe("CONFLICT");
 		// The same switch again changes nothing and writes no second row.
 		await automations.toggleAutomation(admin(), { id: rule.id, enabled: false });
 		expect(await audits("taskline.automation.update")).toHaveLength(2);

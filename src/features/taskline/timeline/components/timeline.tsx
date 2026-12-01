@@ -442,7 +442,9 @@ function TimelineRow({
 	onPointerUp: (task: TaskSummary) => void;
 	onClick: () => void;
 }) {
-	const { range, canEdit } = props;
+	const { range } = props;
+	// A task still being created has no number yet: it can be neither moved nor opened until it has.
+	const canEdit = props.canEdit && task.number > 0;
 	const dayWidth = DAY_WIDTH[range.zoom];
 	const bar = barOf(dates, range);
 	const span = spanOf(dates);
@@ -501,7 +503,7 @@ function TimelineRow({
 				style={{ width: LABEL_WIDTH }}
 			>
 				<TaskTypeIcon type={task.type} />
-				{props.renderOpen(
+				{(task.number > 0 ? props.renderOpen : (_: TaskSummary, children: ReactNode) => children)(
 					task,
 					<span className={cn("min-w-0 truncate", closed && "text-muted-foreground line-through")}>
 						<span className="sr-only">{`${task.ref} `}</span>

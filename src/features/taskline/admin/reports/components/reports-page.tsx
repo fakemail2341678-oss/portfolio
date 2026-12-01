@@ -117,7 +117,9 @@ const healthColumns = (now: number): ReadonlyArray<DataTableColumn<AdminReportHe
 
 /** Work due within a week against a week's capacity: the bar shows it, over in the warning colour. */
 function Load({ row }: { row: AdminReportWorkload }) {
-	const share = row.capacityMinutes > 0 ? row.dueSoonMinutes / row.capacityMinutes : 0;
+	// No capacity: no share to show (as utilization), never 0% beside work that's due.
+	if (row.capacityMinutes <= 0) return <span className="text-muted-foreground">–</span>;
+	const share = row.dueSoonMinutes / row.capacityMinutes;
 	return (
 		<span className="flex min-w-32 items-center gap-2">
 			<span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>

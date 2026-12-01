@@ -15,7 +15,7 @@ import {
 	type Timesheet,
 	type TimesheetRow,
 } from "@/features/taskline/types";
-import { AppError, internalError, ruleError } from "@/lib/errors";
+import { AppError, internalError, isAppError, ruleError } from "@/lib/errors";
 import { addDays, todayInZone } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
 import { isUniqueViolation, notFound } from "@/server/db/crud";
@@ -96,8 +96,21 @@ const timerMinutes = (row: TlTimeEntryRow, at: Date) =>
  * Stopping is bookkeeping on the caller's own rows, so it needs no project access.
  */
 async function stopRunning(tx: Tx, userId: string, at: Date): Promise<TlTimeEntryRow[]> {
+	return stopTimers(
+		tx,
+		(await repo.runningOfUser(tx, userId)).map((row) => row.entry),
+		at,
+	);
+}
+
+/** A member's running timers stop as if they pressed Stop (the admin deactivating them). */
+export async function stopMemberTimers(tx: Tx, memberId: string, at: Date): Promise<TlTimeEntryRow[]> {
+	return stopTimers(tx, await repo.runningOfMember(tx, memberId), at);
+}
+
+async function stopTimers(tx: Tx, running: ReadonlyArray<TlTimeEntryRow>, at: Date): Promise<TlTimeEntryRow[]> {
 	const stopped: TlTimeEntryRow[] = [];
-	for (const { entry } of await repo.runningOfUser(tx, userId)) {
+	for (const entry of running) {
 		const minutes = timerMinutes(entry, at);
 		if (minutes < 1) {
 			await repo.deleteEntries(tx, [entry.id]);
@@ -154,7 +167,7 @@ export async function stopTimer({ db, user }: TasklineServices): Promise<{ minut
 
 async function entryOf(db: Db, access: ProjectAccess, user: TasklineUser, row: TlTimeEntryRow): Promise<TimeEntry> {
 	const [described] = await repo.describe(db, [row]);
-	if (!described) throw notFound("Time entry");
+	if (!described) throw internalError("Time entry: the row has no description");
 	return repo.entryDto(described, entryRights(access, user, row));
 }
 
@@ -297,8 +310,9 @@ async function rowContext(db: Db, access: WorkspaceAccess, projectIds: string[],
 		try {
 			const projectAcc = await projectAccess(db, access, project);
 			writable.set(project.id, projectAcc.can.logTime && access.member !== null);
-		} catch {
+		} catch (error) {
 			// A project they can't see any more (they left a private one): their time shows, read only.
+			if (!isAppError(error) || error.code !== "NOT_FOUND") throw error;
 			writable.set(project.id, false);
 		}
 	}

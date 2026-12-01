@@ -40,7 +40,9 @@ export function TimesheetPage() {
 	const { data: workspace } = useSuspenseQuery(workspaceQueryOptions(userId, ws));
 	const week = search.week ?? workspace.today;
 	const { data: sheet } = useSuspenseQuery(timesheetQueryOptions(userId, ws, week));
-	const [added, setAdded] = useState<TimesheetRow[]>([]);
+	// Rows picked here belong to the week they were picked in: another week starts with none.
+	const [picked, setPicked] = useState<{ week: string; rows: TimesheetRow[] }>({ week, rows: [] });
+	const added = picked.week === week ? picked.rows : [];
 	const pickId = useId();
 	const collection = useCrudCollection(timesheetRows(userId, ws, week));
 	const invalidate = [tasklineKeys.user(userId)];
@@ -207,10 +209,10 @@ export function TimesheetPage() {
 									onChange={(event) => {
 										const found = suggestions.find((each) => each.key === event.currentTarget.value);
 										if (found)
-											setAdded((current) => [
-												...current,
-												{ ...found, editable: true, minutes: sheet.days.map(() => 0) },
-											]);
+											setPicked({
+												week,
+												rows: [...added, { ...found, editable: true, minutes: sheet.days.map(() => 0) }],
+											});
 									}}
 									className="min-w-64"
 									data-testid="timesheet-add"

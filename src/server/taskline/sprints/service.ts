@@ -6,7 +6,7 @@ import type {
 	RankTaskInput,
 	UpdateSprintInput,
 } from "@/features/taskline/schema";
-import { PLANNED_SPRINTS_MAX } from "@/features/taskline/schema";
+import { PLANNED_SPRINTS_MAX, SPRINT_DAYS_MAX } from "@/features/taskline/schema";
 import type { SprintReport, SprintSummary, SprintTotals, TaskSummary } from "@/features/taskline/types";
 import { AppError, ruleError } from "@/lib/errors";
 import { addDays, todayInZone } from "@/lib/i18n/date-only";
@@ -15,7 +15,7 @@ import { m } from "@/paraglide/messages";
 import { isUniqueViolation, notFound } from "@/server/db/crud";
 import type { TlSprintRow } from "@/server/db/schema";
 import { inTransaction } from "@/server/db/transaction";
-import type { Db } from "@/server/db/types";
+import type { Db, Tx } from "@/server/db/types";
 import { deliverAfter } from "@/server/notify/deliver-after";
 import { assertCan, type ProjectAccess, resolveProject, type TasklineServices } from "../access";
 import { recordActivity } from "../activity";
@@ -66,6 +66,16 @@ async function sprintEvent(
 }
 
 /** Planning: a new sprint in the project, planned. */
+/** A project keeps at most PLANNED_SPRINTS_MAX planned: a new one, or one a completion carries to. */
+async function assertRoomToPlan(tx: Tx, access: ProjectAccess): Promise<void> {
+	if ((await repo.countSprints(tx, access.project.id, "planned")) >= PLANNED_SPRINTS_MAX) {
+		throw conflict(
+			"too many planned sprints",
+			m.taskline_sprint_error_planned_max({ max: formatNumber(PLANNED_SPRINTS_MAX) }),
+		);
+	}
+}
+
 export async function createSprint(
 	{ db, user }: TasklineServices,
 	{ ws, key, id, name, goal, startOn, endOn }: CreateSprintInput,
@@ -79,12 +89,7 @@ export async function createSprint(
 			if (repeat.projectId !== access.project.id) throw new AppError("CONFLICT", "Sprint: the id is taken");
 			return repo.sprintDto(repeat);
 		}
-		if ((await repo.countSprints(tx, access.project.id, "planned")) >= PLANNED_SPRINTS_MAX) {
-			throw conflict(
-				"too many planned sprints",
-				m.taskline_sprint_error_planned_max({ max: formatNumber(PLANNED_SPRINTS_MAX) }),
-			);
-		}
+		await assertRoomToPlan(tx, access);
 		const sprint = await repo.insertSprint(tx, {
 			...(id ? { id } : {}),
 			projectId: access.project.id,
@@ -112,6 +117,10 @@ export async function updateSprint(
 		const startOn = before.state === "active" ? before.startOn : (fields.startOn ?? before.startOn);
 		const endOn = fields.endOn ?? before.endOn;
 		if (endOn < startOn) throw fieldError("BAD_REQUEST", "endOn", m.taskline_sprint_error_dates());
+		// The schema checks the length only when both dates are sent; an active sprint keeps its own start.
+		if ((Date.parse(endOn) - Date.parse(startOn)) / 86_400_000 + 1 > SPRINT_DAYS_MAX) {
+			throw fieldError("BAD_REQUEST", "endOn", m.taskline_sprint_error_length({ days: SPRINT_DAYS_MAX }));
+		}
 		const sprint = await repo.patchSprint(tx, id, {
 			name: fields.name ?? before.name,
 			goal: fields.goal ?? before.goal,
@@ -207,6 +216,7 @@ export async function completeSprint(services: TasklineServices, input: Complete
 			target = await sprintOf(tx, access, input.nextId);
 			if (target.state !== "planned") throw conflict("next not planned", m.taskline_sprint_error_next());
 		} else if (input.carryTo === "new") {
+			await assertRoomToPlan(tx, access);
 			const length = Math.max(1, Math.round((Date.parse(before.endOn) - Date.parse(before.startOn)) / 86_400_000) + 1);
 			const startOn = addDays(today, 1);
 			const number = (await repo.allSprints(tx, access.project.id)).length + 1;

@@ -13,6 +13,7 @@ import type { AdminProjectListInput } from "@/features/taskline/admin/search";
 import { fieldValueText } from "@/features/taskline/lib/fields";
 import type { ProjectHealth, ProjectRole, ProjectStatus, TaskFieldValues } from "@/features/taskline/types";
 import { toCsv } from "@/lib/csv";
+import { internalError } from "@/lib/errors";
 import { todayInZone } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
 import { changes } from "@/server/audit/record";
@@ -163,7 +164,7 @@ async function detail(db: Db, ws: string, row: TlProjectRow): Promise<AdminProje
 			.from(tlTask)
 			.where(eq(tlTask.projectId, row.id)),
 	]);
-	if (!item) throw notFound("Project");
+	if (!item) throw internalError("Project: its counts returned no row");
 	const perStatus = new Map(statusCounts.map((each) => [each.statusId, each.total]));
 	const perLabel = new Map(labelCounts.map((each) => [each.labelId, each.total]));
 	return {

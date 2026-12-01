@@ -117,6 +117,23 @@ export async function patchEntry(
 	return row;
 }
 
+/**
+ * Stops the entry's timer only if it still runs: the daily job read it outside its
+ * transaction, so its owner may have stopped or deleted it since. Null when not running.
+ */
+export async function stopIfRunning(
+	tx: Tx,
+	id: string,
+	set: Pick<TlTimeEntryRow, "endedAt" | "minutes">,
+): Promise<TlTimeEntryRow | null> {
+	const [row] = await tx
+		.update(tlTimeEntry)
+		.set(set)
+		.where(and(eq(tlTimeEntry.id, id), isRunning))
+		.returning();
+	return row ?? null;
+}
+
 export async function deleteEntries(tx: Tx, ids: ReadonlyArray<string>): Promise<void> {
 	if (ids.length === 0) return;
 	await tx.delete(tlTimeEntry).where(inArray(tlTimeEntry.id, [...ids]));
@@ -140,6 +157,14 @@ export async function runningOfUser(db: Db, userId: string) {
 		.innerJoin(tlWorkspace, eq(tlWorkspace.id, tlTimeEntry.workspaceId))
 		.where(and(eq(tlMember.userId, userId), isRunning))
 		.orderBy(desc(tlTimeEntry.startedAt));
+}
+
+/** One member's running timers (in their workspace only). */
+export async function runningOfMember(db: Db, memberId: string): Promise<TlTimeEntryRow[]> {
+	return db
+		.select()
+		.from(tlTimeEntry)
+		.where(and(eq(tlTimeEntry.memberId, memberId), isRunning));
 }
 
 /** Timers started before `before` and still running (the daily job stops them). */

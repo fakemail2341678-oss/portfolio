@@ -22,16 +22,19 @@ export const sampleTasklineWorkspace: AdminWorkspace = {
 	usage: { projects: 3, tasks: 96, statusesPerProject: 6 },
 };
 
+const builtInStatuses: AdminWorkflows["builtIn"] = [
+	{ name: "Backlog", category: "backlog", color: "gray" },
+	{ name: "To do", category: "unstarted", color: "blue" },
+	{ name: "In progress", category: "started", color: "amber" },
+	{ name: "Done", category: "completed", color: "green" },
+	{ name: "Canceled", category: "canceled", color: "red" },
+];
+
 export const sampleTasklineWorkflows: AdminWorkflows = {
 	updatedAt: "3",
 	custom: false,
-	statuses: [
-		{ name: "Backlog", category: "backlog", color: "gray" },
-		{ name: "To do", category: "unstarted", color: "blue" },
-		{ name: "In progress", category: "started", color: "amber" },
-		{ name: "Done", category: "completed", color: "green" },
-		{ name: "Canceled", category: "canceled", color: "red" },
-	],
+	statuses: builtInStatuses,
+	builtIn: builtInStatuses,
 	taskTypes: ["task", "bug", "story", "epic"],
 	labels: [
 		{ id: "44444444-4444-4444-8444-444444444441", name: "Urgent", color: "red", projectId: null, tasks: 4 },

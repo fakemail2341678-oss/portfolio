@@ -5,8 +5,7 @@ import { z } from "zod";
 import { useCrudForm } from "@/components/crud/use-crud-form";
 import { FormDialog } from "@/components/dialogs/form-dialog";
 import { formValidators, useAppForm } from "@/components/forms";
-import { todayInZone } from "@/lib/i18n/date-only";
-import { APP_TIME_ZONE, formatNumber } from "@/lib/i18n/intl";
+import { formatNumber } from "@/lib/i18n/intl";
 import { isoDate, required } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { tasklineKeys } from "../../keys";
@@ -29,7 +28,8 @@ const formSchema = z.object({
 	visibility: z.enum(PROJECT_VISIBILITIES),
 	color: z.enum(TASKLINE_COLORS),
 	template: z.string(),
-	startOn: isoDate(),
+	// Empty: the server takes today in the workspace's time zone (this browser's may be another day).
+	startOn: z.union([z.literal(""), isoDate()]),
 });
 type CreateProjectValues = z.infer<typeof formSchema>;
 
@@ -60,7 +60,7 @@ export default function CreateProjectDialog({
 			name: value.name.trim(),
 			key: value.key.trim().toUpperCase(),
 			color: value.color,
-			...(value.template ? { template: value.template, startOn: value.startOn } : {}),
+			...(value.template ? { template: value.template, ...(value.startOn ? { startOn: value.startOn } : {}) } : {}),
 			...(team ? { visibility: value.visibility } : {}),
 		}),
 		create: tasklineMutations.createProject(),
@@ -80,7 +80,7 @@ export default function CreateProjectDialog({
 				visibility: "team" as ProjectVisibility,
 				color: "teal" as TasklineColor,
 				template: "",
-				startOn: todayInZone(APP_TIME_ZONE),
+				startOn: "",
 			},
 			validators: formValidators(formSchema),
 		}),

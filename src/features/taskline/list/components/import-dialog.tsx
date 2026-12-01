@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CSV_DATE_FORMATS, type CsvDateFormat } from "@/lib/csv";
-import { formatNumber } from "@/lib/i18n/intl";
+import { MAX_REQUEST_BYTES } from "@/lib/http/body-limit";
+import { formatBytes, formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { tasklineKeys } from "../../keys";
@@ -34,6 +35,9 @@ import type { ProjectTasks, TaskField } from "../../types";
 
 /** Rows shown in the preview table (every problem is listed below it). */
 const PREVIEW_ROWS = 10;
+
+/** Room left in a request for what isn't the rows: the project, the key, the call's own wrapping. */
+const REQUEST_MARGIN_BYTES = 64 * 1024;
 const PROBLEM_ROWS = 30;
 
 const FIELD_LABELS: Record<TaskImportField, () => string> = {
@@ -118,6 +122,10 @@ export default function ImportDialog({
 		labels: project.labels.map((label) => label.name),
 	});
 
+	// The server reads at most MAX_REQUEST_BYTES: rows that would pass it are said here, not refused there.
+	const bytes = valid.length > 0 ? new TextEncoder().encode(JSON.stringify(valid)).length : 0;
+	const tooLarge = bytes > MAX_REQUEST_BYTES - REQUEST_MARGIN_BYTES;
+
 	const submit = () =>
 		save.mutate(
 			{ ws, key: project.project.key, idempotencyKey, rows: valid },
@@ -139,7 +147,7 @@ export default function ImportDialog({
 				<div className="flex min-w-0 flex-col gap-6">
 					<CsvSourcePicker
 						hint={m.taskline_import_hint()}
-						placeholder={"title,status,assignee,due\nWrite the brief,To do,Asha,2026-11-20"}
+						placeholder={m.taskline_import_placeholder()}
 						onLoad={load}
 					/>
 					{source && mapping ? (
@@ -166,6 +174,14 @@ export default function ImportDialog({
 							) : (
 								<Preview rows={rows} validCount={valid.length} missing={missing} />
 							)}
+							{tooLarge ? (
+								<Alert variant="destructive" data-testid="import-too-large">
+									<AlertCircleIcon aria-hidden />
+									<AlertDescription>
+										{m.taskline_import_error_size({ size: formatBytes(bytes), max: formatBytes(MAX_REQUEST_BYTES) })}
+									</AlertDescription>
+								</Alert>
+							) : null}
 							<div className="flex flex-wrap items-center justify-end gap-3">
 								{invalid.length > 0 && valid.length > 0 ? (
 									<span className="me-auto text-muted-foreground text-sm">
@@ -175,7 +191,11 @@ export default function ImportDialog({
 								<Button variant="outline" onClick={onClose}>
 									{m.common_cancel()}
 								</Button>
-								<Button onClick={submit} disabled={valid.length === 0 || save.isPending} data-testid="import-submit">
+								<Button
+									onClick={submit}
+									disabled={valid.length === 0 || tooLarge || save.isPending}
+									data-testid="import-submit"
+								>
 									<FileUpIcon aria-hidden />
 									{m.taskline_import_submit({ count: formatNumber(valid.length) })}
 								</Button>

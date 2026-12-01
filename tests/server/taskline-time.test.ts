@@ -164,6 +164,8 @@ describe("time by hand", () => {
 			billable: true,
 		});
 		expect(entry).toMatchObject({ minutes: 45, billable: true, canEdit: true, locked: false });
+		// The admin moves it to no day after today either (126b).
+		expect(await code(adminTime.update(admin(), { id: entry.id, onDay: addDays(today(), 1) }))).toBe("BAD_REQUEST");
 		await adminTime.setLock(admin(), addDays(today(), -2));
 		expect(await code(time.logTime(as("member"), { ws, ref: a.ref, onDay: addDays(today(), -2), minutes: 30 }))).toBe(
 			"FORBIDDEN",
@@ -196,6 +198,8 @@ describe("time by hand", () => {
 		const running = (await entries()).find((row) => row.endedAt === null && row.startedAt !== null);
 		if (!running) throw new Error("no running timer");
 		expect(await code(time.updateEntry(as("member"), { ws, id: running.id, note: "x" }))).toBe("CONFLICT");
+		// Its owner's until it stops: the admin neither edits nor deletes it (126b).
+		expect(await code(adminTime.remove(admin(), running.id))).toBe("CONFLICT");
 		expect(await code(time.deleteEntry(as("member"), ws, running.id))).toBe("ok");
 		expect((await getNav(as("member"))).timer).toBeNull();
 	});

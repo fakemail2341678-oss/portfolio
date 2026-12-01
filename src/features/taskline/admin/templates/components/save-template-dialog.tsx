@@ -1,9 +1,8 @@
 import { formOptions } from "@tanstack/react-form";
-import { toast } from "sonner";
 import { z } from "zod";
-import { useCrudMutation } from "@/components/crud/use-crud-mutation";
+import { useCrudForm } from "@/components/crud/use-crud-form";
 import { FormDialog } from "@/components/dialogs/form-dialog";
-import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
+import { formValidators, useAppForm } from "@/components/forms";
 import { formatNumber } from "@/lib/i18n/intl";
 import { optionalText, required } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
@@ -27,31 +26,29 @@ export default function SaveTemplateDialog({
 	projectName: string;
 	onClose: () => void;
 }) {
-	const save = useCrudMutation(tasklineAdminMutations.saveProjectAsTemplate(), { invalidate: tasklineAdminAllKeys });
+	const crud = useCrudForm({
+		toInput: (value: z.input<typeof formSchema>) => ({
+			projectId,
+			name: value.name.trim(),
+			description: value.description.trim(),
+			tasks: value.tasks,
+		}),
+		create: tasklineAdminMutations.saveProjectAsTemplate(),
+		invalidate: tasklineAdminAllKeys,
+		messages: {
+			created: (_, saved) =>
+				saved.leftOut > 0
+					? m.taskline_template_saved_left_out({ name: saved.name, count: formatNumber(saved.leftOut) })
+					: m.taskline_template_saved({ name: saved.name }),
+		},
+		onSaved: onClose,
+	});
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: { name: projectName, description: "", tasks: false },
 			validators: formValidators(formSchema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			try {
-				const saved = await save.mutateAsync({
-					projectId,
-					name: value.name.trim(),
-					description: value.description.trim(),
-					tasks: value.tasks,
-				});
-				formApi.reset(value);
-				toast.success(
-					saved.leftOut > 0
-						? m.taskline_template_saved_left_out({ name: saved.name, count: formatNumber(saved.leftOut) })
-						: m.taskline_template_saved({ name: saved.name }),
-				);
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	return (
 		<form.AppForm>

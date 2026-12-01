@@ -55,3 +55,25 @@ export function bucketOf(dueOn: string | null, today: string, weekEnd: string): 
 	if (dueOn === today) return "today";
 	return dueOn <= weekEnd ? "week" : "later";
 }
+
+/**
+ * A task dropped on `day` by its due date (or its start, `by`): that date moves. When it
+ * would pass the other one (a due before the start), the other moves with it, keeping
+ * the span, as the timeline's move does: a task never starts after it's due.
+ */
+export function calendarMove(
+	task: { startOn: string | null; dueOn: string | null },
+	by: "due" | "start",
+	/** Null: dropped on the undated list, the date is cleared. */
+	day: string | null,
+): { startOn?: string | null; dueOn?: string | null } {
+	const moved = by === "start" ? task.startOn : task.dueOn;
+	const other = by === "start" ? task.dueOn : task.startOn;
+	if (day === null || other === null || (by === "start" ? day <= other : day >= other)) {
+		return by === "start" ? { startOn: day } : { dueOn: day };
+	}
+	// Only the other date was set: both land on the day.
+	if (moved === null) return { startOn: day, dueOn: day };
+	const shifted = addDays(other, Math.round((Date.parse(day) - Date.parse(moved)) / 86_400_000));
+	return by === "start" ? { startOn: day, dueOn: shifted } : { startOn: shifted, dueOn: day };
+}

@@ -8,6 +8,7 @@ import {
 	taskTableProblem,
 	unmatchedNames,
 } from "@/features/taskline/lib/import";
+import { importTaskRowSchema } from "@/features/taskline/schema";
 import { parseCsv } from "@/lib/csv";
 
 /** Taskline's CSV import, its middle step (Task 51): the mapping's guess, the cells, the preview by the server's schema. */
@@ -36,6 +37,8 @@ describe("the task import", () => {
 		expect(parsePriority("3")).toBe(3);
 		expect(parsePriority("Urgent")).toBe(4);
 		expect(parsePriority("9")).toBeNull();
+		// Nepali digits, as a custom field's cells take them (126b).
+		expect(parsePriority("३")).toBe(3);
 		expect(parseType("Bug")).toBe("bug");
 		expect(parseType("")).toBeNull();
 		expect(parseType("chore")).toBeUndefined();
@@ -58,6 +61,14 @@ describe("the task import", () => {
 		expect(rows[2]?.problems.map((problem) => problem.field).sort()).toEqual(["due", "priority", "type"]);
 		expect(taskTableProblem(table, { header: true })).toBeNull();
 		expect(taskTableProblem(table.slice(0, 1), { header: true })).not.toBeNull();
+	});
+
+	it("reads Nepali digits in the start and due columns, and takes no key a row doesn't have", () => {
+		const table = parseCsv("title,due\nब्रिफ लेख्ने,२०२६-११-२०");
+		const [row] = previewTaskImport(table, guessTaskMapping(table[0] ?? []), { header: true, dateFormat: "ymd" });
+		expect(row?.problems).toEqual([]);
+		expect(row?.row?.dueOn).toBe("2026-11-20");
+		expect(importTaskRowSchema.safeParse({ ...row?.row, reporterId: "someone" }).success).toBe(false);
 	});
 
 	it("says which names match nothing in the project", () => {

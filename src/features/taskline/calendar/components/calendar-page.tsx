@@ -19,7 +19,7 @@ import { projectTasksQueryOptions, workspaceQueryOptions } from "../../queries";
 import { CALENDAR_DATES, CALENDAR_MODES, type CalendarDate, type CalendarMode } from "../../search";
 import { TaskSheetLink } from "../../task/components/task-link";
 import type { TaskSummary } from "../../types";
-import { calendarWeeks, monthOf, stepCalendar } from "../lib/grid";
+import { calendarMove, calendarWeeks, monthOf, stepCalendar } from "../lib/grid";
 import { Calendar } from "./calendar";
 
 const TaskSheet = lazy(() => import("../../task/components/task-sheet"));
@@ -158,7 +158,7 @@ export function CalendarPage() {
 				dayOf={dayOf}
 				statuses={project.statuses}
 				canEdit={project.project.can.edit}
-				onMove={(task, day) => writes.patch(task, search.by === "start" ? { startOn: day } : { dueOn: day })}
+				onMove={(task, day) => writes.patch(task, calendarMove(task, search.by, day))}
 				renderOpen={(task, children) => (
 					<TaskSheetLink
 						view="calendar"

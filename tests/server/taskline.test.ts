@@ -87,6 +87,22 @@ describe("projects", () => {
 		]);
 	});
 
+	it("pass the lead to another lead when theirs is demoted, or to none (126b)", async () => {
+		await webProject();
+		const leadOf = async () =>
+			(await env.db.select({ leadId: schema.tlProject.leadId }).from(schema.tlProject))[0]?.leadId ?? null;
+		const people = await projects.listProjectMembers(lead(), ws, "WEB");
+		const lena = people.find((person) => person.role === "lead")?.memberId ?? "";
+		const mohan =
+			(await env.db.select().from(schema.tlMember).where(eq(schema.tlMember.userId, "member")))[0]?.id ?? "";
+		await projects.setProjectMember(lead(), { ws, key: "WEB", memberId: mohan, role: "lead" });
+		expect(await leadOf()).toBe(lena);
+		await projects.setProjectMember(lead(), { ws, key: "WEB", memberId: lena, role: "member" });
+		expect(await leadOf()).toBe(mohan);
+		await projects.setProjectMember(as("member"), { ws, key: "WEB", memberId: mohan, role: "viewer" });
+		expect(await leadOf()).toBeNull();
+	});
+
 	it("refuse a key that's taken or malformed", async () => {
 		await webProject();
 		const error = await projects.createProject(lead(), { ws, key: "WEB", name: "Again" }).catch((caught) => caught);
@@ -258,6 +274,23 @@ describe("tasks", () => {
 		]);
 	});
 
+	it("trash a parent and its subtask chosen together once each, the subtask with its parent (126b)", async () => {
+		await webProject();
+		const parent = await tasks.createTask(lead(), { ws, key: "WEB", title: "Parent" });
+		const child = await tasks.createTask(lead(), { ws, key: "WEB", title: "Child", parentId: parent.id });
+		await tasks.bulkUpdate(lead(), { ws, key: "WEB", ids: [parent.id, child.id], trash: true });
+		const trashed = await env.db
+			.select({ taskId: schema.tlActivity.taskId })
+			.from(schema.tlActivity)
+			.where(eq(schema.tlActivity.kind, "task.trashed"));
+		expect(trashed.map((row) => row.taskId)).toEqual([parent.id]);
+		await tasks.restoreTask(lead(), ws, parent.ref);
+		expect((await tasks.listTasks(lead(), ws, "WEB")).tasks.map((task) => task.title).sort()).toEqual([
+			"Child",
+			"Parent",
+		]);
+	});
+
 	it("nest three levels deep at most, and never under themselves", async () => {
 		await webProject();
 		const epic = await tasks.createTask(lead(), { ws, key: "WEB", title: "Epic", type: "epic" });
@@ -387,6 +420,21 @@ describe("quotas", () => {
 		);
 		expect(outcomes.filter((outcome) => outcome === "ok")).toHaveLength(3);
 		expect(outcomes.filter((outcome) => outcome === "CONFLICT")).toHaveLength(3);
+	});
+
+	it("count what comes back from the trash: a restore past the quota is refused (126b)", async () => {
+		await webProject();
+		await env.db
+			.update(schema.tlWorkspace)
+			.set({ settings: { projectCreation: "members", quotas: { tasks: 2 } } })
+			.where(eq(schema.tlWorkspace.kind, "team"));
+		const first = await tasks.createTask(lead(), { ws, key: "WEB", title: "First" });
+		await tasks.trashTask(lead(), ws, first.ref);
+		await tasks.createTask(lead(), { ws, key: "WEB", title: "Second" });
+		const third = await tasks.createTask(lead(), { ws, key: "WEB", title: "Third" });
+		expect(await code(tasks.restoreTask(lead(), ws, first.ref))).toBe("CONFLICT");
+		await tasks.trashTask(lead(), ws, third.ref);
+		expect(await code(tasks.restoreTask(lead(), ws, first.ref))).toBe("ok");
 	});
 
 	it("limit a sandbox to five projects", async () => {

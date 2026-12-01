@@ -47,6 +47,13 @@ import { byPosition } from "../workflow/repository";
 
 export const taskRef = (key: string, number: number) => `${key}-${number}`;
 
+/**
+ * A notice's stored ref with the project's key as it is now: keys never change, but a
+ * sandbox claim renames a clashing one (WEB to WEB2). Null for a notice about no task.
+ */
+export const noticeRef = (key: string, taskId: string | null, ref: string | undefined) =>
+	taskId && ref ? taskRef(key, Number(ref.slice(ref.lastIndexOf("-") + 1))) : null;
+
 export function taskSummary(row: TlTaskRow, key: string, labelIds: string[], blocked: boolean): TaskSummary {
 	return {
 		id: row.id,

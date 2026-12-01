@@ -294,9 +294,10 @@ function BoardColumn({
 						data-testid="taskline-column-count"
 					>
 						<span className="sr-only">{m.taskline_column_count()} </span>
+						{/* A limit counts the whole status (every lane, filter and closed task), as its warning does. */}
 						{status.wipLimit === null
 							? formatNumber(cards.length)
-							: `${formatNumber(cards.length)} / ${formatNumber(status.wipLimit)}`}
+							: `${formatNumber(inStatus)} / ${formatNumber(status.wipLimit)}`}
 					</span>
 				</header>
 				{overLimit && status.wipLimit !== null ? (

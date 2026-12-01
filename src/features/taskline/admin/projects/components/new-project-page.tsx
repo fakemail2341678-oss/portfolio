@@ -7,8 +7,6 @@ import { formValidators, useAppForm } from "@/components/forms";
 import { availabilityValidators } from "@/components/forms/async-validators";
 import { FormSection, StickyFormBar } from "@/components/page/form-layout";
 import { Page, PageHeader } from "@/components/page/page";
-import { todayInZone } from "@/lib/i18n/date-only";
-import { APP_TIME_ZONE } from "@/lib/i18n/intl";
 import { isoDate, required } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { TASKLINE_COLOR_LABELS } from "../../../lib/colors";
@@ -27,7 +25,8 @@ const formSchema = z.object({
 	visibility: z.enum(PROJECT_VISIBILITIES),
 	color: z.enum(TASKLINE_COLORS),
 	template: z.string(),
-	startOn: isoDate(),
+	// Empty: the server takes today in the team's time zone. Only sent with a template.
+	startOn: z.union([z.literal(""), isoDate()]),
 });
 type Values = z.input<typeof formSchema>;
 
@@ -47,7 +46,7 @@ export function NewAdminProjectPage() {
 				...values,
 				leadId: values.leadId || null,
 				template: values.template || undefined,
-				startOn: values.template ? values.startOn : undefined,
+				startOn: values.template && values.startOn ? values.startOn : undefined,
 			}),
 		create: tasklineAdminMutations.createProject(),
 		invalidate: tasklineAdminAllKeys,
@@ -64,7 +63,7 @@ export function NewAdminProjectPage() {
 				visibility: "team",
 				color: "teal" as TasklineColor,
 				template: "",
-				startOn: todayInZone(APP_TIME_ZONE),
+				startOn: "",
 			} as Values,
 			validators: formValidators(formSchema),
 		}),

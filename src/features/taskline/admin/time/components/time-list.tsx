@@ -235,7 +235,7 @@ export function AdminTimeList() {
 			rowActions={rowActions}
 			remove={{
 				permission: "taskline:time",
-				can: (row) => !row.locked,
+				can: (row) => row.canEdit,
 				bulk: false,
 				run: async (ids) => {
 					for (const id of ids) await remove.mutateAsync({ id });

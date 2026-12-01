@@ -363,6 +363,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0356](#0356-gitleaks-skips-made-up-values-by-path): Gitleaks skips made-up values by path
 - [0357](#0357-the-cores-code-review-46-findings-41-fixed-5-kept-with-their-reasons): The core's code review: 46 findings, 41 fixed, 5 kept with their reasons
 - [0358](#0358-the-apps-the-portfolios-the-scripts-and-the-tests-shared-code-review-60-findings-58-fixed-2-kept-with-their-reasons): The apps', the portfolio's, the scripts' and the tests' shared code review: 60 findings, 58 fixed, 2 kept with their reasons
+- [0359](#0359-tasklines-code-review-46-findings-45-fixed-1-fixed-in-part): Taskline's code review: 46 findings, 45 fixed, 1 fixed in part
 </details>
 
 ---
@@ -5867,3 +5868,65 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **S4, stable ids for the team's field, template and rule:** databases seeded before would keep their copies, and the unique names would then refuse the seed.
   - **T6, every harness route one at a time:** slows every test's resets for six routes' sake.
 - **Trade-off:** the posted contact form still can't send while Turnstile is on. Kharcha, Marquee and Taskline keep their own `isTimeZone` copies: `src/lib/i18n/date-only.ts` has one now, for 126b–126e.
+
+## 0359: Taskline's code review: 46 findings, 45 fixed, 1 fixed in part
+
+- **What:** Part 9 Task 126b reviewed Taskline (`src/server/taskline`, `src/functions/taskline` and `taskline-admin`, `src/features/taskline` with its kit, shell and admin, `src/routes/_taskline` and `/admin/taskline`) with the `code-review` skill at high effort, in five passes: the app's server and its functions; the server's automations, fields, templates, time, sprints, timeline and admin with the admin's functions; the admin's pages; the views and the feature's shared files; the other modules and the routes. Each finding was checked against the code before anything changed; each new server test, and the two component tests, were run against the old code and failed there.
+
+  | # | Where | Finding | Verdict, fix | Test |
+  | --- | --- | --- | --- | --- |
+  | S1 | `server/taskline/notify/inbox.ts` | Taken off a private project, a member still read its task titles and excerpts in the inbox and its unread count; the email already left them out | Fixed: `mine()` asks what deliver.ts's `reachable` asks | `taskline-collab.test.ts` |
+  | S2 | `server/taskline/tasks/service.ts` | A restore from the trash took no quota, though the trash frees it: trash 50, create up to the quota, restore 50 | Fixed: under `lockQuota`, refused past the quota | `taskline.test.ts` |
+  | S3 | `server/taskline/collab/repository.ts`, `activity.ts` | The 200 comments and 100 history entries shown were the oldest: the 201st comment and the 101st change never showed | Fixed: the newest N, oldest first | `taskline-collab.test.ts` |
+  | S4 | `server/taskline/tasks/service.ts`, `import.ts` | A task made straight into Done (a quick add there, an imported row) skipped the required fields a move into Done asks for | Fixed: `assertFieldsComplete` on a create and the import, naming the task by its title (it has no number yet) | `taskline-fields.test.ts` |
+  | S5 | `server/taskline/cron.ts` | The daily job's timer stop and trash purge acted on rows read before their transaction: a timer just stopped got 12 hours over its owner's time, one just deleted threw and left the rest running; a task just restored was deleted | Fixed: `stopIfRunning` writes only a running timer; the purge reads its rows again inside | none: a race between two reads |
+  | S6 | `server/taskline/projects/service.ts` | A lead demoted to member or viewer stayed the project's `leadId`: "assign the lead" rules gave tasks to a viewer | Fixed: another lead takes it, or none | `taskline.test.ts` |
+  | S7 | `server/taskline/notify/deliver.ts` | An email's link and heading used the stored ref; a sandbox claim that renamed WEB to WEB2 sent the digest's link to another task | Fixed: `noticeRef`, shared with the inbox | none |
+  | S8 | `server/taskline/tasks/service.ts` | A parent and its subtask trashed together gave the subtask two history entries (their dates were already one `at`, so the restore was right) | Fixed: a row its parent took is skipped | `taskline.test.ts` |
+  | S9 | `server/taskline/automations/repository.ts` | A switch didn't move a rule's version, and the builder's form holds `enabled`: a builder opened before someone switched the rule off saved it back on | Fixed: `setEnabled` moves the version, so that save is stale (conventions.md: a form's check catches a switch made meanwhile) | `taskline-automations.test.ts` (changed with it), `taskline-admin-rules.test.ts` |
+  | S10 | `server/taskline/admin/time.ts` | The admin could move an entry to a day after today, which a member never can | Fixed: refused as `assertOpenDay` refuses it | `taskline-time.test.ts` |
+  | S11 | `server/taskline/automations/recurrence.ts` | The daily catch-up made a repeating task's next one from a row read before it: closed meanwhile, the series got two | Fixed: read again, locked, inside its transaction | none: a race between two reads |
+  | S12 | `server/taskline/admin/time.ts`, `admin/settings.ts` | The lock date, the settings form and the workflows each read the settings JSON, merged and wrote it whole: two at once dropped one's key, a lock among them | Fixed: `lockedTeam` locks the row for the three | none: PGlite has one connection |
+  | S13 | `server/taskline/sprints/service.ts` | One date sent alone (or an active sprint's end) skipped the 60-day limit the schema checks only with both | Fixed: checked on the dates that are saved | `taskline-sprints.test.ts` |
+  | S14 | same | Completing a sprint into a new one skipped the ten planned sprints' limit | Fixed: `assertRoomToPlan`, shared with a create | `taskline-sprints.test.ts` |
+  | S15 | `server/taskline/admin/settings.ts` | The settings counted trashed tasks as used: a task quota the app would allow was refused | Fixed: the trash left out, as `countTasks` | `taskline-admin.test.ts` |
+  | S16 | `server/taskline/admin/members.ts` | A deactivated lead stayed their projects' lead (rules naming the lead failed on every change) and their timer ran on | Fixed: another lead takes the project, or none; their timers stop (`stopMemberTimers`) | `taskline-admin.test.ts` |
+  | S17 | `server/taskline/time/service.ts` | `rowContext` took any error as "can't see the project", a database failure too | Fixed: only NOT_FOUND, as `visibleProjectIds` | none |
+  | S18 | `admin/projects.ts`, `members.ts`, `invitations.ts`, `time/service.ts` | A row just written and not found again was a 404 | Fixed: `internalError` | none |
+  | A1 | `taskline/admin/projects/components/new-project-page.tsx` | A template chosen, its date cleared, the template taken away: Create did nothing, the error on a field no longer shown | Fixed: the date may be empty | none |
+  | A2 | `taskline/admin/workflows/components/workflows-page.tsx` | "Built-in statuses" kept showing the custom rows; editing one brought the custom list back | Fixed: the view sends the built-in ones (`builtIn`), the button puts them back | none |
+  | A3 | `taskline/admin/settings/components/settings-page.tsx` | A quota past the server's ceiling threw a ZodError as a raw toast | Fixed: the form checks the same ceilings (`workspaceQuotasSchema`) | none |
+  | A4 | `taskline/admin/time/components/time-list.tsx`, `server/taskline/admin/time.ts` | The admin could delete a running timer, which the page says it can't touch | Fixed: hidden and refused | `taskline-time.test.ts` |
+  | A5 | `taskline/admin/workflows/components/workflows-page.tsx` | A label rename refused (a name in use) or emptied kept its text in the field | Fixed: the saved name put back | none |
+  | A6 | `taskline/admin/reports/components/reports-page.tsx` | A member with no capacity and work due showed 0% load | Fixed: a dash, as utilization | none |
+  | A7 | `taskline/admin/templates/components/template-dialog.tsx`, `save-template-dialog.tsx` | Both saved by hand, off `useCrudForm` (no stale notice, unsaved guard or toast) | Fixed: on `useCrudForm`; the update's version travels as the form's `updatedAt` | none |
+  | A8 | `taskline/admin/projects/components/project-detail.tsx` | A reader could change the lead select; the select kept its first lead after a change elsewhere | Fixed: disabled for readers, following the project's lead until one is picked | none |
+  | A9 | `taskline/admin/projects/components/new-project-page.tsx`, `projects/components/create-project-dialog.tsx` | A template's start defaulted to today in the app's zone, not the team's (found twice, in the admin and in the app) | Fixed: empty by default; the server, which already took today in the workspace's zone when none is sent, decides | none |
+  | A10 | `taskline/admin/schema.ts` | The utilization range's refusal was English | Fixed: a message | none |
+  | V1 | `taskline/search.ts` | `?date=2026-13-01` on the calendar, timeline or timesheet threw `RangeError` in the server render | Fixed: a day that doesn't exist is dropped | `taskline-calendar.test.ts` |
+  | V2 | `taskline/board/components/board.tsx` | A limited column's header counted the lane's visible cards, its warning the whole status: "2 / 3" over "Over the limit of 3" | Fixed: the header counts what the warning counts | `board.test.tsx` |
+  | V3 | `taskline/calendar/components/calendar-page.tsx` | A move by due date to before the start saved a task starting after it's due | Fixed: `calendarMove` takes the other date along, keeping the span, when the move crosses it | `taskline-calendar.test.ts` |
+  | V4 | `taskline/calendar/components/calendar.tsx`, `timeline/components/timeline.tsx` | A task still being created announced moves that weren't saved and linked to `KEY-…`, which opens nothing | Fixed: no handle and no link until it has a number, as on the board | `calendar.test.tsx` |
+  | V5 | `taskline/list/components/import-dialog.tsx` | Pasted rows (the file's 1 MB cap doesn't hold for paste) could pass the 4.5 MB body cap after a preview said ready | Fixed: measured before sending, said in the dialog | none |
+  | V6 | `taskline/lib/filters.ts` | The board's `q` found less than the list's: no `OLD-12`, no descriptions | Fixed in part: a number with any key; descriptions kept out, said in the file (a board's summaries carry none, to keep a whole project's board small) | `taskline-moves.test.ts` |
+  | V7 | `taskline/lib/import.ts` | Nepali digits were read in custom fields' cells, not in Start, Due or Priority | Fixed: `latinDigits` there too | `taskline-import.test.ts` |
+  | V8 | `taskline/timeline/lib/layout.ts` | A resize held at a due-only task's one day saved a start | Fixed: nothing changes | `taskline-timeline.test.ts` |
+  | V9 | `taskline/list/components/import-dialog.tsx`, `lib/fields.ts` | The CSV sample and "Duplicate option id" were English | Fixed: messages | none |
+  | V10 | `taskline/schema.ts` | An imported row wasn't strict | Fixed: `z.strictObject` | `taskline-import.test.ts` |
+  | U1 | `taskline/custom-fields/components/task-field-editor.tsx` | A date field saved on each change: a year typed digit by digit saved 0002-… and remounted the field | Fixed: saved when left or on Enter, as the text fields | none |
+  | U2 | `taskline/home/components/taskline-home-page.tsx` | "Start a sandbox" seeded it, but the navigation, a `mutate()` callback, died with the button the refresh removed | Fixed: `mutateAsync`, then navigate | none |
+  | U3 | `taskline/sprints/components/backlog-list.tsx`, `task/components/task-panel.tsx` | An estimate of 0 showed empty, so leaving the field cleared it | Fixed: `estimateInput` shows 0:00 | `taskline-time.test.ts` (unit) |
+  | U4 | `taskline/sprints/components/sprint-dialog.tsx` | Completing offered the server's planned sprints, one deleted with its Undo still open among them | Fixed: the page's live sprints | none |
+  | U5 | `taskline/time/components/timesheet-page.tsx` | A row picked with Add row followed the user into every other week | Fixed: picked rows belong to their week | none |
+  | U6 | `taskline/settings/components/workflow-settings-panel.tsx`, `labels-settings-panel.tsx`, `sprints/components/backlog-list.tsx` | An emptied status or label name, or a WIP limit or points that aren't one, stayed in the field while nothing was saved | Fixed: the saved value put back | none |
+  | C1 | `server/taskline/admin/settings.ts` | Its own `isTimeZone` (0358 left it for this task) | Fixed: the shared one | none |
+  | C2 | `taskline/lib/fields.ts`, `time/lib/duration.ts`, `lib/i18n/intl.ts` | Three copies of the Devanagari digits' swap | Fixed: `latinDigits` in `lib/i18n/intl.ts` | `intl.test.ts` |
+
+- **Why:** the plan asks for every confirmed finding fixed, with a test where it was a bug (PLAN Task 126). The races (S5, S11, S12) have no test: PGlite runs one connection, and the window is between two reads. S9 narrows conventions.md's "single-field toggles don't need a version" for automations: a rule's builder holds the switch among its fields, so a switch must make its form stale. A9 hands the start date to the server, which already chose today in the workspace's zone when none was sent.
+- **Alternatives considered:**
+  - **S9, the builder's save leaving `enabled` out:** the builder shows the switch; a save that ignored it would surprise more than a stale notice.
+  - **S12, `jsonb_set` for the lock alone:** the settings form and the workflows would still drop each other's keys.
+  - **A9, the workspace's `today` in the page's data:** the admin's new-project page loads no team settings, and a day read at load can be yesterday's by the time the form is sent.
+  - **V6, descriptions in the board's summaries:** a whole project's board would carry every description (0227 measured 4.5 MB at 8,000 tasks without them).
+  - **V5, smaller import limits:** 1,000 rows of real descriptions fit the cap; only pasted text, which has no file's cap, goes past it.
+- **Trade-off:** the board still doesn't search descriptions; the list does. A date custom field saves when it is left, not as the date is picked.

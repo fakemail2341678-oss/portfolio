@@ -157,7 +157,7 @@ export async function invite({ db, actor }: Services, input: InviteMemberInput):
 	});
 	send(invitation, details);
 	const [view] = (await list({ db })).filter((each) => each.id === invitation.id);
-	if (!view) throw notFound("Invitation");
+	if (!view) throw internalError("Invitation: the row just written is not listed");
 	return view;
 }
 

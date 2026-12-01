@@ -9,6 +9,7 @@ import type {
 import { RESERVED_SLUGS, type StoredWorkspaceSettings, workspaceSettings } from "@/features/taskline/lib/settings";
 import type { TasklineColor } from "@/features/taskline/types";
 import { AppError, type FieldErrors, internalError } from "@/lib/errors";
+import { isTimeZone } from "@/lib/i18n/date-only";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { changes } from "@/server/audit/record";
@@ -20,7 +21,7 @@ import * as projectRepo from "../projects/repository";
 import { defaultStatusNames } from "../projects/service";
 import { fieldError } from "../rules";
 import * as workflowRepo from "../workflow/repository";
-import { bumpRevs, type Team, team } from "./team";
+import { bumpRevs, lockedTeam, type Team, team } from "./team";
 
 /**
  * /admin/taskline/settings and /workflows (PLAN 11.5): the team workspace's name, URL
@@ -29,20 +30,15 @@ import { bumpRevs, type Team, team } from "./team";
  * and the workspace-wide labels every project shares.
  */
 
-const isTimeZone = (zone: string) => {
-	try {
-		new Intl.DateTimeFormat("en", { timeZone: zone });
-		return true;
-	} catch {
-		return false;
-	}
-};
-
 /** What exists now: the quotas can't be set below it. */
 async function usage(db: Db, workspaceId: string) {
 	const [[projects], [tasks], [statuses], [entries]] = await Promise.all([
 		db.select({ total: count() }).from(tlProject).where(eq(tlProject.workspaceId, workspaceId)),
-		db.select({ total: count() }).from(tlTask).where(eq(tlTask.workspaceId, workspaceId)),
+		// As the quota counts them (countTasks): the trash is left out.
+		db
+			.select({ total: count() })
+			.from(tlTask)
+			.where(and(eq(tlTask.workspaceId, workspaceId), isNull(tlTask.deletedAt))),
 		db.select({ most: max(sql<number>`per_project.total`) }).from(
 			db
 				.select({ total: count().as("total") })
@@ -97,7 +93,8 @@ export async function updateWorkspace(
 	{ updatedAt, name, slug, settings }: UpdateWorkspaceInput,
 ): Promise<AdminWorkspace> {
 	return withAudit(db, actor, async (tx, audit) => {
-		const before = await team(tx);
+		// Locked: the lock date (`setLock`) is a key of the same settings, not of this form.
+		const before = await lockedTeam(tx);
 		// Keyed by the settings form's field names, so each refusal shows under its field.
 		const fields: Record<string, string[]> = {};
 		if (RESERVED_SLUGS.includes(slug)) fields.slug = [m.taskline_admin_error_slug_reserved({ slug })];
@@ -166,6 +163,7 @@ function workflowsView({ workspace, settings }: Team, labels: AdminWorkflows["la
 		updatedAt: String(workspace.version),
 		statuses: settings.defaultStatuses ?? builtIn,
 		custom: settings.defaultStatuses !== null,
+		builtIn,
 		taskTypes: settings.taskTypes,
 		labels,
 	};
@@ -182,7 +180,7 @@ export async function updateWorkflows(
 	{ updatedAt, statuses, taskTypes }: UpdateWorkflowsInput,
 ): Promise<AdminWorkflows> {
 	return withAudit(db, actor, async (tx, audit) => {
-		const before = await team(tx);
+		const before = await lockedTeam(tx);
 		if (statuses) {
 			const open = statuses.some((status) => !["completed", "canceled"].includes(status.category));
 			const done = statuses.some((status) => status.category === "completed");

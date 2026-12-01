@@ -101,12 +101,13 @@ export function valueChanges(
 /**
  * A required field must have a value before its task is completed: moving tasks into a
  * `completed` status is refused while one of them misses one, naming the task and the
- * fields. Canceling isn't completing.
+ * fields. Canceling isn't completing. A task made in a `completed` status (a quick add in
+ * Done, an imported row) is checked too, named by its title since it has no number yet.
  */
 export async function assertFieldsComplete(
 	db: Db,
 	access: ProjectAccess,
-	tasks: ReadonlyArray<Pick<TlTaskRow, "number" | "fields">>,
+	tasks: ReadonlyArray<Pick<TlTaskRow, "fields"> & (Pick<TlTaskRow, "number"> | Pick<TlTaskRow, "title">)>,
 	category: StatusCategory,
 ): Promise<void> {
 	if (category !== "completed" || tasks.length === 0) return;
@@ -119,7 +120,7 @@ export async function assertFieldsComplete(
 			"CONFLICT",
 			"Taskline: required fields missing",
 			m.taskline_field_error_required({
-				task: `${access.project.key}-${task.number}`,
+				task: "number" in task ? `${access.project.key}-${task.number}` : `“${task.title}”`,
 				fields: missing.map((field) => field.name).join(", "),
 			}),
 		);

@@ -314,9 +314,13 @@ export async function bulkUpdate(services: TasklineServices, input: BulkTasksInp
 		const fired: AutomationEvent[] = [];
 		if (input.trash) {
 			const at = new Date();
+			// A subtask chosen with its parent went with it: one history entry, not two.
+			const gone = new Set<string>();
 			for (const row of rows) {
+				if (gone.has(row.id)) continue;
 				const below = (await repo.descendantsOf(tx, row.id)).filter((child) => !child.deletedAt);
 				await repo.setDeleted(tx, [row.id, ...below.map((child) => child.id)], at);
+				for (const id of [row.id, ...below.map((child) => child.id)]) gone.add(id);
 				entries.push({ kind: "task.trashed", taskId: row.id, data: { subtasks: below.length } });
 			}
 		} else if (input.statusId) {
@@ -479,6 +483,8 @@ export async function createTask(
 		if (input.sprintId) await sprints.checkSprint(tx, access.project.id, input.sprintId);
 		await checkMilestone(tx, access, input.milestoneId);
 		const checked = values ? await checkValues(tx, access, await projectFields(tx, access), values) : null;
+		// Made straight into Done (a quick add there) is completing: the move's rule holds.
+		await assertFieldsComplete(tx, access, [{ title: input.title, fields: checked?.set ?? {} }], status.category);
 		const text = richText(description);
 		const task = await repo.insertTask(tx, {
 			...(id ? { id } : {}),
@@ -717,6 +723,10 @@ export async function restoreTask(
 		if (!task.deletedAt) return taskDetail(tx, access, task, { imageStore, user });
 		const trashedAt = task.deletedAt.getTime();
 		const together = (await repo.descendantsOf(tx, task.id)).filter((row) => row.deletedAt?.getTime() === trashedAt);
+		// The trash frees quota (`countTasks` leaves it out), so what comes back takes it again.
+		await lockQuota(tx, quotaScope(access.workspace.id));
+		const max = quotasOf(access).tasks;
+		if ((await repo.countTasks(tx, access.workspace.id)) + 1 + together.length > max) throw quotaError("tasks", max);
 		await repo.setDeleted(tx, [task.id, ...together.map((row) => row.id)], null);
 		let restored: TlTaskRow = { ...task, deletedAt: null };
 		if (task.parentId) {

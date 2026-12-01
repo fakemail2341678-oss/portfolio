@@ -6,7 +6,9 @@ import { matchesFieldFilters, parseFieldFilters } from "./fields";
 /**
  * The project's filters applied in the browser: the board has every task of the
  * project already and filters them here; the list asks the server, whose SQL
- * (`listWhere` in src/server/taskline/tasks/repository.ts) means the same thing.
+ * (`listWhere` in src/server/taskline/tasks/repository.ts) means the same thing, but
+ * for one: the server's `q` reads descriptions too, which the board's tasks don't
+ * carry (a summary leaves them out, to keep a board of every task small).
  */
 
 /**
@@ -21,11 +23,14 @@ export type FilterContext = {
 	fields?: ReadonlyArray<TaskField>;
 };
 
+/** A task's number, as the server reads `q`: "12" or a ref with any key ("OLD-12", from before a key changed). */
+const NUMBER_QUERY = /^(?:[A-Z][A-Z0-9]{1,5}-)?([1-9][0-9]{0,8})$/i;
+
 /** "web-12", "12" or words of the title (any case). */
 const matchesText = (task: TaskSummary, q: string) => {
 	const text = q.trim().toLowerCase();
 	if (!text) return true;
-	if (task.ref.toLowerCase() === text || String(task.number) === text) return true;
+	if (Number(NUMBER_QUERY.exec(text)?.[1]) === task.number) return true;
 	return task.title.toLowerCase().includes(text);
 };
 

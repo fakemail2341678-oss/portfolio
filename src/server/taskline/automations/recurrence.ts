@@ -139,9 +139,12 @@ export async function catchUpRecurrences(db: Db, now = new Date()): Promise<{ cr
 		if (!task.recurrence || !base || base >= today) continue;
 		const dueOn = dueByNow(task.recurrence, base, today, settings.weekStart);
 		if (!dueOn) continue;
-		const next = await inTransaction(db, (tx) =>
-			createNext(tx, systemAccess(workspace, project), task, dueOn, { via: "repeat" }),
-		);
+		const next = await inTransaction(db, async (tx) => {
+			// Read again, locked: closing it since the read above made its next task and dropped its rule.
+			const [current] = await tx.select().from(tlTask).where(eq(tlTask.id, task.id)).for("update");
+			if (!current?.recurrence || current.completedAt || current.deletedAt) return null;
+			return createNext(tx, systemAccess(workspace, project), current, dueOn, { via: "repeat" });
+		});
 		if (next) created++;
 	}
 	return { created };

@@ -139,14 +139,27 @@ export async function purgeTrash(db: Db, now = new Date()): Promise<{ purged: nu
 			.from(tlTask)
 			.where(and(eq(tlTask.workspaceId, workspace.id), lt(tlTask.deletedAt, before)));
 		if (due.length === 0) continue;
-		await inTransaction(db, async (tx) => {
-			const ids = new Set(due.map((row) => row.id));
-			for (const row of due) for (const below of await tasks.descendantsOf(tx, row.id)) ids.add(below.id);
+		purged += await inTransaction(db, async (tx) => {
+			// Read again inside: a task restored since the read above stays.
+			const still = await tx
+				.select({ id: tlTask.id, projectId: tlTask.projectId })
+				.from(tlTask)
+				.where(
+					and(
+						inArray(
+							tlTask.id,
+							due.map((row) => row.id),
+						),
+						lt(tlTask.deletedAt, before),
+					),
+				);
+			const ids = new Set(still.map((row) => row.id));
+			for (const row of still) for (const below of await tasks.descendantsOf(tx, row.id)) ids.add(below.id);
 			await collab.removeTaskFiles(tx, [...ids]);
 			await tasks.deleteTasks(tx, [...ids]);
-			for (const projectId of new Set(due.map((row) => row.projectId))) await bumpRev(tx, projectId);
+			for (const projectId of new Set(still.map((row) => row.projectId))) await bumpRev(tx, projectId);
+			return still.length;
 		});
-		purged += due.length;
 	}
 	return { purged };
 }
@@ -199,7 +212,8 @@ export async function stopForgottenTimers(
 	for (const entry of due) {
 		const notified = await inTransaction(db, async (tx) => {
 			const endedAt = new Date((entry.startedAt ?? now).getTime() + TIMER_MAX_MINUTES * 60_000);
-			const row = await time.patchEntry(tx, entry.id, { endedAt, minutes: TIMER_MAX_MINUTES });
+			const row = await time.stopIfRunning(tx, entry.id, { endedAt, minutes: TIMER_MAX_MINUTES });
+			if (!row) return [];
 			await time.recordLogged(tx, row, { auto: true, actorId: null });
 			await bumpRev(tx, row.projectId);
 			const [scope] = await tx

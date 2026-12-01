@@ -8,6 +8,7 @@ import type { Locale } from "@/paraglide/runtime";
 import { tlMember, tlNotification, tlProject, tlProjectMember, tlWorkspace, user } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import { createDelivery } from "@/server/notify/deliver";
+import { noticeRef } from "../tasks/repository";
 
 /**
  * Taskline's email (PLAN 11.5; decision 0214), on the core's engine (decision 0312):
@@ -50,11 +51,13 @@ const select = (db: Db, where: SQL | undefined, order: ReadonlyArray<SQL>) =>
 
 type Row = Awaited<ReturnType<typeof select>>[number];
 
-const linkOf = (row: Row, locale: Locale) =>
-	localizedUrl(
-		row.data.ref ? `/app/taskline/${row.ws}/t/${row.data.ref}` : `/app/taskline/${row.ws}/p/${row.key}`,
-		locale,
-	);
+/** The task's ref with the project's key now, as the inbox shows it (a sandbox claim renames a clashing key). */
+const refOf = (row: Row) => noticeRef(row.key, row.taskId, row.data.ref);
+
+const linkOf = (row: Row, locale: Locale) => {
+	const ref = refOf(row);
+	return localizedUrl(ref ? `/app/taskline/${row.ws}/t/${ref}` : `/app/taskline/${row.ws}/p/${row.key}`, locale);
+};
 
 export const { deliverInstant, sendDigests, backgroundDelivery } = createDelivery<Row>({
 	name: "taskline",
@@ -66,7 +69,7 @@ export const { deliverInstant, sendDigests, backgroundDelivery } = createDeliver
 		template: "taskline-notification",
 		siteName: TASKLINE_NAME,
 		data: {
-			heading: first.data.ref ? `${first.data.ref} · ${first.data.title ?? ""}` : (first.data.project ?? ""),
+			heading: refOf(first) ? `${refOf(first)} · ${first.data.title ?? ""}` : (first.data.project ?? ""),
 			items: rows.map((row) => notificationSentence(row.kind, row.data, locale)),
 			excerpt: rows.find((row) => row.data.excerpt)?.data.excerpt,
 			url: linkOf(first, locale),

@@ -13,6 +13,7 @@ import * as adminProjects from "@/server/taskline/admin/projects";
 import * as settings from "@/server/taskline/admin/settings";
 import * as projects from "@/server/taskline/projects/service";
 import * as tasks from "@/server/taskline/tasks/service";
+import * as time from "@/server/taskline/time/service";
 import * as timeline from "@/server/taskline/timeline/service";
 import * as workspaceRepo from "@/server/taskline/workspace/repository";
 import * as workspaces from "@/server/taskline/workspace/service";
@@ -279,6 +280,26 @@ describe("members", () => {
 		expect((await audits("taskline.member.deactivate"))[0]?.after).toMatchObject({ reassigned: 1 });
 	});
 
+	it("deactivating a project's lead hands it to another lead, and stops their timer (126b)", async () => {
+		const { lead, member } = await setUp();
+		await adminProjects.create(admin(), {
+			key: "WEB",
+			name: "Website",
+			leadId: member.id,
+			visibility: "team",
+			color: "teal",
+		});
+		await projects.setProjectMember(as("member"), { ws: "team", key: "WEB", memberId: lead.id, role: "lead" });
+		const task = await tasks.createTask(as("member"), { ws: "team", key: "WEB", title: "Hero" });
+		await time.startTimer(as("member"), "team", task.ref);
+		await members.deactivate(admin(), { id: member.id, reassignTo: null });
+		const [project] = await env.db.select().from(schema.tlProject).where(eq(schema.tlProject.key, "WEB"));
+		expect(project?.leadId).toBe(lead.id);
+		const entries = await env.db.select().from(schema.tlTimeEntry).where(eq(schema.tlTimeEntry.memberId, member.id));
+		// Under a minute, a timer goes as a start pressed by mistake would; none is left running.
+		expect(entries.filter((entry) => entry.endedAt === null)).toEqual([]);
+	});
+
 	it("deactivating with nobody to take the tasks leaves them unassigned; a bad target is refused", async () => {
 		const { lead, member } = await setUp();
 		await adminProjects.create(admin(), {
@@ -431,6 +452,29 @@ describe("settings and workflows", () => {
 		// The team is now at /app/taskline/studio.
 		expect((await workspaces.getWorkspace(as("lead"), "studio")).workspace.segment).toBe("studio");
 		expect(await audits("taskline.settings.update")).toHaveLength(1);
+	});
+
+	it("counts the tasks the quota counts, leaving the trash out (126b)", async () => {
+		await setUp();
+		const owner = { db: env.db, user: { id: "admin-1", isGuest: false, permissions: [...ALL] } };
+		await projects.createProject(owner, { ws: "team", key: "WEB", name: "Website" });
+		await tasks.createTask(owner, { ws: "team", key: "WEB", title: "Kept" });
+		const gone = await tasks.createTask(owner, { ws: "team", key: "WEB", title: "Gone" });
+		await tasks.trashTask(owner, "team", gone.ref);
+		const workspace = await settings.getWorkspace(admin());
+		expect(workspace.usage.tasks).toBe(1);
+		// So a quota of what's live saves.
+		const quotas = { ...workspace.settings.quotas, tasks: 1 };
+		expect(
+			await code(
+				settings.updateWorkspace(admin(), {
+					updatedAt: workspace.updatedAt,
+					name: workspace.name,
+					slug: workspace.slug,
+					settings: { ...workspace.settings, quotas },
+				}),
+			),
+		).toBe("ok");
 	});
 
 	it("new projects start with the admin's statuses; a turned-off task type is refused", async () => {

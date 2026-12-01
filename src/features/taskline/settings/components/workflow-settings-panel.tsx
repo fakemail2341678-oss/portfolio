@@ -147,8 +147,10 @@ export function WorkflowSettings() {
 								aria-label={m.taskline_status_name_of({ position: formatNumber(index + 1) })}
 								className="h-8 w-44"
 								onBlur={(event) => {
-									const name = event.target.value.trim();
-									if (name && name !== status.name) change(status, { name });
+									const name = event.currentTarget.value.trim();
+									// Empty saves nothing: the field shows the saved name again.
+									if (!name) event.currentTarget.value = status.name;
+									else if (name !== status.name) change(status, { name });
 								}}
 							/>
 							<NativeSelect
@@ -185,10 +187,11 @@ export function WorkflowSettings() {
 								aria-label={m.taskline_status_wip_of({ status: status.name })}
 								className="h-8 w-28"
 								onBlur={(event) => {
-									const value = event.target.value === "" ? null : Number(event.target.value);
-									if (value !== status.wipLimit && (value === null || (Number.isInteger(value) && value > 0))) {
-										change(status, { wipLimit: value });
-									}
+									const value = event.currentTarget.value === "" ? null : Number(event.currentTarget.value);
+									const valid = value === null || (Number.isInteger(value) && value > 0 && value <= 999);
+									// Not a limit: nothing is saved, and the field shows the saved one again.
+									if (!valid) event.currentTarget.value = String(status.wipLimit ?? "");
+									else if (value !== status.wipLimit) change(status, { wipLimit: value });
 								}}
 							/>
 							<span className="text-caption text-muted-foreground tabular-nums">

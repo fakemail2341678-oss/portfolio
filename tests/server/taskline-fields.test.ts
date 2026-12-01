@@ -298,6 +298,35 @@ describe("values", () => {
 		expect(await code(tasks.moveTask(as("member"), { ws, ref: task.ref, statusId: canceled.id, position: "a5" }))).toBe(
 			"ok",
 		);
+		// Made straight into Done (a quick add there, an imported row) is completing too (126b).
+		const made = await failure(tasks.createTask(as("member"), { ws, key, title: "Quick", statusId: done.id }));
+		expect(made.code).toBe("CONFLICT");
+		expect(made.message).toContain("Quick");
+		const row = {
+			title: "Imported done",
+			description: "",
+			type: null,
+			status: done.name,
+			assignee: "",
+			priority: 0,
+			labels: [],
+			startOn: null,
+			dueOn: null,
+		};
+		const imported = await failure(
+			importTasks(as("member"), { ws, key, idempotencyKey: crypto.randomUUID(), rows: [row] }),
+		);
+		expect(imported.message).toContain("Imported done");
+		expect(
+			await code(
+				importTasks(as("member"), {
+					ws,
+					key,
+					idempotencyKey: crypto.randomUUID(),
+					rows: [{ ...row, fields: { [signed.id]: true } }],
+				}),
+			),
+		).toBe("ok");
 		const other = await tasks.createTask(as("member"), { ws, key, title: "Signed", fields: { [signed.id]: true } });
 		expect(await code(tasks.moveTask(as("member"), { ws, ref: other.ref, statusId: done.id, position: "a6" }))).toBe(
 			"ok",

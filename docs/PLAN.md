@@ -4529,7 +4529,7 @@ As 10.1 (with 14.1's differences), and:
 | 125a | Security: the fresh review area by area, dependencies and secrets in CI, the threat model and `SECURITY.md` (split from 125) | xhigh | none | Done (decision 0355) |
 | 126 | Code review: the core (`src/lib`, `src/hooks`, `src/components`, the core's server, functions, routes and features; split, the other layers are 126a–126e) | xhigh | none | Done (decision 0357) |
 | 126a | Code review: the apps, the portfolio, `scripts/` and the tests' shared code (split from 126) | xhigh | none | Done (decision 0358) |
-| 126b | Code review: Taskline, its admin included (split from 126) | xhigh | none | Planned |
+| 126b | Code review: Taskline, its admin included (split from 126) | xhigh | none | Done (decision 0359) |
 | 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Planned |
 | 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Planned |
 | 126e | Code review: Chaal, its admin included (split from 126) | xhigh | none | Planned |
@@ -5582,7 +5582,23 @@ One task per product, after its standard task. The design flow of 15.7. Each sta
 - **Deviations:** the harness and script fixes have no test of their own (the tools' and the tests' code, read and run by Task 127 and CI); P5's lock has none (PGlite has one connection).
 - **Left for the owner:** set the profile's time zone to an IANA zone (`/admin/portfolio/profile`, "Asia/Kathmandu") the next time you save it: the old "NPT · UTC+5:45" label is refused there, and the clock reads Kathmandu's time until then. No migration, no new setting.
 
-### Tasks 126b–126e: Code review of the other layers
+### Task 126b: Code review: Taskline (done)
+
+**Done** (2026-12-01, decision 0359). The `code-review` skill at high effort in five passes (the app's server and functions; the server's automations, fields, templates, time, sprints, timeline and admin, with the admin's functions; the admin's pages; the views and the feature's shared files; the other modules and the routes). Every finding was checked against the code first.
+
+- **What changed:**
+  - **Access and notices:** someone taken off a private project no longer reads its titles in the inbox or its count; an email links to the task's ref under the project's key now (a claim's WEB2); a demoted or deactivated lead hands the project to another lead, or to none, and a deactivated member's timer stops.
+  - **Rules the server keeps:** a restore takes quota; a task made in Done, or imported there, needs its required fields; a sprint's length is checked on the dates saved, and completing into a new sprint keeps the planned limit; the admin moves no entry past today and deletes no running timer; the settings count the quota's tasks (not the trash); a rule's switch moves its version, so a builder opened before it is stale.
+  - **Races:** the daily job's timer stop, trash purge and recurrence catch-up write only what still holds; the lock date, the settings and the workflows lock the team's row (`lockedTeam`).
+  - **Lists and views:** comments and history show the newest; an impossible `?date=` is dropped, not a crash; a calendar move keeps a task's start before its due; a column's count matches its WIP warning; a task still being created can't be moved or opened on the calendar and timeline; the board's `q` reads `OLD-12` as the list does; a resize that changes nothing saves nothing.
+  - **Forms:** the new-project form can't be stuck by a hidden date, and a template's start defaults to the team's today on the server; "Built-in statuses" shows them; quotas checked against the server's ceilings; the template dialogs on `useCrudForm`; a date field saves when left; an estimate of 0 survives a Tab; emptied or refused names and numbers put the saved value back; the sandbox's start opens it; a timesheet's picked row stays in its week; the import says when pasted rows pass the body cap, and reads Nepali digits in every column.
+  - **Copies:** one `latinDigits` (`lib/i18n/intl.ts`) for three, the shared `isTimeZone` in the admin's settings.
+- **Numbers:** 46 findings: 45 fixed, 1 in part (the board's `q` still doesn't read descriptions, which its summaries don't carry). 16 new tests and 8 extended, in 16 files (none new); 1 changed with the behaviour it held (a rule's switch and its version). Every new or extended server test (14) and both component tests were run against the old code and failed there.
+- **Gates:** typecheck, Biome on the changed files, `pnpm standard` (no new deviation), `i18n:check`, and the touched and affected test files: server 18 files, 261 tests; unit and components 24 files, 176 tests. Deferred to Task 127 by the owner's rule: Storybook, e2e, the builds, knip, the bundle and the full suites.
+- **Deviations:** the three races (S5, S11, S12) have no test (PGlite has one connection); most UI fixes have none of their own (Task 127's e2e and Storybook run them).
+- **Left for the owner:** nothing to run: no migration, no new setting.
+
+### Tasks 126c–126e: Code review of the other layers
 
 - **By layer** (the core, the admin, the apps, each product, the portfolio, scripts and tests), with the `code-review` skill at high effort. The owner can also run `/code-review ultra`, which is theirs to start.
 - **Looks for:** wrong behaviour, races, missing error paths, dead code, copies, needless complexity, weak types (no `as unknown as` left, every `biome-ignore` justified), effects that should be derived state, names.

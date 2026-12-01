@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatNumber } from "@/lib/i18n/intl";
 import type { Paged } from "@/lib/list/paging";
 import { isoDate, optionalText, required } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
@@ -254,7 +255,8 @@ export const workspaceFormSchema = workspaceSettings.pick({
 	doneColumnDays: true,
 });
 
-const quotas = z.strictObject({
+/** The team's quotas and their ceilings (the settings form checks them as it goes). */
+export const workspaceQuotasSchema = z.strictObject({
 	projects: z.number().int().positive().max(100_000),
 	tasks: z.number().int().positive().max(10_000_000),
 	statusesPerProject: z.number().int().positive().max(200),
@@ -269,7 +271,7 @@ export const updateWorkspaceInputSchema = z.strictObject({
 		.trim()
 		.toLowerCase()
 		.regex(TEAM_SLUG_PATTERN, { error: () => m.taskline_admin_validation_slug() }),
-	settings: workspaceFormSchema.extend({ quotas }).strict(),
+	settings: workspaceFormSchema.extend({ quotas: workspaceQuotasSchema }).strict(),
 });
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceInputSchema>;
 
@@ -279,7 +281,7 @@ export type AdminWorkspace = {
 	slug: string;
 	/** The version, as a string: what the form sends back (`updatedAt`, as every admin form). */
 	updatedAt: string;
-	settings: z.output<typeof workspaceFormSchema> & { quotas: z.output<typeof quotas> };
+	settings: z.output<typeof workspaceFormSchema> & { quotas: z.output<typeof workspaceQuotasSchema> };
 	/** What exists now: the quotas can't go below it. */
 	usage: { projects: number; tasks: number; statusesPerProject: number; timeEntries: number };
 };
@@ -291,6 +293,8 @@ export type AdminWorkflows = {
 	/** The statuses a new project starts with; `custom` false: the built-in ones, in the creator's language. */
 	statuses: DefaultStatus[];
 	custom: boolean;
+	/** The built-in statuses in the reader's language: what "Built-in statuses" puts back. */
+	builtIn: DefaultStatus[];
 	taskTypes: TaskType[];
 	labels: (TasklineLabel & { tasks: number })[];
 };
@@ -415,7 +419,7 @@ export const utilizationInputSchema = z
 	.refine(
 		(input) =>
 			input.to >= input.from && (Date.parse(input.to) - Date.parse(input.from)) / 86_400_000 < UTILIZATION_DAYS_MAX,
-		{ error: "A range of at most 92 days" },
+		{ error: () => m.taskline_admin_utilization_error_range({ days: formatNumber(UTILIZATION_DAYS_MAX) }) },
 	);
 /** Exports at most this many entries (the filters narrow it). */
 export const TIME_EXPORT_MAX = 10_000;

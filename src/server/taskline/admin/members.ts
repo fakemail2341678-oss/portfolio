@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, count, eq, ilike, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import type {
 	AccountOption,
 	AdminMemberItem,
@@ -8,15 +8,17 @@ import type {
 } from "@/features/taskline/admin/schema";
 import type { AdminMemberListInput } from "@/features/taskline/admin/search";
 import type { TeamRole } from "@/features/taskline/types";
+import { internalError } from "@/lib/errors";
 import { todayInZone } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
 import { changes } from "@/server/audit/record";
 import { listPage, notFound, uniqueViolation, withAudit } from "@/server/db/crud";
 import { allOf, likePattern, textSearch } from "@/server/db/list";
-import { type TlMemberRow, tlMember, tlProjectMember, tlTask, user } from "@/server/db/schema";
+import { type TlMemberRow, tlMember, tlProject, tlProjectMember, tlTask, user } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import type { Services } from "@/server/services";
 import { fieldError } from "../rules";
+import { stopMemberTimers } from "../time/service";
 import * as members from "../workspace/repository";
 import { bumpRevs, memberTarget, recordTeamActivity, team } from "./team";
 
@@ -170,11 +172,11 @@ export async function update({ db, actor }: Services, { id, ...fields }: UpdateM
 		const { workspace, settings } = await team(tx);
 		const before = await teamMember(tx, workspace.id, id);
 		const [after] = await tx.update(tlMember).set(fields).where(eq(tlMember.id, id)).returning();
-		if (!after) throw notFound("Member");
+		if (!after) throw internalError("Member update returned no row");
 		const changed = changes(before, after, ["role", "title", "capacityMinutesWeek"] as const);
 		if (changed) audit({ action: "taskline.member.update", target: memberTarget(after), ...changed });
 		const [item] = await items(tx, [after], todayInZone(settings.timeZone));
-		if (!item) throw notFound("Member");
+		if (!item) throw internalError("Member: the row just written has no item");
 		return item;
 	});
 }
@@ -226,7 +228,36 @@ export async function deactivate(
 			);
 			await bumpRevs(tx, [...new Set(open.map((task) => task.projectId))]);
 		}
-		await members.setMemberDeactivated(tx, member.id, new Date());
+		const at = new Date();
+		// Their timers stop as if they pressed Stop, and their projects' lead passes to another
+		// lead there, or to none: rules that assign or tell the lead would name no one.
+		await stopMemberTimers(tx, member.id, at);
+		const led = await tx.select({ id: tlProject.id }).from(tlProject).where(eq(tlProject.leadId, member.id));
+		for (const project of led) {
+			const [other] = await tx
+				.select({ id: tlMember.id })
+				.from(tlProjectMember)
+				.innerJoin(tlMember, eq(tlMember.id, tlProjectMember.memberId))
+				.where(
+					and(
+						eq(tlProjectMember.projectId, project.id),
+						eq(tlProjectMember.role, "lead"),
+						ne(tlMember.id, member.id),
+						isNull(tlMember.deactivatedAt),
+					),
+				)
+				.orderBy(asc(tlMember.displayName), asc(tlMember.id))
+				.limit(1);
+			await tx
+				.update(tlProject)
+				.set({ leadId: other?.id ?? null })
+				.where(eq(tlProject.id, project.id));
+		}
+		await bumpRevs(
+			tx,
+			led.map((project) => project.id),
+		);
+		await members.setMemberDeactivated(tx, member.id, at);
 		audit({
 			action: "taskline.member.deactivate",
 			target: memberTarget(member),

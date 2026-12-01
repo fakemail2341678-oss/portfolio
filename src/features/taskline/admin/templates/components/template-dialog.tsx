@@ -1,9 +1,9 @@
 import { formOptions } from "@tanstack/react-form";
 import { useId, useState } from "react";
 import { z } from "zod";
-import { useCrudMutation } from "@/components/crud/use-crud-mutation";
+import { useCrudForm } from "@/components/crud/use-crud-form";
 import { FormSheet } from "@/components/dialogs/form-dialog";
-import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
+import { formValidators, useAppForm } from "@/components/forms";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { optionalText, required } from "@/lib/validation";
@@ -15,9 +15,9 @@ import {
 	templateDefinition,
 	templateFile,
 } from "../../../lib/template-definition";
-import { tasklineAdminAllKeys } from "../../keys";
+import { tasklineAdminAllKeys, tasklineAdminKeys } from "../../keys";
 import { tasklineAdminMutations } from "../../queries";
-import type { AdminTemplate } from "../../schema";
+import type { AdminCreateTemplateInput, AdminTemplate } from "../../schema";
 
 /** What the dialog opens for. */
 export type TemplateDialogStart =
@@ -58,6 +58,7 @@ const formSchema = z.object({
 		if (!parsed.ok) context.addIssue({ code: "custom", message: parsed.message });
 	}),
 });
+type Values = z.input<typeof formSchema>;
 
 /**
  * A template's form (loaded on click): a name, a description and the definition as JSON,
@@ -65,8 +66,21 @@ const formSchema = z.object({
  * into the same form, so what's in it can be seen before it's saved.
  */
 export default function TemplateDialog({ start, onClose }: { start: TemplateDialogStart; onClose: () => void }) {
-	const create = useCrudMutation(tasklineAdminMutations.createTemplate(), { invalidate: tasklineAdminAllKeys });
-	const update = useCrudMutation(tasklineAdminMutations.updateTemplate(), { invalidate: tasklineAdminAllKeys });
+	const crud = useCrudForm({
+		// A built-in is copied, never edited: an edit's version is the template's own.
+		item: start.mode === "edit" ? { id: start.template.id, updatedAt: String(start.template.version) } : undefined,
+		toInput: (value: Values): AdminCreateTemplateInput => ({
+			name: value.name.trim(),
+			description: value.description.trim(),
+			// The form's validator has parsed it: a definition that doesn't never gets here.
+			definition: templateDefinition.parse(JSON.parse(value.definition)),
+		}),
+		create: tasklineAdminMutations.createTemplate(),
+		update: tasklineAdminMutations.updateTemplate(),
+		invalidate: tasklineAdminAllKeys,
+		reload: tasklineAdminKeys.templates(),
+		onSaved: onClose,
+	});
 	const fileId = useId();
 	const [fileError, setFileError] = useState<string | null>(null);
 	const template = start.mode === "copy" || start.mode === "edit" ? start.template : null;
@@ -82,22 +96,7 @@ export default function TemplateDialog({ start, onClose }: { start: TemplateDial
 			},
 			validators: formValidators(formSchema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			const parsed = parseTemplateJson(templateDefinition, value.definition);
-			if (!parsed.ok) return;
-			const input = { name: value.name.trim(), description: value.description.trim(), definition: parsed.value };
-			try {
-				if (start.mode === "edit") {
-					await update.mutateAsync({ ...input, id: start.template.id, version: start.template.version });
-				} else {
-					await create.mutateAsync(input);
-				}
-				formApi.reset(value);
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	const readFile = async (file: File | undefined) => {
 		if (!file) return;
@@ -125,6 +124,7 @@ export default function TemplateDialog({ start, onClose }: { start: TemplateDial
 				description={m.taskline_template_dialog_description()}
 				submitLabel={m.crud_save()}
 				onClose={onClose}
+				stale={crud.stale}
 				data-testid="template-dialog"
 			>
 				{start.mode === "import" ? (

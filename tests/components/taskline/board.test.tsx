@@ -179,6 +179,18 @@ describe("Taskline board, from the keyboard", () => {
 		expect(screen.getByTestId("taskline-wip")).toHaveTextContent("Over its limit of 1");
 	});
 
+	it("counts a limited column the way its warning does, across lanes (126b)", async () => {
+		const user = userEvent.setup();
+		render(<Harness byPriority />);
+		// Build (no priority) joins Ship (high) in Doing: each lane shows one card, the status holds two.
+		within(screen.getAllByTestId("taskline-lane")[1] as HTMLElement)
+			.getByRole("button", { name: "Move task Build" })
+			.focus();
+		await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+		const counts = screen.getAllByTestId("taskline-column-count").map((each) => each.textContent);
+		expect(counts.filter((text) => text?.includes("/"))).toEqual(["Tasks: 2 / 1", "Tasks: 2 / 1"]);
+	});
+
 	it("keeps a task in its lane with swimlanes", async () => {
 		const user = userEvent.setup();
 		render(<Harness byPriority />);

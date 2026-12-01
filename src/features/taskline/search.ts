@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { feedSchema, listSchema } from "@/lib/crud/schema";
+import { isIsoDate } from "@/lib/i18n/date-only";
 import { arrayParam, enumParam, pageParam, searchParam } from "@/lib/list/params";
 import { REPORT_RANGES, TASK_TYPES } from "./types";
 
@@ -116,17 +117,16 @@ export type CalendarMode = (typeof CALENDAR_MODES)[number];
 export const CALENDAR_DATES = ["due", "start"] as const;
 export type CalendarDate = (typeof CALENDAR_DATES)[number];
 
+/** A day in the URL; one that doesn't exist (2026-13-01) is dropped, as a malformed one is. */
+const dayParam = z.string().refine(isIsoDate).optional().catch(undefined);
+
 /** The calendar: the filters, month or week, by due or start date, the day it shows (omitted: today), and the open task. */
 export const calendarSearch = z.object({
 	q: searchParam(),
 	...taskFilterParams,
 	mode: enumParam(CALENDAR_MODES, "month"),
 	by: enumParam(CALENDAR_DATES, "due"),
-	date: z
-		.string()
-		.regex(/^\d{4}-\d{2}-\d{2}$/)
-		.optional()
-		.catch(undefined),
+	date: dayParam,
 	task: taskParam,
 });
 
@@ -153,12 +153,6 @@ export const sprintReportSearch = z.object({ by: z.enum(SPRINT_MEASURES).optiona
 export const keyOfRef = (ref: string): string | null => /^([A-Z][A-Z0-9]{1,5})-[1-9][0-9]{0,8}$/.exec(ref)?.[1] ?? null;
 
 // ---- Task 53: time ------------------------------------------------------------------------------
-
-const dayParam = z
-	.string()
-	.regex(/^\d{4}-\d{2}-\d{2}$/)
-	.optional()
-	.catch(undefined);
 
 /** My timesheet: the week holding `?week=` (omitted: this week). */
 export const timesheetSearch = z.object({ week: dayParam });

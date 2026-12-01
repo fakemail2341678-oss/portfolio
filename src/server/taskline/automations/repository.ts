@@ -95,8 +95,16 @@ export function automationWithId(db: Db, automationId: string): Promise<TlAutoma
 	return rowById(db, tlAutomation, automationId);
 }
 
+/**
+ * Switches a rule on or off. The version goes up, so a builder opened before it can't
+ * save the old switch back (its form holds `enabled` too): that save is a CONFLICT.
+ */
 export async function setEnabled(tx: Tx, id: string, enabled: boolean): Promise<TlAutomationRow> {
-	const [row] = await tx.update(tlAutomation).set({ enabled }).where(eq(tlAutomation.id, id)).returning();
+	const [row] = await tx
+		.update(tlAutomation)
+		.set({ enabled, version: sql`${tlAutomation.version} + 1` })
+		.where(eq(tlAutomation.id, id))
+		.returning();
 	if (!row) throw internalError("Automation update returned no row");
 	return row;
 }

@@ -44,6 +44,9 @@ const NO_DATE = "none";
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
+/** A task still being created shows as text: its ref (KEY-…) opens nothing yet. */
+const draft = (_task: TaskSummary, children: ReactNode) => children;
+
 const fullDate = (day: string) => formatDate(isoDateInstant(day), { dateStyle: "full" });
 
 export function Calendar(props: CalendarProps) {
@@ -253,7 +256,9 @@ function CalendarTask({
 	props: CalendarProps;
 	onStep: (task: TaskSummary, key: string) => void;
 }) {
-	const { ref, handleRef, isDragging } = useDraggable({ id: task.id, type: "task", disabled: !props.canEdit });
+	// A task still being created has no number yet: it can be neither moved nor opened until it has.
+	const movable = props.canEdit && task.number > 0;
+	const { ref, handleRef, isDragging } = useDraggable({ id: task.id, type: "task", disabled: !movable });
 	const status = props.statuses.find((each) => each.id === task.statusId);
 	const closed = status ? isClosedCategory(status.category) : false;
 	const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -264,7 +269,7 @@ function CalendarTask({
 	// A reader's task isn't draggable: without a handle, dnd-kit would make the whole item a button.
 	return (
 		<li
-			ref={props.canEdit ? ref : undefined}
+			ref={movable ? ref : undefined}
 			className={cn(
 				"flex min-w-0 items-center gap-1 rounded-md border bg-background px-1 py-0.5 text-caption shadow-xs",
 				isDragging && "z-10 opacity-80 shadow-lg",
@@ -272,7 +277,7 @@ function CalendarTask({
 			)}
 			data-testid="calendar-task"
 		>
-			{props.canEdit ? (
+			{movable ? (
 				<button
 					ref={handleRef}
 					type="button"
@@ -289,7 +294,7 @@ function CalendarTask({
 			) : null}
 			<TaskTypeIcon type={task.type} />
 			<PriorityIcon priority={task.priority} />
-			{props.renderOpen(
+			{(task.number > 0 ? props.renderOpen : draft)(
 				task,
 				<span className={cn("min-w-0 truncate", closed && "line-through")}>
 					<span className="sr-only">{`${task.ref} `}</span>

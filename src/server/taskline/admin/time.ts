@@ -13,7 +13,7 @@ import type { StoredWorkspaceSettings } from "@/features/taskline/lib/settings";
 import { capacityFor } from "@/features/taskline/time/lib/sheet";
 import type { TimeEntry } from "@/features/taskline/types";
 import { toCsv } from "@/lib/csv";
-import { ruleError } from "@/lib/errors";
+import { internalError, ruleError } from "@/lib/errors";
 import { addDays, todayInZone, weekdayOf } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
 import { listPage, notFound, withAudit } from "@/server/db/crud";
@@ -25,7 +25,7 @@ import { fieldError } from "../rules";
 import * as time from "../time/repository";
 import { isLocked, lockedError } from "../time/rules";
 import * as members from "../workspace/repository";
-import { bumpRevs, type Team, team } from "./team";
+import { bumpRevs, lockedTeam, type Team, team } from "./team";
 
 /**
  * /admin/taskline/timesheets (PLAN 11.5; decision 0218), `taskline:time`: every
@@ -103,7 +103,7 @@ async function teamEntry(db: Db, workspaceId: string, id: string): Promise<TlTim
 	return row;
 }
 
-/** A refused change: a locked day (before or after), or a running timer. */
+/** A refused change or delete: a locked day (before or after), or a running timer. */
 function assertChangeable(settings: Team["settings"], row: TlTimeEntryRow, onDay = row.onDay) {
 	const lockOn = settings.timesheetLockOn;
 	if (lockOn && (isLocked(settings, row.onDay) || isLocked(settings, onDay))) throw lockedError(lockOn);
@@ -127,9 +127,13 @@ export async function update(
 		const { workspace, settings } = await team(tx);
 		const before = await teamEntry(tx, workspace.id, id);
 		assertChangeable(settings, before, fields.onDay);
+		// As a member's own (assertOpenDay): time goes on today or before it, never after.
+		if (fields.onDay && fields.onDay !== before.onDay && fields.onDay > todayInZone(settings.timeZone)) {
+			throw fieldError("BAD_REQUEST", "onDay", m.taskline_time_error_future());
+		}
 		const after = await time.patchEntry(tx, id, fields);
 		const [described] = await time.describe(tx, [after]);
-		if (!described) throw notFound("Time entry");
+		if (!described) throw internalError("Time entry: the row just written has no description");
 		const changed = (["onDay", "minutes", "note", "billable"] as const).filter((key) => before[key] !== after[key]);
 		if (changed.length > 0) {
 			audit({
@@ -148,8 +152,8 @@ export async function remove({ db, actor }: Services, id: string): Promise<void>
 	await withAudit(db, actor, async (tx, audit) => {
 		const { workspace, settings } = await team(tx);
 		const row = await teamEntry(tx, workspace.id, id);
-		const lockOn = settings.timesheetLockOn;
-		if (lockOn && isLocked(settings, row.onDay)) throw lockedError(lockOn);
+		// A running timer is its owner's until it stops, as for an edit.
+		assertChangeable(settings, row);
 		const [described] = await time.describe(tx, [row]);
 		await time.deleteEntries(tx, [row.id]);
 		audit({
@@ -167,7 +171,8 @@ export async function remove({ db, actor }: Services, id: string): Promise<void>
  */
 export async function setLock({ db, actor }: Services, lockOn: string | null): Promise<{ lockOn: string | null }> {
 	return withAudit(db, actor, async (tx, audit) => {
-		const { workspace, settings } = await team(tx);
+		// Locked: the settings form and the workflows write the same JSON.
+		const { workspace, settings } = await lockedTeam(tx);
 		if (lockOn && lockOn > todayInZone(settings.timeZone)) {
 			throw fieldError("BAD_REQUEST", "lockOn", m.taskline_admin_time_error_lock_future());
 		}

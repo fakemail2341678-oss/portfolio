@@ -265,6 +265,8 @@ export function shiftDates(
 		};
 	}
 	const end = addDays(span.end, days);
+	// Held at its one day: nothing changes, so a task with only a due date gains no start.
+	if (task.startOn === null && end <= span.start) return { startOn: null, dueOn: task.dueOn };
 	return { startOn: span.start, dueOn: end < span.start ? span.start : end };
 }
 

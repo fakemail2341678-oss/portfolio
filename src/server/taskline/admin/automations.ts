@@ -107,7 +107,7 @@ export async function updateAutomation(
 	});
 }
 
-/** On or off at once (no version: it changes nothing else). */
+/** On or off at once: no version is sent, and the rule's goes up, so a form opened before it is stale. */
 export async function toggleAutomation({ db, actor }: Services, { id, enabled }: { id: string; enabled: boolean }) {
 	return withAudit(db, actor, async (tx, audit): Promise<AdminAutomations> => {
 		const { workspace } = await team(tx);

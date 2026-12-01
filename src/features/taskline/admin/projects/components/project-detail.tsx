@@ -111,7 +111,9 @@ function DetailsForm({ project }: { project: AdminProjectDetail }) {
 function StateCard({ project, readOnly }: { project: AdminProjectDetail; readOnly: boolean }) {
 	const id = useId();
 	const { data: members } = useSuspenseQuery(memberOptionsQueryOptions());
-	const [leadId, setLeadId] = useState(project.lead?.id ?? "");
+	// The lead picked here, else the project's own (which follows a change made elsewhere).
+	const [picked, setLeadId] = useState<string | null>(null);
+	const leadId = picked ?? project.lead?.id ?? "";
 	const state = useCrudMutation(tasklineAdminMutations.setProjectState(), { invalidate: tasklineAdminAllKeys });
 	const transfer = useCrudMutation(tasklineAdminMutations.transferLead(), { invalidate: tasklineAdminAllKeys });
 	const locked = readOnly || project.archived;
@@ -180,6 +182,7 @@ function StateCard({ project, readOnly }: { project: AdminProjectDetail; readOnl
 						id={`${id}-lead`}
 						value={leadId}
 						onChange={(event) => setLeadId(event.target.value)}
+						disabled={readOnly}
 						data-testid="project-lead"
 					>
 						<option value="" disabled>

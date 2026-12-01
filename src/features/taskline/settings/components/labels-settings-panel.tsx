@@ -105,8 +105,10 @@ export function LabelsSettings() {
 								aria-label={m.taskline_label_name_of({ label: label.name })}
 								className="h-8 w-48"
 								onBlur={(event) => {
-									const name = event.target.value.trim();
-									if (name && name !== label.name) change(label, { name });
+									const name = event.currentTarget.value.trim();
+									// Empty saves nothing: the field shows the saved name again.
+									if (!name) event.currentTarget.value = label.name;
+									else if (name !== label.name) change(label, { name });
 								}}
 							/>
 							<NativeSelect

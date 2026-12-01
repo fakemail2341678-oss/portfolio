@@ -12,10 +12,17 @@ import {
 } from "@/features/taskline/types";
 import type { CursorPage } from "@/lib/list/paging";
 import { allOf, cursorOrder, cursorPaginate, textSearch } from "@/server/db/list";
-import { tlMember, tlNotification, tlProject, tlWorkspace, user as userTable } from "@/server/db/schema";
+import {
+	tlMember,
+	tlNotification,
+	tlProject,
+	tlProjectMember,
+	tlWorkspace,
+	user as userTable,
+} from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import type { TasklineServices } from "../access";
-import { taskRef } from "../tasks/repository";
+import { noticeRef } from "../tasks/repository";
 import { teamWorkspace } from "../workspace/repository";
 
 /**
@@ -24,11 +31,15 @@ import { teamWorkspace } from "../workspace/repository";
  * to show (a deactivated member's stay hidden, as everything else of the team).
  */
 
-/** Rows of `userId` in workspaces where they're still an active member. */
+/**
+ * Rows of `userId` in workspaces where they're still an active member, about projects they may
+ * still see: one taken off a private project no longer reads its titles here, as the email
+ * leaves them out (`reachable` in deliver.ts).
+ */
 const mine = (userId: string): SQL =>
 	and(
 		eq(tlNotification.userId, userId),
-		sql`exists (select 1 from ${tlMember} where ${tlMember.workspaceId} = ${tlNotification.workspaceId} and ${tlMember.userId} = ${userId} and ${tlMember.deactivatedAt} is null)`,
+		sql`exists (select 1 from ${tlMember} inner join ${tlProject} on ${tlProject.id} = ${tlNotification.projectId} where ${tlMember.workspaceId} = ${tlNotification.workspaceId} and ${tlMember.userId} = ${userId} and ${tlMember.deactivatedAt} is null and (${tlProject.visibility} <> 'private' or exists (select 1 from ${tlProjectMember} where ${tlProjectMember.projectId} = ${tlNotification.projectId} and ${tlProjectMember.memberId} = ${tlMember.id})))`,
 	) as SQL;
 
 async function unreadOf(db: Db, userId: string): Promise<number> {
@@ -90,7 +101,7 @@ export async function listInbox({ db, user }: TasklineServices, input: InboxInpu
 			workspaceKind: row.workspaceKind,
 			projectKey: row.key,
 			// The ref's key is the project's (keys never change; a sandbox claim's rename moves it).
-			ref: row.taskId && row.data.ref ? taskRef(row.key, Number(row.data.ref.split("-")[1])) : null,
+			ref: noticeRef(row.key, row.taskId, row.data.ref),
 			createdAt: row.createdAt.toISOString(),
 			read: row.readAt !== null,
 		}),

@@ -140,6 +140,7 @@ export function CompleteSprintDialog({
 	userId,
 	ws,
 	project,
+	sprints,
 	sprint,
 	unfinished,
 	onClose,
@@ -147,6 +148,8 @@ export function CompleteSprintDialog({
 	userId: string;
 	ws: string;
 	project: ProjectTasks;
+	/** The project's sprints as the page shows them: one deleted with its Undo still open is gone, one just planned is there. */
+	sprints: ReadonlyArray<SprintSummary>;
 	sprint: SprintSummary;
 	/** Its tasks that aren't closed: what moves. */
 	unfinished: number;
@@ -158,7 +161,7 @@ export function CompleteSprintDialog({
 		invalidate: [tasklineKeys.user(userId)],
 		onFailure: () => {},
 	});
-	const planned = project.sprints.filter((each) => each.state === "planned");
+	const planned = sprints.filter((each) => each.state === "planned");
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: {

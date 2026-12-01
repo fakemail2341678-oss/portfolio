@@ -167,20 +167,17 @@ describe("definitions", () => {
 			),
 		).toBe("BAD_REQUEST");
 
-		// The builder's save is versioned; switching on and off isn't.
+		// The builder's save is versioned, and switching on or off moves the version too: a builder
+		// opened before the switch would save its old `enabled` back (126b), so its save is stale.
 		const toggled = await automations.toggleAutomation(as("lead"), { ws, key, id: created.id, enabled: false });
-		expect(toggled).toMatchObject({ enabled: false, version: 1 });
-		const saved = await automations.updateAutomation(as("lead"), {
-			ws,
-			key,
-			id: created.id,
-			version: 1,
-			automation: rule({ name: "Ship it now", enabled: true }),
-		});
-		expect(saved).toMatchObject({ name: "Ship it now", version: 2 });
+		expect(toggled).toMatchObject({ enabled: false, version: 2 });
+		const opened = { ws, key, id: created.id, automation: rule({ name: "Ship it now", enabled: true }) };
+		expect(await code(automations.updateAutomation(as("lead"), { ...opened, version: 1 }))).toBe("CONFLICT");
+		const saved = await automations.updateAutomation(as("lead"), { ...opened, version: 2 });
+		expect(saved).toMatchObject({ name: "Ship it now", version: 3 });
 		expect(
 			await code(
-				automations.updateAutomation(as("lead"), { ws, key, id: created.id, version: 1, automation: rule({}) }),
+				automations.updateAutomation(as("lead"), { ws, key, id: created.id, version: 2, automation: rule({}) }),
 			),
 		).toBe("CONFLICT");
 

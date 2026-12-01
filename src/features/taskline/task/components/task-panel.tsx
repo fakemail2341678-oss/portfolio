@@ -38,7 +38,7 @@ import { tasklineLinks } from "../../links";
 import { CHECKLIST_MAX, TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from "../../schema";
 import { TaskTime } from "../../time/components/task-time-panel";
 import { TimerButton } from "../../time/components/timer-button";
-import { durationInput, formatDuration, parseDuration } from "../../time/lib/duration";
+import { estimateInput, formatDuration, parseDuration } from "../../time/lib/duration";
 import { TaskDependencies } from "../../timeline/components/task-dependencies-panel";
 import {
 	type ChecklistItem,
@@ -564,7 +564,7 @@ function EstimateField({
 			<Input
 				id={id}
 				key={`estimate:${task.estimateMinutes ?? ""}`}
-				defaultValue={task.estimateMinutes === null ? "" : durationInput(task.estimateMinutes)}
+				defaultValue={estimateInput(task.estimateMinutes)}
 				placeholder={m.taskline_time_duration_placeholder()}
 				autoComplete="off"
 				disabled={!editable}

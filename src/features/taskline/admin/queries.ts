@@ -309,10 +309,14 @@ export const tasklineAdminMutations = {
 			mutationKey: key("create-template"),
 			mutationFn: (input: AdminCreateTemplateInput) => createTasklineAdminTemplate({ data: input }),
 		}),
+	/** The template form's save: its version travels as the form hook's `updatedAt` (as every admin form's). */
 	updateTemplate: () =>
 		mutationOptions({
 			mutationKey: key("update-template"),
-			mutationFn: (input: AdminUpdateTemplateInput) => updateTasklineAdminTemplate({ data: input }),
+			mutationFn: ({ updatedAt, ...input }: AdminCreateTemplateInput & { id: string; updatedAt: string }) =>
+				updateTasklineAdminTemplate({
+					data: { ...input, version: Number(updatedAt) } satisfies AdminUpdateTemplateInput,
+				}),
 		}),
 	deleteTemplate: () =>
 		mutationOptions({

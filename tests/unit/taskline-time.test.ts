@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { utilizationRange } from "@/features/taskline/admin/search";
 import { burnSeries } from "@/features/taskline/sprints/lib/burndown";
-import { durationInput, elapsedClock, formatDuration, parseDuration } from "@/features/taskline/time/lib/duration";
+import {
+	durationInput,
+	elapsedClock,
+	estimateInput,
+	formatDuration,
+	parseDuration,
+} from "@/features/taskline/time/lib/duration";
 import { capacityFor, planCell, sheetTotals } from "@/features/taskline/time/lib/sheet";
 import type { SprintReport } from "@/features/taskline/types";
 
@@ -42,6 +48,11 @@ describe("durations", () => {
 		expect(formatDuration(0)).toBe("0h");
 		expect(durationInput(90)).toBe("1:30");
 		expect(durationInput(0)).toBe("");
+		// An estimate of nothing is set: its field shows 0:00, so leaving it untouched keeps it (126b).
+		expect(estimateInput(0)).toBe("0:00");
+		expect(estimateInput(null)).toBe("");
+		expect(estimateInput(90)).toBe("1:30");
+		expect(parseDuration("0:00")).toBe(0);
 		expect(parseDuration(durationInput(605))).toBe(605);
 	});
 

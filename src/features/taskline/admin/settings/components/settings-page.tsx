@@ -14,7 +14,12 @@ import { NOTIFY_MODES, PROJECT_VISIBILITIES } from "../../../types";
 import { tasklineAdminAllKeys, tasklineAdminKeys } from "../../keys";
 import { VISIBILITY_LABELS } from "../../labels";
 import { adminWorkspaceQueryOptions, tasklineAdminMutations } from "../../queries";
-import { type AdminWorkspace, type UpdateWorkspaceInput, updateWorkspaceInputSchema } from "../../schema";
+import {
+	type AdminWorkspace,
+	type UpdateWorkspaceInput,
+	updateWorkspaceInputSchema,
+	workspaceQuotasSchema,
+} from "../../schema";
 
 const formSchema = z.object({
 	name: required({ max: 60 }),
@@ -33,10 +38,8 @@ const formSchema = z.object({
 	notify: z.record(z.string(), z.enum(NOTIFY_MODES)),
 	trashRetentionDays: z.number().int().min(1).max(365),
 	doneColumnDays: z.number().int().min(1).max(365),
-	projects: z.number().int().positive(),
-	tasks: z.number().int().positive(),
-	statusesPerProject: z.number().int().positive(),
-	timeEntries: z.number().int().positive(),
+	// The server's ceilings too, so a number past one shows under its field.
+	...workspaceQuotasSchema.shape,
 });
 type Values = z.input<typeof formSchema>;
 

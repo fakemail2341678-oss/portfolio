@@ -11,7 +11,7 @@ import { m } from "@/paraglide/messages";
 import { TASK_TITLE_MAX } from "../../schema";
 import type { SprintMeasure } from "../../search";
 import { Assignee, StatusName, TaskTypeIcon } from "../../task/components/task-badge";
-import { durationInput, formatDuration, parseDuration } from "../../time/lib/duration";
+import { estimateInput, formatDuration, parseDuration } from "../../time/lib/duration";
 import {
 	ESTIMATE_MAX_MINUTES,
 	isClosedCategory,
@@ -295,9 +295,14 @@ function Row({
 
 /** A task's points, saved when the field is left or Enter is pressed; empty clears them. */
 function PointsInput({ task, onPoints }: { task: TaskSummary; onPoints: BacklogProps["onPoints"] }) {
-	const commit = (raw: string) => {
+	const commit = (input: HTMLInputElement) => {
+		const raw = input.value;
 		const value = raw.trim() === "" ? null : Number(raw);
-		if (value !== null && (!Number.isInteger(value) || value < 0 || value > POINTS_MAX)) return;
+		if (value !== null && (!Number.isInteger(value) || value < 0 || value > POINTS_MAX)) {
+			// Not points: nothing is saved, and the field shows the saved ones again.
+			input.value = String(task.points ?? "");
+			return;
+		}
 		if (value !== task.points) onPoints(task, value);
 	};
 	return (
@@ -313,12 +318,12 @@ function PointsInput({ task, onPoints }: { task: TaskSummary; onPoints: BacklogP
 			aria-label={m.taskline_points_for({ task: task.title })}
 			placeholder="–"
 			className="h-8 w-16 shrink-0 text-end tabular-nums"
-			onBlur={(event) => commit(event.currentTarget.value)}
+			onBlur={(event) => commit(event.currentTarget)}
 			// keys: Enter saves the points, the field's own key
 			onKeyDown={(event) => {
 				if (event.key === "Enter") {
 					event.preventDefault();
-					commit(event.currentTarget.value);
+					commit(event.currentTarget);
 				}
 			}}
 			data-testid="backlog-points"
@@ -403,7 +408,7 @@ function EstimateInput({
 	return (
 		<Input
 			key={String(task.estimateMinutes)}
-			defaultValue={task.estimateMinutes === null ? "" : durationInput(task.estimateMinutes)}
+			defaultValue={estimateInput(task.estimateMinutes)}
 			aria-label={m.taskline_estimate_for({ task: task.title })}
 			aria-invalid={invalid || undefined}
 			placeholder="–"

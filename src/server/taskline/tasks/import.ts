@@ -12,7 +12,7 @@ import type { Db, Tx } from "@/server/db/types";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 import { assertCan, resolveProject, type TasklineServices } from "../access";
 import { recordActivity } from "../activity";
-import { checkValues, projectFields } from "../fields/rules";
+import { assertFieldsComplete, checkValues, projectFields } from "../fields/rules";
 import { bumpRev, reserveTaskNumbers } from "../rev";
 import { quotaError, quotaScope, quotasOf, richText } from "../rules";
 import * as workflow from "../workflow/repository";
@@ -140,6 +140,15 @@ export async function importTasks(
 			}
 			return { row, status: status ?? fallback, assigneeId: assignee?.id ?? null, labelIds: [...labelIds] };
 		});
+		// A row matched to a Done status is a completed task: its required fields must be there.
+		await assertFieldsComplete(
+			tx,
+			access,
+			planned.flatMap((each, index) =>
+				each.status.category === "completed" ? [{ title: each.row.title, fields: values[index] ?? {} }] : [],
+			),
+			"completed",
+		);
 
 		// Each status's new tasks go after its last one, in the file's order.
 		const keys = new Map<string, string[]>();

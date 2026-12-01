@@ -169,7 +169,15 @@ function DefaultsForm({ workflows }: { workflows: AdminWorkflows }) {
 						{m.taskline_status_add()}
 					</Button>
 					{custom ? (
-						<Button type="button" variant="ghost" onClick={() => setCustom(false)}>
+						<Button
+							type="button"
+							variant="ghost"
+							onClick={() => {
+								// The rows shown are what a save keeps: the built-in ones, as new projects will get them.
+								setCustom(false);
+								setStatuses(workflows.builtIn);
+							}}
+						>
 							<RotateCcwIcon aria-hidden />
 							{m.taskline_admin_built_in_statuses()}
 						</Button>
@@ -226,8 +234,20 @@ function WorkspaceLabels({ labels }: { labels: AdminWorkflows["labels"] }) {
 								maxLength={LABEL_NAME_MAX}
 								className="w-48"
 								onBlur={(event) => {
-									const next = event.target.value.trim();
-									if (next && next !== label.name) update.mutate({ id: label.id, name: next, color: label.color });
+									const input = event.currentTarget;
+									const next = input.value.trim();
+									// Empty or refused (a name in use), the field shows the saved name again.
+									if (!next) input.value = label.name;
+									else if (next !== label.name) {
+										update.mutate(
+											{ id: label.id, name: next, color: label.color },
+											{
+												onError: () => {
+													input.value = label.name;
+												},
+											},
+										);
+									}
 								}}
 							/>
 							<ColorSelect

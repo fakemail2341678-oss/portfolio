@@ -281,8 +281,13 @@ export async function setProjectMember(
 		if (!member || member.deactivatedAt) throw notFound("Member");
 		const wasMember = (await repo.rolesOf(tx, member.id, [access.project.id])).has(access.project.id);
 		await repo.upsertProjectMember(tx, access.project.id, member.id, role);
+		const result = await repo.projectMembers(tx, access.project.id);
 		if (role === "lead" && !access.project.leadId) {
 			await repo.patchProject(tx, access.project.id, { leadId: member.id });
+		} else if (role !== "lead" && access.project.leadId === member.id) {
+			// A demoted lead stops being the project's: another lead takes it, or none.
+			const next = result.find((each) => each.role === "lead");
+			await repo.patchProject(tx, access.project.id, { leadId: next?.memberId ?? null });
 		}
 		await recordActivity(tx, access, { kind: "project.member_added", data: { memberId: member.id, role } });
 		await bumpRev(tx, access.project.id);
@@ -291,7 +296,7 @@ export async function setProjectMember(
 			: await produce(tx, access, actorOf(access, user.id), [
 					{ kind: "added", taskId: null, to: [member.id], data: { project: access.project.name } },
 				]);
-		return { result: await repo.projectMembers(tx, access.project.id), notify };
+		return { result, notify };
 	});
 	deliverAfter(services.deliver, notify);
 	return result;

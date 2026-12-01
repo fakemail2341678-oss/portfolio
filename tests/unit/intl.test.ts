@@ -8,6 +8,8 @@ import {
 	formatNumber,
 	formatRelativeTime,
 	formatRelativeTimeFrom,
+	latinDigits,
+	parseLocaleNumber,
 } from "@/lib/i18n/intl";
 
 // Node ships full ICU with CLDR `ne`, so it serves as the reference ("oracle")
@@ -99,5 +101,15 @@ describe("intl: Nepali matches CLDR ne (Node full ICU) without using ICU ne data
 		const text = formatDate("2026-01-15T10:30:00Z", { dateStyle: "full", timeStyle: "short" }, "ne");
 		expect(text).toMatch(/[०-९]/);
 		expect(text).not.toMatch(/[0-9]/);
+	});
+});
+
+/** Devanagari digits read as Latin ones (126b): one function for numbers, durations, dates and priorities typed in Nepali. */
+describe("latinDigits", () => {
+	it("writes Devanagari digits as Latin ones and keeps the rest", () => {
+		expect(latinDigits("२०२६-११-२०")).toBe("2026-11-20");
+		expect(latinDigits("१ घण्टा ३०")).toBe("1 घण्टा 30");
+		expect(latinDigits("WEB-12")).toBe("WEB-12");
+		expect(parseLocaleNumber("१२,३४५.६७")).toBe(12345.67);
 	});
 });

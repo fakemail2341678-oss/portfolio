@@ -250,10 +250,14 @@ function StartSandboxButton({ userId, variant = "default" }: { userId: string; v
 	return (
 		<Button
 			variant={variant}
+			// Not a `mutate()` callback: the refresh after it gives the nav a sandbox, which unmounts
+			// this button, and such a callback doesn't run once its component is gone.
 			onClick={() =>
-				start.mutate(undefined, {
-					onSuccess: (workspace) => void navigate(tasklineLinks.projects(workspace.segment)),
-				})
+				void start.mutateAsync(undefined).then(
+					(workspace) => navigate(tasklineLinks.projects(workspace.segment)),
+					// The hook has said why it failed.
+					() => undefined,
+				)
 			}
 			disabled={start.isPending}
 			aria-busy={start.isPending}

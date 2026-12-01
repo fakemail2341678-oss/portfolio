@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type CsvDateFormat, parseCsvDay } from "@/lib/csv";
 import { isoDateInstant } from "@/lib/i18n/date-only";
-import { formatDate, formatNumber } from "@/lib/i18n/intl";
+import { formatDate, formatNumber, latinDigits } from "@/lib/i18n/intl";
 import { isoDate, required } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { locales } from "@/paraglide/runtime";
@@ -58,7 +58,7 @@ export const fieldOptions = () =>
 			const names = new Set<string>();
 			options.forEach((option, index) => {
 				if (ids.has(option.id))
-					context.addIssue({ code: "custom", path: [index, "id"], message: "Duplicate option id" });
+					context.addIssue({ code: "custom", path: [index, "id"], message: m.taskline_field_error_option_id() });
 				if (names.has(option.name.toLowerCase())) {
 					context.addIssue({ code: "custom", path: [index, "name"], message: m.taskline_field_error_option_taken() });
 				}
@@ -308,9 +308,6 @@ export function matchesFieldFilters(
 }
 
 // ---- The CSV import ---------------------------------------------------------------------------
-
-const DIGITS = /[०-९]/g;
-const latinDigits = (text: string) => text.replace(DIGITS, (digit) => String(digit.charCodeAt(0) - 0x966));
 
 /** Words for a ticked box, in every language (and the usual spreadsheet ones). */
 const isTicked = (text: string) => {

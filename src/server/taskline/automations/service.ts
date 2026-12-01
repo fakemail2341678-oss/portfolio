@@ -273,7 +273,7 @@ export async function updateAutomation(
 	});
 }
 
-/** On or off at once, without the form's version. */
+/** On or off at once, without the form's version; the rule's goes up, so a form opened before it is stale. */
 export async function toggleAutomation(
 	{ db, user }: TasklineServices,
 	{ ws, key, id, enabled }: ToggleAutomationInput,

@@ -4,7 +4,7 @@ import { type WorkspaceSettings, workspaceSettings } from "@/features/taskline/l
 import type { ActivityData, ActivityKind } from "@/features/taskline/types";
 import type { AuditEntry } from "@/server/audit/record";
 import { notFound } from "@/server/db/crud";
-import { type TlProjectRow, type TlWorkspaceRow, tlActivity, tlProject } from "@/server/db/schema";
+import { type TlProjectRow, type TlWorkspaceRow, tlActivity, tlProject, tlWorkspace } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 import type { Services } from "@/server/services";
 import type { TasklineServices, TasklineUser } from "../access";
@@ -34,6 +34,17 @@ export type Team = { workspace: TlWorkspaceRow; settings: WorkspaceSettings };
 /** The team workspace and its settings (Task 46's migration creates it). */
 export async function team(db: Db): Promise<Team> {
 	const workspace = await members.teamWorkspace(db);
+	if (!workspace) throw notFound("Workspace");
+	return { workspace, settings: workspaceSettings.parse(workspace.settings) };
+}
+
+/**
+ * The team, its row locked until the transaction ends: for a write that merges into its
+ * settings (the settings form, the workflows, the lock date), so two can't drop each
+ * other's keys. The second waits and reads what the first wrote.
+ */
+export async function lockedTeam(tx: Tx): Promise<Team> {
+	const [workspace] = await tx.select().from(tlWorkspace).where(eq(tlWorkspace.kind, "team")).for("update");
 	if (!workspace) throw notFound("Workspace");
 	return { workspace, settings: workspaceSettings.parse(workspace.settings) };
 }

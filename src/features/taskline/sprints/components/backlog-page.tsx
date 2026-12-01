@@ -218,6 +218,7 @@ export function BacklogPage() {
 						userId={userId}
 						ws={ws}
 						project={project}
+						sprints={sprints}
 						sprint={dialog.sprint}
 						unfinished={unfinished(dialog.sprint)}
 						onClose={() => setDialog(null)}

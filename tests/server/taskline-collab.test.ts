@@ -146,6 +146,41 @@ describe("comments and mentions", () => {
 		expect((await notifications()).map((row) => row.userId)).toEqual(["lead"]);
 	});
 
+	it("shows a long thread's newest comments and history, never stopping at the first ones (126b)", async () => {
+		const { lead } = await setUp();
+		const task = await tasks.createTask(as("lead"), { ws, key: "WEB", title: "A long one" });
+		const row = (await env.db.select().from(schema.tlTask).where(eq(schema.tlTask.id, task.id)))[0];
+		if (!row) throw new Error("no task");
+		const long = Date.parse("2026-01-01T00:00:00Z");
+		await env.db.insert(schema.tlComment).values(
+			Array.from({ length: 200 }, (_, index) => ({
+				projectId: row.projectId,
+				taskId: task.id,
+				authorId: lead.id,
+				bodyHtml: `<p>old ${index}</p>`,
+				bodyText: `old ${index}`,
+				createdAt: new Date(long + index * 60_000),
+			})),
+		);
+		await env.db.insert(schema.tlActivity).values(
+			Array.from({ length: 100 }, (_, index) => ({
+				workspaceId: row.workspaceId,
+				projectId: row.projectId,
+				taskId: task.id,
+				kind: "task.updated" as const,
+				data: { field: "priority", from: 0, to: 1 },
+				at: new Date(long + index * 60_000),
+			})),
+		);
+		const detail = await collab.addComment(as("lead"), { ws, ref: task.ref, body: "<p>the newest</p>" });
+		expect(detail.comments).toHaveLength(200);
+		expect(detail.comments.at(-1)?.html).toContain("the newest");
+		expect(detail.comments[0]?.html).toContain("old 1<");
+		const after = await tasks.patchTask(as("lead"), { ws, ref: task.ref, priority: 3 });
+		expect(after.activity).toHaveLength(100);
+		expect(after.activity.at(-1)?.data).toMatchObject({ field: "priority", to: 3 });
+	});
+
 	it("lets authors edit their own comments, leads delete anyone's, and refuses empty ones", async () => {
 		await setUp();
 		const task = await tasks.createTask(as("lead"), { ws, key: "WEB", title: "Footer" });
@@ -414,6 +449,17 @@ describe("the inbox", () => {
 		expect(second.nextCursor).toBeNull();
 		const found = await inbox.listInbox(as("member"), feed({ filter: "all", q: "login" }));
 		expect(found.items.map((item) => item.ref)).toEqual(["WEB-1"]);
+	});
+
+	it("hides what a private project said once its reader is taken off it, as the email does (126b)", async () => {
+		const { member } = await setUp();
+		await tasks.createTask(as("lead"), { ws, key: "SEC", title: "Rotate the keys", assigneeId: member.id });
+		await tasks.createTask(as("lead"), { ws, key: "WEB", title: "Ship it", assigneeId: member.id });
+		expect(await unread(inbox.unreadCount(as("member")))).toBe(2);
+		await projects.removeProjectMember(as("lead"), { ws, key: "SEC", memberId: member.id });
+		expect(await unread(inbox.unreadCount(as("member")))).toBe(1);
+		const page = await inbox.listInbox(as("member"), feed({ filter: "all" }));
+		expect(page.items.map((item) => item.ref)).toEqual(["WEB-1"]);
 	});
 
 	it("hides a deactivated member's notifications, and moves a guest's to the account that claims the sandbox", async () => {

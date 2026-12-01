@@ -1,5 +1,5 @@
 import { type CsvDateFormat, parseCsvDay } from "@/lib/csv";
-import { formatNumber } from "@/lib/i18n/intl";
+import { formatNumber, latinDigits } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { locales } from "@/paraglide/runtime";
 import { IMPORT_ROWS_MAX, type ImportTaskRow, importTaskRowSchema, LABELS_PER_TASK_MAX } from "../schema";
@@ -123,11 +123,11 @@ const TYPE_MESSAGES = {
 	epic: m.taskline_type_epic,
 } satisfies Record<TaskType, unknown>;
 
-/** "3", "high", "उच्च" → 3; "" → 0 (none); null when it isn't a priority. */
+/** "3", "३", "high", "उच्च" → 3; "" → 0 (none); null when it isn't a priority. */
 export function parsePriority(text: string): TaskPriority | null {
 	const value = text.trim().toLowerCase();
 	if (value === "") return 0;
-	if (/^[0-4]$/.test(value)) return Number(value) as TaskPriority;
+	if (/^[0-4]$/.test(latinDigits(value))) return Number(latinDigits(value)) as TaskPriority;
 	for (const priority of TASK_PRIORITIES) {
 		if (locales.some((locale) => PRIORITY_MESSAGES[priority]({}, { locale }).toLowerCase() === value)) return priority;
 	}
@@ -189,7 +189,8 @@ export function previewTaskImport(
 		const day = (field: "start" | "due") => {
 			const text = cell(field);
 			if (text === "") return null;
-			const parsed = parseCsvDay(text, options.dateFormat);
+			// Nepali digits read as a custom date field's do (parseFieldCell).
+			const parsed = parseCsvDay(latinDigits(text), options.dateFormat);
 			if (!parsed) problems.push({ field, message: m.taskline_import_error_date() });
 			return parsed;
 		};

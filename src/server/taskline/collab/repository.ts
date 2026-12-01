@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { TaskAttachment } from "@/features/taskline/types";
 import { internalError } from "@/lib/errors";
 import type { ImageStore } from "@/server/attachments/cloudinary";
@@ -19,13 +19,15 @@ export const TASK_FILES = "tl_task";
 export const COMMENT_FILES = "tl_comment";
 export const COMMENTS_SHOWN = 200;
 
+/** The newest `COMMENTS_SHOWN` comments of a task, oldest first: a long thread drops its first, never its latest. */
 export async function listComments(db: Db, taskId: string): Promise<TlCommentRow[]> {
-	return db
+	const rows = await db
 		.select()
 		.from(tlComment)
 		.where(and(eq(tlComment.taskId, taskId), isNull(tlComment.deletedAt)))
-		.orderBy(asc(tlComment.createdAt), asc(tlComment.id))
+		.orderBy(desc(tlComment.createdAt), desc(tlComment.id))
 		.limit(COMMENTS_SHOWN);
+	return rows.reverse();
 }
 
 export async function getComment(db: Db, taskId: string, id: string): Promise<TlCommentRow | null> {

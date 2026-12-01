@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	bucketOf,
+	calendarMove,
 	calendarWeeks,
 	endOfWeek,
 	monthGrid,
@@ -8,6 +9,7 @@ import {
 	stepCalendar,
 	weekOf,
 } from "@/features/taskline/calendar/lib/grid";
+import { calendarSearch, timelineSearch, timesheetSearch } from "@/features/taskline/search";
 
 /** Taskline's calendar days (Task 51): weeks from the workspace's week start (Sunday by default), My work's groups. */
 describe("the calendar grid", () => {
@@ -67,5 +69,35 @@ describe("the calendar grid", () => {
 		expect(bucketOf("2026-11-07", today, weekEnd)).toBe("week");
 		expect(bucketOf("2026-11-08", today, weekEnd)).toBe("later");
 		expect(bucketOf(null, today, weekEnd)).toBe("none");
+	});
+});
+
+/** Task 126b: a calendar move never leaves a task starting after it's due; a day in the URL that doesn't exist is dropped. */
+describe("moving on the calendar", () => {
+	const task = { startOn: "2026-11-10", dueOn: "2026-11-12" };
+
+	it("moves only the date it's shown by while the dates stay in order", () => {
+		expect(calendarMove(task, "due", "2026-11-20")).toEqual({ dueOn: "2026-11-20" });
+		expect(calendarMove(task, "due", "2026-11-10")).toEqual({ dueOn: "2026-11-10" });
+		expect(calendarMove(task, "start", "2026-11-05")).toEqual({ startOn: "2026-11-05" });
+		expect(calendarMove(task, "due", null)).toEqual({ dueOn: null });
+	});
+
+	it("takes the other date along, keeping the span, when the move would cross it", () => {
+		expect(calendarMove(task, "due", "2026-11-08")).toEqual({ startOn: "2026-11-06", dueOn: "2026-11-08" });
+		expect(calendarMove(task, "start", "2026-11-15")).toEqual({ startOn: "2026-11-15", dueOn: "2026-11-17" });
+		// Shown by its due day but with only a start: both land on the day.
+		expect(calendarMove({ startOn: "2026-11-10", dueOn: null }, "due", "2026-11-01")).toEqual({
+			startOn: "2026-11-01",
+			dueOn: "2026-11-01",
+		});
+	});
+
+	it("drops a day in the URL that doesn't exist, as a malformed one", () => {
+		expect(calendarSearch.parse({ date: "2026-13-01" }).date).toBeUndefined();
+		expect(calendarSearch.parse({ date: "2026-02-30" }).date).toBeUndefined();
+		expect(calendarSearch.parse({ date: "2026-02-28" }).date).toBe("2026-02-28");
+		expect(timesheetSearch.parse({ week: "2026-00-10" }).week).toBeUndefined();
+		expect(timelineSearch.parse({ date: "2026-11-31" }).date).toBeUndefined();
 	});
 });

@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { asc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { ActivityData, ActivityKind, ActivityValue, TaskActivity } from "@/features/taskline/types";
 import { changedFields } from "@/lib/changed-fields";
 import { tlActivity, tlProject } from "@/server/db/schema";
@@ -77,15 +77,15 @@ const dto = (row: typeof tlActivity.$inferSelect): TaskActivity => ({
 	at: row.at.toISOString(),
 });
 
-/** A task's history, oldest first (the task page's timeline). */
+/** A task's latest `limit` history entries, oldest first (the task page's timeline). */
 export async function taskActivity(db: Db, taskId: string, limit = 100): Promise<TaskActivity[]> {
 	const rows = await db
 		.select()
 		.from(tlActivity)
 		.where(eq(tlActivity.taskId, taskId))
-		.orderBy(asc(tlActivity.at), asc(tlActivity.id))
+		.orderBy(desc(tlActivity.at), desc(tlActivity.id))
 		.limit(limit);
-	return rows.map(dto);
+	return rows.reverse().map(dto);
 }
 
 /** The fields of a dependency entry that name the other task (decision 0354). */

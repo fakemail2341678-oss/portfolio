@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PLANNED_SPRINTS_MAX, SPRINT_DAYS_MAX } from "@/features/taskline/schema";
 import { taskList } from "@/features/taskline/search";
 import { newId } from "@/lib/crud/write";
 import { generateKeyBetween, isOrderKey } from "@/lib/fractional-index";
@@ -134,6 +135,17 @@ describe("planning and starting", () => {
 		expect(await code(sprints.updateSprint(as("lead"), { ws, key, id: sprint.id, endOn: addDays(today(), -1) }))).toBe(
 			"BAD_REQUEST",
 		);
+		// One date sent alone still keeps the sprint within its longest (126b).
+		expect(
+			await code(
+				sprints.updateSprint(as("lead"), { ws, key, id: sprint.id, endOn: addDays(today(), SPRINT_DAYS_MAX) }),
+			),
+		).toBe("BAD_REQUEST");
+		expect(
+			await code(
+				sprints.updateSprint(as("lead"), { ws, key, id: sprint.id, endOn: addDays(today(), SPRINT_DAYS_MAX - 1) }),
+			),
+		).toBe("ok");
 		expect(await code(sprints.startSprint(as("lead"), ws, "OPS", sprint.id))).toBe("NOT_FOUND");
 		expect(await code(sprints.getSprintReport(as("lead"), ws, "OPS", sprint.id))).toBe("NOT_FOUND");
 		const task = await tasks.createTask(as("lead"), { ws, key: "OPS", title: "Elsewhere" });
@@ -251,6 +263,17 @@ describe("completing", () => {
 				sprints.completeSprint(as("lead"), { ws, key, id: again.sprint.id, carryTo: "next", nextId: again.sprint.id }),
 			),
 		).toBe("CONFLICT");
+	});
+
+	it("carries to a new sprint only while the project has room to plan one (126b)", async () => {
+		const { sprint } = await activeWithWork();
+		for (const index of Array.from({ length: PLANNED_SPRINTS_MAX }, (_, each) => each)) {
+			await plan(`Later ${index}`, addDays(today(), 20 + index * 14), addDays(today(), 33 + index * 14));
+		}
+		expect(await code(sprints.completeSprint(as("lead"), { ws, key, id: sprint.id, carryTo: "new" }))).toBe("CONFLICT");
+		expect((await tasks.listTasks(as("lead"), ws, key)).sprints.find((each) => each.id === sprint.id)?.state).toBe(
+			"active",
+		);
 	});
 
 	it("deletes a planned sprint (its tasks go back to the backlog), never an active one", async () => {

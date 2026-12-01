@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/i18n/intl";
+import { formatNumber, latinDigits } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 
 /**
@@ -10,17 +10,13 @@ import { m } from "@/paraglide/messages";
  * the units. Empty is 0; anything else, or more than `max`, is null.
  */
 
-const DEVANAGARI_DIGITS = "०१२३४५६७८९";
-
-const latin = (text: string) => text.replace(/[०-९]/g, (digit) => String(DEVANAGARI_DIGITS.indexOf(digit)));
-
 const HOURS_MINUTES = /^(\d+(?:\.\d+)?)h(?:(\d+)m?)?$/;
 const MINUTES_ONLY = /^(\d+)m$/;
 const CLOCK = /^(\d+):([0-5]\d)$/;
 const HOURS_ONLY = /^(\d+(?:\.\d+)?)$/;
 
 export function parseDuration(input: string, max = 24 * 60): number | null {
-	const text = latin(input.trim().toLowerCase())
+	const text = latinDigits(input.trim().toLowerCase())
 		.replace(/घण्टा|घं|घ/g, "h")
 		.replace(/मिनेट|मि/g, "m")
 		.replace(/(\d),(\d)/g, "$1.$2")
@@ -56,6 +52,13 @@ export function formatDuration(minutes: number): string {
 /** What an input shows to edit: "1:30", "" for nothing (Latin digits, which the parser reads back). */
 export const durationInput = (minutes: number): string =>
 	minutes <= 0 ? "" : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+
+/**
+ * An estimate as its field shows it: none is empty, and zero is "0:00", a set estimate
+ * of nothing, so leaving the field untouched never turns it into none.
+ */
+export const estimateInput = (minutes: number | null): string =>
+	minutes === null ? "" : minutes === 0 ? "0:00" : durationInput(minutes);
 
 /** Hours with one decimal, for charts and totals that compare sizes ("12.5"). */
 export const hoursOf = (minutes: number): number => Math.round((minutes / 60) * 10) / 10;
