@@ -19,6 +19,9 @@ import type { AnalysisInput } from "./schema";
 
 const FOR_THE_VISIT = { staleTime: Number.POSITIVE_INFINITY, gcTime: 10 * 60_000, retry: false } as const;
 
+/** How often a player Lichess is still indexing is asked about again. */
+const INDEXING_TRIES = 36;
+
 export const cloudEvalQueryOptions = (fen: string, multiPv: number) =>
 	queryOptions({
 		queryKey: chaalKeys.cloudEval(fen, multiPv),
@@ -40,8 +43,12 @@ export const explorerQueryOptions = (query: ExplorerQuery) =>
 		queryKey: chaalKeys.explorer(query),
 		queryFn: () => getChaalExplorer({ data: query }),
 		...FOR_THE_VISIT,
-		// A player still being indexed: ask again shortly for more games.
-		refetchInterval: (state) => (state.state.data?.ok && state.state.data.data.indexing ? 5_000 : false),
+		// A player still being indexed: ask again shortly for more games, for a few minutes at most.
+		refetchInterval: (state) =>
+			state.state.data?.ok && state.state.data.data.indexing && state.state.dataUpdateCount < INDEXING_TRIES
+				? 5_000
+				: false,
+		refetchIntervalInBackground: false,
 	});
 
 export const tablebaseQueryOptions = (fen: string) =>

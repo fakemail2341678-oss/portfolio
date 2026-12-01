@@ -3,13 +3,15 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { readPgn } from "@/features/chaal/chess/lib/pgn";
 import { DEFAULT_COMMUNITY_LIMITS, readCommunityLimits } from "@/features/chaal/community/lib/limits";
-import { tourPace } from "@/features/chaal/events/labels";
+import { tourPace, tourWhen } from "@/features/chaal/events/labels";
+import { tournamentPoll } from "@/features/chaal/events/lib/poll";
 import { tournamentJoinInputSchema } from "@/features/chaal/events/schema";
 import { studiesSearch, teamsSearch, tournamentPageSearch, tournamentsSearch } from "@/features/chaal/search";
 import { chapterIdOf, readStudy, splitStudy, studyAddress, tagsOf } from "@/features/chaal/studies/lib/chapters";
 import { chapterShown } from "@/features/chaal/studies/load";
 import { saveToStudyInputSchema } from "@/features/chaal/studies/schema";
-import { teamJoinInputSchema } from "@/features/chaal/teams/schema";
+import { teamInputSchema, teamJoinInputSchema } from "@/features/chaal/teams/schema";
+import { m } from "@/paraglide/messages";
 import { createLichess } from "@/server/chaal/lichess/client";
 import {
 	arenaAnswer,
@@ -144,7 +146,29 @@ function recordedSwiss(): string {
 	return file;
 }
 
+describe("A tournament's dates and polls", () => {
+	it("a Swiss tournament finished has no end Lichess gives: it says so, not its start", () => {
+		expect(tourWhen({ status: "finished", startsAt: Date.UTC(2026, 4, 1) })).toBe(m.chaal_tournament_status_finished());
+		expect(tourWhen({ status: "finished", startsAt: 0, finishesAt: Date.UTC(2026, 4, 9) })).toContain("2026");
+	});
+
+	it("is read again at its start, every 10 s while played, never once over", () => {
+		const now = 1_000_000;
+		expect(tournamentPoll("created", now + 60_000, now)).toBe(60_000);
+		expect(tournamentPoll("created", now + 3_600_000, now)).toBe(5 * 60_000);
+		expect(tournamentPoll("created", now - 5_000, now)).toBe(10_000);
+		expect(tournamentPoll("started", null, now)).toBe(10_000);
+		expect(tournamentPoll("finished", null, now)).toBe(false);
+	});
+});
+
 describe("Teams as Chaal reads them", () => {
+	it("a team's id is a slug Lichess writes with - and _", () => {
+		expect(teamInputSchema.safeParse({ id: "zhigalko_sergei-fan-club" }).success).toBe(true);
+		expect(teamJoinInputSchema.safeParse({ id: "chaturanga_rub-ksav" }).success).toBe(true);
+		expect(teamInputSchema.safeParse({ id: "Has Spaces" }).success).toBe(false);
+	});
+
 	it("maps the popular teams and a search, a page at a time", () => {
 		const popular = teamPageAnswer.parse(json(lichessFixtureName("api", "/api/team/all", [["page", "1"]])));
 		expect(popular.page).toBe(1);
@@ -266,6 +290,8 @@ describe("Community's controls and contracts", () => {
 		expect(tournamentPageSearch.parse({ kind: "swiss", page: "3" })).toEqual({ kind: "swiss", page: 3 });
 		expect(tournamentPageSearch.parse({ kind: "x", page: "1" })).toEqual({});
 		expect(teamsSearch.parse({ q: "a", page: "40" })).toEqual({});
+		expect(teamsSearch.parse({ q: 1953 })).toEqual({ q: "1953" });
+		expect(studiesSearch.parse({ by: 12345 })).toEqual({ by: "12345" });
 		expect(studiesSearch.parse({ by: "a b" })).toEqual({});
 	});
 });

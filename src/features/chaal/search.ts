@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { asTyped, dateParam } from "@/lib/list/params";
 import { CONNECT_RESULTS } from "./links";
 
 /**
@@ -35,10 +36,14 @@ export const analysisSearch = z.object({
 export const playSearch = z.object({
 	with: z.enum(["ai", "friend", "link"]).optional().catch(undefined),
 	opponent: z
-		.string()
-		.max(30)
-		.regex(/^[A-Za-z0-9_-]+$/)
-		.optional()
+		.preprocess(
+			asTyped,
+			z
+				.string()
+				.max(30)
+				.regex(/^[A-Za-z0-9_-]+$/)
+				.optional(),
+		)
 		.catch(undefined),
 	/** A pace key: "600+5" or "d3" (src/features/chaal/play/lib/controls.ts). */
 	pace: z
@@ -77,12 +82,23 @@ export const playersSearch = z.object({
 });
 export type PlayersSearch = z.infer<typeof playersSearch>;
 
-/** A day as `<input type="date">` writes it. */
-const searchDay = z
-	.string()
-	.regex(/^\d{4}-\d{2}-\d{2}$/)
-	.optional()
-	.catch(undefined);
+/** A day as `<input type="date">` writes it, and only one that exists (2026-02-99 is no filter). */
+const searchDay = dateParam();
+
+/**
+ * A text the router may have read as a number (`?q=2024` from a form without JavaScript, a
+ * name of digits): back to the text, then `schema`.
+ */
+const typed = <T extends z.ZodType>(schema: T) => z.preprocess(asTyped, schema.optional()).catch(undefined);
+
+/** A Lichess username in a URL. */
+const usernameParam = () =>
+	typed(
+		z
+			.string()
+			.max(30)
+			.regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,28}[A-Za-z0-9]$/),
+	);
 
 /**
  * A player's page (Task 81, decision 0271): the overview with one rating's details
@@ -96,12 +112,7 @@ export const playerSearch = z.object({
 	color: z.enum(["white", "black"]).optional().catch(undefined),
 	mode: z.enum(["rated", "casual"]).optional().catch(undefined),
 	result: z.enum(["win", "loss", "draw"]).optional().catch(undefined),
-	vs: z
-		.string()
-		.max(30)
-		.regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,28}[A-Za-z0-9]$/)
-		.optional()
-		.catch(undefined),
+	vs: usernameParam(),
 	since: searchDay,
 	until: searchDay,
 	before: z.coerce.number().int().positive().optional().catch(undefined),
@@ -121,7 +132,7 @@ const broadcastId = z
  */
 export const broadcastsSearch = z.object({
 	view: z.enum(["official"]).optional().catch(undefined),
-	q: z.string().trim().min(2).max(60).optional().catch(undefined),
+	q: typed(z.string().trim().min(2).max(60)),
 	page: z.coerce.number().int().min(2).max(20).optional().catch(undefined),
 });
 export type BroadcastsSearch = z.infer<typeof broadcastsSearch>;
@@ -146,7 +157,7 @@ export type TournamentPageSearch = z.infer<typeof tournamentPageSearch>;
 /** Teams (Task 83): popular ones a page at a time, a search (`q`), or the player's own (`?view=mine`). */
 export const teamsSearch = z.object({
 	view: z.enum(["mine"]).optional().catch(undefined),
-	q: z.string().trim().min(2).max(60).optional().catch(undefined),
+	q: typed(z.string().trim().min(2).max(60)),
 	page: z.coerce.number().int().min(2).max(20).optional().catch(undefined),
 });
 export type TeamsSearch = z.infer<typeof teamsSearch>;
@@ -154,11 +165,7 @@ export type TeamsSearch = z.infer<typeof teamsSearch>;
 /** Studies (Task 83): an account's public ones (`by`, else the admin's account), or the player's own (`?view=mine`). */
 export const studiesSearch = z.object({
 	view: z.enum(["mine"]).optional().catch(undefined),
-	by: z
-		.string()
-		.regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,28}[A-Za-z0-9]$/)
-		.optional()
-		.catch(undefined),
+	by: usernameParam(),
 });
 export type StudiesSearch = z.infer<typeof studiesSearch>;
 

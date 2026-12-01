@@ -1,10 +1,12 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
 import { m } from "@/paraglide/messages";
 import { isPromotion, type MoveInput, type PlayedMove, play } from "../../chess/lib/rules";
-import type { ChaalGameLine } from "../../live/lib/events";
+import { chaalKeys } from "../../keys";
+import type { ChaalChatLine, ChaalGameLine } from "../../live/lib/events";
 import { type KeepOptions, keepStreaming, type StreamStatus } from "../../live/lib/reader";
 import type { PlayCalls } from "../../play/queries";
 import type { GameAction } from "../../play/schema";
@@ -46,6 +48,9 @@ export type LiveGameView = {
 
 export const gameStreamUrl = (id: string) => `/api/chaal/stream/game/${id}`;
 
+/** The chat lines kept for a game. */
+const CHAT_KEPT = 200;
+
 const succeeded = () => true;
 const failed = () => false;
 
@@ -70,10 +75,13 @@ export function useLiveGame({
 	const [game, setGame] = useState(initial);
 	const [link, setLink] = useState<GameLink>("connecting");
 	const [downSince, setDownSince] = useState<number | null>(null);
-	const [premove, setPremove] = useState<Premove | null>(null);
+	// The premove, with how many of Lichess's moves there were when it was made: it waits for the opponent's next.
+	const [premoved, setPremoved] = useState<{ move: Premove; after: number } | null>(null);
+	const premove = premoved?.move ?? null;
 	const [berserked, setBerserked] = useState(false);
 	const latest = useRef(game);
 	latest.current = game;
+	const queryClient = useQueryClient();
 	const id = initial.full.id;
 	const over = isOver(game.state.status);
 
@@ -95,19 +103,37 @@ export function useLiveGame({
 			setLink((previous) => (next === "connecting" && previous === "offline" ? "offline" : next));
 			setDownSince((since) => (next === "open" ? null : (since ?? Date.now())));
 		};
+		let opened = 0;
 		const kept = stream(gameStreamUrl(id), {
 			reopenWhenClosed: true,
 			onStatus,
-			onLine: (value) => setGame((current) => applyLine(current, value as ChaalGameLine, monotonic())),
+			onLine: (value) => {
+				const line = value as ChaalGameLine;
+				setGame((current) => applyLine(current, line, monotonic()));
+				// The chat is kept with what was said before the page opened, so it's there when the page opens again.
+				if (line.type === "chatLine" && line.room === "player") {
+					queryClient.setQueryData(chaalKeys.chat(id), (said: ChaalChatLine[] | undefined) =>
+						[...(said ?? []), { room: line.room, username: line.username, text: line.text }].slice(-CHAT_KEPT),
+					);
+				}
+				// Lichess restates the game when its stream opens again, never what was said meanwhile: that's read again.
+				if (line.type === "gameFull") {
+					opened += 1;
+					if (opened > 1) void queryClient.invalidateQueries({ queryKey: chaalKeys.chat(id), exact: true });
+				}
+			},
 		});
 		return () => kept.stop();
-	}, [id, over, stream]);
+	}, [id, over, stream, queryClient]);
 
 	// Through the write hook (decision 0336): the move is on the board already (`withPending`),
 	// and a refusal takes it back.
 	const moving = useCrudMutation(calls.move(), {
 		invalidate: [],
-		onFailure: (error) => {
+		onFailure: (error, { uci }) => {
+			setPremoved(null);
+			// A move since (Lichess had this one after all) isn't the one that failed.
+			if (latest.current.pending?.uci !== uci) return;
 			setGame(rollback);
 			toast.error(m.chaal_live_move_refused(), { description: errorMessage(error) });
 		},
@@ -124,17 +150,24 @@ export function useLiveGame({
 	const sending = useRef(send);
 	sending.current = send;
 
-	// One premove: played as soon as the turn comes, if it's still legal then.
+	// One premove: played as soon as the opponent has moved, if it's still legal then. A takeback
+	// (fewer moves) drops it: the turn it waited for never came.
 	useEffect(() => {
-		if (!premove || !myTurn(game)) return;
-		setPremove(null);
+		if (!premoved) return;
+		if (game.moves.length < premoved.after) {
+			setPremoved(null);
+			return;
+		}
+		if (game.moves.length === premoved.after || !myTurn(game)) return;
+		const premove = premoved.move;
+		setPremoved(null);
 		const fen = fenOf(game);
 		const played = play(
 			fen,
 			isPromotion(fen, premove.from, premove.to) ? { ...premove, promotion: premove.promotion ?? "q" } : premove,
 		);
 		if (played) sending.current({ uci: played.uci, san: played.san, fen: played.fen });
-	}, [game, premove]);
+	}, [game, premoved]);
 
 	// The hook says why a refused one failed.
 	const act = (action: GameAction) => acting.mutateAsync({ id, action }).then(succeeded, failed);
@@ -144,7 +177,11 @@ export function useLiveGame({
 		link,
 		downSince,
 		premove,
-		setPremove,
+		setPremove: (move) => {
+			const current = latest.current;
+			// The player's pending move counts as made: the premove follows the opponent's answer to it.
+			setPremoved(move ? { move, after: current.moves.length + (current.pending ? 1 : 0) } : null);
+		},
 		move: (played) => {
 			if (!myTurn(latest.current)) return;
 			send({ uci: played.uci, san: played.san, fen: played.fen });

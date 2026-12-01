@@ -183,7 +183,7 @@ function ChannelBoard({
 						<div className="ch-rule flex flex-col gap-1 pt-3">
 							<p className="ch-display text-ch-head">{m.chaal_tv_channel_title({ channel })}</p>
 							<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ch-muted text-sm">
-								<span>{tvKind(game)}</span>
+								{view.id === game.id ? <span>{tvKind(game)}</span> : null}
 								<LiveDot link={link} />
 								<a
 									href={lichessGameUrl(view.id)}

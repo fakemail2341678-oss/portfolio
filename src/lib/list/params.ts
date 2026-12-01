@@ -24,7 +24,7 @@ import { PAGE_SIZES } from "@/lib/stores/preferences";
  * back to the text that was typed. The router quotes the strings it writes itself, so only
  * these arrive as numbers, booleans or null.
  */
-const asTyped = (value: unknown) =>
+export const asTyped = (value: unknown) =>
 	typeof value === "number" || typeof value === "boolean" || value === null ? String(value) : value;
 
 /** `?q=` free-text search (trimmed, at most `max` characters, "" when absent). */

@@ -63,7 +63,8 @@ export function NodeTools({
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState("");
 	const id = useId();
-	if (!node.parent || !node.san) return null;
+	// The start position has no move to mark, promote or delete: a game's opening comment is all of it.
+	const start = !node.parent || !node.san;
 	const main = isMainline(tree, node.id);
 	const comment = node.comments.join(" ");
 	const startEditing = () => {
@@ -72,11 +73,13 @@ export function NodeTools({
 	};
 	return (
 		<section
-			aria-label={m.chaal_tools_label({ move: showSan(node.san, notation) })}
+			aria-label={
+				start ? m.chaal_tools_label_start() : m.chaal_tools_label({ move: showSan(node.san ?? "", notation) })
+			}
 			className="flex flex-col gap-2"
 			data-testid="chaal-node-tools"
 		>
-			<div className="flex flex-wrap items-center gap-1">
+			<div className={start ? "hidden" : "flex flex-wrap items-center gap-1"}>
 				<fieldset className="flex items-center" aria-label={m.chaal_tools_move_symbols()}>
 					{MOVE_NAGS.map((nag) => (
 						<Button
@@ -127,7 +130,7 @@ export function NodeTools({
 					<MessageSquareTextIcon aria-hidden />
 					{comment ? m.chaal_tools_edit_comment() : m.chaal_tools_add_comment()}
 				</Button>
-				{main ? null : (
+				{start || main ? null : (
 					<>
 						<Button
 							type="button"
@@ -146,17 +149,19 @@ export function NodeTools({
 						</Button>
 					</>
 				)}
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					onClick={onDelete}
-					className="ch-press ms-auto"
-					data-testid="chaal-delete-move"
-				>
-					<Trash2Icon aria-hidden />
-					{m.chaal_tools_delete()}
-				</Button>
+				{start ? null : (
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={onDelete}
+						className="ch-press ms-auto"
+						data-testid="chaal-delete-move"
+					>
+						<Trash2Icon aria-hidden />
+						{m.chaal_tools_delete()}
+					</Button>
+				)}
 			</div>
 			{editing ? (
 				<form
@@ -169,7 +174,9 @@ export function NodeTools({
 					}}
 				>
 					<label htmlFor={id} className="sr-only">
-						{m.chaal_tools_comment_label({ move: showSan(node.san, notation) })}
+						{start
+							? m.chaal_tools_comment_label_start()
+							: m.chaal_tools_comment_label({ move: showSan(node.san ?? "", notation) })}
 					</label>
 					<Textarea
 						id={id}

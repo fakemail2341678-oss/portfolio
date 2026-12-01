@@ -37,7 +37,7 @@ import { chaalPlayMutations, type PlayCalls } from "../../play/queries";
 import type { ChaalLiveGame } from "../../play/schema";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
 import { PlayAction, PlayLayout, ZenExit } from "../../shell/components/play-layout";
-import { useZen } from "../../shell/hooks/use-zen";
+import { useNotPlaying, useZen } from "../../shell/hooks/use-zen";
 import { type LiveCalls, type LiveGameView, useLiveGame } from "../hooks/use-live-game";
 import { lichessGameUrl } from "../lib/lichess-links";
 import {
@@ -110,6 +110,7 @@ export function LiveGameBoard({
 	const ai = againstAi(game);
 	const offers = offersOf(game);
 	const { zen: zenOn, toggle: toggleZen } = useZen();
+	useNotPlaying(over);
 	// The game over asks for a choice (Analyse, Play again): zen gives the page back then.
 	const zen = zenOn && !over;
 
@@ -349,18 +350,24 @@ function GameStatus({ game }: { game: LiveGame }) {
 		return () => clearInterval(timer);
 	}, [expiration]);
 	let text: string | null = null;
+	// What a screen reader is told: whose first move is awaited, not each second.
+	let said: string | null = null;
 	if (expiration && game.moves.length < 2 && now !== null) {
 		const left = Math.max(0, expiration.millisToMove - expiration.idleMillis - (now - game.receivedAt));
-		const side = turnIn(game);
-		text =
-			side === game.color
-				? m.chaal_live_first_move_you({ seconds: String(Math.ceil(left / 1000)) })
-				: m.chaal_live_first_move_them({ seconds: String(Math.ceil(left / 1000)) });
+		const mine = turnIn(game) === game.color;
+		const seconds = String(Math.ceil(left / 1000));
+		text = mine ? m.chaal_live_first_move_you({ seconds }) : m.chaal_live_first_move_them({ seconds });
+		said = mine ? m.chaal_live_first_move_you_said() : m.chaal_live_first_move_them_said();
 	}
 	return (
-		<p className="min-h-5 text-ch-muted text-sm" aria-live="polite" data-testid="chaal-game-status">
-			{text}
-		</p>
+		<>
+			<p className="min-h-5 text-ch-muted text-sm" aria-hidden="true" data-testid="chaal-game-status">
+				{text}
+			</p>
+			<p className="sr-only" aria-live="polite">
+				{said}
+			</p>
+		</>
 	);
 }
 
@@ -474,9 +481,12 @@ function OpponentGone({ game, onAct }: { game: LiveGame; onAct: (action: "claim-
 	const left = Math.max(0, Math.ceil((game.gone.claimAt - now) / 1000));
 	const name = playerLabel(opponentOf(game));
 	return (
-		<div className="ch-hairline flex flex-col gap-2 py-3" aria-live="polite" data-testid="chaal-game-gone">
-			<p className="font-semibold">
+		<div className="ch-hairline flex flex-col gap-2 py-3" data-testid="chaal-game-gone">
+			<p className="font-semibold" aria-hidden="true">
 				{left > 0 ? m.chaal_live_gone_wait({ name, seconds: String(left) }) : m.chaal_live_gone_claim({ name })}
+			</p>
+			<p className="sr-only" aria-live="polite">
+				{left > 0 ? m.chaal_live_gone_wait_said({ name }) : m.chaal_live_gone_claim({ name })}
 			</p>
 			{left === 0 ? (
 				<div className="flex gap-2">

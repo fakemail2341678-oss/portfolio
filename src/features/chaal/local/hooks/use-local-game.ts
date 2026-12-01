@@ -6,7 +6,7 @@ import { type ClockState, remaining } from "../../chess/lib/clock";
 import { type Color, type GameResult, opposite, type PlayedMove, play, turnOf } from "../../chess/lib/rules";
 import type { Engine } from "../../engine/lib/engine";
 import { chaalKeys } from "../../keys";
-import { writeBrowserGame } from "../lib/browser";
+import { forgetSentGames, writeBrowserGame } from "../lib/browser";
 import {
 	addLocalMove,
 	canTakeBack,
@@ -29,14 +29,18 @@ import type { LocalEndReason, LocalGame, LocalGameRecord } from "../types";
  * call its actions; the board's moves come in already played (`onMove`).
  *
  * - **Clocks** run from the first move (the side that moved gets its increment), stop
- *   when the game ends or is paused, and a flag ends it (`flagResult`). A game opened
- *   again with a clock starts paused: "Continue" starts the side to move.
+ *   when the game ends or is paused, and a flag ends it (`flagResult`). They wait while the
+ *   computer can't move (it's loading, it failed, or fair play locks it). A game opened
+ *   again with a clock starts paused, on the times it was left with: "Continue" starts the
+ *   side to move.
  * - **The computer** (engine games) is Stockfish in a worker, loaded when the page opens
  *   (`await import()`), asked for a move at the game's level whenever it's its turn, and
  *   held while paused or while fair play locks the engine. It never shows a score.
  * - **Saving:** without a session, to this browser at once; with one, to the account
  *   after the moves settle (and at once when the game ends or the page goes), falling back
- *   to this browser when the server can't be reached (the frame imports it later).
+ *   to this browser when the server can't be reached (the frame imports it later). A page
+ *   that goes leaves what the account hasn't confirmed in this browser too: the browser may
+ *   drop its last call.
  */
 
 /** The computer's move shows no sooner than this after the player's, so it reads as a reply. */
@@ -79,6 +83,13 @@ const stopped = (state: ClockState, at: number): ClockState =>
 
 const clocksOf = (state: ClockState | null) => (state ? { white: state.white, black: state.black } : null);
 
+/** The game on the times its clocks stand at: what a pause, or the page going, keeps of them. */
+const keptClocks = (game: LocalGame, state: ClockState): LocalGame => ({
+	...game,
+	clocks: { white: Math.round(state.white), black: Math.round(state.black) },
+	updatedAt: new Date().toISOString(),
+});
+
 export function useLocalGame({
 	initial,
 	signedIn,
@@ -97,7 +108,12 @@ export function useLocalGame({
 	const fen = fenOf(game);
 	const turn = turnOf(fen);
 	const over = isOver(game);
-	const paused = Boolean(clock && clock.running === null && game.moves.length > 0 && !over);
+	const isEngineGame = initial.mode === "engine";
+	const computerTurn = computerToMove(game);
+	const [ready, setReady] = useState(false);
+	// The computer's turn and it can't move: its clock waits for it, with no "Continue" to press.
+	const held = isEngineGame && computerTurn && (!ready || locked);
+	const paused = Boolean(clock && clock.running === null && game.moves.length > 0 && !over && !held);
 
 	// The latest state for what outlives a render (the computer's reply, the flag's timer):
 	// written by every change at once, so a callback never acts on an older position.
@@ -127,8 +143,6 @@ export function useLocalGame({
 		status: initial.mode === "engine" ? "loading" : "off",
 		progress: 0,
 	});
-	const [ready, setReady] = useState(false);
-	const isEngineGame = initial.mode === "engine";
 	// The first one given is the one used: a new function each render mustn't restart the engine.
 	const [factory] = useState(() => makeEngine);
 	useEffect(() => {
@@ -138,6 +152,12 @@ export function useLocalGame({
 			? Promise.resolve(factory())
 			: import("../../engine/lib/engine").then(({ createEngine }) =>
 					createEngine({
+						onFail: () => {
+							if (cancelled) return;
+							engine.current = null;
+							setReady(false);
+							setComputer({ status: "failed", progress: 0 });
+						},
 						onProgress: ({ loaded, total }) =>
 							setComputer((value) => ({ ...value, progress: total > 0 ? Math.min(1, loaded / total) : 0 })),
 					}),
@@ -162,7 +182,12 @@ export function useLocalGame({
 		};
 	}, [isEngineGame, factory]);
 
-	const computerTurn = computerToMove(game);
+	useEffect(() => {
+		if (!held || !latest.current.clock?.running) return;
+		actions.hold();
+		return () => actions.resume();
+	}, [held, actions]);
+
 	useEffect(() => {
 		const current = engine.current;
 		if (!isEngineGame || !ready || !current) return;
@@ -206,6 +231,25 @@ export function useLocalGame({
 		save.queue(toRecord(game), isOver(game));
 	}, [game, save.queue]);
 	useEffect(() => save.flush, [save.flush]);
+
+	// The page going away (a closed tab, a phone switching apps) keeps the game as it stands:
+	// what waits to be written, and the time used since the last move.
+	useEffect(() => {
+		const leave = () => {
+			const { game: current, clock: state } = latest.current;
+			const runs = state?.running && !isOver(current);
+			save.leave(toRecord(runs ? keptClocks(current, stopped(state, now())) : current), Boolean(runs));
+		};
+		const onHide = () => {
+			if (document.visibilityState === "hidden") leave();
+		};
+		window.addEventListener("pagehide", leave);
+		document.addEventListener("visibilitychange", onHide);
+		return () => {
+			window.removeEventListener("pagehide", leave);
+			document.removeEventListener("visibilitychange", onHide);
+		};
+	}, [save.leave]);
 
 	const state = stateOf(game);
 	const humans: Color | null = over || paused ? null : game.mode === "board" ? turn : turn === game.color ? turn : null;
@@ -273,7 +317,8 @@ function createActions(
 					? {
 							white: next.clocks.white,
 							black: next.clocks.black,
-							running: running.running ? turnOf(fenOf(next)) : null,
+							// Clocks run from the first move: with none left, they wait for one.
+							running: running.running && next.moves.length > 0 ? turnOf(fenOf(next)) : null,
 							since: now(),
 						}
 					: running;
@@ -286,13 +331,20 @@ function createActions(
 			if (claim) end("1/2-1/2", claim);
 		},
 		pause: () => {
+			const { game: current, clock: running } = latest.current;
+			if (!running?.running) return;
+			const frozen = stopped(running, now());
+			apply(keptClocks(current, frozen), frozen);
+		},
+		/** Stops the clocks without a pause of the player's: they go on by themselves (`resume`). */
+		hold: () => {
 			const running = latest.current.clock;
 			if (running?.running) apply(latest.current.game, stopped(running, now()));
 		},
 		resume: () => {
-			const running = latest.current.clock;
-			if (running && !running.running && !isOver(latest.current.game)) {
-				apply(latest.current.game, { ...running, running: turnOf(fenOf(latest.current.game)), since: now() });
+			const { game: current, clock: running } = latest.current;
+			if (running && !running.running && current.moves.length > 0 && !isOver(current)) {
+				apply(current, { ...running, running: turnOf(fenOf(current)), since: now() });
 			}
 		},
 	};
@@ -301,17 +353,30 @@ function createActions(
 /**
  * Writes a game where it lives: this browser without a session (at once), the account with
  * one (debounced; at once for a finished game or when the page goes) through the write hook,
- * one save after another (decision 0336), and the browser again if the account's write fails.
+ * one save after another (decision 0336), and the browser again if the account's write fails,
+ * or might not finish before the page has gone.
  */
 function useGameSaver(signedIn: boolean) {
 	const queryClient = useQueryClient();
 	const session = useRef(signedIn);
 	session.current = signedIn;
-	const save = useCrudMutation(chaalLocalMutations.save(), {
-		invalidate: [chaalKeys.localGames()],
-		// Kept here until a page with the session imports it (useImportLocalGames).
-		onFailure: (_error, record) => writeBrowserGame(record),
-	});
+	/** The last record queued that the account hasn't answered. */
+	const unsaved = useRef<LocalGameRecord | null>(null);
+	const save = useCrudMutation(
+		{
+			...chaalLocalMutations.save(),
+			onSuccess: (_summary, record) => {
+				if (unsaved.current?.updatedAt === record.updatedAt) unsaved.current = null;
+				// A copy a page that was going left here: the account has it.
+				forgetSentGames([record]);
+			},
+		},
+		{
+			invalidate: [chaalKeys.localGames()],
+			// Kept here until a page with the session imports it (useImportLocalGames).
+			onFailure: (_error, record) => writeBrowserGame(record),
+		},
+	);
 	// The debouncer is made once; it sends through the hook of the latest render.
 	const sending = useRef(save.mutate);
 	sending.current = save.mutate;
@@ -329,24 +394,21 @@ function useGameSaver(signedIn: boolean) {
 				writeBrowserGame(record);
 				return;
 			}
+			unsaved.current = record;
 			saving.maybeExecute(record);
 			if (now) flush();
 		};
-		return { queue, flush };
+		const leave = (record: LocalGameRecord, changed: boolean) => {
+			if (!changed && !unsaved.current) return;
+			// Here first: this is done even if the call below never is.
+			writeBrowserGame(record);
+			if (!session.current) return;
+			unsaved.current = record;
+			saving.maybeExecute(record);
+			flush();
+		};
+		return { queue, flush, leave };
 	});
-
-	// The page going away (a closed tab, a phone switching apps) writes what's waiting.
-	useEffect(() => {
-		const onHide = () => {
-			if (document.visibilityState === "hidden") api.flush();
-		};
-		window.addEventListener("pagehide", api.flush);
-		document.addEventListener("visibilitychange", onHide);
-		return () => {
-			window.removeEventListener("pagehide", api.flush);
-			document.removeEventListener("visibilitychange", onHide);
-		};
-	}, [api]);
 
 	return api;
 }

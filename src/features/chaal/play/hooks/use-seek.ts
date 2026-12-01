@@ -16,6 +16,8 @@ export type SeekState =
 	| { state: "idle" }
 	/** In the lobby on a clock, since `since` (Date.now()), until someone accepts or the player cancels. */
 	| { state: "seeking"; key: string; since: number }
+	/** A correspondence seek being sent: the tiles wait for its answer. */
+	| { state: "posting"; key: string }
 	/** A correspondence seek waits in Lichess's lobby; its game arrives when someone joins. */
 	| { state: "posted"; key: string }
 	/** Lichess closed the seek and no game came: it expired. */
@@ -49,6 +51,8 @@ export function useSeek({
 }) {
 	const [seek, setSeek] = useState<SeekState>({ state: "idle" });
 	const running = useRef<(() => void) | null>(null);
+	/** Counts the seeks started: an answer for an earlier one changes nothing. */
+	const started = useRef(0);
 	const opened = useRef(onGame);
 	opened.current = onGame;
 
@@ -67,13 +71,16 @@ export function useSeek({
 
 	const start = async (input: SeekInput) => {
 		stop();
+		started.current += 1;
+		const mine = started.current;
 		const key = paceKey(input.pace);
 		if (input.pace.kind === "days") {
+			setSeek({ state: "posting", key });
 			try {
 				await seekDays(input);
-				setSeek({ state: "posted", key });
+				if (mine === started.current) setSeek({ state: "posted", key });
 			} catch {
-				setSeek({ state: "failed", key, status: null, reason: null });
+				if (mine === started.current) setSeek({ state: "failed", key, status: null, reason: null });
 			}
 			return;
 		}
@@ -88,7 +95,16 @@ export function useSeek({
 			if (running.current === finish) running.current = null;
 		};
 		unsubscribe = store.subscribe(() => {
-			const game = store.get().games.find((candidate) => !known.has(candidate.id) && !candidate.hasMoved);
+			const live = store.get();
+			// What Lichess restates before it has settled was there before the seek.
+			if (!live.settled) {
+				for (const game of live.games) known.add(game.id);
+				return;
+			}
+			// The seek's game: new, not moved yet, and on a clock (a correspondence seek's game is another).
+			const game = live.games.find(
+				(candidate) => !known.has(candidate.id) && !candidate.hasMoved && candidate.speed !== "correspondence",
+			);
 			if (!game) return;
 			finish();
 			setSeek({ state: "idle" });
@@ -98,6 +114,8 @@ export function useSeek({
 		setSeek({ state: "seeking", key, since: now() });
 		kept = stream(SEEK_STREAM, {
 			init: { method: "POST", body: JSON.stringify(input), headers: { "content-type": "application/json" } },
+			// Not in the lobby while it would wait to try again: the page says so at once.
+			retryRefusals: false,
 			// Lichess's keepalives come every few seconds; a minute of nothing means it's gone.
 			silenceMs: 60_000,
 			onLine: (value) => {

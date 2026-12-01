@@ -137,6 +137,8 @@ export function applyPlaying(state: LiveState, games: ReadonlyArray<ChaalEventGa
 	const readAt = { ...state.readAt };
 	for (const game of games) {
 		if (game.status && game.status !== "started" && game.status !== "created") continue;
+		// A read sent before the game ended, answered after: the end stands.
+		if (state.finished[game.id]) continue;
 		next = upsert(next, game);
 		readAt[game.id] = now;
 	}

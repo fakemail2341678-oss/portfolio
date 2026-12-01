@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, count, countDistinct, gte, isNotNull, isNull } from "drizzle-orm";
+import { and, count, countDistinct, gt, gte, isNotNull, isNull, or } from "drizzle-orm";
 import { CHAAL_GAME_MODES, type ChaalOverview, isLocalMode } from "@/features/chaal/admin/schema";
 import type { ChaalOverviewRange } from "@/features/chaal/admin/search";
 import { addDays } from "@/lib/i18n/date-only";
@@ -55,16 +55,26 @@ async function playersSince(db: Db, since: Date): Promise<number> {
 
 export async function getOverview(db: Db, range: ChaalOverviewRange, now: number = Date.now()): Promise<ChaalOverview> {
 	const today = utcDay(now);
-	const startOfToday = new Date(`${today}T00:00:00Z`);
-	const [stored, live, week, month, [connected], health] = await Promise.all([
+	const [saved, week, month, [connected], health] = await Promise.all([
 		storedDays(db, addDays(today, 1 - TREND_DAYS), today),
-		activityPerDay(db, startOfToday, new Date(now)),
 		playersSince(db, new Date(`${addDays(today, -6)}T00:00:00Z`)),
 		playersSince(db, new Date(`${addDays(today, 1 - TREND_DAYS)}T00:00:00Z`)),
-		db.select({ total: count() }).from(chConnection).where(isNull(chConnection.revokedAt)),
+		db
+			.select({ total: count() })
+			.from(chConnection)
+			.where(
+				and(
+					isNull(chConnection.revokedAt),
+					or(isNull(chConnection.expiresAt), gt(chConnection.expiresAt, new Date(now))),
+				),
+			),
 		healthState(db, "24h", now),
 	]);
-	// Today as it stands, not as the morning's rollup left it.
+	// The latest stored day was rolled up while it ran: it and what follows are counted as they
+	// stand, not as the rollup left them (0360). With none stored yet, the whole trend is.
+	const from = saved.at(-1)?.day ?? addDays(today, 1 - TREND_DAYS);
+	const stored = saved.filter((row) => row.day < from);
+	const live = await activityPerDay(db, new Date(`${from}T00:00:00Z`), new Date(now));
 	const days = fillDays([...stored, ...live], today, TREND_DAYS);
 	const inRange = days.slice(-RANGE_DAYS[range]);
 	const modes = noGames();

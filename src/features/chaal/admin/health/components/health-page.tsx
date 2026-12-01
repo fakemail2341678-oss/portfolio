@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/use-can";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
+import { chaalKeys } from "../../../keys";
 import { HEALTH_RANGE_LABELS } from "../../labels";
 import { chaalAdminMutations, chaalHealthQueryOptions } from "../../queries";
 import type { ChaalHealth, ChaalHealthEndpoint, ChaalHealthError, ChaalPing } from "../../schema";
@@ -57,6 +58,13 @@ const endpointColumns: ReadonlyArray<DataTableColumn<ChaalHealthEndpoint>> = [
 	},
 ];
 
+/** A lane's kind in words: the code's names aren't the reader's. */
+const LANE_NAMES: Readonly<Record<string, () => string>> = {
+	public: m.chaal_admin_lane_public,
+	user: m.chaal_admin_lane_user,
+	play: m.chaal_admin_lane_play,
+};
+
 const errorColumns: ReadonlyArray<DataTableColumn<ChaalHealthError>> = [
 	{
 		id: "at",
@@ -75,7 +83,7 @@ const errorColumns: ReadonlyArray<DataTableColumn<ChaalHealthError>> = [
 		cellClassName: "tabular-nums",
 		cell: (row) => (row.status === 0 ? m.chaal_admin_health_no_answer() : String(row.status)),
 	},
-	{ id: "lane", header: m.chaal_admin_col_lane, cell: (row) => row.lane },
+	{ id: "lane", header: m.chaal_admin_col_lane, cell: (row) => LANE_NAMES[row.lane]?.() ?? row.lane },
 	{
 		id: "ms",
 		header: m.chaal_admin_col_time,
@@ -91,7 +99,8 @@ const hourLabel = (iso: string, range: ChaalHealthRange) =>
 
 function PingCard() {
 	const canConfigure = useCan("chaal:configure");
-	const ping = useCrudMutation(chaalAdminMutations.ping(), { invalidate: [] });
+	// The call just made is in the page's figures: they're read again.
+	const ping = useCrudMutation(chaalAdminMutations.ping(), { invalidate: [[...chaalKeys.all, "admin", "health"]] });
 	const result: ChaalPing | undefined = ping.data;
 	return (
 		<FormCard title={m.chaal_admin_ping_title()} description={m.chaal_admin_ping_description()}>

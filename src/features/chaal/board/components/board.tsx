@@ -53,6 +53,8 @@ export type BoardProps = {
 	onPremove?: (premove: MoveInput | null) => void;
 	shapes?: ReadonlyArray<Shape>;
 	onShapesChange?: (shapes: Shape[]) => void;
+	/** The engine's arrow: drawn with the shapes, but nobody's to clear or draw over. */
+	hint?: Shape | null;
 	autoQueen?: boolean;
 	coordinates?: boolean;
 	theme?: (typeof CHAAL_BOARD_THEMES)[number];
@@ -80,6 +82,7 @@ export function Board({
 	onPremove,
 	shapes = [],
 	onShapesChange,
+	hint = null,
 	autoQueen = false,
 	coordinates = true,
 	theme = "diagram",
@@ -207,6 +210,8 @@ export function Board({
 			return;
 		}
 		if (event.button !== 0) return;
+		// A second finger while a piece is held isn't a press of its own.
+		if (!event.isPrimary && press.current && press.current.pointerId !== event.pointerId) return;
 		if (onShapesChange && shapes.length > 0) onShapesChange([]);
 		const pickable = canPick(square) && !(selected && targets.includes(square));
 		press.current = {
@@ -237,12 +242,13 @@ export function Board({
 		if (event.button === 2 && drawFrom.current) {
 			const from = drawFrom.current;
 			drawFrom.current = null;
-			if (square && onShapesChange) onShapesChange(toggleShape(shapes, { from, to: square, brush: "ink" }));
+			const drawn: Shape = square === from ? { from, brush: "ink" } : { from, to: square ?? undefined, brush: "ink" };
+			if (square && onShapesChange) onShapesChange(toggleShape(shapes, drawn));
 			return;
 		}
 		const current = press.current;
-		press.current = null;
 		if (!current || current.pointerId !== event.pointerId) return;
+		press.current = null;
 		if (current.dragging && current.from) {
 			setDrag(null);
 			if (square && square !== current.from && (dests.get(current.from) ?? []).includes(square)) {
@@ -460,7 +466,7 @@ export function Board({
 					)}
 				</div>
 
-				<Shapes shapes={shapes} orientation={orientation} />
+				<Shapes shapes={hint ? [...shapes, hint] : shapes} orientation={orientation} />
 
 				{promotion && promotionCell ? (
 					<PromotionPicker

@@ -62,8 +62,8 @@ export const getSettings = async ({
 }: Pick<ChaalAdminServices, "db" | "connectConfigured">): Promise<ChaalAdminSettings> =>
 	toAdmin(await settingsRow(db), connectConfigured);
 
-/** Text with nothing in it is no text: the page hides it (or says the default). */
-const textOrNull = (value: Localized): Localized | null => (value.en.trim() || value.ne.trim() ? value : null);
+/** Text with nothing in it is no text: the page hides it (or says the default). Nepali alone waits for its English. */
+export const textOrNull = (value: Localized): Localized | null => (value.en.trim() || value.ne.trim() ? value : null);
 
 /** What the audit log shows of a row: flat values. */
 function summary(row: Row) {

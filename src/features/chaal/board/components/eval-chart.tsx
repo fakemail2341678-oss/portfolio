@@ -16,7 +16,7 @@ export function EvalGraph({
 }: {
 	/** One score per move of the main line (null where there's none yet). */
 	scores: ReadonlyArray<Score | null>;
-	/** The move shown, as an index into `scores` (−1 for the start). */
+	/** The move shown, or the one its variation leaves the main line at, as an index into `scores` (−1 for the start). */
 	current: number;
 	onSelect?: (index: number) => void;
 	className?: string;
@@ -30,7 +30,8 @@ export function EvalGraph({
 	const pick = (event: PointerEvent<HTMLDivElement>) => {
 		const box = event.currentTarget.getBoundingClientRect();
 		if (box.width === 0 || !onSelect) return;
-		onSelect(Math.round(((event.clientX - box.left) / box.width) * last));
+		const index = Math.round(((event.clientX - box.left) / box.width) * last);
+		onSelect(Math.max(0, Math.min(last, index)));
 	};
 	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		const step = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[event.key];
@@ -47,7 +48,13 @@ export function EvalGraph({
 			aria-valuemax={scores.length}
 			aria-valuenow={current + 1}
 			aria-valuetext={known ? `${current + 1}: ${formatScore(known)}` : String(current + 1)}
-			onPointerDown={pick}
+			onPointerDown={(event) => {
+				event.currentTarget.setPointerCapture?.(event.pointerId);
+				pick(event);
+			}}
+			onPointerMove={(event) => {
+				if (event.buttons & 1) pick(event);
+			}}
 			// keys: Left and Right, Home and End along the moves, the ARIA slider's own model
 			onKeyDown={onKeyDown}
 			className={`ch-hairline h-16 w-full cursor-pointer border-t border-t-ch-hair outline-none focus-visible:ring-2 focus-visible:ring-ch-ink ${className ?? ""}`}

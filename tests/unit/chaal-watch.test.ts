@@ -11,6 +11,7 @@ import {
 	boardOf,
 	boardStateOf,
 	lichessAddress,
+	liveBoards,
 	pgnGames,
 	readBoard,
 	takeGames,
@@ -253,6 +254,26 @@ describe("a broadcast round's PGN stream", () => {
 	const pgnB =
 		'[Event "R"]\n[Site "https://lichess.org/broadcast/t/r/rOuNd001/boArD002"]\n[White "E"]\n[Black "F"]\n[Result "1/2-1/2"]\n\n1. d4 d5 1/2-1/2';
 
+	it("the boards are each read of the round, with what the stream brought on top where it's as far on", () => {
+		const game = readBoard(pgnA);
+		if (!game) throw new Error("pgnA");
+		const read = boardFromPgn("boArD001", game);
+		// A later read, further on and finished: the older streamed PGN doesn't take it back.
+		const later = {
+			...read,
+			fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+			result: "1-0" as const,
+		};
+		expect(liveBoards([later], { boArD001: game })[0]).toEqual(later);
+		// The stream ahead of the read: its board shows.
+		const earlier = { ...read, fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", lastMove: null };
+		expect(liveBoards([earlier], { boArD001: game })[0]?.lastMove).toBe("g1f3");
+		// A board only the stream has comes at the end.
+		const other = readBoard(pgnB);
+		if (!other) throw new Error("pgnB");
+		expect(liveBoards([earlier], { boArD002: other }).map((board) => board.id)).toEqual(["boArD001", "boArD002"]);
+	});
+
 	it("splits whole games, keeping a game still arriving", () => {
 		const { games, rest } = takeGames(`${pgnA}\n\n\n${pgnB}\n\n\n[Event "half`);
 		expect(games).toEqual([pgnA, pgnB]);
@@ -319,6 +340,8 @@ describe("watch's controls and URLs", () => {
 	it("drops what doesn't read from the broadcasts' URLs", () => {
 		expect(broadcastsSearch.parse({ view: "official", q: "x", page: "1" })).toEqual({ view: "official" });
 		expect(broadcastsSearch.parse({ q: "spice", page: "3" })).toEqual({ q: "spice", page: 3 });
+		// A form without JavaScript sends ?q=2024, which the router reads as a number: it's still the search.
+		expect(broadcastsSearch.parse({ q: 2024 })).toEqual({ q: "2024" });
 		expect(broadcastPageSearch.parse({ round: "9gsZmGXg", board: "bad id!" })).toEqual({ round: "9gsZmGXg" });
 		expect(broadcastSearchInputSchema.safeParse({ q: " s ", page: 1 }).success).toBe(false);
 	});

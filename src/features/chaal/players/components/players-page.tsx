@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChaalConnection } from "@/features/chaal/shell/hooks/use-chaal-connection";
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
-import { formatNumber } from "@/lib/i18n/intl";
+
 import { m } from "@/paraglide/messages";
 import { chaalLinks } from "../../links";
 import { DEFAULT_LEADERBOARD } from "../constants";
@@ -94,7 +94,7 @@ export function Progress({ value }: { value: number }) {
 		<span className="ch-figures inline-flex items-center gap-0.5 text-ch-muted text-xs">
 			<Icon aria-hidden className="size-3" />
 			<span className="sr-only">{up ? m.chaal_players_up() : m.chaal_players_down()}</span>
-			{formatNumber(Math.abs(value))}
+			{Math.abs(value)}
 		</span>
 	);
 }
@@ -123,11 +123,11 @@ export function Leaderboard({ board }: { board: ChaalLeaderboard }) {
 			<tbody>
 				{board.players.map((player, index) => (
 					<tr key={player.id} className="ch-hairline">
-						<td className="ch-figures py-2 text-ch-muted">{formatNumber(index + 1)}</td>
+						<td className="ch-figures py-2 text-ch-muted">{index + 1}</td>
 						<td className="py-2">
 							<PlayerName username={player.username} title={player.title} online={player.online} />
 						</td>
-						<td className="ch-figures py-2 text-end font-semibold">{formatNumber(player.rating)}</td>
+						<td className="ch-figures py-2 text-end font-semibold">{player.rating}</td>
 						<td className="py-2 text-end">
 							<Progress value={player.progress} />
 						</td>

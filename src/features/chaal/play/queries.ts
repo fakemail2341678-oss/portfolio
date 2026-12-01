@@ -16,6 +16,8 @@ import {
 	playChaalMove,
 	sendChaalChat,
 } from "@/functions/chaal/live-game";
+import { deletedAlready } from "@/lib/crud/write-endings";
+import { isAppError } from "@/lib/errors";
 import { chaalKeys } from "../keys";
 import type {
 	ChallengeAiInput,
@@ -32,13 +34,19 @@ import type {
  * ensures its game; its stream keeps it current.
  */
 
+const notFoundIsNull = (error: unknown) => {
+	if (isAppError(error) && error.code === "NOT_FOUND") return null;
+	throw error;
+};
+
 export const challengesQueryOptions = () =>
 	queryOptions({ queryKey: chaalKeys.challenges(), queryFn: () => getChaalChallenges(), retry: false });
 
 export const liveGameQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: chaalKeys.liveGame(id),
-		queryFn: () => getChaalLiveGame({ data: { id } }),
+		// A game that isn't the player's is no game of theirs (null), kept as an answer: the page asks nothing more.
+		queryFn: () => getChaalLiveGame({ data: { id } }).catch(notFoundIsNull),
 		// The stream carries the game after its first paint.
 		staleTime: Number.POSITIVE_INFINITY,
 		retry: false,
@@ -109,7 +117,8 @@ export const chaalPlayMutations = {
 	cancel: () =>
 		mutationOptions({
 			mutationKey: playKey("cancel"),
-			mutationFn: (id: string) => cancelChaalChallenge({ data: { id } }),
+			// One Lichess no longer has (expired, cancelled on lichess.org) is cancelled already.
+			mutationFn: (id: string) => cancelChaalChallenge({ data: { id } }).catch(deletedAlready),
 		}),
 	/** A correspondence seek (Task 78); a clock's goes through the seek stream. */
 	seekDays: () =>

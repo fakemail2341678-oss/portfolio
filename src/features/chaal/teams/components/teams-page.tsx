@@ -98,6 +98,7 @@ function Toolbar({ search }: { search: TeamsSearch }) {
 						{m.chaal_teams_search_label()}
 					</label>
 					<Input
+						key={search.q ?? ""}
 						id="chaal-team-q"
 						name="q"
 						type="search"

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { CommunityHeader, CommunityOff, ListWaiting } from "../../community/components/header";
 import { useAreaOn } from "../../community/hooks/use-community-area";
@@ -126,7 +127,7 @@ export function ArenaRow({ arena }: { arena: ArenaSummary }) {
 				</span>
 				<span className="flex flex-wrap gap-x-3 text-ch-muted text-xs">
 					<span>{tourWhen(arena)}</span>
-					<span>{m.chaal_tournament_players({ count: String(arena.nbPlayers) })}</span>
+					<span>{m.chaal_tournament_players({ count: formatNumber(arena.nbPlayers) })}</span>
 					{arena.winner ? <span>{m.chaal_tournament_winner({ name: arena.winner })}</span> : null}
 				</span>
 			</Link>

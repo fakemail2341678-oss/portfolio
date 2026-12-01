@@ -1,4 +1,4 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -18,6 +18,7 @@ import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
 import { useDisconnectLichess } from "../../../connect/hooks/use-disconnect";
 import { chaalKeys } from "../../../keys";
+import { FEATURE_NAMES } from "../../../labels";
 import { CHAAL_EVENT_STREAM, type ConnectResult, connectHref } from "../../../links";
 import type { ChaalEvent } from "../../../live/lib/events";
 import { ndjsonLines, parseLine } from "../../../live/lib/ndjson";
@@ -159,7 +160,9 @@ function ConnectionDetails({ connection }: { connection: ChaalConnection }) {
 						<StatusBadge tone="danger">{m.chaal_lab_state_revoked()}</StatusBadge>
 					) : connection.needsScopesFor.length > 0 ? (
 						<StatusBadge tone="warning">
-							{m.chaal_lab_state_scopes({ features: connection.needsScopesFor.join(", ") })}
+							{m.chaal_lab_state_scopes({
+								features: connection.needsScopesFor.map((feature) => FEATURE_NAMES[feature]()).join(", "),
+							})}
 						</StatusBadge>
 					) : (
 						<StatusBadge tone="success">{m.chaal_lab_state_ok()}</StatusBadge>
@@ -180,7 +183,9 @@ function ConnectionDetails({ connection }: { connection: ChaalConnection }) {
 /** The admin's own Lichess connection: connect, see it, disconnect. */
 function ConnectionSection() {
 	const { lichess: result } = route.useSearch();
-	const { data: connection } = useSuspenseQuery(chaalConnectionQueryOptions());
+	// useQuery: the loader read it; for an admin blocked from Chaal the read is refused, and this section says so.
+	const read = useQuery(chaalConnectionQueryOptions());
+	const connection = read.data ?? null;
 	const { data: status } = useSuspenseQuery(chaalStatusQueryOptions());
 	// The same as the player's: asks, then waits for the token's revocation (decision 0336).
 	const disconnect = useDisconnectLichess();
@@ -203,7 +208,11 @@ function ConnectionSection() {
 					<AlertDescription>{RESULT_TEXT[result]()}</AlertDescription>
 				</Alert>
 			) : null}
-			{connection ? (
+			{read.isError ? (
+				<p className="text-muted-foreground" role="alert" data-testid="ch-lab-connection-error">
+					{errorMessage(read.error)}
+				</p>
+			) : connection ? (
 				<ConnectionDetails connection={connection} />
 			) : (
 				<p className="text-muted-foreground" data-testid="ch-lab-not-connected">
@@ -247,7 +256,8 @@ function useElapsed(since: number | null) {
 
 /** Opens the event stream through our server and times it: how soon it answers, and how long until the server closes it. */
 function StreamSection() {
-	const { data: connection } = useSuspenseQuery(chaalConnectionQueryOptions());
+	// useQuery: the loader read it; refused for an admin blocked from Chaal (ConnectionSection says so).
+	const { data: connection } = useQuery(chaalConnectionQueryOptions());
 	const queryClient = useQueryClient();
 	const [state, setState] = useState<StreamState>({ kind: "idle" });
 	const abort = useRef<AbortController | null>(null);

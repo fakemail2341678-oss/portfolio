@@ -61,8 +61,9 @@ export type FenCheck = { ok: true; fen: string } | { ok: false; reason: "format"
 
 /**
  * Checks a FEN someone typed or pasted (the analysis board's setup, a link): the format and
- * chess.js's own checks, one king a side, and the side not to move not in check. A FEN of
- * four fields gets the two counters ("0 1"). Returns the normalised FEN.
+ * chess.js's own checks, one king a side and no more men than a side has, and the side not
+ * to move not in check. A FEN of four fields gets the two counters ("0 1"). Returns the
+ * normalised FEN: a right to castle whose king or rook isn't at home is no right.
  */
 export function checkFen(input: string): FenCheck {
 	const fields = input.trim().split(/\s+/);
@@ -74,6 +75,14 @@ export function checkFen(input: string): FenCheck {
 		return { ok: false, reason: "kings" };
 	}
 	if (!validateFen(fen).ok) return { ok: false, reason: "format" };
+	for (const [men, pawn] of [
+		[/[A-Z]/g, /P/g],
+		[/[a-z]/g, /p/g],
+	] as const) {
+		if ((placement.match(men) ?? []).length > 16 || (placement.match(pawn) ?? []).length > 8) {
+			return { ok: false, reason: "format" };
+		}
+	}
 	// The side that just moved can't be in check: flip the turn and ask.
 	const flipped = [fields[0], fields[1] === "w" ? "b" : "w", fields[2], "-", "0", "1"].join(" ");
 	try {
@@ -81,7 +90,25 @@ export function checkFen(input: string): FenCheck {
 	} catch {
 		return { ok: false, reason: "format" };
 	}
-	return { ok: true, fen };
+	fields[2] = castlingOf(placement, fields[2] ?? "-");
+	return { ok: true, fen: fields.join(" ") };
+}
+
+/** A rank's squares, one letter each ("-" for an empty one). */
+const squaresOfRank = (rank: string) => rank.replace(/\d/g, (count) => "-".repeat(Number(count)));
+
+/** The castling rights a position can have: chess.js keeps what a FEN claims, and would castle with a rook that isn't there. */
+function castlingOf(placement: string, rights: string): string {
+	const ranks = placement.split("/").map(squaresOfRank);
+	const white = ranks[7] ?? "";
+	const black = ranks[0] ?? "";
+	const kept = [
+		["K", white[4] === "K" && white[7] === "R"],
+		["Q", white[4] === "K" && white[0] === "R"],
+		["k", black[4] === "k" && black[7] === "r"],
+		["q", black[4] === "k" && black[0] === "r"],
+	].flatMap(([right, home]) => (home && rights.includes(right as string) ? [right as string] : []));
+	return kept.join("") || "-";
 }
 
 /** Every legal move, from square to target squares (a promotion counts once). */
@@ -163,6 +190,8 @@ export type GameEndReason =
 	| "fifty"
 	/** Lichess's own (online play, Task 77): the other player left and the win was claimed. */
 	| "left"
+	/** The other player left and a draw was claimed. */
+	| "left-draw"
 	/** Lichess ended it for a fair-play violation. */
 	| "cheat"
 	/** A player never made a first move. */

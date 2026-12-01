@@ -14,6 +14,7 @@ import { m } from "@/paraglide/messages";
 import { MiniBoard } from "../../board/components/mini-board";
 import { lichessPlayerUrl, UGC_REL } from "../../game/lib/lichess-links";
 import { chaalKeys } from "../../keys";
+import { withKeys } from "../../lib/text";
 import { chaalLinks } from "../../links";
 import type { PlayerSearch } from "../../search";
 import { PERF_NAMES } from "../labels";
@@ -171,8 +172,8 @@ function PlayerHeader({ player, viewer }: { player: ChaalPlayer; viewer: PlayerV
 									m.chaal_player_seen({ date: formatDate(player.seenAt) })
 								) : null}
 							</span>
-							{facts.map((fact) => (
-								<span key={fact}>{fact}</span>
+							{withKeys(facts).map(({ key, text }) => (
+								<span key={key}>{text}</span>
 							))}
 						</p>
 					)}
@@ -207,10 +208,10 @@ function PlayerHeader({ player, viewer }: { player: ChaalPlayer; viewer: PlayerV
 			) : null}
 			{player.profile.links.length > 0 ? (
 				<ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-					{player.profile.links.map((link) => (
-						<li key={link}>
+					{withKeys(player.profile.links).map(({ key, text: link }) => (
+						<li key={key}>
 							<a
-								href={link.startsWith("http") ? link : `https://${link}`}
+								href={/^https?:\/\//i.test(link) ? link : `https://${link}`}
 								rel={UGC_REL}
 								target="_blank"
 								className="break-all underline underline-offset-4"
@@ -245,7 +246,10 @@ function PlayerHeader({ player, viewer }: { player: ChaalPlayer; viewer: PlayerV
 function FollowButton({ username, following }: { username: string; following: boolean }) {
 	const queryClient = useQueryClient();
 	const key = playerQueryOptions(username).queryKey;
-	const mutation = useCrudMutation(chaalPlayersMutations.follow(), { invalidate: [chaalKeys.following()] });
+	// The page is read again too: what's set below is lost if the page went meanwhile.
+	const mutation = useCrudMutation(chaalPlayersMutations.follow(), {
+		invalidate: [chaalKeys.following(), chaalKeys.player(username)],
+	});
 	const setFollowing = (follow: boolean) =>
 		mutation.mutate(
 			{ username, follow },
@@ -282,22 +286,22 @@ function Overview({ player, viewer, perf }: { player: ChaalPlayer; viewer: Playe
 						{m.chaal_player_rating_of({ rating: PERF_NAMES[perf]() })}
 					</h2>
 					<Streamed
-						resetKey={`history:${perf}`}
+						resetKey={`history:${player.id}:${perf}`}
 						fallback={<Skeleton className="aspect-[2/1] w-full rounded-none sm:aspect-[5/2]" />}
 					>
 						<RatingChart username={player.username} perf={perf} />
 					</Streamed>
-					<Streamed resetKey={`perf:${perf}`} fallback={<Skeleton className="h-56 w-full rounded-none" />}>
+					<Streamed resetKey={`perf:${player.id}:${perf}`} fallback={<Skeleton className="h-56 w-full rounded-none" />}>
 						<PerfDetails username={player.username} perf={perf} />
 					</Streamed>
 				</section>
 			</div>
 			<div className="flex min-w-0 flex-col gap-6">
 				{viewer?.crosstable ? <Crosstable player={player} viewer={viewer} /> : null}
-				<Streamed resetKey="latest" fallback={<Skeleton className="h-96 w-full rounded-none" />}>
+				<Streamed resetKey={`latest:${player.id}`} fallback={<Skeleton className="h-96 w-full rounded-none" />}>
 					<LatestGames player={player} />
 				</Streamed>
-				<Streamed resetKey="activity" fallback={<Skeleton className="h-64 w-full rounded-none" />}>
+				<Streamed resetKey={`activity:${player.id}`} fallback={<Skeleton className="h-64 w-full rounded-none" />}>
 					<Activity username={player.username} />
 				</Streamed>
 			</div>
@@ -520,7 +524,10 @@ function LatestGames({ player }: { player: ChaalPlayer }) {
 					{m.chaal_player_latest()}
 				</h2>
 				{finished.length === 0 ? (
-					<p className="text-ch-muted text-sm">{m.chaal_player_games_none()}</p>
+					<p className="text-ch-muted text-sm">
+						{/* A page full of games in progress isn't a player with none. */}
+						{data.next !== null ? m.chaal_player_games_all_ongoing() : m.chaal_player_games_none()}
+					</p>
 				) : (
 					<ul className="flex flex-col">
 						{finished.map((game) => (

@@ -1,8 +1,8 @@
 import { errorMessage } from "@/components/errors/error-page";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { showSan } from "../../chess/lib/notation";
+import { figure } from "../../lib/text";
 import type { ChaalTablebase, TablebaseResult } from "../../schema";
 
 const RESULT_NAMES: Readonly<Record<TablebaseResult, () => string>> = {
@@ -46,7 +46,7 @@ function distance(tablebase: { dtm: number | null; dtz: number | null }) {
 			<abbr title={title ?? undefined} className="no-underline">
 				{label}
 			</abbr>{" "}
-			{formatNumber(Math.abs(plies))}
+			{figure(Math.abs(plies))}
 		</>
 	);
 }

@@ -5,16 +5,21 @@ import { serverEnv } from "@/server/env";
 import { redirectUriFor } from "../connect/oauth";
 import { untilUtcMidnight } from "../lichess/cache";
 import { puzzleAnswer } from "../lichess/schemas";
-import { chaalCache, chaalConnectDeps, chaalControls, chaalLichess } from "../store";
+import { chaalCache } from "../store";
 import { STREAM_WINDOW_MS } from "../stream";
+import type { ChaalAdminServices } from "./context";
+
+type LabServices = Pick<ChaalAdminServices, "connect">;
 
 /**
  * /admin/chaal/lab (Task 71, `chaal:configure`): how Chaal is set up on this server, what
  * connecting asks for, the stream's window and this instance's Lichess calls. Never a
  * token or a key: only whether one is set, and the key id new tokens are sealed with.
  */
-export async function labState(): Promise<ChaalLabState> {
-	const [deps, settings] = await Promise.all([chaalConnectDeps(), chaalControls.settings()]);
+export async function labState({ connect }: LabServices, now: number = Date.now()): Promise<ChaalLabState> {
+	const deps = await connect();
+	const settings = await deps.controls.settings();
+	const cooldown = settings.publicCooldownUntil;
 	return {
 		setup: {
 			tokenKey: deps.vault !== null,
@@ -26,8 +31,9 @@ export async function labState(): Promise<ChaalLabState> {
 		},
 		scopes: scopesFor(settings.features, settings.extraScopes),
 		streamWindowSeconds: STREAM_WINDOW_MS / 1000,
-		publicCooldownUntil: settings.publicCooldownUntil?.toISOString() ?? null,
-		counters: Object.entries(chaalLichess.counters.snapshot())
+		// The row keeps the last one, long over.
+		publicCooldownUntil: cooldown && cooldown.getTime() > now ? cooldown.toISOString() : null,
+		counters: Object.entries(deps.lichess.counters.snapshot())
 			.map(([endpoint, counts]) => ({
 				endpoint,
 				calls: counts.calls,
@@ -44,13 +50,15 @@ export async function labState(): Promise<ChaalLabState> {
  * Reads the daily puzzle through the public lane and the cache: proves the client, the lane and
  * the cache work here. The answer is the puzzles page's (`puzzleAnswer`), as they share the key (Task 80).
  */
-export async function checkPublicLane(now: () => number = Date.now): Promise<ChaalLaneCheck> {
-	const settings = await chaalControls.settings();
+export async function checkPublicLane({ connect }: LabServices, now: () => number = Date.now): Promise<ChaalLaneCheck> {
+	const { controls, lichess } = await connect();
+	const settings = await controls.settings();
 	const started = now();
 	const puzzle = await chaalCache.read(
 		{ endpoint: "puzzle-daily", path: "/api/puzzle/daily", epoch: settings.cacheEpoch },
 		untilUtcMidnight(started),
-		() => chaalLichess.json({ endpoint: "puzzle-daily", path: "/api/puzzle/daily", lane: "public" }, puzzleAnswer),
+		() => lichess.json({ endpoint: "puzzle-daily", path: "/api/puzzle/daily", lane: "public" }, puzzleAnswer),
+		{ staleMs: 0 },
 	);
 	return { puzzleId: puzzle.id, rating: puzzle.rating, ms: now() - started };
 }

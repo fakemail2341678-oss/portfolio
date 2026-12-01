@@ -14,7 +14,7 @@ import { canConnect, useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 import { STREAK_FIRST } from "../constants";
 import { useBrowserAttempts, useRecordAttempt } from "../hooks/use-attempts";
-import { type QueueChoice, usePuzzleQueue } from "../hooks/use-queue";
+import { markPlayed, playedHere, type QueueChoice, usePuzzleQueue } from "../hooks/use-queue";
 import type { TrainerResult } from "../hooks/use-trainer";
 import type { PuzzleAngle } from "../lib/angles";
 import { DEFAULT_PUZZLE_LIMITS } from "../lib/limits";
@@ -90,6 +90,7 @@ function usePuzzleShell() {
 			stats={stats}
 			lichess={signedIn ? (progress.data?.lichess ?? null) : null}
 			pending={progress.data?.pending ?? 0}
+			failed={signedIn && progress.isError ? () => void progress.refetch() : null}
 			canConnect={canConnect(status)}
 			onConnect={() => void connect()}
 		/>
@@ -151,11 +152,13 @@ function OnePuzzle({
 }: {
 	shell: Shell;
 	title: string;
-	read: { data: ChaalPuzzle | undefined; error: unknown; isPending: boolean };
+	read: { data: ChaalPuzzle | undefined; error: unknown; isPending: boolean; refetch: () => unknown };
 	mode: "daily" | "single";
 }) {
 	const extra = <Extra shell={shell} mode="daily" />;
 	if (!read.data) {
+		// Lichess down a moment is asked again; a puzzle that isn't there, or puzzles off, isn't.
+		const lasting = isAppError(read.error) && (read.error.code === "NOT_FOUND" || read.error.code === "FORBIDDEN");
 		return (
 			<PuzzlePlace
 				heading={<Heading title={title} />}
@@ -163,9 +166,16 @@ function OnePuzzle({
 				message={read.isPending ? undefined : errorText(read.error)}
 				action={
 					read.isPending ? null : (
-						<Button asChild variant="outline">
-							<Link {...chaalLinks.puzzles({ mode: "train" })}>{m.chaal_puzzle_to_training()}</Link>
-						</Button>
+						<div className="flex flex-wrap gap-2">
+							{lasting ? null : (
+								<Button type="button" onClick={() => void read.refetch()} data-testid="chaal-puzzle-retry">
+									{m.error_retry()}
+								</Button>
+							)}
+							<Button asChild variant="outline">
+								<Link {...chaalLinks.puzzles({ mode: "train" })}>{m.chaal_puzzle_to_training()}</Link>
+							</Button>
+						</div>
 					)
 				}
 				extra={extra}
@@ -270,15 +280,16 @@ function Training({ shell, choice, theme }: { shell: Shell; choice: QueueChoice;
  */
 function Streak({ shell }: { shell: Shell }) {
 	const [count, setCount] = useState(0);
+	// The streak's length the puzzle shown was chosen for: a solve raises `count` at once, the tier only on Next,
+	// so the solved puzzle stays on the board until then.
+	const [at, setAt] = useState(0);
 	const [over, setOver] = useState(false);
 	// useQuery: the loader read the first batch; a failed read shows here with Retry, which useSuspenseQuery would turn into the page's error.
 	const first = useQuery(puzzleBatchQueryOptions(STREAK_FIRST));
-	const choice: QueueChoice = { angle: "mix", difficulty: streakDifficulty(count), streak: true };
-	const nextTier = streakDifficulty(count + STREAK_TIER - (count % STREAK_TIER));
+	const choice: QueueChoice = { angle: "mix", difficulty: streakDifficulty(at), streak: true };
+	const nextTier = streakDifficulty(at + STREAK_TIER - (at % STREAK_TIER));
 	const upcoming =
-		count % STREAK_TIER >= STREAK_TIER - 2 && nextTier !== choice.difficulty
-			? { ...choice, difficulty: nextTier }
-			: null;
+		at % STREAK_TIER >= STREAK_TIER - 2 && nextTier !== choice.difficulty ? { ...choice, difficulty: nextTier } : null;
 	const queue = usePuzzleQueue({ choice, first: first.data ?? null, upcoming });
 	const best = Math.max(shell.stats.bestStreak, count);
 	const heading = (
@@ -316,16 +327,22 @@ function Streak({ shell }: { shell: Shell }) {
 				over ? (
 					<NextButton
 						onClick={() => {
-							setCount(0);
-							setOver(false);
 							queue.next();
+							setCount(0);
+							setAt(0);
+							setOver(false);
 						}}
 					>
 						<RotateCcwIcon aria-hidden />
 						{m.chaal_puzzle_streak_again()}
 					</NextButton>
 				) : (
-					<NextButton onClick={queue.next} />
+					<NextButton
+						onClick={() => {
+							queue.next();
+							setAt(count);
+						}}
+					/>
 				)
 			}
 			extra={extra}
@@ -337,11 +354,14 @@ function Streak({ shell }: { shell: Shell }) {
 function Replay({ shell, theme }: { shell: Shell; theme: PuzzleAngle }) {
 	const queryClient = useQueryClient();
 	const replay = useQuery({ ...puzzleReplayQueryOptions(theme), enabled: shell.signedIn });
-	const [index, setIndex] = useState(0);
-	const ids = replay.data?.remaining ?? [];
-	const id = ids[index];
+	const [done, setDone] = useState<ReadonlySet<string>>(() => new Set());
+	const all = replay.data?.remaining ?? [];
+	// What this visit played isn't offered again (the list is kept for the visit).
+	const ids = all.filter((each) => !done.has(each) && !playedHere(each));
+	const index = all.length - ids.length;
+	const id = ids[0];
 	const read = useQuery({ ...puzzleQueryOptions(id ?? ""), enabled: Boolean(id) });
-	const upcoming = ids[index + 1];
+	const upcoming = ids[1];
 	useEffect(() => {
 		if (upcoming) prefetch(queryClient, puzzleQueryOptions(upcoming));
 	}, [upcoming, queryClient]);
@@ -349,11 +369,11 @@ function Replay({ shell, theme }: { shell: Shell; theme: PuzzleAngle }) {
 		<Heading
 			title={m.chaal_puzzle_replay_theme({ theme: THEME_NAMES[theme]() })}
 			aside={
-				ids.length > 0 ? (
+				all.length > 0 ? (
 					<p className="ch-figures text-ch-muted text-sm">
 						{m.chaal_puzzle_replay_count({
-							index: formatNumber(Math.min(index + 1, ids.length)),
-							count: formatNumber(ids.length),
+							index: formatNumber(Math.min(index + 1, all.length)),
+							count: formatNumber(all.length),
 						})}
 					</p>
 				) : null
@@ -423,7 +443,18 @@ function Replay({ shell, theme }: { shell: Shell; theme: PuzzleAngle }) {
 			onResult={(result) =>
 				void shell.record(attemptOf(puzzle, result, { mode: "replay", angle: theme, streak: null }))
 			}
-			next={index + 1 < ids.length ? <NextButton onClick={() => setIndex(index + 1)} /> : toTraining}
+			next={
+				ids.length > 1 ? (
+					<NextButton
+						onClick={() => {
+							markPlayed(puzzle.id);
+							setDone((was) => new Set([...was, puzzle.id]));
+						}}
+					/>
+				) : (
+					toTraining
+				)
+			}
 			extra={extra}
 		/>
 	);

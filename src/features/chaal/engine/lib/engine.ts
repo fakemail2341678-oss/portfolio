@@ -33,8 +33,10 @@ export type EngineOptions = {
 	onProgress?: (progress: EngineProgress) => void;
 	/** The transposition table, in MB (`ch_settings.engine.hashMb`). */
 	hashMb?: number;
-	/** How long the handshake may take before the engine counts as failed. */
+	/** How long the start may go without a word (its download counts) before the engine counts as failed. */
 	timeoutMs?: number;
+	/** The engine stopped by itself (the worker failed): nothing it's asked after is answered. */
+	onFail?: () => void;
 };
 
 export type AnalyseOptions = { multiPv: number } & ({ depth: number } | { movetime: number });
@@ -65,6 +67,7 @@ type Job = {
 
 const READY_TIMEOUT_MS = 30_000;
 
+// The DOM's Worker types its handlers with `this` and an ErrorEvent only: the client's own shape takes any Event, as its fakes send.
 const browserWorker = (): EngineWorker => new Worker(ENGINE_SCRIPT) as unknown as EngineWorker;
 
 export function createEngine({
@@ -72,6 +75,7 @@ export function createEngine({
 	onProgress,
 	hashMb = 16,
 	timeoutMs = READY_TIMEOUT_MS,
+	onFail: onFailed,
 }: EngineOptions = {}): Engine {
 	const worker = createWorker();
 	let ended = false;
@@ -93,8 +97,26 @@ export function createEngine({
 	// A rejection nobody awaits yet isn't an unhandled error: callers see it through `ready`.
 	ready.catch(() => {});
 	let handshake: "uci" | "isready" | "done" = "uci";
-	// timer: the deadline of the engine's start, after which it failed; not a debounce or a throttle.
-	const timer = setTimeout(() => onFail(new Error("The engine didn't start in time")), timeoutMs);
+	/** Ends the worker and answers what waits for it. */
+	const end = (error: Error) => {
+		clearTimeout(timer);
+		ended = true;
+		worker.terminate();
+		const job = current;
+		current = null;
+		job?.resolve({ bestMove: null, stopped: true });
+		pending?.resolve({ bestMove: null, stopped: true });
+		pending = null;
+		onFail(error);
+	};
+	const fail = (message: string) => {
+		if (ended) return;
+		end(new Error(message));
+		onFailed?.();
+	};
+	// timer: the deadline of the engine's start, after which it failed; its download starts it again, as it's alive.
+	const deadline = () => setTimeout(() => fail("The engine didn't start in time"), timeoutMs);
+	let timer = deadline();
 
 	const start = (job: Job) => {
 		current = job;
@@ -145,22 +167,19 @@ export function createEngine({
 			if (info) job.onInfo(info);
 		}
 	};
-	worker.onerror = () => {
-		clearTimeout(timer);
-		onFail(new Error("The engine stopped"));
-		const job = current;
-		current = null;
-		job?.resolve({ bestMove: null, stopped: true });
-		pending?.resolve({ bestMove: null, stopped: true });
-		pending = null;
-	};
+	worker.onerror = () => fail("The engine stopped");
 
 	// The worker reports the .wasm's download on a port of its own (stockfish.js's `progressPort`).
-	if (onProgress && typeof MessageChannel !== "undefined") {
+	if (typeof MessageChannel !== "undefined") {
 		const channel = new MessageChannel();
 		channel.port1.onmessage = (event: MessageEvent<{ loaded?: number; total?: number }>) => {
 			const { loaded, total } = event.data ?? {};
-			if (typeof loaded === "number") onProgress({ loaded, total: total || ENGINE_WASM_BYTES });
+			if (typeof loaded !== "number" || ended) return;
+			if (handshake !== "done") {
+				clearTimeout(timer);
+				timer = deadline();
+			}
+			onProgress?.({ loaded, total: total || ENGINE_WASM_BYTES });
 		};
 		worker.postMessage({ progressPort: channel.port2 }, [channel.port2]);
 	}
@@ -224,16 +243,8 @@ export function createEngine({
 		},
 		quit: () => {
 			if (ended) return;
-			clearTimeout(timer);
-			const job = current;
-			current = null;
-			job?.resolve({ bestMove: null, stopped: true });
-			pending?.resolve({ bestMove: null, stopped: true });
-			pending = null;
 			send("quit");
-			ended = true;
-			worker.terminate();
-			onFail(new Error("The engine was closed"));
+			end(new Error("The engine was closed"));
 		},
 	};
 }

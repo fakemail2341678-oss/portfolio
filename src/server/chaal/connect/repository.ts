@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { chConnection } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 
@@ -29,12 +29,24 @@ export async function saveConnection(db: Db, connection: NewConnection, at: Date
 		.onConflictDoUpdate({ target: chConnection.userId, set: { ...connection, ...fresh } });
 }
 
-export async function deleteConnection(db: Db, userId: string): Promise<void> {
-	await db.delete(chConnection).where(eq(chConnection.userId, userId));
+/**
+ * The connection a caller read, by its sealed token too: a user who has reconnected since has
+ * another one, which what happened to the old token says nothing about.
+ */
+type ReadConnection = Pick<ChaalConnectionRow, "userId" | "token">;
+
+const sameConnection = ({ userId, token }: ReadConnection) =>
+	and(eq(chConnection.userId, userId), eq(chConnection.token, token));
+
+export async function deleteConnection(db: Db, read: ReadConnection): Promise<void> {
+	await db.delete(chConnection).where(sameConnection(read));
 }
 
-export async function markRevoked(db: Db, userId: string, at: Date): Promise<void> {
-	await db.update(chConnection).set({ revokedAt: at }).where(eq(chConnection.userId, userId));
+export async function markRevoked(db: Db, read: ReadConnection, at: Date): Promise<void> {
+	await db
+		.update(chConnection)
+		.set({ revokedAt: at })
+		.where(and(sameConnection(read), isNull(chConnection.revokedAt)));
 }
 
 export async function markUsed(db: Db, userId: string, at: Date): Promise<void> {

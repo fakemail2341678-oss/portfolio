@@ -1,7 +1,9 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { joinChaalTournament, leaveChaalTournament } from "@/functions/chaal/tournament-entry";
 import { getChaalArena, getChaalSwiss, getChaalTournaments } from "@/functions/chaal/tournaments";
+import { poll } from "@/lib/query";
 import { chaalKeys } from "../keys";
+import { PLAYED_MS, tournamentPoll } from "./lib/poll";
 import type { TournamentJoinInput, TournamentKind } from "./schema";
 
 /**
@@ -14,14 +16,16 @@ import type { TournamentJoinInput, TournamentKind } from "./schema";
 export const tournamentsQueryOptions = () =>
 	queryOptions({ queryKey: chaalKeys.tournaments(), queryFn: () => getChaalTournaments(), staleTime: 60_000 });
 
-const PLAYED_MS = 10_000;
-
 export const arenaQueryOptions = (id: string, page: number) =>
 	queryOptions({
 		queryKey: chaalKeys.arena(id, page),
 		queryFn: () => getChaalArena({ data: { id, page } }),
 		retry: false,
-		refetchInterval: (query) => (query.state.data?.arena.status === "started" ? PLAYED_MS : false),
+		...poll(PLAYED_MS),
+		refetchInterval: (query) => {
+			const arena = query.state.data?.arena;
+			return tournamentPoll(arena?.status, arena?.startsAt ?? null, Date.now());
+		},
 	});
 
 export const swissQueryOptions = (id: string) =>
@@ -29,7 +33,11 @@ export const swissQueryOptions = (id: string) =>
 		queryKey: chaalKeys.swiss(id),
 		queryFn: () => getChaalSwiss({ data: { id } }),
 		retry: false,
-		refetchInterval: (query) => (query.state.data?.swiss.status === "started" ? PLAYED_MS : false),
+		...poll(PLAYED_MS),
+		refetchInterval: (query) => {
+			const swiss = query.state.data?.swiss;
+			return tournamentPoll(swiss?.status, swiss ? (swiss.nextRoundAt ?? swiss.startsAt) : null, Date.now());
+		},
 	});
 
 /**

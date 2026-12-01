@@ -54,10 +54,13 @@ const TV_EXPORT = { moves: false, lastFen: true } as const;
 
 type Public = Pick<ChaalPublic, "cache" | "lichess" | "settings">;
 
+/** A player nobody has named yet, as a feed's without a name is. */
+const UNREAD = { id: null, name: "?", title: null, rating: null, ratingDiff: null, aiLevel: null };
+
 /**
  * The TV's channels (the ones the admin shows) with their games: who plays and, from one
- * export of their ids, each game's last position. A failed export leaves the positions out;
- * the browser's feeds bring them.
+ * export of their ids, each game's last position. A game without one (the export failed, or
+ * doesn't have it yet) is its channel alone; the browser's feed brings the rest.
  */
 export async function tv(chaal: Public): Promise<ChaalTv> {
 	requireFeature(chaal.settings, "watch");
@@ -87,8 +90,10 @@ export async function tv(chaal: Public): Promise<ChaalTv> {
 	return {
 		games: shown.flatMap(({ channel, id, color }): ChaalTvGame[] => {
 			const game = byId.get(id);
-			// A game the export doesn't have yet is still on the TV: its feed names the players.
-			if (!game) return [];
+			if (!game) {
+				const unread = { fen: null, lastMove: null, perf: null, rated: false, clock: null };
+				return [{ channel, id, orientation: color, white: UNREAD, black: UNREAD, ...unread }];
+			}
 			return [
 				{
 					channel,
@@ -191,6 +196,7 @@ export async function broadcastGame(chaal: Public, round: string, board: string)
 		{ endpoint: "broadcast-game", path, epoch: chaal.settings.cacheEpoch },
 		(text: string) => (unfinished(text) ? TTL.live : TTL.broadcasts),
 		() => chaal.lichess.pgn({ endpoint: "broadcast-game", path, lane: "public" }, PGN_MAX_BYTES),
+		{ sizeOf: (text) => text.length },
 	);
 	return { round, board, pgn };
 }

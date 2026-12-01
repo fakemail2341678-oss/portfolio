@@ -4,6 +4,7 @@ import type { ConnectResult } from "@/features/chaal/links";
 import type { ChaalConnection } from "@/features/chaal/schema";
 import { AppError } from "@/lib/errors";
 import { isUniqueViolation } from "@/server/db/crud";
+import { inTransaction } from "@/server/db/transaction";
 import type { Db } from "@/server/db/types";
 import { errorFields, log } from "@/server/log";
 import { recordActivity } from "../activity";
@@ -11,6 +12,7 @@ import type { ChaalControls, ChaalSettingsRow } from "../controls";
 import { type Lichess, LichessAuthError } from "../lichess/client";
 import { userLane } from "../lichess/lanes";
 import { accountAnswer, tokenAnswer } from "../lichess/schemas";
+import { forgetPendingAttempts } from "../puzzles/repository";
 import {
 	authorizeUrl,
 	type CallbackQuery,
@@ -46,7 +48,7 @@ export type ConnectDeps = {
 	now?: () => number;
 };
 
-export type ChaalUser = { id: string; isGuest: boolean };
+export type ChaalUser = { id: string; isGuest: boolean; impersonated?: boolean };
 
 const clock = (deps: ConnectDeps) => deps.now ?? Date.now;
 
@@ -82,7 +84,8 @@ export async function connectionView(deps: ConnectDeps, userId: string): Promise
 
 /** Why `user` may not connect now, or null when they may. */
 export async function connectRefusal(deps: ConnectDeps, user: ChaalUser): Promise<ConnectResult | null> {
-	if (!deps.vault) return "off";
+	// An admin viewing as someone would connect the admin's own Lichess account to them.
+	if (!deps.vault || user.impersonated) return "off";
 	const [settings, blocks] = await Promise.all([deps.controls.settings(), deps.controls.blocks()]);
 	if (settings.maintenance || (user.isGuest && !settings.guestsMayConnect)) return "off";
 	if (blocks.users.has(user.id)) return "blocked";
@@ -224,25 +227,29 @@ export async function completeConnect(
 	const now = clock(deps)();
 	const previous = await connectionOf(deps.db, user.id);
 	try {
-		await saveConnection(
-			deps.db,
-			{
-				userId: user.id,
-				lichessId: account.id,
-				username: account.username,
-				title: account.title,
-				token: await vault.seal(token, "token"),
-				scopes: pending.scopes,
-				expiresAt: new Date(now + expiresInSeconds * 1000),
-			},
-			new Date(now),
-		);
+		const sealed = await vault.seal(token, "token");
+		await inTransaction(deps.db, async (tx) => {
+			await saveConnection(
+				tx,
+				{
+					userId: user.id,
+					lichessId: account.id,
+					username: account.username,
+					title: account.title,
+					token: sealed,
+					scopes: pending.scopes,
+					expiresAt: new Date(now + expiresInSeconds * 1000),
+				},
+				new Date(now),
+			);
+			// Puzzles solved on another account aren't this one's to be rated on.
+			if (previous && previous.lichessId !== account.id) await forgetPendingAttempts(tx, user.id);
+		});
 	} catch (error) {
+		// Whatever failed, nothing holds the new token: it isn't left working at Lichess.
+		await revokeQuietly(deps, token, user.id);
 		// Another user connected the same account a moment ago.
-		if (isUniqueViolation(error, "ch_connection_lichess_unique")) {
-			await revokeQuietly(deps, token, user.id);
-			return "taken";
-		}
+		if (isUniqueViolation(error, "ch_connection_lichess_unique")) return "taken";
 		throw error;
 	}
 	// The new token replaced the user's earlier one (the same account or another): the old one isn't kept, so it's revoked.
@@ -261,7 +268,9 @@ export async function disconnect(deps: ConnectDeps, userId: string): Promise<voi
 	const row = await connectionOf(deps.db, userId);
 	if (!row) return;
 	await revokeSealed(deps, row.token, userId);
-	await deleteConnection(deps.db, userId);
+	await deleteConnection(deps.db, row);
+	// Results waiting for this account aren't another one's to post.
+	await forgetPendingAttempts(deps.db, userId);
 	log("info", "chaal disconnected", { lichessId: row.lichessId });
 }
 
@@ -283,8 +292,9 @@ const USE_WRITE_MS = 5 * 60_000;
 
 /**
  * Runs `use` with the user's token, for a feature: refused in maintenance, when the feature
- * is off, the user has no connection, Lichess revoked it, or it lacks the feature's scopes. A 401 from Lichess
- * inside `use` marks the connection revoked, so the UI says "Reconnect".
+ * is off, the user or their Lichess account is blocked, there is no connection, Lichess revoked
+ * it, or it lacks the feature's scopes. A 401 from Lichess inside `use` marks the connection
+ * revoked, so the UI says "Reconnect".
  */
 export async function withToken<T>(
 	deps: ConnectDeps,
@@ -292,10 +302,16 @@ export async function withToken<T>(
 	feature: ChaalFeature,
 	use: (token: string, connection: ChaalConnectionRow) => Promise<T>,
 ): Promise<T> {
-	const [row, settings] = await Promise.all([connectionOf(deps.db, userId), deps.controls.settings()]);
+	const [row, settings, blocks] = await Promise.all([
+		connectionOf(deps.db, userId),
+		deps.controls.settings(),
+		deps.controls.blocks(),
+	]);
 	requireNoMaintenance(settings);
 	requireFeature(settings, feature);
 	if (!row) throw reconnect("Lichess isn't connected");
+	// A block revokes the connection it names; one that was being made meanwhile is refused here.
+	if (blocks.users.has(userId) || blocks.lichess.has(row.lichessId)) throw reconnect("Blocked from Chaal");
 	const now = clock(deps)();
 	if (row.revokedAt || (row.expiresAt && row.expiresAt.getTime() <= now)) throw reconnect("Lichess token revoked");
 	const missing = missingScopes(feature, row.scopes);
@@ -306,17 +322,21 @@ export async function withToken<T>(
 		token = await deps.vault.open(row.token, "token");
 	} catch {
 		// Sealed with a key that was removed from CHAAL_TOKEN_KEY: only a new connection helps.
-		await markRevoked(deps.db, userId, new Date(now));
+		await markRevoked(deps.db, row, new Date(now));
 		throw reconnect("Lichess token can't be opened");
 	}
 	try {
 		const result = await use(token, row);
-		if (!row.lastUsedAt || now - row.lastUsedAt.getTime() > USE_WRITE_MS)
-			await markUsed(deps.db, userId, new Date(now));
+		if (!row.lastUsedAt || now - row.lastUsedAt.getTime() > USE_WRITE_MS) {
+			// What the call did is done: a failed note of when never makes it look undone.
+			await markUsed(deps.db, userId, new Date(now)).catch((error: unknown) =>
+				log("warn", "chaal connection use not recorded", errorFields(error)),
+			);
+		}
 		return result;
 	} catch (error) {
 		if (error instanceof LichessAuthError) {
-			await markRevoked(deps.db, userId, new Date(now));
+			await markRevoked(deps.db, row, new Date(now));
 			log("info", "chaal token revoked by lichess", { lichessId: row.lichessId });
 		}
 		throw error;

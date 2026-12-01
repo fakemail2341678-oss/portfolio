@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { isAppError } from "@/lib/errors";
-import { createLruCache, type LruOptions, type Ttl } from "@/server/cache/lru";
+import { createLruCache, type LruOptions, type ReadOptions, type Ttl } from "@/server/cache/lru";
 
 /**
  * Chaal's cache of Lichess answers (PLAN 13.5, decision 0255), on the shared LRU
@@ -11,6 +11,9 @@ import { createLruCache, type LruOptions, type Ttl } from "@/server/cache/lru";
  */
 
 const SECOND = 1_000;
+
+/** The characters of long texts (studies, broadcast games) the cache holds at most, whoever asked for them. */
+const MAX_TEXT = 48_000_000;
 
 // Each read's TTL arrives with the feature that makes it (PLAN 13.5, "Cache TTLs"): TV
 // channels 5 s, profiles and tournaments 60 s, broadcasts 5 min, leaderboards 1 h, the
@@ -45,7 +48,9 @@ export const chaalCacheKey = ({ endpoint, path, params = {}, epoch, owner }: Cha
 
 export type ChaalCache = {
 	/** `ttlMs` may depend on the answer: a position Lichess hasn't evaluated is asked again sooner. */
-	read: <T>(key: ChaalCacheKey, ttlMs: Ttl<T>, load: () => Promise<T>) => Promise<T>;
+	read: <T>(key: ChaalCacheKey, ttlMs: Ttl<T>, load: () => Promise<T>, options?: ReadOptions<T>) => Promise<T>;
+	/** Drops an answer known to have changed (a study just written to). */
+	forget: (key: ChaalCacheKey) => void;
 	size: () => number;
 };
 
@@ -55,13 +60,14 @@ const servesStale = (error: unknown) =>
 	((error.code === "RATE_LIMITED" && error.reason === "lichess-wait") || error.code === "UPSTREAM_UNAVAILABLE");
 
 export function createChaalCache(options: Omit<LruOptions, "label"> = {}): ChaalCache {
-	const lru = createLruCache({ ...options, label: "lichess" });
+	const lru = createLruCache({ maxSize: MAX_TEXT, ...options, label: "lichess" });
 	return {
 		size: lru.size,
-		read: async (key, ttlMs, load) => {
+		forget: (key) => lru.forget(chaalCacheKey(key)),
+		read: async (key, ttlMs, load, options) => {
 			const id = chaalCacheKey(key);
 			try {
-				return await lru.read(id, ttlMs, load);
+				return await lru.read(id, ttlMs, load, options);
 			} catch (error) {
 				if (servesStale(error)) {
 					const stale = lru.peek<Awaited<ReturnType<typeof load>>>(id);

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { m } from "@/paraglide/messages";
 import { nagSymbol, showSan } from "../../chess/lib/notation";
 import { type GameTree, mainline, nodeOf, type TreeNode } from "../../chess/lib/tree";
+import { withKeys } from "../../lib/text";
 
 /**
  * The moves of a game (PLAN 13.5, `MoveList`; the comps): figurine SAN, the annotator's
@@ -70,7 +71,8 @@ export function MoveList({
 		</button>
 	);
 
-	if (line.length === 0) {
+	const opening = layout === "tree" ? withKeys(nodeOf(tree, tree.root).comments) : [];
+	if (line.length === 0 && opening.length === 0) {
 		return <p className={`py-2 text-ch-muted text-sm ${className ?? ""}`}>{m.chaal_moves_empty()}</p>;
 	}
 
@@ -92,6 +94,15 @@ export function MoveList({
 
 	// Rows of a white and a black move; in `tree`, a row ends early where comments or alternatives break in.
 	const rows: ReactNode[] = [];
+	if (opening.length > 0) {
+		rows.push(
+			<li key="opening" className="ch-hairline flex flex-wrap items-baseline gap-x-0.5 py-1.5 ps-8 text-sm">
+				{opening.map(({ key, text }) => (
+					<Comment key={key} text={text} />
+				))}
+			</li>,
+		);
+	}
 	let row: { number: number; white: TreeNode | null; black: TreeNode | null } | null = null;
 	const flush = () => {
 		if (!row) return;
@@ -126,8 +137,8 @@ export function MoveList({
 					key={`aside-${node.id}`}
 					className="ch-hairline flex flex-wrap items-baseline gap-x-0.5 py-1.5 ps-8 text-sm"
 				>
-					{comments.map((comment) => (
-						<Comment key={comment} text={comment} />
+					{withKeys(comments).map(({ key, text }) => (
+						<Comment key={key} text={text} />
 					))}
 					{alternatives.map((id) => (
 						<span key={id} className="inline-flex flex-wrap items-baseline">
@@ -170,7 +181,7 @@ function variation(
 	const first = nodeOf(tree, firstId);
 	return [
 		move(first, numberOf(first, true), "side"),
-		...first.comments.map((comment) => <Comment key={`${first.id}-${comment}`} text={comment} />),
+		...withKeys(first.comments).map(({ key, text }) => <Comment key={`${first.id}-${key}`} text={text} />),
 		...continueLine(tree, first, first.comments.length > 0, move),
 	];
 }
@@ -190,7 +201,7 @@ function continueLine(
 		const main = nodeOf(tree, mainId as string);
 		out.push(move(main, numberOf(main, force), "side"));
 		force = main.comments.length > 0;
-		for (const comment of main.comments) out.push(<Comment key={`${main.id}-${comment}`} text={comment} />);
+		for (const { key, text } of withKeys(main.comments)) out.push(<Comment key={`${main.id}-${key}`} text={text} />);
 		for (const id of alternatives) {
 			out.push(
 				<span key={`alt-${id}`} className="inline-flex flex-wrap items-baseline">

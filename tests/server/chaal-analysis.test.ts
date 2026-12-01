@@ -179,6 +179,26 @@ describe("Lichess's data for the analysis board", () => {
 		expect(row?.revokedAt).not.toBeNull();
 	});
 
+	it("a reader's token problem is theirs: one who joined their call makes their own", async () => {
+		await connect("member", "lio_member");
+		const shared = chaal({ appToken: null });
+		const query = { database: "masters" as const, fen: START_FEN };
+		const [visitor, member] = await Promise.all([
+			data.explorer(shared, null, query),
+			data.explorer(shared, session("member"), query),
+		]);
+		expect(visitor).toEqual({ ok: false, reason: "token" });
+		expect(member.ok).toBe(true);
+	});
+
+	it("the app's own token refused is the app's to renew: nobody is told to reconnect", async () => {
+		fetcher.mockImplementationOnce(async () => new Response("{}", { status: 401 }));
+		expect(await data.explorer(chaal(), null, { database: "masters", fen: START_FEN })).toEqual({
+			ok: false,
+			reason: "token",
+		});
+	});
+
 	it("a player's games: the stream's last line, not indexing once it ended; a name is needed", async () => {
 		const result = await data.explorer(chaal(), null, { database: "player", fen: START_FEN, player: "Thibault" });
 		expect(result.ok && result.data.indexing).toBe(false);
@@ -209,6 +229,7 @@ describe("Lichess's data for the analysis board", () => {
 });
 
 describe("My analyses", () => {
+	const deps = () => ({ db: env.db, controls: createChaalControls(env.db, () => 0) });
 	// A new analysis carries the id the browser made for it (decision 0336).
 	const input = (tree: GameTree, title = "Ruy Lopez") => ({
 		id: newId(),
@@ -219,12 +240,12 @@ describe("My analyses", () => {
 	});
 
 	it("saves, lists, opens, updates and deletes the caller's own", async () => {
-		const saved = await analyses.saveAnalysis(env.db, "member", input(game("e4", "e5", "Nf3")));
+		const saved = await analyses.saveAnalysis(deps(), "member", input(game("e4", "e5", "Nf3")));
 		expect(saved).toMatchObject({ title: "Ruy Lopez", moves: 3, white: "Carlsen", black: "Caruana" });
 		expect((await analyses.listAnalyses(env.db, "member")).map((row) => row.id)).toEqual([saved.id]);
 		const opened = await analyses.getAnalysis(env.db, "member", saved.id);
 		expect(Object.keys(opened.tree.nodes)).toHaveLength(4);
-		const updated = await analyses.saveAnalysis(env.db, "member", {
+		const updated = await analyses.saveAnalysis(deps(), "member", {
 			...input(game("d4"), "Queen's pawn"),
 			id: saved.id,
 		});
@@ -233,10 +254,18 @@ describe("My analyses", () => {
 		expect(await analyses.listAnalyses(env.db, "member")).toEqual([]);
 	});
 
+	it("saving is refused while the admin has the analysis board off", async () => {
+		await env.db.insert(schema.chSettings).values({ id: 1, features: { analysis: false } });
+		await expect(analyses.saveAnalysis(deps(), "member", input(game("e4")))).rejects.toMatchObject({
+			code: "FORBIDDEN",
+			reason: "feature-off",
+		});
+	});
+
 	it("another player's analysis is not found, whatever the call", async () => {
-		const saved = await analyses.saveAnalysis(env.db, "member", input(game("e4")));
+		const saved = await analyses.saveAnalysis(deps(), "member", input(game("e4")));
 		await expect(analyses.getAnalysis(env.db, "other", saved.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
-		await expect(analyses.saveAnalysis(env.db, "other", { ...input(game("d4")), id: saved.id })).rejects.toMatchObject({
+		await expect(analyses.saveAnalysis(deps(), "other", { ...input(game("d4")), id: saved.id })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
 		await expect(analyses.deleteAnalysis(env.db, "other", saved.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -246,7 +275,7 @@ describe("My analyses", () => {
 
 	it("a save sent again after its answer was lost finds its row, even at the limit", async () => {
 		const first = input(game("e4", "e5"));
-		const saved = await analyses.saveAnalysis(env.db, "member", first);
+		const saved = await analyses.saveAnalysis(deps(), "member", first);
 		expect(saved.id).toBe(first.id);
 		await env.db.insert(schema.chAnalysis).values(
 			Array.from({ length: ANALYSES_PER_USER - 1 }, (_, index) => ({
@@ -257,14 +286,14 @@ describe("My analyses", () => {
 				moves: 1,
 			})),
 		);
-		await expect(analyses.saveAnalysis(env.db, "member", first)).resolves.toMatchObject({ id: first.id, moves: 2 });
+		await expect(analyses.saveAnalysis(deps(), "member", first)).resolves.toMatchObject({ id: first.id, moves: 2 });
 		expect(await analyses.listAnalyses(env.db, "member")).toHaveLength(ANALYSES_PER_USER);
 	});
 
 	it("refuses a tree whose moves don't add up", async () => {
 		const tree = game("e4", "e5");
 		const forged = { ...tree, nodes: { ...tree.nodes, "2": { ...nodeOf(tree, "2"), san: "Qh4", uci: "d8h4" } } };
-		await expect(analyses.saveAnalysis(env.db, "member", input(forged))).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		await expect(analyses.saveAnalysis(deps(), "member", input(forged))).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		expect(await analyses.listAnalyses(env.db, "member")).toEqual([]);
 	});
 
@@ -279,13 +308,13 @@ describe("My analyses", () => {
 				moves: 1,
 			})),
 		);
-		await expect(analyses.saveAnalysis(env.db, "member", input(tree))).rejects.toMatchObject({ code: "CONFLICT" });
-		await expect(analyses.saveAnalysis(env.db, "other", input(tree))).resolves.toMatchObject({ moves: 1 });
+		await expect(analyses.saveAnalysis(deps(), "member", input(tree))).rejects.toMatchObject({ code: "CONFLICT" });
+		await expect(analyses.saveAnalysis(deps(), "other", input(tree))).resolves.toMatchObject({ moves: 1 });
 	});
 
 	it("a guest's analyses join the account they sign up or in as", async () => {
-		await analyses.saveAnalysis(env.db, "guest", input(game("e4"), "Guest's"));
-		await analyses.saveAnalysis(env.db, "member", input(game("d4"), "Member's"));
+		await analyses.saveAnalysis(deps(), "guest", input(game("e4"), "Guest's"));
+		await analyses.saveAnalysis(deps(), "member", input(game("d4"), "Member's"));
 		await env.db.transaction((tx) => createChaalGuestData(vi.fn()).claim(tx, "guest", "member"));
 		expect((await analyses.listAnalyses(env.db, "member")).map((row) => row.title).sort()).toEqual([
 			"Guest's",

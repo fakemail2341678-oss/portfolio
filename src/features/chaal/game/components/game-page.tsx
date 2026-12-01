@@ -14,9 +14,10 @@ import { chaalLinks } from "../../links";
 import { liveGameQueryOptions } from "../../play/queries";
 import { replayQueryOptions } from "../../players/queries";
 import { BoardPlace, SAID_PLATE } from "../../shell/components/play-layout";
+import { useNotPlaying } from "../../shell/hooks/use-zen";
 import { SpectateBoard } from "../../watch/components/spectate-board";
 import { lichessGameUrl } from "../lib/lichess-links";
-import { inProgress } from "../load";
+import { boardPlays, inProgress } from "../load";
 import { LiveGameBoard } from "./live-game-page";
 import { ReplayBoard } from "./replay-page";
 
@@ -38,15 +39,20 @@ export function ChaalGamePage() {
 	const connected = Boolean(connection && !connection.revoked && !connection.needsScopesFor.includes("play"));
 	const playable = Boolean(session) && connected && status?.features.play !== false;
 	const live = useQuery({ ...liveGameQueryOptions(id), enabled: playable });
-	const liveGame = live.data && inProgress(live.data.game.state.status) ? live.data : null;
-	// A followed game that ended: its replay is asked for until Lichess's export has the ending.
-	const [ended, setEnded] = useState(false);
+	const liveGame =
+		live.data && inProgress(live.data.game.state.status) && boardPlays(live.data.game.variant) ? live.data : null;
+	// A followed game that ended (this one: the page stays when only its id changes): its replay is
+	// asked for until Lichess's export has the ending.
+	const [endedId, setEndedId] = useState<string | null>(null);
+	const ended = endedId === id;
 	const replay = useQuery({
 		...replayQueryOptions(id),
 		enabled: !liveGame && !(playable && live.isPending),
 		refetchInterval: (query) => (ended && query.state.data?.ongoing ? 4_000 : false),
 	});
 
+	// Anything but the player's own game going on (a replay, a game watched, a message) isn't played here.
+	useNotPlaying(!liveGame);
 	if (liveGame) return <LiveGameBoard key={id} initial={liveGame} />;
 
 	let body: ReactNode;
@@ -55,14 +61,15 @@ export function ChaalGamePage() {
 	else if (replay.data) {
 		const game = replay.data;
 		if (game.ongoing && game.standard && status?.features.watch !== false)
-			return <SpectateBoard key={id} game={game} onOver={() => setEnded(true)} />;
-		if (game.ongoing) body = <BeingPlayed id={id} canPlay={playable} />;
-		else if (!game.standard)
+			return <SpectateBoard key={id} game={game} onOver={() => setEndedId(id)} />;
+		// A variant is said first, even the player's own: Chaal's board plays standard chess only.
+		if (!game.standard)
 			body = (
 				<Said testId="chaal-game-variant" title={m.chaal_replay_variant_title()} text={m.chaal_replay_variant_body()}>
 					<LichessLink id={id} />
 				</Said>
 			);
+		else if (game.ongoing) body = <BeingPlayed id={id} canPlay={playable} />;
 		else return <ReplayBoard key={id} game={game} />;
 	} else if (replay.data === null)
 		body = (

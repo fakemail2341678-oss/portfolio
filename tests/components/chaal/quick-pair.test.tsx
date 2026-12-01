@@ -78,4 +78,44 @@ describe("quick pairing", () => {
 		expect(seekDays).toHaveBeenCalledTimes(1);
 		expect(hook.result.current.seek).toEqual({ state: "posted", key: "d3" });
 	});
+
+	it("a correspondence seek says it's being sent, and its late answer leaves a seek started since alone", async () => {
+		const { seekDays, streams, hook } = setup();
+		let answer: (value: { id: string }) => void = () => {};
+		seekDays.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		let posting: Promise<void> = Promise.resolve();
+		act(() => {
+			posting = hook.result.current.start({ pace: { kind: "days", days: 3 }, rated: false, range: "any" });
+		});
+		expect(hook.result.current.seek).toEqual({ state: "posting", key: "d3" });
+		await act(() => hook.result.current.start({ pace: RAPID, rated: false, range: "any" }));
+		await act(async () => {
+			answer({ id: "seek1234" });
+			await posting;
+		});
+		expect(hook.result.current.seek).toMatchObject({ state: "seeking", key: "600+5" });
+		expect(streams).toHaveLength(1);
+	});
+
+	it("a seek's game is a new one on a clock, after Lichess has restated what it had", async () => {
+		const { store, onGame, streams, hook } = setup();
+		await act(() => hook.result.current.start({ pace: RAPID, rated: false, range: "any" }));
+		expect(streams[0]?.options.retryRefusals).toBe(false);
+		// A correspondence game someone joined meanwhile isn't this seek's.
+		act(() =>
+			store.set((state) => ({ ...state, games: [...state.games, { ...game("corr1111"), speed: "correspondence" }] })),
+		);
+		expect(onGame).not.toHaveBeenCalled();
+		// The stream opened again: what it restates was there before.
+		act(() => store.set((state) => ({ ...state, settled: false, games: [...state.games, game("restat11")] })));
+		act(() => store.set((state) => ({ ...state, settled: true })));
+		expect(onGame).not.toHaveBeenCalled();
+		act(() => store.set((state) => ({ ...state, games: [...state.games, game("newGame2")] })));
+		expect(onGame).toHaveBeenCalledWith("newGame2");
+	});
 });

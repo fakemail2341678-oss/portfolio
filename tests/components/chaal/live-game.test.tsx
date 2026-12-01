@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { play } from "@/features/chaal/chess/lib/rules";
 import { type LiveCalls, useLiveGame } from "@/features/chaal/game/hooks/use-live-game";
-import { liveGameOf, shownMoves } from "@/features/chaal/game/lib/live-game";
-import type { ChaalGameFull, ChaalGameState } from "@/features/chaal/live/lib/events";
+import { fenOf, liveGameOf, shownMoves } from "@/features/chaal/game/lib/live-game";
+import { chaalKeys } from "@/features/chaal/keys";
+import type { ChaalChatLine, ChaalGameFull, ChaalGameState } from "@/features/chaal/live/lib/events";
 import type { KeepOptions } from "@/features/chaal/live/lib/reader";
 import type { GameAction } from "@/features/chaal/play/schema";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -128,6 +129,81 @@ describe("a game on Lichess", () => {
 		fake.push({ type: "gameState", state: STATE({ moves: ["e2e4", "e7e5", "g1f3"] }) });
 		expect(api.move).toHaveBeenCalledTimes(1);
 		expect(result.current.premove).toBeNull();
+	});
+
+	it("a premove waits for the opponent's answer: a refused move or a takeback drops it", async () => {
+		const fake = fakeStream();
+		const api = calls();
+		const { result } = renderHook(
+			() => useLiveGame({ initial: liveGameOf(FULL, "white", 0), calls: api.options, stream: fake.stream }),
+			{ wrapper },
+		);
+		api.move.mockRejectedValueOnce(Object.assign(new Error("illegal"), { code: "BAD_REQUEST" }));
+		act(() => result.current.move(play(result.current.game.startFen, "e2e4") ?? never()));
+		act(() => result.current.setPremove({ from: "d2", to: "d4" }));
+		await waitFor(() => expect(result.current.game.pending).toBeNull());
+		expect(result.current.premove).toBeNull();
+		expect(api.move).toHaveBeenCalledTimes(1);
+
+		// White to move at ply 2, premoved; Lichess takes White's move back: the turn it waited for never came.
+		fake.push({ type: "gameState", state: STATE({ moves: ["e2e4", "e7e5", "g1f3"] }) });
+		act(() => result.current.setPremove({ from: "f1", to: "c4" }));
+		fake.push({ type: "gameState", state: STATE({ moves: ["e2e4", "e7e5"] }) });
+		expect(result.current.premove).toBeNull();
+		expect(api.move).toHaveBeenCalledTimes(1);
+	});
+
+	it("an earlier move's late failure leaves the move made since alone", async () => {
+		const fake = fakeStream();
+		const api = calls();
+		let fail: (error: Error) => void = () => {};
+		api.move.mockImplementationOnce(
+			() =>
+				new Promise<void>((_resolve, reject) => {
+					fail = reject;
+				}),
+		);
+		const { result } = renderHook(
+			() => useLiveGame({ initial: liveGameOf(FULL, "white", 0), calls: api.options, stream: fake.stream }),
+			{ wrapper },
+		);
+		act(() => result.current.move(play(result.current.game.startFen, "e2e4") ?? never()));
+		// Lichess had it after all: the stream says so, and Black answers.
+		fake.push({ type: "gameState", state: STATE({ moves: ["e2e4", "e7e5"] }) });
+		act(() => result.current.move(play(fenOf(result.current.game), "g1f3") ?? never()));
+		expect(result.current.game.pending?.uci).toBe("g1f3");
+		// Both calls are out: the first one's answer is the one still to come.
+		await waitFor(() => expect(api.move).toHaveBeenCalledTimes(2));
+		await act(async () => {
+			fail(Object.assign(new Error("timed out"), { code: "UPSTREAM_UNAVAILABLE" }));
+			// The failure's whole way through the write hook.
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(result.current.game.pending?.uci).toBe("g1f3");
+	});
+
+	it("the chat is kept with what was said before, and read again when the stream opens again", async () => {
+		const fake = fakeStream();
+		const client = new QueryClient();
+		client.setQueryData(chaalKeys.chat("game1234"), [{ room: "player", username: "Them", text: "hi" }]);
+		renderHook(
+			() => useLiveGame({ initial: liveGameOf(FULL, "white", 0), calls: calls().options, stream: fake.stream }),
+			{
+				wrapper: ({ children }: { children: ReactNode }) => (
+					<QueryClientProvider client={client}>{children}</QueryClientProvider>
+				),
+			},
+		);
+		fake.push({ type: "gameFull", game: FULL });
+		fake.push({ type: "chatLine", room: "player", username: "Me", text: "good luck" });
+		fake.push({ type: "chatLine", room: "spectator", username: "Someone", text: "go" });
+		expect(client.getQueryData<ChaalChatLine[]>(chaalKeys.chat("game1234"))?.map((line) => line.text)).toEqual([
+			"hi",
+			"good luck",
+		]);
+		expect(client.getQueryState(chaalKeys.chat("game1234"))?.isInvalidated).toBe(false);
+		fake.push({ type: "gameFull", game: FULL });
+		expect(client.getQueryState(chaalKeys.chat("game1234"))?.isInvalidated).toBe(true);
 	});
 
 	it("a reconnect restates the game; the link's state follows the stream, and it stops when the game is over", () => {

@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { useSession } from "@/hooks/use-session";
+import { newId } from "@/lib/crud/write";
 import { m } from "@/paraglide/messages";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
@@ -27,7 +28,7 @@ export function useStartLocalGame() {
 		onFailure: (_error, record) => keepInBrowser(record),
 	});
 	return async (setup: LocalSetup) => {
-		const record = toRecord(newLocalGame(setup, crypto.randomUUID(), new Date()));
+		const record = toRecord(newLocalGame(setup, newId(), new Date()));
 		if (signedIn) {
 			queryClient.setQueryData(chaalKeys.localGame(record.id), record);
 			save.mutate(record);

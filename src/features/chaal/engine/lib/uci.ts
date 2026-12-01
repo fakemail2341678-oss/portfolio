@@ -48,7 +48,10 @@ export function readInfo(line: string, blackToMove: boolean): EngineInfo | null 
 			if (words[index + 3] === "lowerbound" || words[index + 3] === "upperbound") return null;
 			const sign = blackToMove ? -1 : 1;
 			if (kind === "cp") score = { cp: value * sign };
-			else if (kind === "mate") score = { mate: value * sign };
+			// "mate 0": the side to move is mated, so the other one did it.
+			else if (kind === "mate") {
+				score = value === 0 ? { mate: 0, by: blackToMove ? "white" : "black" } : { mate: value * sign };
+			}
 			index += 2;
 			continue;
 		}

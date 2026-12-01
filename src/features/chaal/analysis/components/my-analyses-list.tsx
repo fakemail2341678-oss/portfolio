@@ -31,24 +31,22 @@ export function MyAnalyses({
 	signedIn: boolean;
 	currentId: string | null;
 	onOpen: (id: string) => void;
-	/** The analysis shown was deleted: the board stays, unsaved. */
+	/** An analysis was deleted: a board showing it stays, unsaved. */
 	onDeleted: (id: string) => void;
 }) {
 	const { data: read, isPending, error } = useQuery({ ...analysesQueryOptions(), enabled: open && signedIn });
 	const rows = useCrudCollection(chaalAnalysisRows);
 	const data = useLiveRows(rows, read);
 	// Gone at once with Undo (decision 0336); the board it was open on forgets it once the server has.
-	const remove = useCrudMutation(chaalAnalysisMutations.delete(), {
+	const deleting = {
+		...chaalAnalysisMutations.delete(),
+		onSuccess: (_done: unknown, id: string) => onDeleted(id),
+	};
+	const remove = useCrudMutation(deleting, {
 		invalidate: [chaalKeys.analyses()],
 		optimistic: (id) => deleteRows(rows, [id]),
 		undo: (id) => deletedMessage(rows, [id], (row) => row.title),
 	});
-	const onDelete = (id: string) =>
-		remove.mutate(id, {
-			onSuccess: () => {
-				if (id === currentId) onDeleted(id);
-			},
-		});
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
@@ -99,7 +97,7 @@ export function MyAnalyses({
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										onClick={() => onDelete(analysis.id)}
+										onClick={() => remove.mutate(analysis.id)}
 										aria-label={m.chaal_analyses_delete_named({ title: analysis.title })}
 										title={m.chaal_analyses_delete()}
 									>

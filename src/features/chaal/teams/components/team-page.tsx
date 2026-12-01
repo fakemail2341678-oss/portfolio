@@ -17,6 +17,7 @@ import { useAreaOn, useLichessFor } from "../../community/hooks/use-community-ar
 import { ArenaRow } from "../../events/components/tournaments-page";
 import { tourKind, tourWhen } from "../../events/labels";
 import type { SwissSummary } from "../../events/schema";
+import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
 import { chaalTeamsMutations, teamQueryOptions } from "../queries";
 import type { ChaalTeam, ChaalTeamPage as TeamPageData, TeamPerson } from "../schema";
@@ -183,7 +184,9 @@ function Membership({ page }: { page: TeamPageData }) {
 function JoinTeam({ team }: { team: ChaalTeam }) {
 	const field = useId();
 	// Waits for Lichess (PLAN 15.6); the page reads the team again after.
-	const join = useCrudMutation(chaalTeamsMutations.join(), { invalidate: [teamQueryOptions(team.id).queryKey] });
+	const join = useCrudMutation(chaalTeamsMutations.join(), {
+		invalidate: [teamQueryOptions(team.id).queryKey, chaalKeys.myTeams()],
+	});
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
@@ -224,7 +227,9 @@ function JoinTeam({ team }: { team: ChaalTeam }) {
 
 function Leave({ id }: { id: string }) {
 	// Waits for Lichess (PLAN 15.6); the page reads the team again after.
-	const leave = useCrudMutation(chaalTeamsMutations.leave(), { invalidate: [teamQueryOptions(id).queryKey] });
+	const leave = useCrudMutation(chaalTeamsMutations.leave(), {
+		invalidate: [teamQueryOptions(id).queryKey, chaalKeys.myTeams()],
+	});
 	return (
 		<Button
 			type="button"

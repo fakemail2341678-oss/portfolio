@@ -12,8 +12,8 @@ import type { ChaalColor } from "../live/lib/events";
 /** An arena's or a Swiss tournament's id. */
 export const tournamentIdSchema = z.string().regex(/^[A-Za-z0-9]{8}$/);
 
-/** A team's id: its name as a slug. */
-export const teamSlugSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
+/** A team's id: its name as a slug, which Lichess writes with `-` and `_` ("zhigalko_sergei-fan-club"). */
+export const teamSlugSchema = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,79}$/);
 
 export const TOURNAMENT_KINDS = ["arena", "swiss"] as const;
 export type TournamentKind = (typeof TOURNAMENT_KINDS)[number];

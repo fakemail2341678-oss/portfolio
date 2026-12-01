@@ -18,6 +18,7 @@ import type {
 	SeekInput,
 } from "@/features/chaal/play/schema";
 import { AppError } from "@/lib/errors";
+import { errorFields, log } from "@/server/log";
 import { recordActivity } from "../activity";
 import { type ConnectDeps, requireFeature, withToken } from "../connect/service";
 import { playLane, userLane } from "../lichess/lanes";
@@ -41,6 +42,9 @@ import {
  * checks only the shapes. A challenge kept open for a clock goes through the stream route
  * (src/server/chaal/stream.ts), not here.
  */
+
+/** How long a game's stream may take to say the game, when only that is read. */
+const FIRST_LINE_MS = 12_000;
 
 /** What a challenge or an AI game asks Lichess for, as its form. */
 export function paceForm(pace: ChallengePlayerInput["pace"]): Record<string, string> {
@@ -153,14 +157,28 @@ export async function openChallenge(
 			},
 			openChallengeAnswer,
 		);
-		await deps.lichess.send({
-			endpoint: "challenge-accept",
-			method: "POST",
-			path: `/api/challenge/${challenge.id}/accept`,
-			params: { color },
-			token,
-			lane: userLane(userId),
-		});
+		try {
+			await deps.lichess.send({
+				endpoint: "challenge-accept",
+				method: "POST",
+				path: `/api/challenge/${challenge.id}/accept`,
+				params: { color },
+				token,
+				lane: userLane(userId),
+			});
+		} catch (error) {
+			// Nobody has its link: it isn't left open at Lichess for a day.
+			await deps.lichess
+				.send({
+					endpoint: "challenge-cancel",
+					method: "POST",
+					path: `/api/challenge/${challenge.id}/cancel`,
+					token,
+					lane: userLane(userId),
+				})
+				.catch((failed: unknown) => log("warn", "chaal challenge cancel failed", errorFields(failed)));
+			throw error;
+		}
 		const link = color === "white" ? challenge.urlBlack : challenge.urlWhite;
 		return { id: challenge.id, link: lichessLink(link, challenge.id, deps.lichess.config.apiBase), color };
 	});
@@ -217,7 +235,8 @@ export function liveGame(deps: ConnectDeps, userId: string, gameId: string): Pro
 			path: `/api/board/game/stream/${gameId}`,
 			token,
 			lane: userLane(userId),
-			signal: abort.signal,
+			// Its headers come in time or not at all (the client's own limit); its first line too.
+			signal: AbortSignal.any([abort.signal, AbortSignal.timeout(FIRST_LINE_MS)]),
 		});
 		let first: unknown;
 		try {
@@ -226,6 +245,8 @@ export function liveGame(deps: ConnectDeps, userId: string, gameId: string): Pro
 				first = parseLine(line);
 				break;
 			}
+		} catch (error) {
+			throw new AppError("UPSTREAM_UNAVAILABLE", "Lichess game stream: no first line", { cause: error });
 		} finally {
 			abort.abort();
 		}

@@ -8,6 +8,8 @@ import { createJobQueue, type JobQueue } from "@/lib/job-queue";
  * for moves, so a move never waits behind a slow read. Streams don't take a lane: they stay
  * open for minutes, and Lichess expects them alongside the calls.
  */
+export type LichessHost = "api" | "explorer" | "tablebase";
+
 export type LaneKey = "public" | `user:${string}` | `play:${string}`;
 
 export const userLane = (connectionId: string): LaneKey => `user:${connectionId}`;
@@ -17,8 +19,15 @@ export const playLane = (connectionId: string): LaneKey => `play:${connectionId}
 export const laneKind = (lane: LaneKey): "public" | "user" | "play" =>
 	lane === "public" ? "public" : lane.startsWith("play:") ? "play" : "user";
 
-/** A lane's cooldown key: the public lane's own, or the connection's (its two lanes share one). */
-export const cooldownKey = (lane: LaneKey): string => (lane === "public" ? "public" : `conn:${lane.split(":")[1]}`);
+/**
+ * A lane's cooldown key: the public lane's own, or the connection's (its two lanes share one).
+ * The explorer and the tablebase are other servers with limits of their own: one of them
+ * asking to wait says nothing about lichess.org, where the moves are played.
+ */
+export const cooldownKey = (lane: LaneKey, host: LichessHost = "api"): string => {
+	const key = lane === "public" ? "public" : `conn:${lane.split(":")[1]}`;
+	return host === "api" ? key : `${host}:${key}`;
+};
 
 export type Lanes = {
 	run: <T>(lane: LaneKey, task: () => Promise<T>) => Promise<T>;

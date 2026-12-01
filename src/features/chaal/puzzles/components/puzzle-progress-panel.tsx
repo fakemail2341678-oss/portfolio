@@ -106,16 +106,40 @@ export function PuzzleProgress({
 	stats,
 	lichess,
 	pending,
+	failed = null,
 	canConnect,
 	onConnect,
 }: {
 	stats: PuzzleStats;
 	lichess: ChaalPuzzleProgress["lichess"] | null;
 	pending: number;
+	/** The account's progress couldn't be read: asks again. Its figures aren't shown as none. */
+	failed?: (() => void) | null;
 	canConnect: boolean;
 	onConnect: () => void;
 }) {
 	const weak = weakestThemes(stats);
+	if (failed) {
+		return (
+			<section
+				className="ch-rule flex min-h-[16rem] flex-col gap-3 pt-3"
+				aria-labelledby="chaal-puzzle-progress"
+				data-testid="chaal-puzzle-progress"
+			>
+				<h2 id="chaal-puzzle-progress" className="ch-display text-ch-head">
+					{m.chaal_puzzle_progress()}
+				</h2>
+				<p className="text-sm" role="alert">
+					{m.chaal_puzzle_progress_failed()}
+				</p>
+				<div>
+					<Button type="button" variant="outline" size="sm" onClick={failed}>
+						{m.error_retry()}
+					</Button>
+				</div>
+			</section>
+		);
+	}
 	return (
 		<section
 			className="ch-rule flex min-h-[16rem] flex-col gap-3 pt-3"

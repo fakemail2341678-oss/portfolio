@@ -276,16 +276,52 @@ describe("Studies on the server", () => {
 		expect(calls.map((call) => call.token)).toEqual(["lio_member", null]);
 	});
 
+	it("a study that isn't the asker's to read is a 404, for nobody and for a connected player", async () => {
+		fetcher.mockImplementationOnce(async () => new Response("This study is now private", { status: 401 }));
+		await expect(studies.study(chaal(), null, STUDY)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await connect("member");
+		fetcher.mockImplementationOnce(async () => new Response("", { status: 403 }));
+		await expect(studies.study(chaal(), session("member"), STUDY)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		// The token is fine: it's the study that isn't theirs.
+		expect((await env.db.select().from(schema.chConnection))[0]?.revokedAt).toBeNull();
+	});
+
+	it("while Lichess asks a connection to wait, a page falls back to what anyone may read; a private study says wait", async () => {
+		await connect("member");
+		const shared = chaal();
+		fetcher.mockImplementationOnce(async () => Response.json({}, { status: 429 }));
+		expect((await studies.study(shared, session("member"), STUDY)).chapters.length).toBeGreaterThan(1);
+		const apart = chaal();
+		fetcher.mockImplementationOnce(async () => Response.json({}, { status: 429 }));
+		fetcher.mockImplementationOnce(async () => new Response("", { status: 401 }));
+		await expect(studies.study(apart, session("member"), "abcdEFGH")).rejects.toMatchObject({ reason: "lichess-wait" });
+	});
+
+	it("another Lichess account reads nothing the first one's token opened", async () => {
+		await connect("member");
+		const shared = chaal();
+		await studies.study(shared, session("member"), STUDY);
+		await env.db.update(schema.chConnection).set({ lichessId: "second_li", username: "second_li" });
+		await studies.study(shared, session("member"), STUDY);
+		expect(calls).toHaveLength(2);
+	});
+
 	it("the player's studies, and saving the board as a chapter", async () => {
 		await connect("member");
+		const shared = chaal();
+		await studies.study(shared, session("member"), STUDY);
 		await studies.myStudies(deps(), "member");
-		const saved = await studies.saveToStudy(deps(), "member", {
+		const saved = await studies.saveToStudy({ ...deps(), cache: shared.cache }, "member", {
 			study: STUDY,
 			name: "My line",
 			pgn: "1. e4 e5 *",
 			orientation: "black",
 		});
 		expect(saved).toEqual({ study: STUDY, chapter: "newCHAP1" });
+		// The study has a chapter more: the page it opens reads it again.
+		await studies.study(shared, session("member"), STUDY);
+		expect(calls.splice(-1)[0]?.url.pathname).toBe(`/api/study/${STUDY}.pgn`);
+		calls.shift();
 		expect(paths()).toEqual(["GET /api/study/by/member_li", `POST /api/study/${STUDY}/import-pgn`]);
 		expect(form(calls[1])).toEqual({ pgn: "1. e4 e5 *", name: "My line", orientation: "black", variant: "standard" });
 	});

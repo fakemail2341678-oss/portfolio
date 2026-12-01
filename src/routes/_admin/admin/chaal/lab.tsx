@@ -19,7 +19,8 @@ export const Route = createFileRoute("/_admin/admin/chaal/lab")({
 		]);
 		await Promise.all([
 			ensureQuery(context.queryClient, chaalLabQueryOptions()),
-			ensureQuery(context.queryClient, chaalConnectionQueryOptions()),
+			// An admin blocked from Chaal is refused their own connection: the lab says so in its place.
+			ensureQuery(context.queryClient, chaalConnectionQueryOptions()).catch(() => undefined),
 			ensureQuery(context.queryClient, chaalStatusQueryOptions()),
 		]);
 	},

@@ -10,7 +10,8 @@ import { CHAT_MAX } from "../../play/schema";
 
 /**
  * The players' chat (PLAN Task 77, "chat (if allowed)"): what was said before the page
- * opened, then the stream's lines, and a line to write. Other people's words are shown as
+ * opened with the stream's lines after it, read again when the stream opens again, and a
+ * line to write. Other people's words are shown as
  * text, never HTML (PLAN 13.6). Hidden against the Lichess AI and while the admin has chat
  * off; Lichess itself may keep a player's lines from showing (a kid account).
  */
@@ -30,7 +31,8 @@ export function LiveChat({
 	const [text, setText] = useState("");
 	const [sending, setSending] = useState(false);
 	const list = useRef<HTMLOListElement>(null);
-	const shown = [...(history.data ?? []), ...lines.filter((line) => line.room === "player")];
+	// The stream's lines join the history as they come (use-live-game.ts); without a history, they're all there is.
+	const shown = history.data ?? lines.filter((line) => line.room === "player");
 
 	// The newest line stays in view as lines arrive.
 	useEffect(() => {
@@ -85,7 +87,9 @@ export function LiveChat({
 					value={text}
 					onChange={(event) => setText(event.target.value)}
 					maxLength={CHAT_MAX}
-					disabled={disabled || sending}
+					// Read-only while a line is sent: a disabled field would drop the focus.
+					disabled={disabled}
+					readOnly={sending}
 					aria-label={m.chaal_live_chat_say()}
 					placeholder={m.chaal_live_chat_say()}
 					autoComplete="off"

@@ -37,18 +37,34 @@ export function canUse(
 	);
 }
 
-/** `read` with the viewer's token, or null when it can't be used or Lichess refused it. */
+/** A personal cache entry's owner: the connection, so another account's answers never follow a change of account. */
+export const connectionOwner = (row: ChaalConnectionRow): string => `${row.userId}:${row.lichessId}`;
+
+/**
+ * Whether the public read stands in for the viewer's own: their token is refused, Lichess
+ * asks it to wait (the public lane has its own cooldown), or it can't answer now.
+ */
+export const fallsBack = (error: unknown): boolean =>
+	isAppError(error) &&
+	(error.reason === "lichess-reconnect" || error.reason === "lichess-wait" || error.code === "UPSTREAM_UNAVAILABLE");
+
+/**
+ * `read` with the viewer's token, or null when it can't be used or Lichess didn't answer it
+ * (`onFailure` is told why).
+ */
 export async function readAsViewer<T>(
 	chaal: ChaalPublic,
 	viewer: Viewer | null,
 	feature: ChaalFeature,
 	read: (token: string, row: ChaalConnectionRow) => Promise<T>,
+	onFailure?: (error: unknown) => void,
 ): Promise<T | null> {
 	if (!viewer || !canUse(chaal, viewer.row, feature)) return null;
 	try {
 		return await withToken(viewer.deps, viewer.userId, feature, read);
 	} catch (error) {
-		if (isAppError(error) && error.reason === "lichess-reconnect") return null;
-		throw error;
+		if (!fallsBack(error)) throw error;
+		onFailure?.(error);
+		return null;
 	}
 }

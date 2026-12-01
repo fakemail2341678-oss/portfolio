@@ -4,8 +4,10 @@ import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { useChaalConnection } from "@/features/chaal/shell/hooks/use-chaal-connection";
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
 import { m } from "@/paraglide/messages";
+import { connectionState } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 import { dailyPuzzleQueryOptions } from "../../puzzles/queries";
+import type { ChaalConnection } from "../../schema";
 import { TvGrid } from "../../watch/components/tv-page";
 import { tvQueryOptions } from "../../watch/queries";
 import { chaalHomeQueryOptions } from "../queries";
@@ -32,7 +34,8 @@ function Entry({ link, title, body, testId }: { link: LinkOptions; title: string
 }
 
 /** The ways into the rest of Chaal (the admin's "Start here"): ruled rows, four to a line on a laptop. */
-function Start({ connection }: { connection: { username: string } | null | undefined }) {
+function Start({ connection }: { connection: ChaalConnection | null | undefined }) {
+	const state = connectionState(connection);
 	return (
 		<section aria-labelledby="chaal-start" className={HOME_SECTION}>
 			<h2 id="chaal-start" className="ch-display ch-rule pt-4 text-ch-head">
@@ -47,9 +50,16 @@ function Start({ connection }: { connection: { username: string } | null | undef
 				/>
 				<Entry
 					link={chaalLinks.settings("connection")}
-					title={connection ? m.chaal_home_entry_connected() : m.chaal_home_entry_connect()}
+					title={
+						// A connection Lichess refused, or one that lacks a scope, isn't connected: as HomePlay says.
+						state === "ok"
+							? m.chaal_home_entry_connected()
+							: state === "attention"
+								? m.chaal_reconnect()
+								: m.chaal_home_entry_connect()
+					}
 					body={
-						connection
+						connection && state === "ok"
 							? m.chaal_home_entry_connected_body({ username: connection.username })
 							: m.chaal_home_entry_connect_body()
 					}
@@ -81,7 +91,8 @@ function TvRow() {
 	const off = status?.features.watch === false;
 	// useQuery: the loader read it; a failed read leaves the row out rather than failing the home, which useSuspenseQuery would.
 	const tv = useQuery({ ...tvQueryOptions(), enabled: !off });
-	const games = tv.data?.games.slice(0, 4) ?? [];
+	// Games Lichess hasn't exported yet have no position: the home's still row has nothing to draw for them.
+	const games = tv.data?.games.filter((game) => game.fen !== null).slice(0, 4) ?? [];
 	if (off || games.length === 0) return null;
 	return (
 		<section aria-labelledby="chaal-home-tv" className={HOME_SECTION} data-testid="chaal-home-tv">

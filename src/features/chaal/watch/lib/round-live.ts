@@ -138,6 +138,30 @@ export function boardFromPgn(id: string, game: PgnGame): BroadcastBoard {
 	);
 }
 
+/** A position's ply: (move number − 1) × 2, plus one with Black to move. */
+const plyOfFen = (fen: string) => {
+	const [, turn, , , , fullMove] = fen.split(" ");
+	return (Math.max(1, Number(fullMove) || 1) - 1) * 2 + (turn === "b" ? 1 : 0);
+};
+
+/**
+ * The round's boards as shown: the latest read of the round, each brought up to date by its
+ * streamed PGN where that's as far on (a read after it may be further), and the boards only
+ * the stream has, at the end.
+ */
+export function liveBoards(read: ReadonlyArray<BroadcastBoard>, streamed: Readonly<Record<string, PgnGame>>) {
+	const known = new Set(read.map((board) => board.id));
+	const shown = read.map((board) => {
+		const game = streamed[board.id];
+		if (!game) return board;
+		const next = updatedBoard(board, game);
+		const behind = plyOfFen(next.fen) < plyOfFen(board.fen) || (board.result !== "*" && next.result === "*");
+		return behind ? board : next;
+	});
+	for (const [id, game] of Object.entries(streamed)) if (!known.has(id)) shown.push(boardFromPgn(id, game));
+	return shown;
+}
+
 /** A board of the grid brought up to date by its latest PGN. */
 export function updatedBoard(board: BroadcastBoard, game: PgnGame): BroadcastBoard {
 	const state = boardStateOf(game);

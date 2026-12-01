@@ -10,13 +10,14 @@ import {
 	STUDIES_SHOWN,
 	type StudySummary,
 } from "@/features/chaal/studies/schema";
-import { AppError } from "@/lib/errors";
+import { AppError, isAppError } from "@/lib/errors";
 import type { Session } from "@/lib/session";
 import { type ConnectDeps, requireFeature, withToken } from "../connect/service";
 import type { ChaalPublic } from "../context";
+import type { ChaalCache } from "../lichess/cache";
 import { userLane } from "../lichess/lanes";
 import { studyImportAnswer, studyLineAnswer } from "../lichess/schemas";
-import { readAsViewer, viewerOf } from "../viewer";
+import { connectionOwner, readAsViewer, viewerOf } from "../viewer";
 
 /**
  * Studies (PLAN Task 83, decision 0273). Lichess exports a study as one PGN, a game per
@@ -33,6 +34,9 @@ const TTL = { list: 5 * MINUTE, study: 5 * MINUTE, own: MINUTE } as const;
 
 /** A whole study, at most: Lichess allows 64 chapters. */
 const STUDY_MAX_BYTES = 4_000_000;
+
+/** A study's room in the cache: its chapters' PGN, whole and one by one. */
+const textOf = (study: ReadStudy) => study.chapters.reduce((total, chapter) => total + chapter.pgn.length, 0);
 
 type Public = Pick<ChaalPublic, "cache" | "lichess" | "settings">;
 
@@ -55,18 +59,39 @@ async function readWhole(chaal: ChaalPublic, session: Session | null, id: string
 	const path = `/api/study/${id}.pgn`;
 	const epoch = chaal.settings.cacheEpoch;
 	const viewer = await viewerOf(chaal, session);
-	const own = await readAsViewer(chaal, viewer, "studies", (token, row) =>
-		chaal.cache.read({ endpoint: "study", path, epoch, owner: row.userId }, TTL.own, async () =>
-			readStudy(
-				await chaal.lichess.pgn({ endpoint: "study", path, token, lane: userLane(row.userId) }, STUDY_MAX_BYTES),
+	let failed: unknown = null;
+	const own = await readAsViewer(
+		chaal,
+		viewer,
+		"studies",
+		(token, row) =>
+			chaal.cache.read(
+				{ endpoint: "study", path, epoch, owner: connectionOwner(row) },
+				TTL.own,
+				async () =>
+					readStudy(
+						await chaal.lichess.pgn({ endpoint: "study", path, token, lane: userLane(row.userId) }, STUDY_MAX_BYTES),
+					),
+				{ sizeOf: textOf },
 			),
-		),
+		(error) => {
+			failed = error;
+		},
 	);
 	const study =
 		own ??
-		(await chaal.cache.read({ endpoint: "study", path, epoch }, TTL.study, async () =>
-			readStudy(await chaal.lichess.pgn({ endpoint: "study", path, lane: "public" }, STUDY_MAX_BYTES)),
-		));
+		(await chaal.cache
+			.read(
+				{ endpoint: "study", path, epoch },
+				TTL.study,
+				async () => readStudy(await chaal.lichess.pgn({ endpoint: "study", path, lane: "public" }, STUDY_MAX_BYTES)),
+				{ sizeOf: textOf },
+			)
+			.catch((error: unknown) => {
+				// Theirs, and only their own read can say so: that one's failure is the answer, not "no such study".
+				if (failed && isAppError(error) && error.code === "NOT_FOUND") throw failed;
+				throw error;
+			}));
 	if (study.chapters.length === 0) throw new AppError("NOT_FOUND", "Study not found");
 	return study;
 }
@@ -107,11 +132,16 @@ export function myStudies(deps: ConnectDeps, userId: string): Promise<StudySumma
 }
 
 /** "Save to study": the PGN as a new chapter of one of the player's studies (Lichess refuses one they can't write to). */
-export async function saveToStudy(deps: ConnectDeps, userId: string, input: SaveToStudyInput): Promise<SavedToStudy> {
-	if (!readCommunityLimits((await deps.controls.settings()).community).saveToStudy)
+export async function saveToStudy(
+	deps: ConnectDeps & { cache: ChaalCache },
+	userId: string,
+	input: SaveToStudyInput,
+): Promise<SavedToStudy> {
+	const settings = await deps.controls.settings();
+	if (!readCommunityLimits(settings.community).saveToStudy)
 		throw new AppError("FORBIDDEN", "Saving to a study is off", { reason: "feature-off" });
-	const saved = await withToken(deps, userId, "studies", (token) =>
-		deps.lichess.json(
+	const saved = await withToken(deps, userId, "studies", async (token, row) => {
+		const answer = await deps.lichess.json(
 			{
 				endpoint: "study-import",
 				path: `/api/study/${input.study}/import-pgn`,
@@ -121,7 +151,12 @@ export async function saveToStudy(deps: ConnectDeps, userId: string, input: Save
 				lane: userLane(userId),
 			},
 			studyImportAnswer,
-		),
-	);
+		);
+		// The study has a chapter more: its page is read again, so the new one opens.
+		const key = { endpoint: "study", path: `/api/study/${input.study}.pgn`, epoch: settings.cacheEpoch };
+		deps.cache.forget(key);
+		deps.cache.forget({ ...key, owner: connectionOwner(row) });
+		return answer;
+	});
 	return { study: input.study, chapter: saved.chapter };
 }

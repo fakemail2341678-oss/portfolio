@@ -290,6 +290,14 @@ function ChaalFooter() {
 					</a>
 					{m.chaal_footer_powered_after()}
 				</p>
+				{/* "More" is a phone's tab: from md the top bar has no way to these pages but here. */}
+				<nav aria-label={m.chaal_nav_more()} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+					{MORE.filter((each) => each.testId !== "chaal-more-about").map((each) => (
+						<Link key={each.testId} {...each.link} className={footerLink}>
+							{each.label()}
+						</Link>
+					))}
+				</nav>
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
 					<Link {...chaalLinks.about()} className={footerLink}>
 						{m.chaal_about_title()}

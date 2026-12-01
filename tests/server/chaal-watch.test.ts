@@ -84,7 +84,7 @@ describe("Watch on the server", () => {
 		await vi.waitFor(() => expect(calls).toHaveLength(4));
 	});
 
-	it("shows only the admin's channels; a failed export leaves the games out without failing", async () => {
+	it("shows only the admin's channels; a failed export leaves the positions out, not the channels", async () => {
 		const tv = await watch.tv(chaal({ watch: { channels: ["blitz", "rapid"], streamers: true } }));
 		expect(tv.games.map((game) => game.channel)).toEqual(["blitz", "rapid"]);
 		expect(calls[1]?.body?.split(",")).toHaveLength(2);
@@ -93,7 +93,11 @@ describe("Watch on the server", () => {
 			return new Response(readLichessFixture("api_tv_channels.json"));
 		});
 		fetcher.mockImplementationOnce(async () => new Response("", { status: 503 }));
-		expect(await watch.tv(chaal())).toEqual({ games: [] });
+		const unread = await watch.tv(chaal());
+		expect(unread.games.map((game) => game.channel)).toEqual(
+			tv.games.length > 0 ? expect.arrayContaining(["blitz"]) : [],
+		);
+		expect(unread.games.every((game) => game.fen === null && game.perf === null && game.white.name === "?")).toBe(true);
 	});
 
 	it("lists the streamers live now, unless the admin hides them (then Lichess isn't asked)", async () => {

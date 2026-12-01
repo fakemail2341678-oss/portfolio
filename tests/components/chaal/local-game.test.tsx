@@ -144,6 +144,55 @@ describe("a local game", () => {
 		expect(result.current.clock).toMatchObject({ black: 50_000, running: null });
 	});
 
+	it("a pause keeps the time used: a reload doesn't give it back", () => {
+		const fresh = newLocalGame({ mode: "board", clock: { initial: 600, increment: 0 }, layout: "tablet" }, ID, AT);
+		const { result } = renderHook(() => useLocalGame({ initial: fresh, signedIn: false }), { wrapper });
+		act(() => result.current.move(moveOf(result.current.game, "e2e4")));
+		clock += 480_000;
+		act(() => result.current.pause());
+		expect(result.current.game.clocks).toEqual({ white: 600_000, black: 120_000 });
+		expect(readBrowserGame(ID)?.clocks).toEqual({ white: 600_000, black: 120_000 });
+	});
+
+	it("taking back the only move leaves the clocks waiting for one", () => {
+		const fresh = newLocalGame({ mode: "board", clock: { initial: 300, increment: 3 }, layout: "flip" }, ID, AT);
+		const { result } = renderHook(() => useLocalGame({ initial: fresh, signedIn: false }), { wrapper });
+		act(() => result.current.move(moveOf(result.current.game, "e2e4")));
+		act(() => result.current.takeBack());
+		expect(result.current.game.moves).toHaveLength(0);
+		expect(result.current.clock?.running).toBeNull();
+	});
+
+	it("the computer's clock waits while it may not move", async () => {
+		fakeTimers();
+		const engine = fakeComputer(["e7e5"]);
+		const initial = newLocalGame(
+			{ mode: "engine", level: 1, color: "white", clock: { initial: 60, increment: 0 } },
+			ID,
+			AT,
+		);
+		const { result, rerender } = renderHook(
+			({ locked }) => useLocalGame({ initial, signedIn: false, locked, createEngine: () => engine }),
+			{ wrapper, initialProps: { locked: true } },
+		);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(10);
+		});
+		act(() => result.current.move(moveOf(result.current.game, "e2e4")));
+		clock += 90_000;
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(500);
+		});
+		// Locked for a minute and a half: no flag, and no Continue to press.
+		expect(result.current.game.result).toBeNull();
+		expect(result.current.paused).toBe(false);
+		rerender({ locked: false });
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(400);
+		});
+		expect(result.current.game.moves.map((move) => move.uci)).toEqual(["e2e4", "e7e5"]);
+	});
+
 	it("resigns and agrees draws over the board", () => {
 		const initial = newLocalGame({ mode: "board", clock: null, layout: "flip" }, ID, AT);
 		const { result } = renderHook(() => useLocalGame({ initial, signedIn: false }), { wrapper });

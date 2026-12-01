@@ -96,7 +96,7 @@ const ANALYSIS_OPERATIONS: Record<string, (userId: string, id: string) => Promis
 	listChaalAnalyses: (userId) => analyses.listAnalyses(env.db, userId),
 	getChaalAnalysis: (userId, id) => analyses.getAnalysis(env.db, userId, id),
 	updateChaalAnalysis: (userId, id) =>
-		analyses.saveAnalysis(env.db, userId, { id, title: "Taken", tree: createTree(), tags: {}, orientation: "white" }),
+		analyses.saveAnalysis(deps(), userId, { id, title: "Taken", tree: createTree(), tags: {}, orientation: "white" }),
 	deleteChaalAnalysis: (userId, id) => analyses.deleteAnalysis(env.db, userId, id),
 };
 
@@ -242,7 +242,12 @@ const COMMUNITY_OPERATIONS: Record<
 		feature: "studies",
 		control: "saveToStudy",
 		call: (userId) =>
-			studies.saveToStudy(deps(), userId, { study: "abcdEFGH", name: "Line", pgn: "1. e4 *", orientation: "white" }),
+			studies.saveToStudy({ ...deps(), cache: createChaalCache() }, userId, {
+				study: "abcdEFGH",
+				name: "Line",
+				pgn: "1. e4 *",
+				orientation: "white",
+			}),
 	},
 };
 
@@ -298,7 +303,7 @@ describe("Chaal's access matrix", () => {
 	it.each(Object.keys(ANALYSIS_OPERATIONS))("%s acts on the caller's own analyses only", async (name) => {
 		const operation = ANALYSIS_OPERATIONS[name];
 		if (!operation) throw new Error(name);
-		const saved = await analyses.saveAnalysis(env.db, "member", {
+		const saved = await analyses.saveAnalysis(deps(), "member", {
 			id: newId(),
 			title: "Mine",
 			tree: createTree(),

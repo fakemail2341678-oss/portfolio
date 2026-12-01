@@ -8,6 +8,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { showSan } from "../../chess/lib/notation";
+import { LICHESS_USERNAME } from "../../community/lib/limits";
+import { figure } from "../../lib/text";
 import {
 	type ChaalExplorer,
 	type ChaalExplorerResult,
@@ -160,7 +162,7 @@ function LichessFilters({
 			>
 				{EXPLORER_RATINGS.map((rating) => (
 					<ToggleGroupItem key={rating} value={String(rating)} className="flex-1 text-xs tabular-nums">
-						{formatNumber(rating, { useGrouping: false })}
+						{rating}
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
@@ -180,10 +182,13 @@ function PlayerFilter({
 }) {
 	const [name, setName] = useState(query.player ?? defaultPlayer ?? "");
 	const id = useId();
+	const [wrong, setWrong] = useState(false);
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		const player = name.trim();
-		if (/^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/.test(player)) onQueryChange({ ...query, player });
+		const reads = LICHESS_USERNAME.test(player);
+		setWrong(!reads);
+		if (reads) onQueryChange({ ...query, player });
 	};
 	return (
 		<form
@@ -204,7 +209,14 @@ function PlayerFilter({
 					spellCheck={false}
 					maxLength={30}
 					className="h-8"
+					aria-invalid={wrong ? true : undefined}
+					aria-describedby={wrong ? `${id}-error` : undefined}
 				/>
+				{wrong ? (
+					<p id={`${id}-error`} className="text-destructive text-sm" role="alert">
+						{m.chaal_online_username_invalid()}
+					</p>
+				) : null}
 			</div>
 			<ToggleGroup
 				type="single"
@@ -260,7 +272,7 @@ function ResultBar({ white, draws, black }: { white: number; draws: number; blac
 					className={`flex items-center justify-center overflow-hidden ${part.className}`}
 					style={{ width: `${part.share}%` }}
 				>
-					{part.share >= 12 ? `${formatNumber(part.share)}%` : null}
+					{part.share >= 12 ? `${part.share}%` : null}
 				</span>
 			))}
 		</div>
@@ -310,7 +322,7 @@ function ExplorerTable({
 									{showSan(move.san, notation)}
 								</button>
 							</td>
-							<td className="py-1 text-end tabular-nums">{formatNumber(move.white + move.draws + move.black)}</td>
+							<td className="py-1 text-end tabular-nums">{figure(move.white + move.draws + move.black)}</td>
 							<td className="py-1 ps-3">
 								<ResultBar white={move.white} draws={move.draws} black={move.black} />
 							</td>
@@ -318,7 +330,7 @@ function ExplorerTable({
 					))}
 					<tr className="text-ch-muted">
 						<td className="py-1 ps-1">Σ</td>
-						<td className="py-1 text-end tabular-nums">{formatNumber(total)}</td>
+						<td className="py-1 text-end tabular-nums">{figure(total)}</td>
 						<td className="py-1 ps-3">
 							<ResultBar white={data.white} draws={data.draws} black={data.black} />
 						</td>

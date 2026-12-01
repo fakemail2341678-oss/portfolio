@@ -8,6 +8,14 @@ import type { GameTree } from "../chess/lib/tree";
  */
 export const ANALYSIS_TITLE_MAX = 120;
 export const ANALYSIS_COMMENT_MAX = 2_000;
+/** What one position of a saved tree holds, at most: comments, symbols, arrows and circles, moves after it. */
+export const ANALYSIS_COMMENTS_MAX = 4;
+export const ANALYSIS_NAGS_MAX = 8;
+export const ANALYSIS_NAG_MAX = 255;
+export const ANALYSIS_SHAPES_MAX = 32;
+export const ANALYSIS_CHILDREN_MAX = 40;
+/** A PGN tag's value, in characters. */
+export const ANALYSIS_TAG_MAX = 200;
 /** The tree as JSON, at most. */
 export const ANALYSIS_MAX_BYTES = 1_000_000;
 /** Saved analyses a player may keep. */
@@ -30,9 +38,9 @@ const nodeSchema = z.strictObject({
 		.nullable(),
 	san: z.string().max(10).nullable(),
 	fen: z.string().max(100),
-	children: z.array(z.string().regex(/^\d{1,6}$/)).max(40),
-	comments: z.array(z.string().max(ANALYSIS_COMMENT_MAX)).max(4),
-	nags: z.array(z.number().int().min(1).max(255)).max(8),
+	children: z.array(z.string().regex(/^\d{1,6}$/)).max(ANALYSIS_CHILDREN_MAX),
+	comments: z.array(z.string().max(ANALYSIS_COMMENT_MAX)).max(ANALYSIS_COMMENTS_MAX),
+	nags: z.array(z.number().int().min(1).max(ANALYSIS_NAG_MAX)).max(ANALYSIS_NAGS_MAX),
 	eval: scoreSchema.optional(),
 	clock: z.number().int().min(0).optional(),
 	shapes: z
@@ -43,7 +51,7 @@ const nodeSchema = z.strictObject({
 				brush: z.enum(["mark", "ink"]).optional(),
 			}),
 		)
-		.max(32)
+		.max(ANALYSIS_SHAPES_MAX)
 		.optional(),
 });
 
@@ -58,7 +66,7 @@ export const analysisInputSchema = z.strictObject({
 	id: z.uuid(),
 	title: z.string().trim().min(1).max(ANALYSIS_TITLE_MAX),
 	tree: gameTreeSchema,
-	tags: z.record(z.string().regex(/^[A-Za-z0-9_]{1,40}$/), z.string().max(200)).default({}),
+	tags: z.record(z.string().regex(/^[A-Za-z0-9_]{1,40}$/), z.string().max(ANALYSIS_TAG_MAX)).default({}),
 	orientation: z.enum(["white", "black"]),
 });
 export type AnalysisInput = z.input<typeof analysisInputSchema>;

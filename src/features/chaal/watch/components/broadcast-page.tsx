@@ -8,7 +8,8 @@ import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
-import { formatDate, formatNumber } from "@/lib/i18n/intl";
+import { usePacedRefresh } from "@/hooks/use-paced-refresh";
+import { formatDate } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { Board } from "../../board/components/board";
 import { Clock } from "../../board/components/clock-badge";
@@ -21,7 +22,8 @@ import { PlayerStrip } from "../../board/components/player-bar";
 import { ResultBanner } from "../../board/components/result-banner";
 import { useBoardKeys } from "../../board/hooks/use-board-keys";
 import { formatClock } from "../../chess/lib/clock";
-import { type Color, type GameResult, opposite } from "../../chess/lib/rules";
+import type { PgnGame } from "../../chess/lib/pgn";
+import { type Color, type GameResult, opposite, START_FEN } from "../../chess/lib/rules";
 import { lineFrom } from "../../chess/lib/tree";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
@@ -31,14 +33,13 @@ import { type LiveLink, usePageVisible, usePublicStream } from "../hooks/use-liv
 import { roundStreamUrl, squaresOfMove } from "../lib/live";
 import {
 	asText,
-	boardFromPgn,
 	boardOf,
 	clocksAfter,
 	lichessAddress,
+	liveBoards,
 	pgnGames,
 	readBoard,
 	resultOf,
-	updatedBoard,
 } from "../lib/round-live";
 import { roundShown } from "../load";
 import { broadcastGameQueryOptions, broadcastRoundQueryOptions, broadcastTourQueryOptions } from "../queries";
@@ -254,24 +255,24 @@ function Round({
 function useRoundLive(round: ChaalBroadcastRound, live: string | null) {
 	const queryClient = useQueryClient();
 	const visible = usePageVisible();
-	const [boards, setBoards] = useState<BroadcastBoard[]>(round.boards);
-	const [pgns, setPgns] = useState<Readonly<Record<string, string>>>({});
+	// Only what the stream brought: the boards are every read of the round with it on top.
+	const [streamed, setStreamed] = useState<Readonly<Record<string, { pgn: string; game: PgnGame }>>>({});
 	const playing = round.round.state !== "finished";
+	const readAgain = usePacedRefresh(() =>
+		queryClient.invalidateQueries({ queryKey: chaalKeys.broadcastRound(round.round.id) }),
+	);
 	const link = usePublicStream(
 		live && visible && playing ? roundStreamUrl(live, round.round.id) : null,
 		(value) => {
 			if (typeof value !== "string") return;
 			const id = boardOf(value);
 			const game = id ? readBoard(value) : null;
-			if (!id || !game) return;
-			setPgns((current) => ({ ...current, [id]: value }));
-			setBoards((current) => {
-				const index = current.findIndex((each) => each.id === id);
-				const known = current[index];
-				if (!known) return [...current, boardFromPgn(id, game)];
-				const updated = updatedBoard(known, game);
-				return current.map((each, at) => (at === index ? updated : each));
-			});
+			// A board that doesn't read here (a variant: Chess960, freestyle): the round's read has its position.
+			if (!game) {
+				readAgain();
+				return;
+			}
+			if (id) setStreamed((current) => ({ ...current, [id]: { pgn: value, game } }));
 		},
 		{
 			split: pgnGames,
@@ -279,13 +280,19 @@ function useRoundLive(round: ChaalBroadcastRound, live: string | null) {
 			accept: "application/x-chess-pgn",
 			// A round can be quiet for minutes between moves; a reconnect restates every board.
 			silenceMs: 10 * 60_000,
-			// Lichess ends the stream when the round is over: its state is read again.
-			reopenWhenClosed: false,
+			// Lichess ends the stream when the round is over, or a proxy ends it cleanly: it's opened again
+			// (with the reader's backoff) and the round read again, until the read says the round is over.
+			reopenWhenClosed: true,
 		},
 	);
 	useEffect(() => {
-		if (link === "closed") void queryClient.invalidateQueries({ queryKey: chaalKeys.broadcastRound(round.round.id) });
-	}, [link, queryClient, round.round.id]);
+		if (link === "waiting") readAgain();
+	}, [link, readAgain]);
+	const boards = liveBoards(
+		round.boards,
+		Object.fromEntries(Object.entries(streamed).map(([id, each]) => [id, each.game])),
+	);
+	const pgns = Object.fromEntries(Object.entries(streamed).map(([id, each]) => [id, each.pgn]));
 	return { boards, pgns, link: playing ? link : null };
 }
 
@@ -389,9 +396,7 @@ function BoardSide({ player, score }: { player: BroadcastPlayer; score: string |
 			<span className="flex min-w-0 items-baseline gap-1.5">
 				{player.title ? <span className="font-bold text-xs">{player.title}</span> : null}
 				<span className="truncate font-medium group-hover:underline group-hover:underline-offset-4">{player.name}</span>
-				{player.rating ? (
-					<span className="ch-figures shrink-0 text-ch-muted text-xs">{formatNumber(player.rating)}</span>
-				) : null}
+				{player.rating ? <span className="ch-figures shrink-0 text-ch-muted text-xs">{player.rating}</span> : null}
 			</span>
 			{score !== null ? (
 				<span className="ch-figures shrink-0 font-semibold">{score}</span>
@@ -580,6 +585,8 @@ export function FocusedBoard({
 							<Button asChild size="sm">
 								<Link
 									{...chaalLinks.analysis({
+										// A board from another position starts there.
+										...(line[0] && line[0].fen !== START_FEN ? { fen: line[0].fen } : {}),
 										moves:
 											line
 												.slice(1)

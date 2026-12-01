@@ -135,6 +135,39 @@ describe("the engine on a page", () => {
 		await act(async () => result.current.start());
 		expect(result.current.status).toBe("failed");
 	});
+
+	it("turned off while it loads, it's there when it's turned on again; after a failure it starts anew", async () => {
+		let arrive = () => {};
+		const engine = {
+			...fakeEngine(),
+			ready: new Promise<void>((resolve) => {
+				arrive = resolve;
+			}),
+		};
+		const make = vi.fn(() => engine);
+		const { result } = renderHook(() =>
+			useEngine({ fen: START_FEN, limits: DEFAULT_ENGINE_LIMITS, createEngine: make }),
+		);
+		await act(async () => result.current.start());
+		expect(result.current.status).toBe("loading");
+		act(() => result.current.stop());
+		await act(async () => arrive());
+		expect(result.current.status).toBe("off");
+		await act(async () => result.current.start());
+		expect(result.current.status).toBe("running");
+		expect(make).toHaveBeenCalledTimes(1);
+
+		const broken = vi
+			.fn()
+			.mockImplementationOnce(() => ({ ...fakeEngine(), ready: Promise.reject(new Error("no wasm")) }))
+			.mockImplementation(() => fakeEngine());
+		const second = renderHook(() => useEngine({ fen: START_FEN, limits: DEFAULT_ENGINE_LIMITS, createEngine: broken }));
+		await act(async () => second.result.current.start());
+		expect(second.result.current.status).toBe("failed");
+		act(() => second.result.current.stop());
+		await act(async () => second.result.current.start());
+		expect(second.result.current.status).toBe("running");
+	});
 });
 
 describe("fair play", () => {

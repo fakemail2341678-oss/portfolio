@@ -239,6 +239,18 @@ describe("challenges and the Lichess AI", () => {
 		expect(random).toEqual({ id: "open1234", link: `${API}/open1234`, color: "white" });
 	});
 
+	it("an open challenge the player couldn't join is taken back", async () => {
+		await connect();
+		lichess.answers.set("POST /api/challenge/open", () =>
+			Response.json({ id: "open1234", url: API, urlWhite: API, urlBlack: API }),
+		);
+		lichess.answers.set("POST /api/challenge/open1234/accept", () => Response.json({}, { status: 400 }));
+		await expect(
+			play.openChallenge(deps(), "member", { pace: { kind: "days", days: 3 }, color: "white", rated: false }),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		expect(lichess.calls.at(-1)?.path).toBe("/api/challenge/open1234/cancel");
+	});
+
 	it("accept, decline with a reason, cancel; and the list, incoming and outgoing", async () => {
 		await connect();
 		expect(await play.acceptChallenge(deps(), "member", "chal1234")).toEqual({ id: "chal1234" });
@@ -271,6 +283,20 @@ describe("a game", () => {
 			Response.json({ error: "No such game" }, { status: 404 }),
 		);
 		await expect(play.liveGame(deps(), "member", "gone1234")).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("a game's stream that breaks before saying the game is Lichess unavailable, not a fault of ours", async () => {
+		await connect();
+		lichess.answers.set(
+			"GET /api/board/game/stream/broken12",
+			() =>
+				new Response(
+					new ReadableStream<Uint8Array>({
+						start: (controller) => controller.error(new TypeError("terminated")),
+					}),
+				),
+		);
+		await expect(play.liveGame(deps(), "member", "broken12")).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
 	});
 
 	it("moves and actions go to the Board API's paths; a refused move is BAD_REQUEST", async () => {

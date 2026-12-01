@@ -26,9 +26,7 @@ export const getChaalAnalysis = createServerFn({ method: "GET" })
 export const updateChaalAnalysis = createServerFn({ method: "POST" })
 	.middleware([requireChaalUser, withChaalServices])
 	.validator(zodInput(analysisInputSchema))
-	.handler(
-		({ context, data }): Promise<ChaalAnalysisSummary> => analyses.saveAnalysis(context.db, context.user.id, data),
-	);
+	.handler(({ context, data }): Promise<ChaalAnalysisSummary> => analyses.saveAnalysis(context, context.user.id, data));
 
 export const deleteChaalAnalysis = createServerFn({ method: "POST" })
 	.middleware([requireChaalUser, withChaalServices])

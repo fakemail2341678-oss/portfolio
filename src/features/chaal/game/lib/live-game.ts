@@ -18,7 +18,8 @@ import type { ChaalChatLine, ChaalGameFull, ChaalGameLine, ChaalGameState } from
  * the stream and the clock.
  */
 
-export type LiveMove = { uci: string; san: string; fen: string };
+/** A move as Chaal plays it (`uci`: castling by the king's two squares); `raw` is Lichess's own spelling when it differs. */
+export type LiveMove = { uci: string; san: string; fen: string; raw?: string };
 
 export type LiveGame = {
 	full: ChaalGameFull;
@@ -49,20 +50,26 @@ function standardCastling(fen: string, uci: string): string {
 	return files[4]?.toLowerCase() === "k" ? standard : uci;
 }
 
-/** Replays `ucis` from `startFen`, reusing `known` where it's the same line. Stops at the first move that doesn't play. */
+/**
+ * Replays `ucis` from `startFen`, reusing `known` while it's the same line (once a move
+ * differs, every later one is played again: its position is another). Stops at the first
+ * move that doesn't play.
+ */
 export function replay(startFen: string, ucis: ReadonlyArray<string>, known: ReadonlyArray<LiveMove> = []): LiveMove[] {
 	const moves: LiveMove[] = [];
 	let fen = startFen;
+	let same = true;
 	for (const [index, raw] of ucis.entries()) {
 		const reused = known[index];
-		if (reused && reused.uci === raw) {
+		if (same && reused && (reused.raw ?? reused.uci) === raw) {
 			moves.push(reused);
 			fen = reused.fen;
 			continue;
 		}
+		same = false;
 		const played = play(fen, standardCastling(fen, raw));
 		if (!played) break;
-		moves.push({ uci: raw, san: played.san, fen: played.fen });
+		moves.push({ uci: played.uci, san: played.san, fen: played.fen, ...(played.uci === raw ? {} : { raw }) });
 		fen = played.fen;
 	}
 	return moves;
@@ -96,7 +103,9 @@ function withState(game: LiveGame, state: ChaalGameState, now: number): LiveGame
 	// Lichess has the pending move (or moved on, or took it back): it's no longer ours to show.
 	const pending =
 		game.pending && state.moves.length === game.moves.length && !isOver(state.status) ? game.pending : null;
-	return { ...game, state, moves, pending, receivedAt: now };
+	// The opponent moved: they're back.
+	const back = moves.length > game.moves.length && turnOf(moves.at(-1)?.fen ?? game.startFen) === game.color;
+	return { ...game, state, moves, pending, receivedAt: now, gone: back ? null : game.gone };
 }
 
 /** One of the game stream's lines, received at `now`. */
@@ -210,7 +219,8 @@ export function endingOf(state: Pick<ChaalGameState, "status" | "winner">): Live
 		mate: "checkmate",
 		resign: "resign",
 		stalemate: "stalemate",
-		timeout: "left",
+		// The other player left and a win was claimed, or a draw.
+		timeout: winner ? "left" : "left-draw",
 		outoftime: winner ? "timeout" : "timeout-draw",
 		cheat: "cheat",
 		noStart: "no-start",

@@ -12,7 +12,7 @@ import {
 	sectionOf,
 } from "@/features/chaal/home/lib/curation";
 import { staleError } from "@/lib/concurrency";
-import { AppError } from "@/lib/errors";
+import { AppError, internalError } from "@/lib/errors";
 import type { Localized } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
 import { isUniqueViolation, notFound, withAudit } from "@/server/db/crud";
@@ -20,7 +20,7 @@ import { chFeatured, chHomeSection, chSettings } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 import { chaalToday } from "../home";
 import type { ChaalAdminServices } from "./context";
-import { settingsRow } from "./settings";
+import { settingsRow, textOrNull } from "./settings";
 
 /**
  * /admin/chaal/curation (PLAN Task 84, decision 0274): featured broadcasts, tournaments,
@@ -113,7 +113,7 @@ export async function createFeatured(
 			.insert(chFeatured)
 			.values({ ...fields, position: await nextPosition(tx, fields.kind) })
 			.returning();
-		if (!row) throw notFound(FEATURED);
+		if (!row) throw internalError(`${FEATURED}: the insert returned no row`);
 		audit({ action: "chaal.featured.create", target: target(row), after: summary(row) });
 		return row;
 	}).catch((error: unknown) => {
@@ -213,10 +213,18 @@ export async function saveHomeSections(
 ): Promise<ChaalAdminCuration["sections"]> {
 	await withAudit(db, actor, async (tx, audit) => {
 		const before = mergedSections(await tx.select().from(chHomeSection));
-		await tx.delete(chHomeSection);
+		// Over each key's row, in one order: two saves at once wait for each other, and the later one stands.
 		await tx
 			.insert(chHomeSection)
-			.values(sections.map((section, position) => ({ key: section.key, visible: section.visible, position })));
+			.values(
+				sections
+					.map((section, position) => ({ key: section.key, visible: section.visible, position }))
+					.sort((a, b) => a.key.localeCompare(b.key)),
+			)
+			.onConflictDoUpdate({
+				target: chHomeSection.key,
+				set: { visible: sql`excluded.visible`, position: sql`excluded.position` },
+			});
 		const label = (list: ReadonlyArray<{ key: string; visible: boolean }>) =>
 			list.map((section) => (section.visible ? section.key : `${section.key} (hidden)`));
 		audit({
@@ -235,7 +243,7 @@ export async function saveAnnouncement(
 	{ db, actor, controls }: ChaalAdminServices,
 	{ announcement }: { announcement: Localized },
 ): Promise<Localized> {
-	const value = announcement.en ? announcement : null;
+	const value = textOrNull(announcement);
 	await withAudit(db, actor, async (tx, audit) => {
 		const before = await settingsRow(tx);
 		await tx.update(chSettings).set({ announcement: value }).where(eq(chSettings.id, before.id));

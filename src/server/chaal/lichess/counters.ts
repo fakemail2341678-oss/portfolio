@@ -30,7 +30,8 @@ const HOUR_MS = 3_600_000;
 /** Failed calls kept between flushes at most: the table keeps 500. */
 const MAX_PENDING_ERRORS = 500;
 
-export const isFailure = (status: number) => status === 0 || status >= 400;
+/** A call that went wrong: no answer, or a refusal. A 404 is an answer (no evaluation, no such game). */
+export const isFailure = (status: number) => status === 0 || (status >= 400 && status !== 404);
 
 const empty = (): CallCounts => ({ calls: 0, errors: 0, rateLimited: 0, totalMs: 0, lastStatus: 0 });
 

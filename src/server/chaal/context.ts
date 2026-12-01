@@ -31,19 +31,20 @@ export type ChaalPublic = {
 };
 
 /**
- * Calls over HTTP without a session, per IP (as Marquee's, decision 0234): a page reads inside
- * its own request through the cache, so only direct calls count.
+ * Calls over HTTP without an account, per IP, or per guest (as Marquee's, decisions 0234 and
+ * 0361): a guest is one click, and the public lane is everyone's. A page reads inside its own
+ * request through the cache, so only direct calls count.
  */
 const ANONYMOUS_LIMIT = { max: 300, windowSeconds: 300 } as const;
 
 const isServerFunctionCall = (request: Request) => new URL(request.url).pathname.startsWith("/_serverFn/");
 
 export async function chaalPublic(session: Session | null): Promise<ChaalPublic> {
-	if (!session) {
+	if (!session || session.isAnonymous) {
 		const request = getRequest();
 		if (isServerFunctionCall(request)) {
-			const ip = clientIpHash(trustedClientIp(request));
-			await enforceRateLimit(db, `chaal-public:${ip ?? "unknown"}`, ANONYMOUS_LIMIT);
+			const key = session?.user.id ?? clientIpHash(trustedClientIp(request)) ?? "unknown";
+			await enforceRateLimit(db, `chaal-public:${key}`, ANONYMOUS_LIMIT);
 		}
 	}
 	return {

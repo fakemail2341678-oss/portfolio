@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, desc, eq, ne, notInArray } from "drizzle-orm";
+import { and, desc, eq, lte, ne, notInArray } from "drizzle-orm";
 import { PGN_MAX_MOVES } from "@/features/chaal/chess/lib/pgn";
 import { fromRecord } from "@/features/chaal/local/lib/game";
 import { type LocalGameSummary, localGameRecordSchema, summaryOfRecord } from "@/features/chaal/local/schema";
@@ -96,42 +96,54 @@ export async function saveLocalGame(
 ): Promise<LocalGameSummary> {
 	requireFeature(await deps.controls.settings(), "local");
 	const values = valuesOf(input);
-	return inTransaction(deps.db, async (tx) => {
-		const row = await upsert(tx, ownerId, input.id, values);
-		if (!row) {
+	const { row, written } = await inTransaction(deps.db, async (tx) => {
+		const saved = await upsert(tx, ownerId, input.id, values);
+		if (!saved) {
 			const [own] = await tx
 				.select()
 				.from(chLocalGame)
 				.where(and(eq(chLocalGame.id, input.id), eq(chLocalGame.ownerId, ownerId)));
 			if (!own) throw new AppError("NOT_FOUND", "No such game");
-			return summaryOf(own);
+			return { row: own, written: false };
 		}
 		await prune(tx, ownerId);
-		// A game is counted when it starts: its first write has no moves (decision 0266).
-		if (row.moves === 0) {
-			await recordActivity(tx, {
-				userId: ownerId,
-				kind: "game",
-				mode: row.mode === "engine" ? "local-engine" : "local-board",
-				ref: row.id,
-			});
-		}
-		return summaryOf(row);
+		return { row: saved, written: true };
 	});
+	// A game is counted when it starts: its first write has no moves (decision 0266).
+	if (written && row.moves === 0) {
+		await recordActivity(deps.db, {
+			userId: ownerId,
+			kind: "game",
+			mode: row.mode === "engine" ? "local-engine" : "local-board",
+			ref: row.id,
+		});
+	}
+	return summaryOf(row);
 }
 
 /**
  * Inserts the game, or updates it when it's the owner's and still being played. Nothing
- * comes back when the id is someone else's or the game had ended.
+ * comes back when the id is someone else's or the game had ended, or, with `newerOnly` (a
+ * browser's copy, which may be of any age), when the account's is played further on.
  */
-async function upsert(tx: Tx, ownerId: string, id: string, values: ReturnType<typeof valuesOf>): Promise<Row | null> {
+async function upsert(
+	tx: Tx,
+	ownerId: string,
+	id: string,
+	values: ReturnType<typeof valuesOf>,
+	newerOnly = false,
+): Promise<Row | null> {
 	const [row] = await tx
 		.insert(chLocalGame)
 		.values({ id, ownerId, ...values })
 		.onConflictDoUpdate({
 			target: chLocalGame.id,
 			set: values,
-			setWhere: and(eq(chLocalGame.ownerId, ownerId), ne(chLocalGame.status, "ended")),
+			setWhere: and(
+				eq(chLocalGame.ownerId, ownerId),
+				ne(chLocalGame.status, "ended"),
+				newerOnly ? lte(chLocalGame.playedAt, values.playedAt) : undefined,
+			),
 		})
 		.returning();
 	return row ?? null;
@@ -166,9 +178,9 @@ export async function importLocalGames(
 	return inTransaction(deps.db, async (tx) => {
 		const imported: string[] = [];
 		for (const { id, values } of checked) {
-			if (await upsert(tx, ownerId, id, values)) imported.push(id);
+			if (await upsert(tx, ownerId, id, values, true)) imported.push(id);
 			else {
-				// Already on the account and finished: the browser's copy can go too.
+				// Already on the account, finished or played further: the browser's copy can go too.
 				const [own] = await tx
 					.select({ id: chLocalGame.id })
 					.from(chLocalGame)

@@ -2,19 +2,20 @@ import "@tanstack/react-start/server-only";
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, type SQL, sql } from "drizzle-orm";
 import type { ChaalAdminConnection, ChaalAdminConnectionPage, ConnectionState } from "@/features/chaal/admin/schema";
 import type { ChaalConnectionListInput } from "@/features/chaal/admin/search";
+import type { AuditEntry } from "@/server/audit/record";
 import { withAudit } from "@/server/db/crud";
 import { allOf, orderBySort, paginate, textSearch } from "@/server/db/list";
 import { chBlock, chConnection, user } from "@/server/db/schema";
-import type { Db } from "@/server/db/types";
+import type { Db, Tx } from "@/server/db/types";
 import { log } from "@/server/log";
 import { revokeSealed } from "../connect/service";
 import type { ChaalAdminServices } from "./context";
 
 /**
  * /admin/chaal/connections (PLAN Task 79, decision 0268): every connected Lichess account,
- * with its site user, scopes, dates and state; never the token. Revoking asks Lichess to
- * end the token (best effort) and marks the connection revoked, so its player sees
- * "Reconnect"; the row stays for the record until they reconnect or disconnect.
+ * with its site user, scopes, dates and state; never the token. Revoking marks the
+ * connection revoked, so its player sees "Reconnect", and asks Lichess to end the token (best
+ * effort); the row stays for the record until they reconnect or disconnect.
  */
 
 type Joined = {
@@ -87,7 +88,12 @@ export async function listConnections(
 	);
 	const order = orderBySort(
 		input.sort,
-		{ connected: chConnection.connectedAt, used: chConnection.lastUsedAt, username: chConnection.lichessId },
+		{
+			connected: chConnection.connectedAt,
+			// One never used is the longest ago, not the latest (Postgres puts nulls first, descending).
+			used: sql`coalesce(${chConnection.lastUsedAt}, '-infinity'::timestamptz)`,
+			username: chConnection.lichessId,
+		},
 		{ tiebreaker: chConnection.userId, fallback: "connected" },
 	);
 	const page = await paginate(
@@ -139,48 +145,59 @@ export async function listConnections(
 	};
 }
 
+type Revoked = Pick<typeof chConnection.$inferSelect, "userId" | "username" | "lichessId" | "token">;
+
+/** Marks the active connections that match revoked, each with its audit entry, and returns them: their tokens are to be ended. */
+export async function markConnectionsRevoked(
+	tx: Tx,
+	audit: (...entries: AuditEntry[]) => void,
+	which: SQL | undefined,
+	now: number,
+): Promise<Revoked[]> {
+	const marked = await tx
+		.update(chConnection)
+		.set({ revokedAt: new Date(now) })
+		.where(and(which, isNull(chConnection.revokedAt)))
+		.returning({
+			userId: chConnection.userId,
+			username: chConnection.username,
+			lichessId: chConnection.lichessId,
+			token: chConnection.token,
+		});
+	audit(
+		...marked.map((row) => ({
+			action: "chaal.connection.revoke" as const,
+			target: { type: "chaal-connection" as const, id: row.userId, label: row.username },
+			before: { lichess: row.lichessId },
+		})),
+	);
+	return marked;
+}
+
 /**
- * Revokes connections (by their site users' ids): each token is ended at Lichess (best
- * effort: Lichess may be down, and the connection is revoked here either way), then marked
- * revoked. Those already revoked are left alone. Returns how many were revoked now.
+ * Ends revoked connections' tokens at Lichess, best effort, once they're marked here: a slow
+ * Lichess holds nothing open, and nothing uses them meanwhile.
+ */
+export async function endTokens(services: ChaalAdminServices, revoked: ReadonlyArray<Revoked>): Promise<void> {
+	if (revoked.length === 0) return;
+	const deps = await services.connect();
+	await Promise.all(revoked.map((row) => revokeSealed(deps, row.token, row.userId)));
+	log("info", "chaal connections revoked by an admin", { count: revoked.length });
+}
+
+/**
+ * Revokes connections (by their site users' ids): marked revoked here first, then each token
+ * ended at Lichess (best effort: Lichess may be down). Those already revoked are left alone,
+ * and a connection made again meanwhile is a new one. Returns how many were revoked now.
  */
 export async function revokeConnections(
 	services: ChaalAdminServices,
 	userIds: ReadonlyArray<string>,
 	now: number = Date.now(),
 ): Promise<{ revoked: number }> {
-	const { db, actor } = services;
-	const rows = await db
-		.select()
-		.from(chConnection)
-		.where(and(inArray(chConnection.userId, [...userIds]), isNull(chConnection.revokedAt)));
-	if (rows.length === 0) return { revoked: 0 };
-	const deps = await services.connect();
-	// Outside the transaction: a slow Lichess mustn't hold it open.
-	for (const row of rows) await revokeSealed(deps, row.token, row.userId);
-	const revoked = await withAudit(db, actor, async (tx, audit) => {
-		const marked = await tx
-			.update(chConnection)
-			.set({ revokedAt: new Date(now) })
-			.where(
-				and(
-					inArray(
-						chConnection.userId,
-						rows.map((row) => row.userId),
-					),
-					isNull(chConnection.revokedAt),
-				),
-			)
-			.returning({ userId: chConnection.userId, username: chConnection.username, lichessId: chConnection.lichessId });
-		audit(
-			...marked.map((row) => ({
-				action: "chaal.connection.revoke" as const,
-				target: { type: "chaal-connection" as const, id: row.userId, label: row.username },
-				before: { lichess: row.lichessId },
-			})),
-		);
-		return marked.length;
-	});
-	log("info", "chaal connections revoked by an admin", { count: revoked });
-	return { revoked };
+	const revoked = await withAudit(services.db, services.actor, (tx, audit) =>
+		markConnectionsRevoked(tx, audit, inArray(chConnection.userId, [...userIds]), now),
+	);
+	await endTokens(services, revoked);
+	return { revoked: revoked.length };
 }

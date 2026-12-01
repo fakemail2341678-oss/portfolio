@@ -52,6 +52,12 @@ export function ChaalPalette({
 	const signOut = useSignOut({ signedOutTo: CHAAL_PATHS.home });
 	const state = connectionState(connection);
 	const [term, setTerm] = useState("");
+	// Closed from outside (Ctrl K again): the next opening starts empty, as after a close here.
+	const [wasOpen, setWasOpen] = useState(open);
+	if (wasOpen !== open) {
+		setWasOpen(open);
+		if (!open) setTerm("");
+	}
 	const close = (next: boolean) => {
 		if (!next) setTerm("");
 		onOpenChange(next);

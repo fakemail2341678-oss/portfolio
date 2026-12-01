@@ -107,11 +107,15 @@ export function startLiveEvents(overrides: Partial<EventsDeps> = {}): () => void
 		post({ kind: "status", status: next, refusal, downSince });
 	};
 
-	const lead = () => {
+	/** Leads this tab's stream; `resign` gives the lead up (a refusal: another tab may hold a working token). */
+	const lead = (resign: () => void) => {
 		let settleTimer: ReturnType<typeof setTimeout> | undefined;
 		let playingTimer: ReturnType<typeof setTimeout> | undefined;
+		let playingDueAt = Number.POSITIVE_INFINITY;
 		let stopped = false;
 		const readPlaying = async () => {
+			playingTimer = undefined;
+			playingDueAt = Number.POSITIVE_INFINITY;
 			try {
 				const { games } = await deps.playing();
 				if (stopped) return;
@@ -123,12 +127,15 @@ export function startLiveEvents(overrides: Partial<EventsDeps> = {}): () => void
 			}
 			schedulePlaying(PLAYING_EVERY_MS);
 		};
-		/** The next read: soon after a change, then every minute while correspondence is going on. */
+		/** The next read: soon after a change, then every minute while correspondence is going on. One due sooner stays. */
 		const schedulePlaying = (ms: number) => {
-			clearTimeout(playingTimer);
 			if (stopped) return;
+			const due = deps.now() + ms;
+			if (playingTimer !== undefined && playingDueAt <= due) return;
 			const correspondence = store.get().games.some((game) => game.speed === "correspondence");
 			if (ms === PLAYING_EVERY_MS && !correspondence) return;
+			clearTimeout(playingTimer);
+			playingDueAt = due;
 			// timer: the next read of the games in progress (the event stream never says a move was made, 0267), a poll's schedule.
 			playingTimer = setTimeout(() => void readPlaying(), ms);
 		};
@@ -147,8 +154,12 @@ export function startLiveEvents(overrides: Partial<EventsDeps> = {}): () => void
 				// timer: the opened stream's first burst is over after SETTLE_MS, one delay.
 				settleTimer = setTimeout(settleNow, SETTLE_MS);
 			} else if (stream.state === "refused") {
+				clearTimeout(settleTimer);
 				status("refused", stream.reason ?? stream.error);
+				resign();
 			} else {
+				// Down before Lichess restated anything: nothing is settled, nothing is dropped.
+				clearTimeout(settleTimer);
 				status(store.get().status === "idle" || store.get().status === "connecting" ? "connecting" : "offline");
 			}
 		};
@@ -197,11 +208,13 @@ export function startLiveEvents(overrides: Partial<EventsDeps> = {}): () => void
 
 	const becomeLeader = async () => {
 		leading = true;
-		const stop = lead();
-		await new Promise<void>((resolve) => {
+		const given = new Promise<void>((resolve) => {
 			release = resolve;
 			if (abort.signal.aborted) resolve();
 		});
+		// Refused: the lock goes to a tab waiting for it (one reconnected since, perhaps); this one follows.
+		const stop = lead(() => release());
+		await given;
 		stop();
 		leading = false;
 	};

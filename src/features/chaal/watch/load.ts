@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
 import { isAppError } from "@/lib/errors";
-import { ensureQuery, prefetch } from "@/lib/query";
+import { ensureQuery } from "@/lib/query";
 import type { BroadcastPageSearch, BroadcastsSearch } from "../search";
 import { isTvChannel } from "./lib/limits";
 import {
@@ -15,12 +15,16 @@ import {
 	tvQueryOptions,
 } from "./queries";
 
-/** /watch: the TV's games now; the streamers and what's broadcast stream in beside them. */
+/** /watch: the TV's games now, the streamers and what's broadcast, side by side, all in the server's HTML. */
 export async function loadWatchPage(queryClient: QueryClient) {
-	prefetch(queryClient, streamersQueryOptions());
-	prefetch(queryClient, broadcastsQueryOptions(1));
-	// A failure is the page's to say.
-	await ensureQuery(queryClient, tvQueryOptions()).catch(() => undefined);
+	// A failure is the page's to say, in its own place.
+	await Promise.all(
+		[
+			ensureQuery(queryClient, tvQueryOptions()),
+			ensureQuery(queryClient, streamersQueryOptions()),
+			ensureQuery(queryClient, broadcastsQueryOptions(1)),
+		].map((read) => read.catch(() => undefined)),
+	);
 }
 
 /**

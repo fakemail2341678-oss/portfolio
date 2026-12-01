@@ -454,10 +454,12 @@ export function ChaalSettings() {
 	const save = useSaveChaalPreferences();
 	const [announce, setAnnounce] = useState("");
 	// Shown at once (decision 0336): a refusal puts the change back and says why in a toast.
-	const change = (next: Partial<ChaalPreferences>) => {
-		save(next);
-		setAnnounce(where === "account" ? m.chaal_settings_saved_to_account() : m.chaal_settings_saved_here());
-	};
+	const change = (next: Partial<ChaalPreferences>) =>
+		save(next, () => {
+			const saved = where === "account" ? m.chaal_settings_saved_to_account() : m.chaal_settings_saved_here();
+			// A live region says what changes in it: the same words again need to differ.
+			setAnnounce((said) => (said === saved ? `${saved}\u00a0` : saved));
+		});
 	return (
 		<main {...MAIN_CONTENT} className="flex flex-1 flex-col outline-none" data-testid="chaal-settings">
 			<div className="flex w-full flex-col gap-12 px-4 pt-10 pb-16 sm:px-6 lg:px-8 lg:pt-14">

@@ -1,5 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages";
 import { playSound } from "../../board/lib/sounds";
@@ -10,6 +10,9 @@ import { newNotices } from "../../live/lib/notices";
 import { incomingChallenges, type LiveStore, liveStore, myTurnGames } from "../../live/store";
 import { challengePace, eventPlayerName } from "../../play/labels";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+
+/** A game's page, either language's: its id. */
+const GAME_PAGE = /^(\/ne)?\/app\/chaal\/game\/([A-Za-z0-9]{8})\/?$/;
 
 /** How many things wait for the player: challenges to them and games on their move. */
 export function useWaiting(store: LiveStore = liveStore) {
@@ -30,13 +33,19 @@ export function useLiveNotices(store: LiveStore = liveStore): void {
 	const navigate = useNavigate();
 	const { preferences } = useChaalPreferences();
 	const sound = preferences.sounds ? preferences.volume : 0;
+	// The game whose page is open shows its own moves: no toast or sound for it.
+	const pathname = useRouterState({ select: (state) => state.location.pathname });
+	const shown = useRef<string | null>(null);
+	shown.current = GAME_PAGE.exec(pathname)?.[2] ?? null;
 
 	useEffect(() => {
 		if (!me) return;
 		let before = store.get();
 		return store.subscribe(() => {
 			const after = store.get();
-			const notices = newNotices(before, after, me);
+			const notices = newNotices(before, after, me).filter(
+				(notice) => notice.kind === "challenge" || notice.game.id !== shown.current,
+			);
 			before = after;
 			if (notices.length === 0 || document.visibilityState !== "visible") return;
 			for (const notice of notices) {

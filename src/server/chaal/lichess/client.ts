@@ -4,13 +4,14 @@ import { AppError } from "@/lib/errors";
 import { createOutbound, type OutboundInit } from "@/server/http/outbound";
 import { log } from "@/server/log";
 import { type Counters, createCounters } from "./counters";
-import { cooldownKey, createLanes, type LaneKey, type Lanes, laneKind } from "./lanes";
+import { cooldownKey, createLanes, type LaneKey, type Lanes, type LichessHost, laneKind } from "./lanes";
 
 /**
  * Chaal's only way to Lichess (PLAN 13.5, decision 0255). Every call is logged with its
  * endpoint class, status and time (never a token) and counted for the lab and the health
  * page. JSON calls run in their lane, one at a time; they time out after 8 s, a GET is
- * retried once on a 5xx, and the answer is mapped by a Zod schema to a lean shape. A 429
+ * retried once on a 5xx, and the answer is mapped by a Zod schema to a lean shape. One that
+ * waited 15 s for its turn isn't made (0362). A 429
  * starts a cooldown for the lane's key (60 s, doubling on repeats) that every instance
  * sees; until it ends, calls on that key fail fast with "lichess-wait" and reads serve
  * their stale cache (./cache.ts). A 401 on a call with a token is a `LichessAuthError`:
@@ -18,17 +19,21 @@ import { cooldownKey, createLanes, type LaneKey, type Lanes, laneKind } from "./
  */
 
 const TIMEOUT_MS = 8_000;
+/** A call that waited this long in its lane isn't made: whoever asked has an answer that says so, or a stale one. */
+const QUEUE_WAIT_MS = 15_000;
 /** The first cooldown after a 429: Lichess asks for a minute. */
 export const COOLDOWN_MS = 60_000;
 const MAX_COOLDOWN_MS = 60 * 60_000;
 /** A 429 this soon after the last cooldown ended doubles the next one. */
 const REPEAT_WINDOW_MS = 10 * 60_000;
 
-export type LichessHost = "api" | "explorer" | "tablebase";
 export type LichessConfig = { apiBase: string; explorerBase: string; tablebaseBase: string; userAgent: string };
 
 export type Cooldown = { until: number; ms: number };
-/** Where cooldowns live: in Postgres for the app (./cooldown.ts), in memory for tests. */
+/**
+ * Where cooldowns live: in Postgres for the app (./cooldown.ts), in memory for tests. The
+ * explorer's and the tablebase's stay in this process's memory.
+ */
 export type CooldownStore = {
 	read: (key: string) => Promise<Cooldown | null>;
 	start: (key: string, cooldown: Cooldown) => Promise<void>;
@@ -63,7 +68,10 @@ export type Lichess = {
 	 * (a team's members, an account's studies: Task 83).
 	 */
 	lines: <S extends z.ZodType>(request: LichessRequest, schema: S, max?: number) => Promise<z.output<S>[]>;
-	/** A PGN answer (a broadcast's board, Task 82), as text; longer than `maxBytes` is an upstream fault. */
+	/**
+	 * A PGN answer (a broadcast's board, Task 82), as text; longer than `maxBytes` is an upstream
+	 * fault, and one that isn't the asker's to read (a private study) is NOT_FOUND.
+	 */
 	pgn: (request: LichessRequest, maxBytes: number) => Promise<string>;
 	/** A call whose answer has no body Chaal needs (a 204, a move's `{ ok: true }`). */
 	send: (request: LichessRequest) => Promise<void>;
@@ -73,9 +81,11 @@ export type Lichess = {
 	lanes: Lanes;
 };
 
-/** The user's token was refused (revoked, expired, or the account closed): reconnect. */
-/** The first `max` lines of an ndjson answer; the rest is left unread (its connection freed). */
-async function firstLines(response: Response, max: number): Promise<string[]> {
+/**
+ * The first `max` lines of an ndjson answer; the rest is left unread (its connection freed).
+ * An answer still arriving when its time ran out is what came of it.
+ */
+async function firstLines(response: Response, max: number, timeout: AbortSignal): Promise<string[]> {
 	if (!response.body) return [];
 	const reader = response.body.getReader();
 	const decoder = new TextDecoder();
@@ -91,12 +101,15 @@ async function firstLines(response: Response, max: number): Promise<string[]> {
 			lines.push(...parts.filter((line) => line.trim()));
 		}
 		if (lines.length < max && buffer.trim()) lines.push(buffer);
+	} catch (error) {
+		if (!timeout.aborted || lines.length === 0) throw error;
 	} finally {
 		await reader.cancel().catch(() => {});
 	}
 	return lines.slice(0, max);
 }
 
+/** The user's token was refused (revoked, expired, or the account closed): reconnect. */
 export class LichessAuthError extends AppError {
 	constructor(endpoint: string) {
 		super("FORBIDDEN", `Lichess refused the token (${endpoint})`, { reason: "lichess-reconnect" });
@@ -134,7 +147,12 @@ export type LichessDeps = {
 	now?: () => number;
 	/** How long a call (or a stream's headers) may take: 8 s, shorter in tests. */
 	timeoutMs?: number;
+	/** How long a call may wait for its turn in its lane: 15 s, shorter in tests. */
+	queueWaitMs?: number;
 };
+
+/** `hidden`: a refusal to show something (a private study) is NOT_FOUND. */
+type CallOptions = { retried?: boolean; stream?: boolean; hidden?: boolean };
 
 export function createLichess(config: LichessConfig, transport: typeof fetch = fetch, deps: LichessDeps = {}): Lichess {
 	// Lichess's three hosts only, and a cap on an answer's size (src/server/http/outbound.ts,
@@ -154,6 +172,7 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 	const lanes = deps.lanes ?? createLanes();
 	const now = deps.now ?? Date.now;
 	const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
+	const queueWaitMs = deps.queueWaitMs ?? QUEUE_WAIT_MS;
 	const bases: Record<LichessHost, string> = {
 		api: config.apiBase,
 		explorer: config.explorerBase,
@@ -211,10 +230,9 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 		request: LichessRequest,
 		accept: string,
 		signal: () => AbortSignal,
-		retried = false,
-		stream = false,
+		{ retried = false, stream = false, hidden = false }: CallOptions = {},
 	): Promise<Response> => {
-		const key = cooldownKey(request.lane);
+		const key = cooldownKey(request.lane, request.host);
 		const cooldown = await cooldowns.read(key);
 		if (cooldown && cooldown.until > now()) throw waitError(request.endpoint);
 		const started = now();
@@ -229,6 +247,9 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 		if (response.ok) return response;
 		// Nothing more is read from a refused answer: free its connection.
 		await response.body?.cancel().catch(() => {});
+		// What isn't the asker's to read isn't there for them: Lichess says 401 to nobody, 403 to somebody else.
+		if (hidden && (response.status === 403 || (response.status === 401 && !request.token)))
+			throw new AppError("NOT_FOUND", `Lichess ${request.endpoint}: not theirs to read`);
 		if (response.status === 401) {
 			if (request.token) throw new LichessAuthError(request.endpoint);
 			throw new AppError("FORBIDDEN", `Lichess ${request.endpoint} needs a token`);
@@ -239,10 +260,20 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 		}
 		if (response.status === 404) throw new AppError("NOT_FOUND", `Lichess ${request.endpoint}: not found`);
 		if (response.status >= 500) {
-			if ((request.method ?? "GET") === "GET" && !retried) return call(request, accept, signal, true, stream);
+			if ((request.method ?? "GET") === "GET" && !retried)
+				return call(request, accept, signal, { retried: true, stream, hidden });
 			throw unavailable(request.endpoint, `status ${response.status}`);
 		}
 		throw new AppError("BAD_REQUEST", `Lichess ${request.endpoint}: status ${response.status}`);
+	};
+
+	/** A call in its lane, made only when its turn came in time. */
+	const inLane = <T>(request: LichessRequest, task: () => Promise<T>): Promise<T> => {
+		const queued = now();
+		return lanes.run(request.lane, async () => {
+			if (now() - queued > queueWaitMs) throw unavailable(request.endpoint, "waited too long for its turn");
+			return task();
+		});
 	};
 
 	return {
@@ -250,7 +281,7 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 		counters,
 		lanes,
 		json: (request, schema) =>
-			lanes.run(request.lane, async () => {
+			inLane(request, async () => {
 				const timeout = AbortSignal.timeout(timeoutMs);
 				const response = await call(request, "application/json", () => timeout);
 				let body: unknown;
@@ -270,13 +301,13 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 				return parsed.data;
 			}),
 		lines: (request, schema, max) =>
-			lanes.run(request.lane, async () => {
+			inLane(request, async () => {
 				// An export arrives at Lichess's pace (20 or 30 games a second), so it gets twice the time.
 				const timeout = AbortSignal.timeout(timeoutMs * 2);
 				const response = await call(request, "application/x-ndjson", () => timeout);
 				let raw: string[];
 				try {
-					raw = max === undefined ? (await response.text()).split("\n") : await firstLines(response, max);
+					raw = max === undefined ? (await response.text()).split("\n") : await firstLines(response, max, timeout);
 				} catch (error) {
 					throw unavailable(request.endpoint, "unreadable answer", error);
 				}
@@ -299,9 +330,9 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 				return out;
 			}),
 		pgn: (request, maxBytes) =>
-			lanes.run(request.lane, async () => {
+			inLane(request, async () => {
 				const timeout = AbortSignal.timeout(timeoutMs);
-				const response = await call(request, "application/x-chess-pgn", () => timeout);
+				const response = await call(request, "application/x-chess-pgn", () => timeout, { hidden: true });
 				let text: string;
 				try {
 					text = await response.text();
@@ -312,7 +343,7 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 				return text;
 			}),
 		send: (request) =>
-			lanes.run(request.lane, async () => {
+			inLane(request, async () => {
 				const response = await call(request, "application/json", () => AbortSignal.timeout(timeoutMs));
 				await response.body?.cancel().catch(() => {});
 			}),
@@ -323,7 +354,7 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 			const timer = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
 			const signal = request.signal ? AbortSignal.any([controller.signal, request.signal]) : controller.signal;
 			try {
-				const response = await call(request, "application/x-ndjson", () => signal, false, true);
+				const response = await call(request, "application/x-ndjson", () => signal, { stream: true });
 				if (!response.body) throw unavailable(request.endpoint, "no body");
 				return response.body;
 			} finally {

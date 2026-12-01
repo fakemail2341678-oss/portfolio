@@ -91,10 +91,8 @@ export async function readStream(url: string, options: ReadOptions): Promise<Str
 			credentials: "same-origin",
 			headers: { accept: "application/x-ndjson", ...(options.init?.headers as Record<string, string> | undefined) },
 		});
-		if (!response.ok || !response.body) {
-			clearTimeout(watchdog);
-			return await refusalOf(response);
-		}
+		// The watchdog stays: a refusal whose body never ends is silence too.
+		if (!response.ok || !response.body) return await refusalOf(response);
 		onOpen?.();
 		let reconnect: number | null = null;
 		let keepalives = 0;
@@ -139,6 +137,11 @@ export type KeepOptions = Omit<ReadOptions, "signal" | "onOpen"> & {
 	onStatus?: (status: StreamStatus) => void;
 	/** After the server closed it for good (`closed`): true to open it again (the event stream), false to stop. */
 	reopenWhenClosed?: boolean;
+	/**
+	 * False: a 429 or a 5xx is a refusal too, said at once (a seek, which isn't in the lobby
+	 * while it waits); true by default, when the stream is tried again later.
+	 */
+	retryRefusals?: boolean;
 	/** For tests: how waiting is done. */
 	sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 	/** For tests: the clock that tells a short-lived stream from a long one. */
@@ -157,16 +160,16 @@ const wait = (ms: number, signal: AbortSignal) =>
 			resolve();
 			return;
 		}
+		const abort = () => {
+			clearTimeout(timer);
+			resolve();
+		};
 		// timer: the wait before a stream opens again (the backoff), cut short by an abort.
-		const timer = setTimeout(resolve, ms);
-		signal.addEventListener(
-			"abort",
-			() => {
-				clearTimeout(timer);
-				resolve();
-			},
-			{ once: true },
-		);
+		const timer = setTimeout(() => {
+			signal.removeEventListener("abort", abort);
+			resolve();
+		}, ms);
+		signal.addEventListener("abort", abort, { once: true });
 	});
 
 /**
@@ -177,7 +180,14 @@ const wait = (ms: number, signal: AbortSignal) =>
  */
 export function keepStreaming(url: string, options: KeepOptions): { stop: () => void } {
 	const controller = new AbortController();
-	const { onStatus, reopenWhenClosed = false, sleep = wait, now = () => Date.now(), ...read } = options;
+	const {
+		onStatus,
+		reopenWhenClosed = false,
+		retryRefusals = true,
+		sleep = wait,
+		now = () => Date.now(),
+		...read
+	} = options;
 	void (async () => {
 		let backoff = 0;
 		while (!controller.signal.aborted) {
@@ -199,8 +209,8 @@ export function keepStreaming(url: string, options: KeepOptions): { stop: () => 
 			};
 			let delay: number;
 			if (end.kind === "refused") {
-				if (end.status === 429) delay = RATE_LIMIT_MS;
-				else if (end.status >= 500) delay = next(1_000);
+				if (end.status === 429 && retryRefusals) delay = RATE_LIMIT_MS;
+				else if (end.status >= 500 && retryRefusals) delay = next(1_000);
 				else {
 					onStatus?.({ state: "refused", status: end.status, error: end.error, reason: end.reason });
 					return;
@@ -212,8 +222,11 @@ export function keepStreaming(url: string, options: KeepOptions): { stop: () => 
 				}
 				delay = next(1_000);
 			} else if (end.kind === "reconnect") {
-				// A window running out is routine; Lichess ending a fresh stream again and again isn't.
-				delay = end.afterMs === 0 && lasted >= HEALTHY_MS ? 0 : next(end.afterMs);
+				// A window running out is routine (and starts the backoff again); Lichess ending a fresh stream again and again isn't.
+				if (end.afterMs === 0 && lasted >= HEALTHY_MS) {
+					backoff = 0;
+					delay = 0;
+				} else delay = next(end.afterMs);
 			} else {
 				delay = next(1_000);
 			}

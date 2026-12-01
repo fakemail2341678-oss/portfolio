@@ -1,6 +1,8 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { START_FEN } from "@/features/chaal/chess/lib/rules";
 import {
+	analysisLineOfLive,
 	applyLine,
 	canAbort,
 	canTakeBack,
@@ -19,9 +21,19 @@ import {
 import type { ChaalEvent, ChaalEventGame, ChaalGameFull, ChaalGameState } from "@/features/chaal/live/lib/events";
 import { type ChannelLike, type LockManagerLike, startLiveEvents } from "@/features/chaal/live/lib/events-client";
 import { type KeepOptions, keepStreaming, readStream } from "@/features/chaal/live/lib/reader";
-import { applyEvent, createLiveStore, IDLE, markStale, realTimeGames, settle } from "@/features/chaal/live/store";
+import {
+	applyEvent,
+	applyPlaying,
+	createLiveStore,
+	IDLE,
+	markStale,
+	realTimeGames,
+	settle,
+} from "@/features/chaal/live/store";
 import { boardLegal, clockAccepted, paceOfKey, readPlayLimits } from "@/features/chaal/play/lib/controls";
+import { liveGameQueryOptions } from "@/features/chaal/play/queries";
 import { challengePlayerInputSchema, lichessUsernameSchema } from "@/features/chaal/play/schema";
+import { AppError } from "@/lib/errors";
 import {
 	aiGameAnswer,
 	challengeListAnswer,
@@ -29,6 +41,15 @@ import {
 	mapChallengeLine,
 	mapGameLine,
 } from "@/server/chaal/lichess/schemas";
+
+const liveGameCall = vi.hoisted(() => vi.fn());
+vi.mock("@/functions/chaal/live-game", () => ({
+	getChaalLiveGame: liveGameCall,
+	getChaalChat: vi.fn(),
+	playChaalMove: vi.fn(),
+	actOnChaalGame: vi.fn(),
+	sendChaalChat: vi.fn(),
+}));
 
 /**
  * Online play in the browser and its mapping (PLAN Task 77, decision 0266): a game's lines
@@ -215,6 +236,42 @@ describe("the live game's model", () => {
 		expect(endingOf({ status: "noStart", winner: "black" })?.reason).toBe("no-start");
 	});
 
+	it("a line that went another way is played again from where it differs", () => {
+		const known = replay(START_FEN, ["e2e4", "e7e5", "g1f3", "b8c6"]);
+		const other = replay(START_FEN, ["e2e4", "c7c5", "g1f3", "b8c6"], known);
+		expect(other[0]).toBe(known[0]);
+		expect(other.map((move) => move.fen)).toEqual(
+			replay(START_FEN, ["e2e4", "c7c5", "g1f3", "b8c6"]).map((move) => move.fen),
+		);
+		expect(other[3]?.fen).not.toBe(known[3]?.fen);
+	});
+
+	it("castling Lichess writes as the king onto its rook is the king's two squares, for the board and analysis", () => {
+		const ucis = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "e1h1"];
+		const moves = replay(START_FEN, ucis);
+		expect(moves.at(-1)).toMatchObject({ uci: "e1g1", raw: "e1h1", san: "O-O" });
+		// Lichess's own spelling still finds the move again.
+		expect(replay(START_FEN, ucis, moves).at(-1)).toBe(moves.at(-1));
+		const played = liveGameOf(FULL({ moves: ucis }), "white", 0);
+		expect(analysisLineOfLive(played).split("_").at(-1)).toBe("e1g1");
+	});
+
+	it("the opponent who left is back once they move", () => {
+		const gone = applyLine(game({ moves: ["e2e4"] }), { type: "opponentGone", gone: true, claimWinInSeconds: 10 }, 0);
+		const restated = applyLine(gone, { type: "gameFull", game: FULL({ moves: ["e2e4"] }) }, 1_000);
+		expect(restated.gone).not.toBeNull();
+		const moved = applyLine(restated, { type: "gameState", state: STATE({ moves: ["e2e4", "e7e5"] }) }, 2_000);
+		expect(moved.gone).toBeNull();
+	});
+
+	it("a draw claimed after the other player left says so", () => {
+		expect(endingOf({ status: "timeout", winner: null })).toEqual({
+			result: "1/2-1/2",
+			reason: "left-draw",
+			aborted: false,
+		});
+	});
+
 	it("chat lines are kept, at most 200", () => {
 		let current: LiveGame = game();
 		for (let index = 0; index < 205; index++) {
@@ -328,6 +385,14 @@ describe("the event store", () => {
 		expect(state.games.map((game) => game.id)).toEqual(["game1111"]);
 	});
 
+	it("a list of games read before one ended, answered after, doesn't bring it back", () => {
+		let state = applyEvent(IDLE, { type: "gameStart", game: eventGame("game2222", "rapid") });
+		state = applyEvent(state, { type: "gameFinish", game: eventGame("game2222", "rapid") });
+		state = applyPlaying(state, [eventGame("game2222", "rapid")], 0);
+		expect(state.games).toHaveLength(0);
+		expect(realTimeGames(state)).toEqual([]);
+	});
+
 	it("fair play locks for real-time games only", () => {
 		const state = [eventGame("rapid111", "rapid"), eventGame("corr1111", "correspondence")].reduce(
 			(current, game) => applyEvent(current, { type: "gameStart", game }),
@@ -352,7 +417,37 @@ const ndjson = (lines: string[], status = 200) =>
 		},
 	);
 
+describe("a game read as the player's own", () => {
+	it("someone else's game is no game of theirs, an answer kept like any other", async () => {
+		liveGameCall.mockRejectedValueOnce(new AppError("NOT_FOUND", "Not a game of this player"));
+		const queryClient = new QueryClient();
+		expect(await queryClient.fetchQuery(liveGameQueryOptions("qrst7890"))).toBeNull();
+		liveGameCall.mockRejectedValueOnce(new AppError("UPSTREAM_UNAVAILABLE", "Lichess away"));
+		await expect(queryClient.fetchQuery(liveGameQueryOptions("uvwx1234"))).rejects.toMatchObject({
+			code: "UPSTREAM_UNAVAILABLE",
+		});
+	});
+});
+
 describe("reading a stream", () => {
+	it("a refusal whose body never ends is silence too", async () => {
+		// As fetch's: the body breaks when the request is aborted.
+		const stalled = (signal: AbortSignal | null | undefined) =>
+			new Response(
+				new ReadableStream({
+					start: (controller) => signal?.addEventListener("abort", () => controller.error(new Error("aborted"))),
+				}),
+				{ status: 502 },
+			);
+		const end = await readStream("/s", {
+			signal: new AbortController().signal,
+			onLine: () => {},
+			silenceMs: 30,
+			fetcher: async (_url, init) => stalled(init?.signal),
+		});
+		expect(end.kind).toBe("refused");
+	});
+
 	it("passes lines on, counts keepalives, and ends with the server's reconnect", async () => {
 		const seen: unknown[] = [];
 		const keepalives: number[] = [];
@@ -490,7 +585,75 @@ function fakeBrowser() {
 	return { locks, channel };
 }
 
+describe("the leader", () => {
+	it("a stream that drops before Lichess restated anything drops nothing it held", async () => {
+		vi.useFakeTimers();
+		try {
+			const store = createLiveStore();
+			let status: KeepOptions["onStatus"];
+			let push: KeepOptions["onLine"] = () => {};
+			const stop = startLiveEvents({
+				store,
+				locks: null,
+				channel: null,
+				stream: (_url, options) => {
+					status = options.onStatus;
+					push = options.onLine;
+					return { stop: () => {} };
+				},
+				now: () => 0,
+				onLiveGames: () => {},
+				playing: async () => ({ games: [] }),
+			});
+			status?.({ state: "open" });
+			push({ type: "gameStart", game: eventGame("game3333", "rapid") });
+			await vi.advanceTimersByTimeAsync(9_000);
+			expect(store.get().games).toHaveLength(1);
+			// It opens again and drops at once: the restatement never came, so the game stays.
+			status?.({ state: "open" });
+			status?.({ state: "waiting", retryInMs: 1_000 });
+			await vi.advanceTimersByTimeAsync(9_000);
+			expect(store.get().games.map((game) => game.id)).toEqual(["game3333"]);
+			stop();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+});
+
 describe("two tabs", () => {
+	it("a leader Lichess refuses hands the stream to a tab waiting for it", async () => {
+		const browser = fakeBrowser();
+		const opened: string[] = [];
+		const streamFor = (tab: string, refused: boolean) => (_url: string, options: KeepOptions) => {
+			opened.push(tab);
+			options.onStatus?.(
+				refused
+					? { state: "refused", status: 403, error: "FORBIDDEN", reason: "lichess-reconnect" }
+					: { state: "open" },
+			);
+			return { stop: () => {} };
+		};
+		const deps = (tab: string, refused: boolean) => ({
+			store: createLiveStore(),
+			locks: browser.locks,
+			channel: browser.channel(),
+			stream: streamFor(tab, refused),
+			now: () => 0,
+			onLiveGames: () => {},
+			playing: async () => ({ games: [] }),
+		});
+		const old = deps("old", true);
+		const stopOld = startLiveEvents(old);
+		await vi.waitFor(() => expect(old.store.get().status).toBe("refused"));
+		const reconnected = deps("reconnected", false);
+		const stopNew = startLiveEvents(reconnected);
+		await vi.waitFor(() => expect(opened).toEqual(["old", "reconnected"]));
+		await vi.waitFor(() => expect(old.store.get().status).toBe("open"));
+		stopNew();
+		stopOld();
+	});
+
 	it("one tab holds the stream and shares its events; when it closes, the other takes over", async () => {
 		const browser = fakeBrowser();
 		const opened: Array<{ tab: string; push: (value: unknown) => void; stopped: boolean }> = [];

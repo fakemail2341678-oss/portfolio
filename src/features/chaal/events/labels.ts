@@ -25,7 +25,10 @@ export function tourWhen(tour: { status: TournamentStatus; startsAt: number; fin
 		return tour.finishesAt
 			? m.chaal_tournament_ends({ date: formatDateTime(tour.finishesAt) })
 			: m.chaal_tournament_live();
-	return m.chaal_tournament_finished_on({ date: formatDate(tour.finishesAt ?? tour.startsAt) });
+	// A Swiss tournament says when it started, not when it ended: "Finished" alone is true.
+	return tour.finishesAt
+		? m.chaal_tournament_finished_on({ date: formatDate(tour.finishesAt) })
+		: m.chaal_tournament_status_finished();
 }
 
 /** The tournament's state, short: for a badge. */

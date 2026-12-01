@@ -54,15 +54,22 @@ export function useEngine({
 	const [hidden, setHidden] = useState(false);
 	const engine = useRef<Engine | null>(null);
 	const [loaded, setLoaded] = useState(false);
+	const starting = useRef(false);
+	const gone = useRef(false);
+	// The first one given is the one used: a new function each render mustn't start it again.
+	const [factory] = useState(() => makeEngine);
+	const hashMb = useRef(limits.hashMb);
+	hashMb.current = limits.hashMb;
 
 	// Ends the worker when the page goes.
-	useEffect(
-		() => () => {
+	useEffect(() => {
+		gone.current = false;
+		return () => {
+			gone.current = true;
 			engine.current?.quit();
 			engine.current = null;
-		},
-		[],
-	);
+		};
+	}, []);
 
 	// Paused while the tab is hidden: a phone in a pocket shouldn't search.
 	useEffect(() => {
@@ -72,41 +79,45 @@ export function useEngine({
 		return () => document.removeEventListener("visibilitychange", update);
 	}, []);
 
-	// Loads the engine the first time it's turned on.
+	// Loads the engine the first time it's turned on (and again after it failed). Turned off
+	// meanwhile it goes on loading: turned on again, it's there.
 	useEffect(() => {
 		if (!on || engine.current) return;
-		let cancelled = false;
 		setStatus("loading");
+		if (starting.current) return;
+		starting.current = true;
 		setProgress(0);
+		const failed = () => {
+			starting.current = false;
+			engine.current = null;
+			if (gone.current) return;
+			setLoaded(false);
+			setStatus("failed");
+		};
 		const onProgress = (done: number, total: number) => setProgress(total > 0 ? Math.min(1, done / total) : 0);
-		const load = makeEngine
-			? Promise.resolve(makeEngine(onProgress))
+		const load = factory
+			? Promise.resolve(factory(onProgress))
 			: import("../lib/engine").then(({ createEngine }) =>
 					createEngine({
-						hashMb: limits.hashMb,
+						hashMb: hashMb.current,
+						onFail: failed,
 						onProgress: ({ loaded: done, total }) => onProgress(done, total),
 					}),
 				);
 		load
 			.then(async (created) => {
-				if (cancelled) {
+				if (!gone.current) await created.ready;
+				starting.current = false;
+				if (gone.current) {
 					created.quit();
 					return;
 				}
 				engine.current = created;
-				await created.ready;
-				if (!cancelled) {
-					setProgress(1);
-					setLoaded(true);
-				}
+				setProgress(1);
+				setLoaded(true);
 			})
-			.catch(() => {
-				if (!cancelled) setStatus("failed");
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [on, makeEngine, limits.hashMb]);
+			.catch(failed);
+	}, [on, factory]);
 
 	// Analyses the position shown while the engine is on, ready, visible and not held back.
 	useEffect(() => {

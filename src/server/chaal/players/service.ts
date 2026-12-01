@@ -39,7 +39,7 @@ import {
 	userAnswer,
 	userStatusAnswer,
 } from "../lichess/schemas";
-import { canUse } from "../viewer";
+import { canUse, fallsBack } from "../viewer";
 
 /**
  * Players and games (PLAN Task 81, decision 0271). Everything here is public on Lichess and
@@ -131,10 +131,11 @@ export async function playerPage(
 			);
 			following = read.following ?? false;
 		} catch (error) {
-			if (!(isAppError(error) && error.reason === "lichess-reconnect")) throw error;
+			if (!fallsBack(error)) throw error;
 		}
 	}
-	const { player } = read ?? (await publicUser(chaal, username));
+	// A copy: the public answer is the cache's, everyone's.
+	const player = { ...(read ?? (await publicUser(chaal, username))).player };
 	if (!player.closed) {
 		const status = await userStatus(chaal, player.id).catch((error: unknown) => {
 			log("warn", "chaal player status failed", { code: isAppError(error) ? error.code : "unknown" });
@@ -198,7 +199,11 @@ export async function activity(chaal: Public, username: string): Promise<Activit
 }
 
 const DAY_MS = 24 * 60 * MINUTE;
-const dayStart = (day: string) => Date.parse(`${day}T00:00:00.000Z`);
+/** A day's start, or undefined for one that doesn't exist. */
+const dayStart = (day: string | undefined) => {
+	const at = day ? Date.parse(`${day}T00:00:00.000Z`) : Number.NaN;
+	return Number.isNaN(at) ? undefined : at;
+};
 
 /** Whether a game ended as `result` for the player. */
 export function resultOf(game: ChaalGameSummary, playerId: string): "win" | "loss" | "draw" | null {
@@ -215,17 +220,18 @@ export function resultOf(game: ChaalGameSummary, playerId: string): "win" | "los
  * in progress on the first page only.
  */
 export function gamesParams(input: PlayerGamesInput, max: number) {
-	const untilDay = input.until ? dayStart(input.until) + DAY_MS - 1 : undefined;
-	const until = [untilDay, input.before ? input.before - 1 : undefined].filter(
-		(value): value is number => value !== undefined && Number.isFinite(value),
-	);
+	const untilDay = dayStart(input.until);
+	const until = [
+		untilDay === undefined ? undefined : untilDay + DAY_MS - 1,
+		input.before ? input.before - 1 : undefined,
+	].filter((value) => value !== undefined);
 	return {
 		max,
 		perfType: input.perf ?? PLAYER_PERFS.join(","),
 		color: input.color,
 		rated: input.rated,
 		vs: input.vs?.toLowerCase(),
-		since: input.since ? dayStart(input.since) : undefined,
+		since: dayStart(input.since),
 		until: until.length > 0 ? Math.min(...until) : undefined,
 		ongoing: input.before === undefined ? true : undefined,
 		lastFen: true,
@@ -240,16 +246,23 @@ export async function playerGames(chaal: Public, input: PlayerGamesInput): Promi
 	const scan = input.result ? RESULT_SCAN : GAMES_PAGE_SIZE;
 	const params = gamesParams(input, scan);
 	const path = `/api/games/user/${input.username.toLowerCase()}`;
-	const games = await chaal.cache.read(
+	const { games, more } = await chaal.cache.read(
 		{ endpoint: "games-user", path, params, epoch: chaal.settings.cacheEpoch },
 		TTL.games,
-		async () =>
-			(await chaal.lichess.lines({ endpoint: "games-user", path, params, lane: "public" }, gameLineAnswer)).slice(
-				0,
-				scan,
-			),
+		async () => {
+			// Each line counts, also one that doesn't map: a page is the last when Lichess had no more lines, not fewer games we read.
+			const lines = await chaal.lichess.lines(
+				{ endpoint: "games-user", path, params, lane: "public" },
+				gameLineAnswer.nullable().catch(null),
+			);
+			const unread = lines.filter((line) => line === null).length;
+			if (unread > 0) log("warn", "chaal games that don't map", { unread });
+			return {
+				games: lines.slice(0, scan).filter((line) => line !== null),
+				more: lines.length >= scan,
+			};
+		},
 	);
-	const more = games.length >= scan;
 	if (!input.result) {
 		const last = games.at(-1);
 		return { games, next: more && last ? last.createdAt : null };
@@ -290,11 +303,13 @@ export async function replay(chaal: Public, id: string): Promise<ChaalReplay | n
 /** The players the user follows on Lichess (`follow:read`). */
 export function following(deps: ConnectDeps, userId: string): Promise<FollowedPlayer[]> {
 	return withToken(deps, userId, "social", async (token) => {
+		// Lichess paces this list: read whole, a long one would outlast the call.
 		const list = await deps.lichess.lines(
 			{ endpoint: "following", path: "/api/rel/following", token, lane: userLane(userId) },
 			followedAnswer,
+			FOLLOWING_MAX,
 		);
-		return list.slice(0, FOLLOWING_MAX).sort((a, b) => Number(b.online) - Number(a.online));
+		return list.sort((a, b) => Number(b.online) - Number(a.online));
 	});
 }
 

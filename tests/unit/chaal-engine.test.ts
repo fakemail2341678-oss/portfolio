@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { formatScore, winChance } from "@/features/chaal/chess/lib/eval";
 import { createEngine, type EngineWorker } from "@/features/chaal/engine/lib/engine";
 import { ENGINE_HASH, ENGINE_SCRIPT, ENGINE_WASM } from "@/features/chaal/engine/lib/files";
 import { type EngineInfo, levelOf, readBestMove, readInfo } from "@/features/chaal/engine/lib/uci";
@@ -63,7 +64,11 @@ describe("reading UCI", () => {
 		expect(readInfo("info string NNUE evaluation using nn.nnue", false)).toBeNull();
 		expect(readInfo("info depth 10 currmove e2e4 currmovenumber 1", false)).toBeNull();
 		expect(readInfo("info depth 10 score cp 20", false)).toBeNull();
-		expect(readInfo("info depth 0 score mate 0", false)?.score).toEqual({ mate: 0 });
+		// A mate on the board has no sign: it says who gave it.
+		const mated = (blackToMove: boolean) => readInfo("info depth 0 score mate 0", blackToMove)?.score ?? { cp: 0 };
+		expect(mated(false)).toEqual({ mate: 0, by: "black" });
+		expect([winChance(mated(false)), winChance(mated(true))]).toEqual([0, 100]);
+		expect(formatScore(mated(true))).toBe("#");
 		expect(readInfo("readyok", false)).toBeNull();
 	});
 
@@ -224,13 +229,33 @@ describe("the engine client", () => {
 		port?.close();
 	});
 
+	it("a download that goes on is a start that goes on; one that stops fails, its worker ended", async () => {
+		const onFail = vi.fn();
+		const worker = fakeWorker({ answer: false });
+		const terminate = vi.spyOn(worker, "terminate");
+		const engine = createEngine({ createWorker: () => worker, timeoutMs: 120, onFail });
+		const port = (worker.sent[0] as { progressPort?: MessagePort }).progressPort;
+		for (let part = 1; part <= 4; part += 1) {
+			await new Promise((resolve) => setTimeout(resolve, 60));
+			port?.postMessage({ loaded: part, total: 10 });
+		}
+		expect(onFail).not.toHaveBeenCalled();
+		await expect(engine.ready).rejects.toThrow(/in time/);
+		expect(onFail).toHaveBeenCalledTimes(1);
+		expect(terminate).toHaveBeenCalled();
+	});
+
 	it("fails and ends its searches when the worker errors", async () => {
 		const worker = fakeWorker();
-		const engine = createEngine({ createWorker: () => worker });
+		const onFail = vi.fn();
+		const engine = createEngine({ createWorker: () => worker, onFail });
 		await engine.ready;
 		const search = engine.analyse(START, { multiPv: 1, depth: 40 }, () => {});
 		await flush();
 		worker.onerror?.(new Event("error"));
 		await expect(search).resolves.toEqual({ bestMove: null, stopped: true });
+		// Dead, and said so: what's asked after is answered at once, not never.
+		expect(onFail).toHaveBeenCalledTimes(1);
+		await expect(engine.bestMove(START, { level: 1 })).resolves.toEqual({ bestMove: null, stopped: true });
 	});
 });

@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorMessage } from "@/components/errors/error-page";
 import { authErrorMessage } from "@/features/auth/lib/errors";
 import { useSession } from "@/hooks/use-session";
 import { setGuestScope } from "@/lib/guests";
@@ -17,14 +18,20 @@ export function useEnsureChaalSession() {
 	const session = useSession();
 	return async (): Promise<boolean> => {
 		if (session) return true;
-		const { authClient } = await import("@/lib/auth-client");
-		setGuestScope("chaal");
-		const { error } = await authClient.signIn.anonymous();
-		if (error) {
-			toast.error(error.status === 429 ? m.chaal_guest_rate_limited() : authErrorMessage(error));
+		try {
+			const { authClient } = await import("@/lib/auth-client");
+			setGuestScope("chaal");
+			const { error } = await authClient.signIn.anonymous();
+			if (error) {
+				toast.error(error.status === 429 ? m.chaal_guest_rate_limited() : authErrorMessage(error));
+				return false;
+			}
+			await refreshAuth(queryClient);
+			return true;
+		} catch (error) {
+			// The code or the network failed: no session, said as a refusal is.
+			toast.error(errorMessage(error));
 			return false;
 		}
-		await refreshAuth(queryClient);
-		return true;
 	};
 }

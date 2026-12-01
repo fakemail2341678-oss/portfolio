@@ -188,6 +188,12 @@ describe("the home", () => {
 		expect(await auditOf("chaal.announcement")).toHaveLength(1);
 	});
 
+	it("an announcement in Nepali alone is kept for its English, and not shown without it", async () => {
+		await curation.saveAnnouncement(admin(), { announcement: { en: "", ne: "शुक्रबार क्लब" } });
+		expect((await curation.getCuration(admin())).announcement).toEqual({ en: "", ne: "शुक्रबार क्लब" });
+		expect((await home()).announcement).toBeNull();
+	});
+
 	it("an empty announcement hides it; a section added in code joins at the end", async () => {
 		await curation.saveAnnouncement(admin(), { announcement: { en: "", ne: "केही" } });
 		expect((await home()).announcement).toBeNull();
@@ -255,7 +261,8 @@ describe("the rollup and the overview", () => {
 		expect(await rollupDaily(env.db, at("2026-11-09T23:00:00Z").getTime())).toBe(3);
 		const days = await storedDays(env.db, "2026-10-01", "2026-11-11");
 		expect(days.map((day) => day.day)).toEqual(["2026-10-01", "2026-11-08", "2026-11-09"]);
-		expect(days[1]).toMatchObject({ players: 2, puzzles: 1, puzzlesSolved: 1, games: { ai: 1, "local-board": 1 } });
+		// Played and solved are counted over the same attempts, so solved is never the more.
+		expect(days[1]).toMatchObject({ players: 2, puzzles: 2, puzzlesSolved: 1, games: { ai: 1, "local-board": 1 } });
 		expect(days[2]).toMatchObject({ players: 2, connects: 1, analyses: 1 });
 		// The next run starts again from the last stored day.
 		expect(await rollupDaily(env.db, at("2026-11-10T23:00:00Z").getTime())).toBe(2);
@@ -274,11 +281,22 @@ describe("the rollup and the overview", () => {
 	it("the overview: stored days, today live, distinct players, connections in use, the range's figures", async () => {
 		await activity();
 		await rollupDaily(env.db, at("2026-11-09T23:00:00Z").getTime());
+		// After the rollup, on the day it stored: that day is counted as it stands.
+		await env.db.insert(schema.chActivity).values({ userId: "p1", kind: "connect", at: at("2026-11-09T23:30:00Z") });
+		// Past its end, a connection is in nobody's use.
+		await env.db.insert(schema.chConnection).values({
+			userId: "p3",
+			lichessId: "p3",
+			username: "p3",
+			token: "sealed",
+			scopes: [],
+			expiresAt: at("2026-11-01T00:00:00Z"),
+		});
 		const week = await getOverview(env.db, "7d", at("2026-11-10T06:00:00Z").getTime());
 		expect(week.today).toBe("2026-11-10");
 		expect(week.connected).toBe(1);
 		expect(week.players).toEqual({ week: 3, month: 3 });
-		expect(week.totals).toEqual({ games: 3, puzzles: 1, puzzlesSolved: 1, analyses: 1, connects: 1 });
+		expect(week.totals).toEqual({ games: 3, puzzles: 2, puzzlesSolved: 1, analyses: 1, connects: 2 });
 		expect(week.modes).toMatchObject({ ai: 1, seek: 1, "local-board": 1, "local-engine": 0 });
 		expect(week.days).toHaveLength(30);
 		expect(week.days.at(-1)).toMatchObject({ day: "2026-11-10", online: 1, local: 0 });

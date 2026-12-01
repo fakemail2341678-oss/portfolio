@@ -14,11 +14,14 @@ import type {
 } from "@/features/chaal/schema";
 import { AppError, isAppError } from "@/lib/errors";
 import type { Session } from "@/lib/session";
+import { log } from "@/server/log";
 import { connectionOf } from "../connect/repository";
 import { requireFeature, withToken } from "../connect/service";
 import type { ChaalPublic } from "../context";
+import { LichessAuthError } from "../lichess/client";
 import { type LaneKey, userLane } from "../lichess/lanes";
 import { cloudEvalAnswer, explorerAnswer, gameExportAnswer, tablebaseAnswer } from "../lichess/schemas";
+import { fallsBack } from "../viewer";
 
 /**
  * Lichess's analysis data for the analysis board (PLAN Task 75, decision 0264): cloud
@@ -50,6 +53,9 @@ const TTL = {
 
 /** How long a player's explorer stream is read before answering with what it has (it's still indexing). */
 const PLAYER_STREAM_MS = 5_000;
+
+/** How many other readers' failed calls a read of the explorer waits for before it says so. */
+const JOINS_MAX = 3;
 
 /** The tablebase answers positions of seven pieces or fewer. */
 export const TABLEBASE_MAX_PIECES = 7;
@@ -118,14 +124,25 @@ async function withExplorerToken<T>(
 			try {
 				return await withToken(deps, session.user.id, "explorer", (token) => use(token, userLane(session.user.id)));
 			} catch (error) {
-				// A token Lichess refused (now marked revoked) falls back to the app's, when there is one.
-				if (!(isAppError(error) && error.reason === "lichess-reconnect" && chaal.appToken)) throw error;
+				// A token Lichess refused (now marked revoked) or asks to wait falls back to the app's, when there is one.
+				if (!(fallsBack(error) && chaal.appToken)) throw error;
 			}
 		}
 	}
 	if (!chaal.appToken) throw new NoExplorerToken();
-	return use(chaal.appToken, "public");
+	try {
+		return await use(chaal.appToken, "public");
+	} catch (error) {
+		if (!(error instanceof LichessAuthError)) throw error;
+		// The app's token, not the visitor's: only whoever runs this server can renew it.
+		log("error", "chaal explorer: Lichess refused LICHESS_APP_TOKEN");
+		throw new NoExplorerToken();
+	}
 }
+
+/** A read that failed for its reader's token says nothing to another reader of the same position. */
+const ofTheReader = (error: unknown) =>
+	error instanceof NoExplorerToken || (isAppError(error) && error.reason === "lichess-reconnect");
 
 const speedsParam = (speeds: ReadonlyArray<string> | undefined) =>
 	speeds && speeds.length > 0 ? [...speeds].sort().join(",") : undefined;
@@ -172,13 +189,25 @@ export async function explorer(
 			// A stream takes no lane of its own: this one waits its turn, as one request at a time asks.
 			return chaal.lichess.lanes.run(lane, () => readPlayerStream(chaal, request));
 		});
-	try {
-		// A player still being indexed is asked again in a minute.
-		const data = await chaal.cache.read(key, (answer) => (answer.indexing ? TTL.playerIndexing : ttl), read);
-		return { ok: true, data };
-	} catch (error) {
-		if (error instanceof NoExplorerToken) return { ok: false, reason: "token" };
-		throw error;
+	for (let joined = 0; ; joined += 1) {
+		let own = false;
+		try {
+			const data = await chaal.cache.read(
+				key,
+				// A player still being indexed is asked again in a minute.
+				(answer) => (answer.indexing ? TTL.playerIndexing : ttl),
+				() => {
+					own = true;
+					return read();
+				},
+			);
+			return { ok: true, data };
+		} catch (error) {
+			// Another reader's call, joined in the cache, failed for their token: this one makes its own.
+			if (!own && joined < JOINS_MAX && ofTheReader(error)) continue;
+			if (error instanceof NoExplorerToken) return { ok: false, reason: "token" };
+			throw error;
+		}
 	}
 }
 

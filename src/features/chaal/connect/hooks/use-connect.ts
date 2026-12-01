@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/components/errors/error-page";
 import { authErrorMessage } from "@/features/auth/lib/errors";
 import { useSession } from "@/hooks/use-session";
 import { setGuestScope } from "@/lib/guests";
@@ -38,18 +39,33 @@ export function useConnectLichess() {
 	const session = useSession();
 	const href = useRouterState({ select: (state) => state.location.href });
 	const [pending, setPending] = useState(false);
+	// Back from Lichess with the browser's Back, the page comes from its cache as it was left: connecting again works.
+	useEffect(() => {
+		const onShow = (event: PageTransitionEvent) => {
+			if (event.persisted) setPending(false);
+		};
+		window.addEventListener("pageshow", onShow);
+		return () => window.removeEventListener("pageshow", onShow);
+	}, []);
 	const connect = async (returnTo: string = href) => {
 		if (pending) return;
 		setPending(true);
-		if (!session) {
-			const { authClient } = await import("@/lib/auth-client");
-			setGuestScope("chaal");
-			const { error } = await authClient.signIn.anonymous();
-			if (error) {
-				toast.error(error.status === 429 ? m.chaal_guest_rate_limited() : authErrorMessage(error));
-				setPending(false);
-				return;
+		try {
+			if (!session) {
+				const { authClient } = await import("@/lib/auth-client");
+				setGuestScope("chaal");
+				const { error } = await authClient.signIn.anonymous();
+				if (error) {
+					toast.error(error.status === 429 ? m.chaal_guest_rate_limited() : authErrorMessage(error));
+					setPending(false);
+					return;
+				}
 			}
+		} catch (error) {
+			// The code or the network failed before Lichess was reached: say so, and the button works again.
+			toast.error(errorMessage(error));
+			setPending(false);
+			return;
 		}
 		// A full load: Lichess's page, then our callback, then back here.
 		window.location.assign(connectHref(returnPath(returnTo)));

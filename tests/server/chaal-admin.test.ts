@@ -271,6 +271,34 @@ describe("connections", () => {
 		// Revoked already: nothing more.
 		expect(await connections.revokeConnections(admin(), ["member"])).toEqual({ revoked: 0 });
 	});
+
+	it("is revoked here before Lichess is asked, and one made again meanwhile is left alone", async () => {
+		await connected("member", "member_li");
+		fetcher.mockImplementationOnce(async () => {
+			// Lichess is slow; the player reconnects while it thinks.
+			const [row] = await env.db.select().from(schema.chConnection);
+			expect(row?.revokedAt).not.toBeNull();
+			await env.db.update(schema.chConnection).set({ revokedAt: null, token: "the new one" });
+			return new Response(null, { status: 204 });
+		});
+		expect(await connections.revokeConnections(admin(), ["member"])).toEqual({ revoked: 1 });
+		expect((await env.db.select().from(schema.chConnection))[0]?.revokedAt).toBeNull();
+	});
+
+	it("the last used first: one never used is the longest ago", async () => {
+		await connected("member", "member_li");
+		await connected("other", "other_li");
+		await env.db
+			.update(schema.chConnection)
+			.set({ lastUsedAt: new Date("2026-11-01T00:00:00Z") })
+			.where(eq(schema.chConnection.userId, "other"));
+		const page = await connections.listConnections(admin(), {
+			...chaalConnectionList.defaults,
+			pageSize: 25,
+			sort: "-used",
+		});
+		expect(page.items.map((item) => item.id)).toEqual(["other", "member"]);
+	});
 });
 
 describe("blocks", () => {
@@ -381,13 +409,20 @@ describe("call stats and health", () => {
 			{ apiBase: "https://l.test", explorerBase: "", tablebaseBase: "", userAgent: "t" },
 			async () => new Response(daily, { headers: { "content-type": "application/json" } }),
 		);
-		expect(await health.pingLichess(ok)).toMatchObject({ ok: true, status: 200 });
+		expect(await health.pingLichess({ connect: async () => ({ lichess: ok }) as connect.ConnectDeps })).toMatchObject({
+			ok: true,
+			status: 200,
+		});
 
 		const limited = createLichess(
 			{ apiBase: "https://l.test", explorerBase: "", tablebaseBase: "", userAgent: "t" },
 			async () => new Response(null, { status: 429 }),
 		);
-		expect(await health.pingLichess(limited)).toMatchObject({ ok: false, reason: "wait" });
-		expect(await health.pingLichess(limited)).toMatchObject({ ok: false, reason: "wait" });
+		expect(
+			await health.pingLichess({ connect: async () => ({ lichess: limited }) as connect.ConnectDeps }),
+		).toMatchObject({ ok: false, reason: "wait" });
+		expect(
+			await health.pingLichess({ connect: async () => ({ lichess: limited }) as connect.ConnectDeps }),
+		).toMatchObject({ ok: false, reason: "wait" });
 	});
 });

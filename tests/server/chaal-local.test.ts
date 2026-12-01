@@ -107,6 +107,20 @@ describe("local games on the account", () => {
 		expect((await local.listLocalGames(env.db, "member")).map((row) => row.id)).toEqual([good.id]);
 	});
 
+	it("a browser's older copy never takes a game back", async () => {
+		const started = game();
+		const older = toRecord(moved(started, "e2e4"));
+		const newer = { ...toRecord(moved(moved(started, "d2d4"), "d7d5")), updatedAt: "2026-11-09T11:00:00.000Z" };
+		await local.saveLocalGame(deps(), "member", newer);
+		// It's on the account, so the browser may forget its copy; but what the account has stands.
+		expect(await local.importLocalGames(deps(), "member", [older])).toEqual({ imported: [started.id] });
+		expect((await local.getLocalGame(env.db, "member", started.id)).pgn).toContain("1. d4 d5");
+		// A newer one is the game as it went on.
+		const on = { ...toRecord(moved(started, "e2e4")), updatedAt: "2026-11-09T12:00:00.000Z" };
+		await local.importLocalGames(deps(), "member", [on]);
+		expect((await local.getLocalGame(env.db, "member", started.id)).pgn).toContain("1. e4");
+	});
+
 	it("refuses writes while the admin has local games off", async () => {
 		await env.db.insert(schema.chSettings).values({ id: 1, features: { local: false } });
 		await expect(local.saveLocalGame(deps(), "member", toRecord(game()))).rejects.toMatchObject({ code: "FORBIDDEN" });

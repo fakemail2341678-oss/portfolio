@@ -14,6 +14,7 @@ const REASONS: Record<GameEndReason, () => string> = {
 	threefold: () => m.chaal_reason_threefold(),
 	fifty: () => m.chaal_reason_fifty(),
 	left: () => m.chaal_reason_left(),
+	"left-draw": () => m.chaal_reason_left_draw(),
 	cheat: () => m.chaal_reason_cheat(),
 	"no-start": () => m.chaal_reason_no_start(),
 };

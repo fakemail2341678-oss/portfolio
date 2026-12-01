@@ -16,6 +16,9 @@ import {
 } from "../lib/trainer";
 import type { ChaalPuzzle } from "../schema";
 
+/** The longest an attempt may take, as its schema holds: a day. */
+const DAY_MS = 24 * 60 * 60_000;
+
 /** How long each step waits: the opponent's first move, a reply, a wrong move on the board, a solution move. */
 export const TRAINER_DELAYS = { intro: 600, reply: 450, wrong: 800, reveal: 650 } as const;
 
@@ -78,7 +81,8 @@ export function usePuzzleTrainer({
 		const won = isWon(trainer);
 		if (!lost && !won) return;
 		reported.current = true;
-		const ms = started.current === null ? 0 : Math.round(performance.now() - started.current);
+		// A puzzle left open for days counts its day at most, as an attempt holds (puzzleAttemptSchema).
+		const ms = started.current === null ? 0 : Math.min(DAY_MS, Math.round(performance.now() - started.current));
 		report.current({ won, ms });
 	}, [trainer]);
 

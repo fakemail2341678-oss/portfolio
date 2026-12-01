@@ -25,7 +25,8 @@ import { type ConnectDeps, requireFeature, withToken } from "../connect/service"
 import type { ChaalPublic } from "../context";
 import type { ChaalCache } from "../lichess/cache";
 import { untilUtcMidnight } from "../lichess/cache";
-import { userLane } from "../lichess/lanes";
+import { LichessAuthError } from "../lichess/client";
+import { createLanes, userLane } from "../lichess/lanes";
 import {
 	puzzleAnswer,
 	puzzleBatchAnswer,
@@ -33,6 +34,7 @@ import {
 	puzzleReplayAnswer,
 	puzzleSolveAnswer,
 } from "../lichess/schemas";
+import { connectionOwner, fallsBack } from "../viewer";
 
 /**
  * Puzzles (PLAN Task 80, decision 0269). Public reads go through the client and the cache:
@@ -71,6 +73,8 @@ export async function dailyPuzzle(chaal: ChaalPublic, now: number = Date.now()):
 		{ endpoint: "puzzle-daily", path, epoch: chaal.settings.cacheEpoch },
 		untilUtcMidnight(now),
 		() => chaal.lichess.json({ endpoint: "puzzle-daily", path, lane: "public" }, puzzleAnswer),
+		// Yesterday's isn't today's: after midnight the first reader waits for the new one.
+		{ staleMs: 0 },
 	);
 }
 
@@ -112,18 +116,22 @@ export async function puzzleBatch(
 			try {
 				const batch = await withToken(deps, session.user.id, "puzzles", async (token) => {
 					const lane = userLane(session.user.id);
-					// The waiting solutions go first, so Lichess doesn't offer them again.
+					// The waiting solutions go first, so Lichess doesn't offer them again; they wait on when it won't take them now.
 					const posted = await postPending(deps, session.user.id, token, {
 						angle: input.angle,
 						nb: input.difficulty ? 0 : nb,
+					}).catch((error: unknown) => {
+						if (error instanceof LichessAuthError) throw error;
+						log("info", "chaal puzzle results not posted", errorFields(error));
+						return null;
 					});
 					if (posted && posted.puzzles.length > 0) return posted;
 					return chaal.lichess.json({ endpoint: "puzzle-batch", path, params, token, lane }, puzzleBatchAnswer);
 				});
 				return { puzzles: keep(batch.puzzles), source: "account", glicko: batch.glicko };
 			} catch (error) {
-				// A token Lichess refused (now marked revoked): anyone's puzzles, and the panel says reconnect.
-				if (!(isAppError(error) && error.reason === "lichess-reconnect")) throw error;
+				// A token Lichess refused (now marked revoked), or one it asks to wait: anyone's puzzles meanwhile.
+				if (!fallsBack(error)) throw error;
 			}
 		}
 	}
@@ -135,12 +143,20 @@ export async function puzzleBatch(
 	return { puzzles: keep(batch.puzzles), source: "public", glicko: null };
 }
 
+/** One post of a player's waiting attempts at a time: two would read the same ones and send them twice. */
+const posts = createLanes();
+
 /**
  * Posts the player's waiting attempts to Lichess, by the theme they were trained on, and
- * marks them sent with their rating change. With `ask`, the post for that theme also asks
- * for the next batch (Lichess answers both at once) and returns it.
+ * marks them sent with their rating change. Those Lichess won't ever take (a theme it
+ * dropped, an attempt it refuses) stop waiting, so they don't hold the rest back. With
+ * `ask`, the post for that theme also asks for the next batch (Lichess answers both at once)
+ * and returns it.
  */
-async function postPending(deps: ConnectDeps, userId: string, token: string, ask?: { angle: PuzzleAngle; nb: number }) {
+const postPending = (deps: ConnectDeps, userId: string, token: string, ask?: { angle: PuzzleAngle; nb: number }) =>
+	posts.run(userLane(userId), () => postWaiting(deps, userId, token, ask));
+
+async function postWaiting(deps: ConnectDeps, userId: string, token: string, ask?: { angle: PuzzleAngle; nb: number }) {
 	const pending = await deps.db
 		.select()
 		.from(chPuzzleAttempt)
@@ -152,27 +168,34 @@ async function postPending(deps: ConnectDeps, userId: string, token: string, ask
 	let answer: { puzzles: ChaalPuzzle[]; glicko: ChaalPuzzleBatch["glicko"] } | null = null;
 	for (const [angle, rows] of byAngle) {
 		const nb = ask && ask.angle === angle ? ask.nb : 0;
-		const solved = await deps.lichess.json(
-			{
-				endpoint: "puzzle-solve",
-				method: "POST",
-				path: `/api/puzzle/batch/${angle}`,
-				params: { nb },
-				json: { solutions: rows.map((row) => ({ id: row.puzzleId, win: row.won, rated: true })) },
-				token,
-				lane: userLane(userId),
-			},
-			puzzleSolveAnswer,
-		);
+		const solved = await deps.lichess
+			.json(
+				{
+					endpoint: "puzzle-solve",
+					method: "POST",
+					path: `/api/puzzle/batch/${angle}`,
+					params: { nb },
+					json: { solutions: rows.map((row) => ({ id: row.puzzleId, win: row.won, rated: true })) },
+					token,
+					lane: userLane(userId),
+				},
+				puzzleSolveAnswer,
+			)
+			.catch((error: unknown) => {
+				if (!isAppError(error) || (error.code !== "BAD_REQUEST" && error.code !== "NOT_FOUND")) throw error;
+				log("warn", "chaal puzzle results refused", { angle, count: rows.length, ...errorFields(error) });
+				return null;
+			});
 		await deps.db
 			.update(chPuzzleAttempt)
-			.set({ lichess: "sent" })
+			.set({ lichess: solved ? "sent" : null })
 			.where(
 				inArray(
 					chPuzzleAttempt.id,
 					rows.map((row) => row.id),
 				),
 			);
+		if (!solved) continue;
 		for (const round of solved.rounds) {
 			if (round.ratingDiff === null) continue;
 			const ids = rows.filter((row) => row.puzzleId === round.id).map((row) => row.id);
@@ -328,7 +351,7 @@ export async function progress(
 						path,
 						params: { sent: sent[0]?.count ?? 0 },
 						epoch: settings.cacheEpoch,
-						owner: userId,
+						owner: connectionOwner(row),
 					},
 					TTL.dashboard,
 					() =>
@@ -341,7 +364,10 @@ export async function progress(
 				);
 				lichess = { state: "ok", dashboard };
 			} catch (error) {
-				lichess = { state: lichessState(error) };
+				// Nothing played in the period is a 404: figures of none, not a failure.
+				lichess = notFound(error)
+					? { state: "ok", dashboard: { days: PROGRESS_DAYS, nb: 0, firstWins: 0, performance: 0, themes: [] } }
+					: { state: lichessState(error) };
 			}
 		}
 	}

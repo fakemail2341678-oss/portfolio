@@ -16,6 +16,7 @@ import { START_FEN } from "../../chess/lib/rules";
 import { type GameTree, pathTo, stepFrom } from "../../chess/lib/tree";
 import { CommunityOff, ListWaiting } from "../../community/components/header";
 import { useAreaOn } from "../../community/hooks/use-community-area";
+import { withKeys } from "../../lib/text";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
 import { chapterShown } from "../load";
@@ -130,8 +131,15 @@ function treeOf(pgn: string): GameTree | null {
 
 export function ChapterViewer({ chapter, pgn }: { chapter: StudyChapterSummary; pgn: string }) {
 	const { preferences } = useChaalPreferences();
-	const [tree] = useState(() => treeOf(pgn));
-	const [current, setCurrent] = useState(() => tree?.root ?? "");
+	// Read again when the chapter's PGN is (the author went on): the move shown stays where it still is.
+	const [read, setRead] = useState(() => ({ pgn, tree: treeOf(pgn) }));
+	const [current, setCurrent] = useState(() => read.tree?.root ?? "");
+	if (read.pgn !== pgn) {
+		const next = treeOf(pgn);
+		setRead({ pgn, tree: next });
+		if (next && !next.nodes[current]) setCurrent(next.root);
+	}
+	const { tree } = read;
 	const [flipped, setFlipped] = useState(false);
 	const step = (to: Step) => {
 		if (tree) setCurrent((id) => stepFrom(tree, id, to));
@@ -185,9 +193,9 @@ export function ChapterViewer({ chapter, pgn }: { chapter: StudyChapterSummary; 
 			<div className="flex min-w-0 flex-col gap-3">
 				{chapter.gamebook ? <p className="text-ch-muted text-xs">{m.chaal_study_gamebook()}</p> : null}
 				<div aria-live="polite" className="min-h-[3rem] text-sm" data-testid="chaal-study-comment">
-					{node.comments.map((comment) => (
-						<p key={comment} className="whitespace-pre-line break-words">
-							{comment}
+					{withKeys(node.comments).map(({ key, text }) => (
+						<p key={key} className="whitespace-pre-line break-words">
+							{text}
 						</p>
 					))}
 				</div>

@@ -6,6 +6,9 @@ import { replayQueryOptions } from "../players/queries";
 /** Lichess's statuses for a game that hasn't ended (as `isOver` in ./live-game.ts, without chess.js). */
 export const inProgress = (status: string) => status === "created" || status === "started";
 
+/** The variants the Board API plays on Chaal's board: standard chess, from a position or not. Others open on Lichess. */
+export const boardPlays = (variant: string) => variant === "standard" || variant === "fromPosition";
+
 /**
  * /app/chaal/game/$id's loader (Tasks 77 and 81, decision 0271): for a session it first
  * reads the game as the player's own (the Board API's first line, with their token); a
@@ -16,7 +19,7 @@ export const inProgress = (status: string) => status === "created" || status ===
 export async function loadGamePage(queryClient: QueryClient, signedIn: boolean, id: string) {
 	if (signedIn) {
 		const live = await ensureQuery(queryClient, liveGameQueryOptions(id)).catch(() => null);
-		if (live && inProgress(live.game.state.status)) {
+		if (live && inProgress(live.game.state.status) && boardPlays(live.game.variant)) {
 			// What the players said before the page opened, for the chat beside the board (none against the AI).
 			const opponent = live.game[live.color === "white" ? "black" : "white"];
 			if (opponent.aiLevel === null) await ensureQuery(queryClient, chatQueryOptions(id)).catch(() => undefined);

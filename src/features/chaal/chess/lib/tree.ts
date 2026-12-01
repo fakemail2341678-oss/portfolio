@@ -192,6 +192,31 @@ export function deleteFrom(tree: GameTree, id: string): GameTree {
 	return { ...tree, nodes };
 }
 
+/**
+ * Puts a deleted move and everything after it back into a tree that has gone on meanwhile:
+ * `from` is the tree it was deleted from. The tree as it is when there's no place for it any
+ * more (its parent is gone, or the move was played there again).
+ */
+export function putBack(tree: GameTree, from: GameTree, id: string): GameTree {
+	const move = from.nodes[id];
+	const parent = move?.parent ? tree.nodes[move.parent] : undefined;
+	if (!move || !parent || tree.nodes[id]) return tree;
+	if (parent.children.some((child) => tree.nodes[child]?.uci === move.uci)) return tree;
+	const nodes = { ...tree.nodes };
+	const back = [id];
+	while (back.length > 0) {
+		const next = from.nodes[back.pop() as string];
+		if (!next) continue;
+		nodes[next.id] = next;
+		back.push(...next.children);
+	}
+	const at = from.nodes[parent.id]?.children.indexOf(id) ?? -1;
+	const children = [...parent.children];
+	children.splice(at < 0 ? children.length : at, 0, id);
+	nodes[parent.id] = { ...parent, children };
+	return { ...tree, nodes };
+}
+
 /** How many moves a tree holds, variations included (PGN imports are capped, PLAN 13.5). */
 export const sizeOf = (tree: GameTree) => Object.keys(tree.nodes).length - 1;
 
@@ -251,7 +276,10 @@ export type TreeCheck = { ok: true; tree: GameTree } | { ok: false; reason: stri
  */
 export function verifyTree(tree: GameTree, maxMoves: number): TreeCheck {
 	const root = tree.nodes[tree.root];
-	if (!root || root.parent !== null || !checkFen(root.fen).ok) return { ok: false, reason: "root" };
+	if (!root || root.id !== tree.root || root.parent !== null || !checkFen(root.fen).ok) {
+		return { ok: false, reason: "root" };
+	}
+	if (root.uci !== null || root.san !== null || root.ply !== plyOf(root.fen)) return { ok: false, reason: "root" };
 	const ids = Object.keys(tree.nodes);
 	if (ids.length - 1 > maxMoves) return { ok: false, reason: "too-long" };
 	const seen = new Set<string>([root.id]);

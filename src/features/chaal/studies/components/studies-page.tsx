@@ -10,6 +10,7 @@ import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
 import { CommunityHeader, CommunityOff, LichessPrompt, ListWaiting } from "../../community/components/header";
 import { useAreaOn, useLichessFor } from "../../community/hooks/use-community-area";
+import { LICHESS_USERNAME } from "../../community/lib/limits";
 import { CHAAL_PATHS, chaalLinks } from "../../links";
 import type { StudiesSearch } from "../../search";
 import { studyAddress } from "../lib/chapters";
@@ -51,10 +52,14 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 	const navigate = useNavigate();
 	const [address, setAddress] = useState("");
 	const [wrong, setWrong] = useState(false);
+	const [wrongName, setWrongName] = useState(false);
 	const findBy = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const name = String(new FormData(event.currentTarget).get("by") ?? "").trim();
-		if (name) void navigate(chaalLinks.studies({ by: name }));
+		// A name that isn't one would show another account's studies without a word.
+		const reads = LICHESS_USERNAME.test(name);
+		setWrongName(!reads);
+		if (reads) void navigate(chaalLinks.studies({ by: name }));
 	};
 	const open = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -104,6 +109,7 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 						</label>
 						<div className="flex items-center gap-2">
 							<Input
+								key={search.by ?? ""}
 								id="chaal-studies-by"
 								name="by"
 								type="search"
@@ -111,12 +117,19 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 								minLength={2}
 								maxLength={30}
 								placeholder={m.chaal_studies_by_placeholder()}
+								aria-invalid={wrongName ? true : undefined}
+								aria-describedby={wrongName ? "chaal-studies-by-error" : undefined}
 								data-testid="chaal-studies-by-input"
 							/>
 							<Button type="submit" variant="outline" size="icon" aria-label={m.chaal_studies_by_find()}>
 								<SearchIcon aria-hidden />
 							</Button>
 						</div>
+						{wrongName ? (
+							<p id="chaal-studies-by-error" className="text-destructive text-sm" role="alert">
+								{m.chaal_online_username_invalid()}
+							</p>
+						) : null}
 					</form>
 				</search>
 				<form method="post" onSubmit={open} className="flex flex-col gap-1.5">

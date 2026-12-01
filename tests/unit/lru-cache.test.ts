@@ -48,6 +48,31 @@ describe("the server's LRU cache", () => {
 		expect(cache.peek<number>("a")).toBe(1);
 	});
 
+	it("holds texts up to its room, the least recently used going first", async () => {
+		const cache = createLruCache({ maxSize: 10 });
+		const sizeOf = (text: string) => text.length;
+		const keep = (key: string, text: string) => cache.read(key, 1_000, async () => text, { sizeOf });
+		await keep("a", "aaaa");
+		await keep("b", "bbbb");
+		await keep("a", "aaaa");
+		await keep("c", "cccc");
+		expect([cache.peek("a"), cache.peek("b"), cache.peek("c")]).toEqual(["aaaa", null, "cccc"]);
+		// One that fits nowhere is answered and not kept; the room it would take is nobody's.
+		expect(await keep("d", "d".repeat(11))).toHaveLength(11);
+		expect(cache.size()).toBe(0);
+		await keep("e", "eeee");
+		expect(cache.peek("e")).toBe("eeee");
+	});
+
+	it("a read that must not be stale waits for its reload; forget drops what is known to have changed", async () => {
+		const { cache, advance } = setup();
+		await cache.read("day", 1_000, async () => "yesterday", { staleMs: 0 });
+		advance(1_000);
+		expect(await cache.read("day", 1_000, async () => "today", { staleMs: 0 })).toBe("today");
+		cache.forget("day");
+		expect(cache.peek("day")).toBeNull();
+	});
+
 	it("keeps no value from a failed load", async () => {
 		const { cache } = setup();
 		await expect(cache.read("k", 1_000, () => Promise.reject(new Error("down")))).rejects.toThrow("down");

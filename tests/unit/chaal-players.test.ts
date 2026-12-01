@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clocksAt, JUDGEMENT_NAGS, replayEnding, replayLine, replayScores } from "@/features/chaal/game/lib/replay";
 import { gameKind, scoreOf } from "@/features/chaal/players/labels";
-import { gamesInputOf } from "@/features/chaal/players/lib/games-input";
+import { gamesInputOf, latestGamesInput } from "@/features/chaal/players/lib/games-input";
 import { historyRows } from "@/features/chaal/players/lib/history";
 import { mainPerf } from "@/features/chaal/players/lib/perf";
 import { playerGamesInputSchema, playerSearchInputSchema } from "@/features/chaal/players/schema";
@@ -184,9 +184,17 @@ describe("A page of games", () => {
 	it("the URL: the games tab's filters become the input, and junk is dropped", () => {
 		const search = playerSearch.parse({ tab: "games", mode: "casual", result: "win", vs: "x", before: "123" });
 		expect(search).toMatchObject({ tab: "games", mode: "casual", result: "win", vs: undefined, before: 123 });
-		expect(gamesInputOf("Player1", search)).toEqual({ username: "Player1", rated: false, result: "win", before: 123 });
+		// Lichess's spelling or the URL's: one player, one key (the page and its loader asked twice).
+		expect(gamesInputOf("Player1", search)).toEqual({ username: "player1", rated: false, result: "win", before: 123 });
+		expect(latestGamesInput("DrNykterstein")).toEqual(latestGamesInput("drnykterstein"));
 		expect(playerGamesInputSchema.safeParse(gamesInputOf("Player1", search)).success).toBe(true);
 		expect(playersSearch.parse({ perf: "correspondence" })).toEqual({ perf: undefined });
+		// A day that doesn't exist is no filter, here and on the server.
+		expect(playerSearch.parse({ tab: "games", since: "2026-02-99", until: "2026-02-28" })).toMatchObject({
+			since: undefined,
+			until: "2026-02-28",
+		});
+		expect(playerGamesInputSchema.safeParse({ username: "me", since: "2026-13-01" }).success).toBe(false);
 		expect(playerSearchInputSchema.safeParse({ term: "ab" }).success).toBe(false);
 		expect(playerSearchInputSchema.safeParse({ term: "a b c" }).success).toBe(false);
 	});

@@ -1,5 +1,5 @@
 import { DownloadIcon } from "lucide-react";
-import { type ChangeEvent, type FormEvent, useId, useState } from "react";
+import { type ChangeEvent, type FormEvent, useId, useRef, useState } from "react";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { m } from "@/paraglide/messages";
 import { PGN_MAX_BYTES, type PgnRead, readPgn } from "../../chess/lib/pgn";
 import type { ChaalImportedGame } from "../../schema";
 import type { LoadedGame } from "../hooks/use-analysis";
+import { fitTags, fitTree } from "../lib/fit";
 import { readImport } from "../lib/import";
 
 /** Why an import was refused, in words. */
@@ -70,6 +71,8 @@ export function ImportDialog({
 	const [text, setText] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
+	/** Counts the games asked for: an answer to an earlier one, or after closing, is nobody's. */
+	const asked = useRef(0);
 	const id = useId();
 
 	const loadPgn = (pgn: string) => {
@@ -78,7 +81,8 @@ export function ImportDialog({
 			setError(importError(read));
 			return false;
 		}
-		onLoad({ tree: read.game.tree, tags: read.game.tags, at: "end" });
+		// As much of it as an analysis can hold, so what's imported can be saved.
+		onLoad({ tree: fitTree(read.game.tree), tags: fitTags(read.game.tags), at: "end" });
 		return true;
 	};
 
@@ -104,15 +108,25 @@ export function ImportDialog({
 			return;
 		}
 		setPending(true);
+		asked.current += 1;
+		const mine = asked.current;
 		try {
 			const game = await fetchLichessGame(kind.id);
+			// Closed meanwhile: the board it would replace is being played on.
+			if (mine !== asked.current) return;
 			if (!game.ok) setError(importError(game));
 			else if (loadPgn(game.pgn)) finish();
 		} catch (failure) {
-			setError(errorMessage(failure));
+			if (mine === asked.current) setError(errorMessage(failure));
 		} finally {
-			setPending(false);
+			if (mine === asked.current) setPending(false);
 		}
+	};
+
+	const close = () => {
+		asked.current += 1;
+		setPending(false);
+		onOpenChange(false);
 	};
 
 	const finish = () => {
@@ -133,7 +147,7 @@ export function ImportDialog({
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>{m.chaal_import_title()}</DialogTitle>
@@ -276,48 +290,57 @@ export function SaveDialog({
 	onSave: (title: string) => void;
 	pending: boolean;
 }) {
-	const [title, setTitle] = useState(defaultTitle);
-	const id = useId();
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(next) => {
-				if (next) setTitle(defaultTitle);
-				onOpenChange(next);
-			}}
-		>
+		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle>{m.chaal_save_title()}</DialogTitle>
 					<DialogDescription>{m.chaal_save_description()}</DialogDescription>
 				</DialogHeader>
-				<form
-					method="post"
-					className="flex flex-col gap-3"
-					onSubmit={(event) => {
-						event.preventDefault();
-						if (title.trim()) onSave(title.trim());
-					}}
-					data-testid="chaal-save-form"
-				>
-					<label htmlFor={id} className="font-medium text-sm">
-						{m.chaal_save_name()}
-					</label>
-					<Input
-						id={id}
-						value={title}
-						onChange={(event) => setTitle(event.target.value)}
-						maxLength={120}
-						required
-						data-testid="chaal-save-name"
-					/>
-					<DialogFooter>
-						<Button type="submit" disabled={pending || !title.trim()} data-testid="chaal-save-submit">
-							{m.chaal_save_submit()}
-						</Button>
-					</DialogFooter>
-				</form>
+				{/* Mounted as the dialog opens: it starts from the game it's opened on. */}
+				<SaveForm defaultTitle={defaultTitle} onSave={onSave} pending={pending} />
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+function SaveForm({
+	defaultTitle,
+	onSave,
+	pending,
+}: {
+	defaultTitle: string;
+	onSave: (title: string) => void;
+	pending: boolean;
+}) {
+	const [title, setTitle] = useState(defaultTitle);
+	const id = useId();
+	return (
+		<form
+			method="post"
+			className="flex flex-col gap-3"
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (title.trim()) onSave(title.trim());
+			}}
+			data-testid="chaal-save-form"
+		>
+			<label htmlFor={id} className="font-medium text-sm">
+				{m.chaal_save_name()}
+			</label>
+			<Input
+				id={id}
+				value={title}
+				onChange={(event) => setTitle(event.target.value)}
+				maxLength={120}
+				required
+				data-testid="chaal-save-name"
+			/>
+			<DialogFooter>
+				<Button type="submit" disabled={pending || !title.trim()} data-testid="chaal-save-submit">
+					{m.chaal_save_submit()}
+				</Button>
+			</DialogFooter>
+		</form>
 	);
 }

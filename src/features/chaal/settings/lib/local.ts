@@ -29,13 +29,38 @@ export function subscribeLocal(listener: () => void): () => void {
 	};
 }
 
-const rawPreferences = (): string | null => {
+/** What storage refused to keep (off, full), by key: it lasts until the page closes. */
+const unkept = new Map<string, string>();
+
+function rawOf(key: string): string | null {
+	const held = unkept.get(key);
+	if (held !== undefined) return held;
 	try {
-		return window.localStorage.getItem(PREFERENCES_KEY);
+		return window.localStorage.getItem(key);
 	} catch {
 		return null;
 	}
-};
+}
+
+function keep(key: string, text: string): void {
+	try {
+		window.localStorage.setItem(key, text);
+		unkept.delete(key);
+	} catch {
+		unkept.set(key, text);
+	}
+}
+
+function drop(key: string): void {
+	unkept.delete(key);
+	try {
+		window.localStorage.removeItem(key);
+	} catch {
+		// Nothing to remove.
+	}
+}
+
+const rawPreferences = (): string | null => rawOf(PREFERENCES_KEY);
 
 /** The last value read, so useSyncExternalStore gets the same object until the stored text changes. */
 let snapshot: { raw: string | null; value: ChaalPreferences | null } = { raw: null, value: null };
@@ -58,20 +83,12 @@ export function readLocalPreferences(): ChaalPreferences | null {
 }
 
 export function writeLocalPreferences(preferences: ChaalPreferences): void {
-	try {
-		window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
-	} catch {
-		// Storage is off or full: the choice lasts until the page closes.
-	}
+	keep(PREFERENCES_KEY, JSON.stringify(preferences));
 	notify();
 }
 
 export function clearLocalPreferences(): void {
-	try {
-		window.localStorage.removeItem(PREFERENCES_KEY);
-	} catch {
-		// Nothing to clear.
-	}
+	drop(PREFERENCES_KEY);
 	notify();
 }
 
@@ -85,12 +102,7 @@ const values = new Map<string, { raw: string | null; value: unknown }>();
  */
 export function readLocalValue<T>(name: string, read: (raw: unknown) => T | null): T | null {
 	const key = `${PREFIX}${name}`;
-	let raw: string | null = null;
-	try {
-		raw = window.localStorage.getItem(key);
-	} catch {
-		raw = null;
-	}
+	const raw = rawOf(key);
 	const last = values.get(key);
 	if (last && last.raw === raw) return last.value as T | null;
 	let value: T | null = null;
@@ -107,11 +119,7 @@ export function readLocalValue<T>(name: string, read: (raw: unknown) => T | null
 
 /** Remembers a value under `chaal:<name>`; this tab's readers hear it at once. */
 export function writeLocalValue(name: string, value: unknown): void {
-	try {
-		window.localStorage.setItem(`${PREFIX}${name}`, JSON.stringify(value));
-	} catch {
-		// Storage is off or full: the choice lasts until the page closes.
-	}
+	keep(`${PREFIX}${name}`, JSON.stringify(value));
 	notify();
 }
 
@@ -125,12 +133,6 @@ export function chaalLocalKeys(): string[] {
 }
 
 export function clearChaalLocalData(): void {
-	for (const key of chaalLocalKeys()) {
-		try {
-			window.localStorage.removeItem(key);
-		} catch {
-			// Keep going: the rest still go.
-		}
-	}
+	for (const key of [...chaalLocalKeys(), ...unkept.keys()]) drop(key);
 	notify();
 }

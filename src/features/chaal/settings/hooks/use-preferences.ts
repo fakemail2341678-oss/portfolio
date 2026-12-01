@@ -76,10 +76,13 @@ export function useSaveChaalPreferences() {
 		},
 		onFailure: (error) => toast.error(m.chaal_settings_save_failed({ reason: errorMessage(error) })),
 	});
-	return (change: Partial<ChaalPreferences>) => {
+	return (change: Partial<ChaalPreferences>, onSaved?: () => void) => {
 		const next = { ...preferences, ...change };
-		if (where === "account") write.mutate(next);
-		else writeLocalPreferences(next);
+		if (where === "account") write.mutate(next, { onSuccess: onSaved });
+		else {
+			writeLocalPreferences(next);
+			onSaved?.();
+		}
 	};
 }
 

@@ -8,7 +8,7 @@ import { listPage, withAudit } from "@/server/db/crud";
 import { allOf, textSearch } from "@/server/db/list";
 import { chBlock, chConnection, user } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
-import { revokeConnections } from "./connections";
+import { endTokens, markConnectionsRevoked } from "./connections";
 import type { ChaalAdminServices } from "./context";
 
 /**
@@ -85,11 +85,15 @@ const targetOf = (block: ChaalAdminBlock) => ({
 });
 
 /**
- * Blocks a Lichess account (by its username) or a site user (by their email), then revokes
- * the connection it names. Blocking the same one twice, or an email no account has, is a
+ * Blocks a Lichess account (by its username) or a site user (by their email) and revokes
+ * the connection it names, in one transaction; its token is ended at Lichess after. Blocking the same one twice, or an email no account has, is a
  * field error on the target.
  */
-export async function createBlock(services: ChaalAdminServices, input: ChaalBlockInput): Promise<ChaalAdminBlock> {
+export async function createBlock(
+	services: ChaalAdminServices,
+	input: ChaalBlockInput,
+	now: number = Date.now(),
+): Promise<ChaalAdminBlock> {
 	const { db, actor, controls } = services;
 	const created = await withAudit(db, actor, async (tx, audit) => {
 		let values: { userId: string } | { lichessId: string };
@@ -113,24 +117,17 @@ export async function createBlock(services: ChaalAdminServices, input: ChaalBloc
 		const [item] = await toAdmin(tx, [row]);
 		if (!item) throw fieldError(m.chaal_admin_block_exists());
 		audit({ action: "chaal.block.create", target: targetOf(item), after: { kind: item.kind, reason: row.reason } });
-		return { item, row };
+		// The connection the block names goes with it (its own audit entry): a blocked player can't keep playing.
+		const revoked = await markConnectionsRevoked(
+			tx,
+			audit,
+			row.userId ? eq(chConnection.userId, row.userId) : eq(chConnection.lichessId, row.lichessId ?? ""),
+			now,
+		);
+		return { item, revoked };
 	});
 	controls.invalidate();
-	// The connection the block names goes too (its own audit entry): a blocked player can't keep playing.
-	const connections = await db
-		.select({ userId: chConnection.userId })
-		.from(chConnection)
-		.where(
-			created.row.userId
-				? eq(chConnection.userId, created.row.userId)
-				: eq(chConnection.lichessId, created.row.lichessId ?? ""),
-		);
-	if (connections.length > 0) {
-		await revokeConnections(
-			services,
-			connections.map((row) => row.userId),
-		);
-	}
+	await endTokens(services, created.revoked);
 	return created.item;
 }
 

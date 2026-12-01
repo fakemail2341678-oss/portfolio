@@ -10,10 +10,10 @@ import * as connect from "@/server/chaal/connect/service";
 import { createVault, type Vault } from "@/server/chaal/connect/vault";
 import { createChaalControls } from "@/server/chaal/controls";
 import { createChaalGuestData } from "@/server/chaal/guest-data";
-import { createLichess } from "@/server/chaal/lichess/client";
+import { createLichess, LichessAuthError } from "@/server/chaal/lichess/client";
 import { accountAnswer } from "@/server/chaal/lichess/schemas";
 import { preferencesOf, savePreferences } from "@/server/chaal/preferences";
-import { eventStream } from "@/server/chaal/stream";
+import { eventStream, STREAMS_PER_USER } from "@/server/chaal/stream";
 import * as schema from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import { createTestDb } from "../utils/test-db";
@@ -118,6 +118,19 @@ async function connectAs(user: connect.ChaalUser, account = "player", context = 
 
 const rowOf = async (db: Db, userId: string) =>
 	(await db.select().from(schema.chConnection).where(eq(schema.chConnection.userId, userId)))[0];
+
+/** A puzzle solved and not yet posted to Lichess. */
+const waiting = (ownerId: string) => ({
+	id: "00000000-0000-4000-8000-0000000000b1",
+	ownerId,
+	puzzleId: "abcde",
+	won: true,
+	ms: 9_000,
+	rating: 1500,
+	mode: "train" as const,
+	lichess: "pending" as const,
+	at: new Date(time),
+});
 
 beforeAll(async () => {
 	env = await createTestDb("admin-1", async (db) => {
@@ -274,7 +287,96 @@ describe("connecting Lichess", () => {
 	});
 });
 
+describe("a connection that changes meanwhile", () => {
+	it("a 401 on the old token leaves the connection made since alone", async () => {
+		await connectAs(member("u1"));
+		const used = connect.withToken(deps(), "u1", "play", async () => {
+			// They reconnect while a call holds the old token, which Lichess then refuses.
+			await connectAs(member("u1"));
+			throw new LichessAuthError("account");
+		});
+		await expect(used).rejects.toMatchObject({ reason: "lichess-reconnect" });
+		expect((await rowOf(env.db, "u1"))?.revokedAt).toBeNull();
+	});
+
+	it("disconnecting forgets the connection it read, and what waited for that account", async () => {
+		await connectAs(member("u1"));
+		await env.db.insert(schema.chPuzzleAttempt).values(waiting("u1"));
+		await connect.disconnect(deps(), "u1");
+		expect((await env.db.select().from(schema.chPuzzleAttempt))[0]?.lichess).toBeNull();
+	});
+
+	it("another account takes over nothing that waited for the first", async () => {
+		await connectAs(member("u1"), "player");
+		await env.db.insert(schema.chPuzzleAttempt).values(waiting("u1"));
+		await connectAs(member("u1"), "player");
+		expect((await env.db.select().from(schema.chPuzzleAttempt))[0]?.lichess).toBe("pending");
+		await connectAs(member("u1"), "rival");
+		expect((await env.db.select().from(schema.chPuzzleAttempt))[0]?.lichess).toBeNull();
+	});
+
+	it("a block is refused where a token is used, however the connection came about", async () => {
+		await connectAs(member("u1"));
+		await env.db.insert(schema.chBlock).values({ lichessId: "player", reason: "test" });
+		await expect(connect.withToken(deps(), "u1", "play", async () => "used")).rejects.toMatchObject({
+			reason: "lichess-reconnect",
+		});
+	});
+
+	it("a save that fails leaves no token working at Lichess", async () => {
+		const failing = deps();
+		const broken = new Proxy(failing.db, {
+			get: (target, key) =>
+				key === "transaction"
+					? () => Promise.reject(new Error("the database went away"))
+					: Reflect.get(target, key, target),
+		});
+		await expect(connectAs(member("u1"), "player", { ...failing, db: broken })).rejects.toThrow();
+		expect(lichess.revoked).toEqual(["lio_player_1"]);
+	});
+
+	it("an action that worked stays done when noting its use fails", async () => {
+		await connectAs(member("u1"));
+		const context = deps();
+		const broken = new Proxy(context.db, {
+			get: (target, key) =>
+				key === "update"
+					? () => {
+							throw new Error("the database went away");
+						}
+					: Reflect.get(target, key, target),
+		});
+		await expect(connect.withToken({ ...context, db: broken }, "u1", "play", async () => "done")).resolves.toBe("done");
+	});
+
+	it("an admin viewing as someone connects nothing to them", async () => {
+		expect(await connectAs({ ...member("u1"), impersonated: true })).toBe("off");
+	});
+});
+
 describe("the guest claim", () => {
+	it("a connection that no longer works gives way to the guest's", async () => {
+		await connectAs(member("u1"), "rival");
+		await env.db.update(schema.chConnection).set({ expiresAt: new Date("2020-01-01T00:00:00Z") });
+		await connectAs(guest("g1"), "player");
+		await env.db.insert(schema.chPuzzleAttempt).values(waiting("g1"));
+		await env.db.transaction((tx) => createChaalGuestData(vi.fn()).claim(tx, "g1", "u1"));
+		expect((await rowOf(env.db, "u1"))?.lichessId).toBe("player");
+		// What waited for the guest's account still does: it's the one kept.
+		expect((await env.db.select().from(schema.chPuzzleAttempt))[0]).toMatchObject({
+			ownerId: "u1",
+			lichess: "pending",
+		});
+	});
+
+	it("what waited for an account left behind stops waiting", async () => {
+		await connectAs(member("u1"), "rival");
+		await connectAs(guest("g1"), "player");
+		await env.db.insert(schema.chPuzzleAttempt).values(waiting("g1"));
+		await env.db.transaction((tx) => createChaalGuestData(vi.fn(async () => {})).claim(tx, "g1", "u1"));
+		expect((await env.db.select().from(schema.chPuzzleAttempt))[0]).toMatchObject({ ownerId: "u1", lichess: null });
+	});
+
 	it("moves a guest's connection to the account that has none", async () => {
 		await connectAs(guest("g1"));
 		await env.db.transaction((tx) => createChaalGuestData(vi.fn()).claim(tx, "g1", "u1"));
@@ -335,6 +437,35 @@ describe("the event stream through our server", () => {
 		lichess.state.streamOpen = false;
 		const lines = await read(await eventStream(deps(), member("u1"), { windowMs: 5_000 }));
 		expect(parseLine(lines.at(-1) ?? "")).toEqual({ type: "reconnect", afterMs: 1_000 });
+	});
+
+	it("ends while it's open once the admin says so: the next open is refused", async () => {
+		await connectAs(member("u1"));
+		let maintenance = false;
+		const controls = createChaalControls(env.db, () => time);
+		const watched = {
+			...controls,
+			settings: Object.assign(async () => ({ ...(await controls.settings()), maintenance }), {
+				clear: () => controls.settings.clear(),
+			}),
+		};
+		const response = await eventStream(deps({ controls: watched }), member("u1"), { windowMs: 60_000, checkMs: 10 });
+		maintenance = true;
+		const lines = await read(response);
+		expect(parseLine(lines.at(-1) ?? "")).toEqual({ type: "reconnect", afterMs: 0 });
+		expect((await eventStream(deps({ controls: watched }), member("u1"))).status).toBe(403);
+	});
+
+	it("an account holds only so many streams; each one ended makes room", async () => {
+		await connectAs(member("u1"));
+		const open = [];
+		for (let index = 0; index < STREAMS_PER_USER; index += 1) open.push(await eventStream(deps(), member("u1")));
+		expect((await eventStream(deps(), member("u1"))).status).toBe(429);
+		await open.pop()?.body?.cancel();
+		const again = await eventStream(deps(), member("u1"));
+		expect(again.status).toBe(200);
+		await again.body?.cancel();
+		for (const response of open) await response.body?.cancel();
 	});
 
 	it("is refused without a session, for a blocked user, without a connection, and with a token Lichess revoked", async () => {

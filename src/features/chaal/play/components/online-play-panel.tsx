@@ -20,6 +20,8 @@ import { MiniBoard } from "../../board/components/mini-board";
 import { formatTimeControl } from "../../chess/lib/clock";
 import { sideName } from "../../chess/lib/speech";
 import { canConnect, useConnectLichess } from "../../connect/hooks/use-connect";
+import { lichessGameUrl } from "../../game/lib/lichess-links";
+import { boardPlays } from "../../game/load";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
 import { useLive } from "../../live/hooks/use-live";
@@ -389,6 +391,7 @@ function FriendSetup({ calls, search }: { calls: PlayCalls; search: PlaySearch }
 	const [pace, setPace] = useState(initialPace(search.pace, "600+5"));
 	const [color, setColor] = useState<ChallengeColor>(search.color ?? "random");
 	const [rated, setRated] = useState(search.rated ?? false);
+	const ratedAllowed = useChaalStatus()?.play.rated !== false;
 	const [invalid, setInvalid] = useState(false);
 	// A correspondence challenge waits for Lichess (PLAN 15.6); a clock's goes through the stream.
 	const byDays = useCrudMutation(calls.challengePlayer(), { invalidate: [chaalKeys.challenges()] });
@@ -402,7 +405,8 @@ function FriendSetup({ calls, search }: { calls: PlayCalls; search: PlaySearch }
 		const chosen: OnlinePace | null = paceOfKey(pace);
 		setInvalid(!name.success);
 		if (!name.success || !chosen) return;
-		const input = { username: name.data, pace: chosen, color, rated };
+		// With rated play off, a link's `rated` asks for nothing the page doesn't offer.
+		const input = { username: name.data, pace: chosen, color, rated: ratedAllowed && rated };
 		if (chosen.kind === "clock") {
 			void challenge.send(input);
 			return;
@@ -480,6 +484,7 @@ function LinkSetup({ calls }: { calls: PlayCalls }) {
 	const [pace, setPace] = useState("600+5");
 	const [color, setColor] = useState<ChallengeColor>("random");
 	const [rated, setRated] = useState(false);
+	const ratedAllowed = useChaalStatus()?.play.rated !== false;
 	const [open, setOpen] = useState<{ id: string; link: string; color: "white" | "black" } | null>(null);
 	// Both wait for Lichess (PLAN 15.6).
 	const creating = useCrudMutation(calls.open(), { invalidate: [] });
@@ -495,7 +500,7 @@ function LinkSetup({ calls }: { calls: PlayCalls }) {
 	const create = () => {
 		const chosen = paceOfKey(pace);
 		if (!chosen) return;
-		creating.mutate({ pace: chosen, color, rated }, { onSuccess: setOpen });
+		creating.mutate({ pace: chosen, color, rated: ratedAllowed && rated }, { onSuccess: setOpen });
 	};
 	const cancel = () => {
 		if (open) cancelling.mutate(open.id, { onSuccess: () => setOpen(null) });
@@ -538,6 +543,7 @@ function LinkSetup({ calls }: { calls: PlayCalls }) {
 					type="button"
 					variant="outline"
 					onClick={cancel}
+					disabled={cancelling.isPending}
 					className="self-start"
 					data-testid="chaal-online-link-cancel"
 				>
@@ -577,7 +583,8 @@ function LiveNow({ me, calls }: { me: string; calls: PlayCalls }) {
 	const navigate = useNavigate();
 	const listed = useQuery({ ...challengesQueryOptions(), enabled: live.status !== "open" });
 	const fromList = listed.data ? [...listed.data.incoming, ...listed.data.outgoing] : [];
-	const challenges = live.status === "open" || !listed.data ? live.challenges : fromList;
+	// The server's list until the stream has restated them: the store is empty until then.
+	const challenges = (live.status === "open" && live.settled) || !listed.data ? live.challenges : fromList;
 	const incoming = challenges.filter((challenge) => challenge.challenger?.id !== me && challenge.destUser !== null);
 	const outgoing = challenges.filter((challenge) => challenge.challenger?.id === me && challenge.destUser !== null);
 	// Each waits for Lichess (PLAN 15.6); the list is read again after.
@@ -619,17 +626,26 @@ function LiveNow({ me, calls }: { me: string; calls: PlayCalls }) {
 							<span className="text-ch-muted text-xs">{challengePace(challenge)}</span>
 						</div>
 						<div className="flex gap-2">
-							<Button
-								type="button"
-								size="sm"
-								disabled={answering === challenge.id}
-								onClick={() =>
-									accept.mutate(challenge.id, { onSuccess: () => void navigate(chaalLinks.game(challenge.id)) })
-								}
-								data-testid="chaal-challenge-accept"
-							>
-								{m.chaal_challenge_accept()}
-							</Button>
+							{boardPlays(challenge.variant) ? (
+								<Button
+									type="button"
+									size="sm"
+									disabled={answering === challenge.id}
+									onClick={() =>
+										accept.mutate(challenge.id, { onSuccess: () => void navigate(chaalLinks.game(challenge.id)) })
+									}
+									data-testid="chaal-challenge-accept"
+								>
+									{m.chaal_challenge_accept()}
+								</Button>
+							) : (
+								// Chaal's board plays standard chess: a variant is answered on Lichess.
+								<Button asChild size="sm" variant="outline">
+									<a href={lichessGameUrl(challenge.id)} rel="noopener" target="_blank">
+										{m.chaal_game_on_lichess()}
+									</a>
+								</Button>
+							)}
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button

@@ -27,7 +27,10 @@ export function MoveInput({
 	const id = useId();
 	const input = useRef<HTMLInputElement>(null);
 	const [text, setText] = useState("");
-	const [error, setError] = useState<string | null>(null);
+	// What was typed was wrong in its position: in another one it says nothing.
+	const [refused, setRefused] = useState<{ fen: string; text: string } | null>(null);
+	const error = refused?.fen === fen ? refused.text : null;
+	const setError = (text: string | null) => setRefused(text === null ? null : { fen, text });
 	useShortcuts(
 		m.shortcuts_group_board(),
 		[{ keys: "/", name: m.chaal_move_input_label(), run: () => input.current?.focus() }],

@@ -7,8 +7,8 @@ import { createTree, type GameTree, type NodeShape, nodeOf, type TreeNode } from
  * PGN in and out (PLAN 13.5, "PGN"; decision 0261): our own reader and writer, with
  * variations, comments, NAGs and the move suffixes (`!`, `?!` …), and the comment commands
  * `[%clk]`, `[%eval]`, `[%cal]` and `[%csl]` (arrows and circles, Task 75) read into the
- * tree. Other commands stay in the comment's text, so a round trip keeps them. Moves are read with chess.js's
- * lenient SAN; a move that isn't legal stops the import with its place.
+ * tree. Other commands (`[%emt]`, `[%timestamp]`) are for programs and are left out (Task 85). Moves are
+ * read with chess.js's lenient SAN; a move that isn't legal stops the import with its place.
  *
  * Imports are capped at 500 KB and 2,000 moves, variations included. Only the first game
  * of a file is read, and only standard chess (PLAN 13.5: variants open on Lichess).
@@ -26,6 +26,8 @@ export type PgnRead =
 	| { ok: false; reason: "empty" | "too-large" | "too-long" | "variant" | "fen" | "move"; move?: string };
 
 const TAG = /^\[\s*([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\s*\]/;
+/** A line that begins as a tag does. */
+const UNREAD_TAG = /^\[\s*[A-Za-z0-9_]+\s+"[^\n]*(?:\n|$)/;
 const RESULT = /1-0|0-1|1\/2-1\/2|½-½|\*/y;
 /** A move number ("12.", "12...", "12"), but not the zeros of "0-0". */
 const NUMBER = /\d+(?:\s*\.+|(?=\s|$))/y;
@@ -103,7 +105,13 @@ export function readPgn(text: string): PgnRead {
 			continue;
 		}
 		const tag = TAG.exec(rest);
-		if (!tag) break;
+		if (!tag) {
+			// A tag that doesn't read (a quote inside a name) is left out, not the end of the game.
+			const line = UNREAD_TAG.exec(rest);
+			if (!line) break;
+			rest = rest.slice(line[0].length);
+			continue;
+		}
 		tags[tag[1] as string] = (tag[2] as string).replace(/\\(["\\])/g, "$1");
 		rest = rest.slice(tag[0].length);
 	}
@@ -133,7 +141,12 @@ export function readPgn(text: string): PgnRead {
 	const attach = (parentId: string, move: PlayedMove): string => {
 		const parent = node(parentId);
 		const twin = parent.children.find((child) => node(child).uci === move.uci);
-		if (twin) return twin;
+		if (twin) {
+			// The move is there already: a comment before it is still its own.
+			if (pending.length > 0) annotate(twin, { comments: [...node(twin).comments, ...pending] });
+			pending = [];
+			return twin;
+		}
 		const id = String(next++);
 		nodes[id] = {
 			id,

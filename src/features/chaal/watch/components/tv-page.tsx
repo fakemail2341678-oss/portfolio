@@ -7,7 +7,6 @@ import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
-import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { MiniBoard } from "../../board/components/mini-board";
 import { formatClock } from "../../chess/lib/clock";
@@ -90,7 +89,8 @@ export function TvGrid({
 }
 
 /** "Rated · Blitz · 3+2": a TV game is never correspondence. */
-export const tvKind = (game: ChaalTvGame) => gameKind({ ...game, daysPerTurn: null });
+export const tvKind = (game: ChaalTvGame) =>
+	game.perf === null ? null : gameKind({ ...game, perf: game.perf, daysPerTurn: null });
 
 /** A player's name as the TV shows it: the Lichess AI by its level. */
 export const tvName = (player: TvPlayer) =>
@@ -105,10 +105,12 @@ function TvCard({ game, live }: { game: ChaalTvGame; live: string | null }) {
 	const ref = useRef<HTMLLIElement>(null);
 	const onScreen = useOnScreen(ref);
 	const visible = usePageVisible();
-	const [state, setState] = useState<TvState>(() => tvStateOf(game));
+	const [fed, setFed] = useState<TvState | null>(null);
 	usePublicStream(live && onScreen && visible ? tvFeedUrl(live, game.channel) : null, (value) =>
-		setState((current) => applyTvLine(current, value, performance.now()) ?? current),
+		setFed((current) => applyTvLine(current ?? tvStateOf(game), value, performance.now())),
 	);
+	// The server's read until a feed line came, read again as the query reads it again.
+	const state = fed ?? tvStateOf(game);
 	const bottom = state.orientation;
 	const top: ChaalColor = bottom === "white" ? "black" : "white";
 	const turn = state.fen ? sideToMove(state.fen) : null;
@@ -127,7 +129,8 @@ function TvCard({ game, live }: { game: ChaalTvGame; live: string | null }) {
 			>
 				<span className="ch-rule flex min-w-0 flex-col pt-2">
 					<span className="truncate font-semibold group-hover:underline group-hover:underline-offset-4">{channel}</span>
-					<span className="truncate text-ch-muted text-xs">{tvKind(game)}</span>
+					{/* The read's pace is its game's: once the feed shows another, it says nothing it doesn't know. */}
+					<span className="truncate text-ch-muted text-xs">{state.id === game.id ? tvKind(game) : null}</span>
 				</span>
 				<SideLine
 					player={state[top]}
@@ -176,9 +179,7 @@ function SideLine({
 			<span className="flex min-w-0 items-baseline gap-1.5">
 				{player.title ? <span className="font-bold text-xs">{player.title}</span> : null}
 				<span className="truncate font-medium">{tvName(player)}</span>
-				{player.rating ? (
-					<span className="ch-figures shrink-0 text-ch-muted text-xs">{formatNumber(player.rating)}</span>
-				) : null}
+				{player.rating ? <span className="ch-figures shrink-0 text-ch-muted text-xs">{player.rating}</span> : null}
 			</span>
 			{clock === undefined ? null : <TimeLeft seconds={clock} at={at} running={running} />}
 		</span>

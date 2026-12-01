@@ -19,7 +19,7 @@ import { completeConnect, startConnect } from "../chaal/connect/service";
 import { chaalConnectDeps } from "../chaal/store";
 import { serverEnv } from "../env";
 import { defineApiRoute } from "../http/api-route";
-import { log } from "../log";
+import { errorFields, log } from "../log";
 
 const secure = serverEnv.BETTER_AUTH_URL.startsWith("https:");
 
@@ -75,7 +75,13 @@ export default defineApiRoute({
 		if (!user) return redirect(withResult(returnTo, "no-session"), clear);
 		const query = callbackQuery.safeParse(Object.fromEntries(url.searchParams));
 		const result = query.success
-			? await completeConnect(deps, user, { query: query.data, pending, redirectUri, clientId })
+			? await completeConnect(deps, user, { query: query.data, pending, redirectUri, clientId }).catch(
+					(error: unknown) => {
+						// The person is on their way back to a page: they're told there, with the cookie spent.
+						log("error", "chaal connect failed", errorFields(error));
+						return "failed" as const;
+					},
+				)
 			: "failed";
 		log("info", "chaal connect result", { result });
 		return redirect(withResult(returnTo, result), clear);

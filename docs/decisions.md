@@ -366,6 +366,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0359](#0359-tasklines-code-review-46-findings-45-fixed-1-fixed-in-part): Taskline's code review: 46 findings, 45 fixed, 1 fixed in part
 - [0360](#0360-kharchas-code-review-43-findings-40-fixed-1-fixed-in-part-2-kept-with-their-reasons): Kharcha's code review: 43 findings, 40 fixed, 1 fixed in part, 2 kept with their reasons
 - [0361](#0361-marquees-code-review-84-findings-80-fixed-2-fixed-in-part-2-kept-with-their-reasons): Marquee's code review: 84 findings, 80 fixed, 2 fixed in part, 2 kept with their reasons
+- [0362](#0362-chaals-code-review-162-findings-160-fixed-1-fixed-in-part-1-kept-with-its-reason): Chaal's code review: 162 findings, 160 fixed, 1 fixed in part, 1 kept with its reason
 </details>
 
 ---
@@ -6092,3 +6093,180 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **S13, leaving the two switches out of the form's save when unchanged:** the form would show a state it doesn't save.
   - **P2, `gcTime: 0` on the watch query:** the loader's answer would be gone before the page reads it.
 - **Trade-off:** hovering a watch link more than three seconds before opening it reads the page twice. A title only the Nepali list has waits for the English one. A visitor's overlay memory stays the visitor's when they sign in. Marking a server from the list makes an open form of it stale.
+
+## 0362: Chaal's code review: 162 findings, 160 fixed, 1 fixed in part, 1 kept with its reason
+
+- **What:** Part 9 Task 126e reviewed Chaal (`src/server/chaal`, `src/functions/chaal` and `chaal-admin`, the stream and OAuth routes, `src/features/chaal` with its kit, shell and admin, `src/routes/_chaal` and `/admin/chaal`) with the `code-review` skill at high effort, in five passes: the server and functions; the chess core, board, engine, analysis, local games and settings; live play, online play, puzzles and connecting; watch, players, tournaments, teams, studies and the home; the shell, the admin and the routes. Each finding was checked against the code before anything changed; every new test was run against the old code and failed there. The task ran over two sessions (decision table below).
+
+  | # | Where | Finding | Verdict, fix | Test |
+  | --- | --- | --- | --- | --- |
+  | S1 | `connect/repository.ts`, `service.ts` | A 401 on an old token, or a disconnect, revoked or deleted the connection made since | Fixed: matched by the sealed token read | `chaal-connect.test.ts` |
+  | S2 | `activity.ts`, `analysis/service.ts`, `local/service.ts` | A failed activity insert inside `inTransaction` rolled the save back while it said saved | Fixed: recorded after the commit | none: PGlite can't fail one statement |
+  | S3 | `puzzles/service.ts` | Two posts of the waiting results at once sent them twice | Fixed: one post per player at a time | `chaal-puzzles.test.ts` |
+  | S4 | `puzzles/service.ts` | A failed post of waiting results stopped training | Fixed: they wait, training goes on | `chaal-puzzles.test.ts` |
+  | S5 | `puzzles/service.ts`, `connect/service.ts`, `guest-data.ts` | Results solved on one Lichess account were posted to another | Fixed: they stop waiting on a disconnect, another account or a claim (`forgetPendingAttempts`) | `chaal-connect.test.ts` |
+  | S6 | `players/service.ts`, `lichess/client.ts` | "Players you follow" read the paced list whole and timed out | Fixed: `max`, and what came when time runs out | `chaal-lichess.test.ts` |
+  | S7 | `viewer.ts` and its callers | A connection Lichess asked to wait, or couldn't answer, failed pages a visitor could read | Fixed: `fallsBack` | `chaal-players.test.ts`, `chaal-community.test.ts`, `chaal-puzzles.test.ts` |
+  | S8 | `lichess/lanes.ts`, `client.ts` | A 429 from the explorer or tablebase stopped moves and the public API | Fixed: a cooldown per host | `chaal-lichess.test.ts` |
+  | S9 | `lichess/client.ts` | A queued call had no deadline: one slow answer held every visitor | Fixed: 15 s in the lane at most | `chaal-lichess.test.ts` |
+  | S10 | `context.ts` | A guest session skipped the public rate limit | Fixed: guests counted per guest | none |
+  | S11 | `admin/connections.ts` | A bulk revoke marked the rows only after every slow call to Lichess | Fixed: marked first, tokens ended after, in parallel | `chaal-admin.test.ts` |
+  | S12 | `analysis/lichess.ts` | A reader joining another's explorer call got that reader's token failure | Fixed: a reader's own failure isn't shared | `chaal-analysis.test.ts` |
+  | S13 | `analysis/lichess.ts` | The app's explorer token refused told visitors to reconnect | Fixed: logged, "connect to see the explorer" | `chaal-analysis.test.ts` |
+  | S14 | `play/service.ts` | A game's first line had no deadline; a broken stream was INTERNAL | Fixed: 12 s, UPSTREAM_UNAVAILABLE | `chaal-play.test.ts` |
+  | S15 | `studies/service.ts`, `puzzles/service.ts` | Personal cache keys were the site user's: another Lichess account read the first's | Fixed: `connectionOwner` | `chaal-community.test.ts`, `chaal-puzzles.test.ts` |
+  | S16 | `cache/lru.ts`, `lichess/cache.ts` | Studies of up to 4 MB filled memory by count alone | Fixed: `maxSize` by characters | `lru-cache.test.ts` |
+  | S17 | `lichess/client.ts`, `studies/service.ts` | A private study was an error page, not a 404 | Fixed: `hidden` reads | `chaal-community.test.ts` |
+  | S18 | `stream.ts` | Open streams kept a token 270 s after maintenance, a block or a disconnect | Fixed: checked every 5 s | `chaal-connect.test.ts` |
+  | S19 | `stream.ts` | One session could hold any number of streams | Fixed: 16 per account | `chaal-connect.test.ts` |
+  | S20 | `watch/service.ts`, `tv-page.tsx` | A failed export emptied the whole TV | Fixed: channels without positions | `chaal-watch.test.ts` (changed with it) |
+  | S21 | `cache/lru.ts`, `puzzles/service.ts`, `admin/lab.ts` | Yesterday's daily puzzle was served stale after midnight | Fixed: `staleMs: 0` | `chaal-puzzles.test.ts` |
+  | S22 | `local/service.ts` | A browser's older copy overwrote the account's newer game | Fixed: an import writes only a newer copy | `chaal-local.test.ts` |
+  | S23 | `players/service.ts` | A read wrote online state onto the cached profile | Fixed: a copy | `chaal-players.test.ts` |
+  | S24 | `analysis/service.ts` | The analysis switch didn't stop saves | Fixed | `chaal-analysis.test.ts` |
+  | S25 | `connect/service.ts` | A Lichess account blocked while connecting kept working | Fixed: `withToken` checks blocks | `chaal-connect.test.ts` |
+  | S26 | `connect/service.ts`, `routes/chaal-oauth.ts` | A failed save left a live token and a JSON error page | Fixed: revoked, "failed" with the cookie spent | `chaal-connect.test.ts` |
+  | S27 | `connect/service.ts` | An admin viewing as someone could link a Lichess account to them | Fixed: refused | `chaal-connect.test.ts` |
+  | S28 | `connect/service.ts` | A failed note of use made a done action look failed | Fixed: logged | `chaal-connect.test.ts` |
+  | S29 | `guest-data.ts` | A claim kept the account's dead connection over the guest's live one | Fixed | `chaal-connect.test.ts` |
+  | S30 | `players/service.ts` | A dropped line ended a games list early | Fixed: raw lines decide `more` | `chaal-players.test.ts` |
+  | S31 | `players/service.ts`, `players/schema.ts` | An impossible day sent `since=NaN` | Fixed | `chaal-players.test.ts` |
+  | S32 | `lichess/counters.ts` | 404s counted as failures | Fixed | `chaal-lichess.test.ts` |
+  | S33 | `puzzles/service.ts` | No dashboard (404) said "unavailable" | Fixed: figures of none | `chaal-puzzles.test.ts` |
+  | S34 | `daily.ts` | Puzzles played and solved were counted from different tables | Fixed: both from attempts | `chaal-curation.test.ts` (changed with it) |
+  | S35 | `play/service.ts` | An open challenge that couldn't be joined stayed at Lichess | Fixed: cancelled | `chaal-play.test.ts` |
+  | S36 | `stream.ts` | A failed settings read after opening leaked the stream | Fixed: read before | none |
+  | S37 | `functions/chaal-admin/lab.ts`, `health.ts` | Three admin functions skipped `withServices` | Fixed | `chaal-lab.test.ts`, `chaal-admin.test.ts` (changed with it) |
+  | B1 | `local/hooks/use-local-games.ts`, `lib/browser.ts`, `queries.ts` | The import deleted a browser copy played on since | Fixed: read when sent, forgotten only as sent (`forgetSentGames`) | `local-writes.test.tsx` |
+  | B2 | `local-game-page.tsx` | The account's older copy won over this browser's newer one | Fixed: the later one | none |
+  | B3 | `use-local-games.ts` | A signed-in visitor's open game turned "missing" | Fixed: its read again before forgetting | none |
+  | B4 | `analysis-page.tsx`, `use-analysis.ts` | A refused save marked another board | Fixed: by id | none |
+  | B5 | `analysis-page.tsx`, `tree.ts` | Undo of a delete put the whole old tree back | Fixed: `putBack` the subtree | `chaal-review.test.ts` |
+  | B6 | `my-analyses-list.tsx`, `use-analysis.ts` | Deleting the open analysis unlinked another; a second delete skipped the first's | Fixed: `forget(id)`, hook-level | none |
+  | B7 | `engine/hooks/use-engine.ts` | Off while loading, then on: dead | Fixed | `analysis.test.tsx` |
+  | B8 | `engine/lib/engine.ts` | A crashed worker hung later searches | Fixed: `onFail`, answered at once | `chaal-engine.test.ts` |
+  | B9 | `uci.ts`, `eval.ts` | Mate 0 showed for the wrong side | Fixed: `by` | `chaal-engine.test.ts`, `chaal-review.test.ts` |
+  | B10 | `analysis-dialog.tsx` | The save dialog kept the mount's title | Fixed: mounted when open | none |
+  | B11 | `use-analysis.ts`, `analysis-page.tsx` | "Not found" flashed and the id was lost; a later read never shown | Fixed: `wanted` | none |
+  | B12 | `local-game-page.tsx` | Looking back then a takeback froze the board | Fixed | none |
+  | B13 | `board.tsx`, `shapes-overlay.tsx` | A circle was an arrow to itself | Fixed | `chaal-review.test.ts` |
+  | B14 | `board.tsx`, `analysis-page.tsx` | The engine's arrow made any click a change | Fixed: `hint` | none |
+  | B15 | `analysis-page.tsx`, `shapes-overlay.tsx` | Shapes mixed with the engine's arrow | Fixed | none |
+  | B16 | `board.tsx` | A second finger left a piece floating | Fixed | none |
+  | B17 | `rules.ts` | Castling without a rook, 40 queens | Fixed | `chaal-review.test.ts` |
+  | B18 | `pgn.ts` | One bad tag gave an empty game | Fixed | `chaal-review.test.ts` |
+  | B19 | `analysis-dialog.tsx`, `analysis/lib/fit.ts` | An import could never be saved | Fixed: `fitTree`, `fitTags` | `chaal-review.test.ts` |
+  | B20 | `analysis-dialog.tsx` | A closed import still replaced the board | Fixed | none |
+  | B21 | `analysis-page.tsx` | A refused save left its tree cached as saved | Fixed: the read put back | none |
+  | B22 | `analysis-page.tsx` | Moves made while a guest started weren't saved | Fixed | none |
+  | B23 | `engine.ts` | A slow download counted as failed | Fixed: progress restarts the deadline | `chaal-engine.test.ts` |
+  | B24 | `use-local-game.ts` | The computer's clock ran while it couldn't move | Fixed: `hold` | `local-game.test.tsx` |
+  | B25 | `use-local-game.ts` | A closed tab lost the last move | Fixed: kept here first | `local-writes.test.tsx` |
+  | B26 | `settings/lib/local.ts` | With storage off settings did nothing | Fixed: kept for the page | `local-writes.test.tsx` |
+  | B27 | `analysis-page.tsx` | The eval bar showed while locked | Fixed | none |
+  | B28 | `use-local-game.ts` | A pause gave its time back on reload | Fixed | `local-game.test.tsx` |
+  | B29 | `use-local-game.ts` | A takeback of the only move left the clock running | Fixed | `local-game.test.tsx` |
+  | B30 | `local-game-page.tsx` | Play again twice started two games | Fixed | none |
+  | B31 | `use-start.ts` | `crypto.randomUUID` instead of `newId()` | Fixed | none |
+  | B32 | `analysis/queries.ts` | The explorer polled forever | Fixed: 36 tries | none |
+  | B33 | `use-analysis.ts` | Flipping a saved analysis wasn't a change | Fixed | none |
+  | B34 | `eval-chart.tsx` | The graph's keys in a variation; no drag | Fixed | none |
+  | B35 | `tree.ts` | `verifyTree` let another root id through | Fixed | `chaal-review.test.ts` |
+  | B36 | `pgn.ts` | A comment before a twin went to a later move | Fixed | `chaal-review.test.ts` |
+  | B37 | `pgn.ts` | The comment said commands were kept | Fixed: the comment | none |
+  | B38 | `node-tools-bar.tsx`, `move-list.tsx` | The opening comment was nowhere | Fixed | none |
+  | B39 | `explorer-panel.tsx`, `tablebase-panel.tsx` | Chess figures in Devanagari | Fixed: `figure` | `chaal-review.test.ts` |
+  | B40 | `explorer-panel.tsx` | A bad player name was silent | Fixed | none |
+  | B41 | `move-input.tsx` | A typed move's error outlived its position | Fixed | none |
+  | B42 | `move-list.tsx` | Equal comments, one key | Fixed: `withKeys` | `chaal-review.test.ts` |
+  | B43 | `chaal-settings-page.tsx`, `use-preferences.ts` | One announcement, before the save | Fixed | none |
+  | L1 | `use-live-game.ts` | A premove played after a refusal or a takeback | Fixed: waits for the opponent's move | `live-game.test.tsx` |
+  | L2 | `live-game.ts` | A replay reused positions of another line | Fixed | `chaal-live.test.ts` |
+  | L3 | `puzzles-page.tsx` | A streak tier's win made the puzzle vanish | Fixed: the tier moves on Next | none |
+  | L4 | `use-queue.ts` | An empty next tier was asked for endlessly | Fixed | `puzzle-queue.test.tsx` |
+  | L5 | `events-client.ts` | A drop before the restatement settled away the games | Fixed | `chaal-live.test.ts` |
+  | L6 | `live/store.ts` | A late list brought an ended game back | Fixed | `chaal-live.test.ts` |
+  | L7 | `events-client.ts` | A refused leader kept the lock | Fixed: it resigns | `chaal-live.test.ts` |
+  | L8 | `use-live-game.ts` | A late failure took back a newer move | Fixed | `live-game.test.tsx` |
+  | L9 | `use-seek.ts` | Two correspondence seeks; a late answer over a clock seek | Fixed: `posting` | `quick-pair.test.tsx` |
+  | L10 | `use-seek.ts` | Pairing opened an unrelated game | Fixed: on a clock, after the restatement | `quick-pair.test.tsx` |
+  | L11 | `use-seek.ts`, `reader.ts` | A 429 kept "looking" | Fixed: `retryRefusals: false` | `quick-pair.test.tsx` |
+  | L12 | `online-play-panel.tsx` | A rated link with rated play off | Fixed | none |
+  | L13 | `game-page.tsx`, `game/load.ts`, `online-play-panel.tsx` | A variant game on the standard board | Fixed: `boardPlays` | `chaal-first-load.test.ts` |
+  | L14 | `live-game.ts` | `e1h1` castling cut Analyse | Fixed: `raw` | `chaal-live.test.ts` |
+  | L15 | `use-live-game.ts`, `live-chat-panel.tsx` | Chat lines lost on return or a drop | Fixed: kept in the query, read again | `live-game.test.tsx` |
+  | L16 | `use-queue.ts`, `puzzles-page.tsx` | Solved puzzles came back | Fixed: played this visit | `puzzle-queue.test.tsx` |
+  | L17 | `use-connect.ts`, `use-ensure-session.ts` | Connect stuck after Back or a throw | Fixed | none |
+  | L18 | `online-play-panel.tsx`, `play/queries.ts` | A cancelled link stuck the panel | Fixed: `deletedAlready` | none |
+  | L19 | `live-game.ts` | Claims after the opponent came back | Fixed in part: cleared when they move | `chaal-live.test.ts` |
+  | L20 | `events-client.ts` | A sooner read was cleared | Fixed | none |
+  | L21 | `game-page.tsx` | `ended` carried to the next game | Fixed | none |
+  | L22 | `use-trainer.ts` | An attempt over a day was lost | Fixed: capped | none |
+  | L23 | `live-game.ts`, `result-banner.tsx` | A claimed draw said "left" | Fixed: `left-draw` | `chaal-live.test.ts` |
+  | L24 | `online-play-panel.tsx` | Waiting challenges flashed away | Fixed | none |
+  | L25 | `live-game-page.tsx`, `quick-pair-panel.tsx` | Countdowns read every second | Fixed | none |
+  | L26 | `live-chat-panel.tsx` | The chat lost focus | Fixed | none |
+  | L27 | `reader.ts` | The backoff wasn't reset | Fixed | none |
+  | L28 | `reader.ts` | A stalled refusal hung | Fixed | `chaal-live.test.ts` |
+  | L29 | `reader.ts` | Abort listeners leaked | Fixed | none |
+  | L30 | `puzzles-page.tsx` | No Retry on a failed puzzle | Fixed | none |
+  | L31 | `puzzles-page.tsx`, `puzzle-progress-panel.tsx` | A failed progress read showed none | Fixed | none |
+  | L32 | `use-disconnect.ts` | Lichess's data stayed after a disconnect | Fixed | none |
+  | L33 | `play/queries.ts` | First load asked again for someone else's game | Fixed: null kept | `chaal-live.test.ts` |
+  | W1 | `events/schema.ts` | Team ids with `_` refused | Fixed | `chaal-community.test.ts` |
+  | W2 | `games-input.ts` | Letter case split the games' key | Fixed | `chaal-players.test.ts` (changed with it) |
+  | W3 | `broadcast-page.tsx`, `round-live.ts` | The grid ignored later reads | Fixed: `liveBoards` | `chaal-watch.test.ts` |
+  | W4 | `broadcast-page.tsx`, `spectate-board.tsx` | A clean end never reopened | Fixed | none |
+  | W5 | `broadcast-page.tsx` | Variant boards froze under Live | Fixed: the round read again | none |
+  | W6 | `channel-page.tsx`, `tv-page.tsx` | The old game's kind | Fixed | none |
+  | W7 | `tv-page.tsx` | Cards kept their first game | Fixed | none |
+  | W8 | `events/queries.ts`, `lib/poll.ts` | A tournament not started was never read again | Fixed: `tournamentPoll` | `chaal-community.test.ts` |
+  | W9 | `tournament-page.tsx`, `broadcasts-page.tsx` | Next past the cap went to page 1 | Fixed | none |
+  | W10 | `save-dialog.tsx`, `studies/service.ts` | Open showed the old chapters | Fixed | `chaal-community.test.ts` |
+  | W11 | `team-page.tsx` | My teams stale | Fixed | none |
+  | W12 | `player-page.tsx` | A panel's failure carried to another player | Fixed | none |
+  | W13 | `player-page.tsx` | "httpbin.org" a Chaal link | Fixed | none |
+  | W14 | `chaal-home-page.tsx` | Revoked shown connected | Fixed | none |
+  | W15 | `events/labels.ts` | A Swiss finished on its start day | Fixed | `chaal-community.test.ts` |
+  | W16 | `broadcast-page.tsx` | Analyse without the start FEN | Fixed | none |
+  | W17 | `player-page.tsx` | Follow stale after leaving | Fixed | none |
+  | W18 | `use-live.ts` | A card's feed kept open | Fixed | none |
+  | W19 | `study-page.tsx` | An edited chapter not shown | Fixed | none |
+  | W20 | `study-page.tsx`, `player-page.tsx` | Keys by text | Fixed | `chaal-review.test.ts` |
+  | W21 | the search boxes | Old text after clearing | Fixed | none |
+  | W22 | `studies-page.tsx` | A bad name showed another's studies | Fixed | none |
+  | W23 | `tournament-page.tsx` | The first team preselected | Fixed | none |
+  | W24 | `player-page.tsx` | "No games" for a player with many | Fixed | none |
+  | W25 | the ratings and counts | Devanagari ratings; a Latin count | Fixed | none |
+  | W26 | `watch/load.ts` | Skeletons in the server's HTML | Fixed: awaited | none |
+  | W27 | `events/queries.ts` | Polls off `poll()` | Fixed | none |
+  | W28 | the join and save forms | Off `useCrudForm` | Kept: a Lichess call with a password or a message, no field to map | none |
+  | A1 | `use-zen.ts` | Zen with no way out | Fixed: `useNotPlaying` | none |
+  | A2 | `curation-page.tsx` | A dragged order froze the list | Fixed: ids | none |
+  | A4 | `admin/connections.ts` | A reconnect during a revoke was revoked | Fixed (with S11) | `chaal-admin.test.ts` |
+  | A5 | `admin/blocks.ts` | A block and its revoke apart | Fixed: one transaction | none |
+  | A6 | `search.ts`, `list/params.ts` | `?q=2024` dropped | Fixed: `asTyped` | `chaal-watch.test.ts`, `chaal-community.test.ts` |
+  | A7 | `chaal-frame.tsx` | No way to Players and the rest from `md` | Fixed: the footer | none |
+  | A8 | `admin/lab.ts` | A past cooldown shown | Fixed | `chaal-lab.test.ts` |
+  | A9 | `admin/connections.ts` | Never used first | Fixed | `chaal-admin.test.ts` |
+  | A10 | `curation-page.tsx` | Two error messages | Fixed | none |
+  | A11 | `admin/curation.ts` | Nepali-only announcement dropped | Fixed | `chaal-curation.test.ts` |
+  | A12 | `admin/curation.ts` | Two section saves raced on the key | Fixed: upsert | none: PGlite has one connection |
+  | A13 | the admin's writes | Player reads not refreshed | Fixed | none |
+  | A14 | `search.ts` | An impossible day as a filter | Fixed: `dateParam` | `chaal-players.test.ts` |
+  | A15 | `use-live-notices.ts` | A toast for the open game | Fixed | none |
+  | A16 | `health-page.tsx` | The ping refreshed nothing | Fixed | none |
+  | A17 | `admin/overview.ts` | Expired counted connected | Fixed | `chaal-curation.test.ts` |
+  | A18 | `lab.tsx`, `lab-page.tsx` | A blocked admin couldn't open the lab | Fixed | none |
+  | A19 | `connection-list.tsx` | Revoke selected silent | Fixed | none |
+  | A20 | `chaal-palette.tsx` | The term kept | Fixed | none |
+  | A21 | `lab-page.tsx`, `health-page.tsx` | Code words to Nepali admins | Fixed | none |
+  | A22 | `admin/overview.ts` | The latest stored day from a rollup made while it ran (as 0360's T8) | Fixed: counted live | `chaal-curation.test.ts` |
+
+- **Why:** the plan asks for every confirmed finding fixed, with a test where it was a bug (PLAN Task 126). A3 was S11, so it isn't counted twice. S2, S10, S36 and A12 have no test of their own: PGlite can't fail one statement or run two transactions at once, and the rate limit needs a request. The page and hook fixes without one run in Task 127's e2e and Storybook.
+- **Alternatives considered:**
+  - **S1, comparing `connectedAt`:** two connects within the same millisecond; the sealed token is unique.
+  - **S18, closing the stream when a setting changes:** the settings are read through a 5 s cache on each server anyway; a check every 5 s is that cache.
+  - **A1, the frame reading the game's query:** a replay's and a local game's state are the board's; a page that says it isn't played is all the frame needs, and the server's first paint stays zen for a game being played.
+  - **W28, `useCrudForm`:** the forms have one optional field each, refused by Lichess as a whole.
+- **Trade-off:** a zen player opening a replay sees the bars come back after hydration. A seek accepted during a stream's restatement waits 10 s and says it ended. Queued Lichess calls past 15 s are refused, and the cache serves what it holds.

@@ -34,7 +34,7 @@ export function FeaturedDialog({
 		toInput: (values: ChaalFeaturedFormValues) => chaalFeaturedInputSchema.parse(values),
 		create: chaalAdminMutations.createFeatured(),
 		update: chaalAdminMutations.updateFeatured(),
-		invalidate: [chaalKeys.adminCuration()],
+		invalidate: [chaalKeys.adminCuration(), chaalKeys.home()],
 		reload: chaalKeys.adminCuration(),
 		onSaved: onClose,
 		messages: { created: () => m.chaal_admin_featured_created(), saved: () => m.chaal_admin_featured_saved() },

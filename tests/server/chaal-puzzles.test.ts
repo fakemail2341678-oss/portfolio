@@ -220,6 +220,76 @@ describe("Chaal's puzzles: Lichess's reads", () => {
 	});
 });
 
+describe("Chaal's puzzles: what Lichess won't take or can't answer", () => {
+	const posts = () => calls.filter((call) => call.method === "POST");
+
+	it("results it can't take now wait on, and training goes on", async () => {
+		await connect("member");
+		await puzzles.recordAttempt(deps(), "member", attempt());
+		fetcher.mockImplementationOnce(async () => Response.json({}, { status: 503 }));
+		const batch = await puzzles.puzzleBatch(chaal(), session("member"), { angle: "mix", round: 0, streak: false });
+		expect(batch.source).toBe("account");
+		expect((await rowsOf("member"))[0]?.lichess).toBe("pending");
+	});
+
+	it("results it refuses for good stop waiting, and don't hold back the rest", async () => {
+		await connect("member");
+		await puzzles.recordAttempt(deps(), "member", attempt({ angle: "fork" }));
+		await puzzles.recordAttempt(deps(), "member", attempt({ angle: "mix" }));
+		fetcher.mockImplementationOnce(async () => Response.json({ error: "no such theme" }, { status: 404 }));
+		await puzzles.puzzleBatch(chaal(), session("member"), { angle: "mix", round: 0, streak: false });
+		const rows = await rowsOf("member");
+		expect(rows.find((row) => row.angle === "fork")?.lichess).toBeNull();
+		expect(rows.find((row) => row.angle === "mix")?.lichess).toBe("sent");
+	});
+
+	it("two batches asked for at once post the waiting results once", async () => {
+		await connect("member");
+		await puzzles.recordAttempt(deps(), "member", attempt());
+		const shared = deps();
+		const context = chaal({ connectDeps: async () => shared, lichess: shared.lichess });
+		// Lichess takes its time over the post: the second batch asks while the first's results are on their way.
+		const answer = fetcher.getMockImplementation();
+		fetcher.mockImplementation(async (input, init) => {
+			if (init?.method === "POST") await new Promise((resolve) => setTimeout(resolve, 30));
+			return answer ? answer(input, init) : new Response(null, { status: 500 });
+		});
+		const ask = () => puzzles.puzzleBatch(context, session("member"), { angle: "mix", round: 0, streak: false });
+		await Promise.all([ask(), ask()]);
+		fetcher.mockImplementation(answer ?? (async () => new Response(null, { status: 500 })));
+		expect(posts()).toHaveLength(1);
+	});
+
+	it("while Lichess asks their connection to wait, anyone's puzzles", async () => {
+		await connect("member");
+		fetcher.mockImplementationOnce(async () => Response.json({}, { status: 429 }));
+		const batch = await puzzles.puzzleBatch(chaal(), session("member"), { angle: "mix", round: 0, streak: false });
+		expect(batch.source).toBe("public");
+	});
+
+	it("after midnight UTC the first reader gets the new daily puzzle, not yesterday's", async () => {
+		let now = Date.UTC(2026, 10, 9, 1);
+		const context = chaal({ cache: createChaalCache({ now: () => now }) });
+		await puzzles.dailyPuzzle(context, now);
+		now = Date.UTC(2026, 10, 10, 0, 30);
+		fetcher.mockImplementationOnce(async () => Response.json(BATCH.puzzles[0]));
+		expect((await puzzles.dailyPuzzle(context, now)).id).toBe(BATCH.puzzles[0]?.puzzle.id);
+	});
+
+	it("a dashboard Lichess has nothing for is figures of none; another account's is never shown", async () => {
+		await connect("member");
+		const shared = { ...deps(), cache: createChaalCache() };
+		expect((await puzzles.progress(shared, "member")).lichess).toMatchObject({ state: "ok", dashboard: { nb: 4 } });
+		// The same number sent, from another account: asked again, not answered from the first one's.
+		await env.db.update(schema.chConnection).set({ lichessId: "second_li", username: "second_li" });
+		fetcher.mockImplementationOnce(async () => Response.json({ error: "none" }, { status: 404 }));
+		expect((await puzzles.progress(shared, "member")).lichess).toMatchObject({
+			state: "ok",
+			dashboard: { nb: 0, themes: [] },
+		});
+	});
+});
+
 describe("Chaal's puzzles: attempts", () => {
 	it("a connected player's attempts wait for Lichess (not the streak's) and go at five", async () => {
 		await connect("member");

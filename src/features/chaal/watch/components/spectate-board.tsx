@@ -58,8 +58,9 @@ export function SpectateBoard({ game, onOver }: { game: ChaalReplay; onOver?: ()
 	const link = usePublicStream(
 		status?.live && visible && !over ? gameStreamUrl(status.live, game.id) : null,
 		(value) => setState((current) => applySpectateLine(current, value, performance.now())),
-		// The stream ends with the game: it isn't opened again.
-		{ reopenWhenClosed: false },
+		// The stream ends with the game, which its last line says; one that ends without it (a restart,
+		// a proxy) is opened again, with the reader's backoff, and says the game as it stands.
+		{ reopenWhenClosed: true },
 	);
 	useEffect(() => {
 		if (over) onOver?.();

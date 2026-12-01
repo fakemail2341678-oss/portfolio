@@ -17,6 +17,7 @@ import { MiniBoard } from "../../board/components/mini-board";
 import { CommunityOff, LichessPrompt, ListPager, ListWaiting } from "../../community/components/header";
 import { useAreaOn, useLichessFor } from "../../community/hooks/use-community-area";
 import { chaalKeys } from "../../keys";
+import { figure } from "../../lib/text";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
 import { STATUS_NAMES, tourKind, tourWhen } from "../labels";
@@ -33,11 +34,11 @@ import type {
 	TournamentKind,
 	TournamentStats,
 } from "../schema";
+import { STANDING_PAGES } from "../schema";
 
 const route = getRouteApi("/_chaal/app/chaal/tournaments/$id");
 
 /** A chess figure beside the standings (games, moves, a rating): Latin digits in both languages, as the notation and clocks are (Task 85). */
-const figure = (value: number) => formatNumber(value, {}, "en");
 
 /**
  * /app/chaal/tournaments/$id (Task 83, decision 0273; noindex: people's names): an arena,
@@ -280,7 +281,11 @@ function JoinForm({
 			{teams && teams.length > 0 ? (
 				<div className="flex flex-col gap-1.5">
 					<Label htmlFor={`${field}-team`}>{m.chaal_tournament_team()}</Label>
-					<NativeSelect id={`${field}-team`} name="team" required data-testid="chaal-tournament-team">
+					<NativeSelect id={`${field}-team`} name="team" required defaultValue="" data-testid="chaal-tournament-team">
+						{/* Nothing chosen for the player: Lichess refuses a team they aren't in. */}
+						<option value="" disabled>
+							{m.chaal_tournament_team_pick()}
+						</option>
 						{teams.map((team) => (
 							<option key={team.id} value={team.id}>
 								{team.name}
@@ -452,7 +457,7 @@ function ArenaStandings({ arena, page }: { arena: ChaalArena; page: number }) {
 			)}
 			<ListPager
 				previous={page > 1 ? chaalLinks.tournament(arena.id, page > 2 ? { page: page - 1 } : {}) : null}
-				next={page < arena.pages ? chaalLinks.tournament(arena.id, { page: page + 1 }) : null}
+				next={page < Math.min(arena.pages, STANDING_PAGES) ? chaalLinks.tournament(arena.id, { page: page + 1 }) : null}
 				testId="chaal-tournament-pages"
 			/>
 		</section>

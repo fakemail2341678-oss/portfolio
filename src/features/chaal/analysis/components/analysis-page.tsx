@@ -9,7 +9,7 @@ import {
 	ShareIcon,
 	UploadIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { undoToast } from "@/components/crud/undo-toast";
 import { useCrudCollection } from "@/components/crud/use-crud-collection";
@@ -98,18 +98,19 @@ export function ChaalAnalysisPage() {
 		...analysisQueryOptions(search.id ?? ""),
 		enabled: Boolean(search.id && session),
 	});
-	const missing = Boolean(search.id) && !saved.data && (!session || saved.isError);
+	const unread = !saved.data && (!session || saved.isError);
 	// The loader read a saved analysis the URL names; the board starts from it (later ones open with `load`).
-	return <AnalysisBoardPage saved={saved.data ?? null} missing={missing} signedIn={Boolean(session)} />;
+	return <AnalysisBoardPage saved={saved.data ?? null} unread={unread} signedIn={Boolean(session)} />;
 }
 
 function AnalysisBoardPage({
 	saved,
-	missing,
+	unread,
 	signedIn,
 }: {
 	saved: ChaalAnalysis | null;
-	missing: boolean;
+	/** The analysis the URL names can't be read: deleted, another's, or nobody is signed in. */
+	unread: boolean;
 	signedIn: boolean;
 }) {
 	const queryClient = useQueryClient();
@@ -133,7 +134,23 @@ function AnalysisBoardPage({
 	const analyses = useCrudCollection(chaalAnalysisRows);
 	// Saved at once (decision 0336): the board says so and "My analyses" has its row; a
 	// refusal (200 saved already) or a discarded try puts the board back with its changes.
-	const save = useCrudMutation(chaalAnalysisMutations.save(), {
+	/** What an analysis being saved was before, to put back when its save doesn't land. */
+	const before = useRef(new Map<string, { saved: AnalysisBoard["saved"]; read: ChaalAnalysis | undefined }>());
+	const putSaveBack = (id: string) => {
+		const was = before.current.get(id);
+		before.current.delete(id);
+		board.markUnsaved(id, was?.saved ?? null);
+		const { queryKey } = analysisQueryOptions(id);
+		if (was?.read) queryClient.setQueryData(queryKey, was.read);
+		else queryClient.removeQueries({ queryKey, exact: true });
+	};
+	const saving = {
+		...chaalAnalysisMutations.save(),
+		onSuccess: (_summary: unknown, { id }: { id: string }) => {
+			before.current.delete(id);
+		},
+	};
+	const save = useCrudMutation(saving, {
 		invalidate: [chaalKeys.analyses()],
 		optimistic: (input) => {
 			const row = {
@@ -163,7 +180,10 @@ function AnalysisBoardPage({
 		skip: locked || (cloudAsked && (cloud.isPending || cloudLines !== null)),
 	});
 
-	const lines: ShownLine[] = cloudLines ?? engine.lines.map((line) => ({ score: line.score, moves: line.pv }));
+	// Fair play hides what the engine said as it stops it.
+	const lines: ShownLine[] = locked
+		? []
+		: (cloudLines ?? engine.lines.map((line) => ({ score: line.score, moves: line.pv })));
 	const source = cloudLines ? "cloud" : engine.lines.length > 0 ? "local" : null;
 	const depth = cloudLines ? (cloud.data?.depth ?? 0) : engine.depth;
 	const engineScore: Score | null = engine.status !== "off" && lines[0] ? lines[0].score : null;
@@ -208,16 +228,16 @@ function AnalysisBoardPage({
 	const tablebaseAsked = explorerAllowed && !locked && tab === "tablebase" && pieces <= TABLEBASE_PIECES;
 	const tablebase = useQuery({ ...tablebaseQueryOptions(fen), enabled: tablebaseAsked });
 
-	// The board's shapes: the position's own, and the engine's best move in vermilion.
+	// Beside the position's own shapes, the engine's best move in vermilion.
 	const best = lines[0]?.moves[0];
 	const bestArrow: Shape | null =
 		engine.status !== "off" && !locked && best
 			? ({ from: best.slice(0, 2), to: best.slice(2, 4), brush: "mark" } as Shape)
 			: null;
-	const shapes: Shape[] = [...(node.shapes ?? []), ...(bestArrow ? [bestArrow] : [])];
-
 	const line = mainline(tree);
-	const mainIndex = line.findIndex((step) => step.id === node.id);
+	// In a variation, the graph stands where it leaves the main line.
+	const onPath = new Set(pathTo(tree, node.id).map((step) => step.id));
+	const mainIndex = line.filter((step) => onPath.has(step.id)).length - 1;
 	const scores = line.map((step) => step.eval ?? seen[step.fen] ?? null);
 
 	useBoardKeys({ onStep: board.step, onFlip: board.flip });
@@ -227,28 +247,31 @@ function AnalysisBoardPage({
 	const pgn = writePgn({ tags: { Event: "?", ...board.tags }, tree, result: resultOf(board.tags) });
 	const title = defaultTitle(board, opening);
 
+	// The board as it stands, for what waits before it reads it (a guest's session starting).
+	const latest = useRef(board);
+	latest.current = board;
 	const persist = async (name: string) => {
+		const pressed = board;
 		if (!(await ensureSession())) return;
-		const before = board.saved;
+		// What was played meanwhile is saved too; another board opened meanwhile is not this one.
+		const shown = latest.current.opened === pressed.opened ? latest.current : pressed;
 		const input = {
-			id: before?.id ?? newId(),
+			id: shown.saved?.id ?? newId(),
 			title: name.trim(),
-			tree,
-			tags: board.tags,
-			orientation: board.orientation,
+			tree: shown.tree,
+			tags: shown.tags,
+			orientation: shown.orientation,
 		};
 		const key = analysisQueryOptions(input.id).queryKey;
-		board.markSaved({ id: input.id, title: input.title });
+		if (!before.current.has(input.id)) {
+			before.current.set(input.id, { saved: shown.saved, read: queryClient.getQueryData(key) });
+		}
+		board.markSaved({ id: input.id, title: input.title }, shown.tree, shown.opened);
 		// The URL names it now: its read is this board, so nothing is fetched again.
 		queryClient.setQueryData(key, { ...input, updatedAt: new Date().toISOString() });
 		setDialog(null);
 		toast.success(m.chaal_save_done({ title: input.title }));
-		save.mutate(input, {
-			onError: () => {
-				board.markUnsaved(before);
-				if (!before) queryClient.removeQueries({ queryKey: key, exact: true });
-			},
-		});
+		save.mutate(input, { onError: () => putSaveBack(input.id) });
 	};
 	const onSave = () => {
 		if (board.saved) void persist(board.saved.title);
@@ -256,9 +279,9 @@ function AnalysisBoardPage({
 	};
 
 	const deleteMove = (id: string) => {
-		const before = { tree: board.tree, current: board.node.id };
+		const { tree: from, opened } = board;
 		board.remove(id);
-		undoToast(m.chaal_tools_deleted(), () => board.restore(before.tree, before.current));
+		undoToast(m.chaal_tools_deleted(), () => board.restore(from, id, opened));
 	};
 
 	const statusLine = board.saved
@@ -270,7 +293,7 @@ function AnalysisBoardPage({
 	return (
 		<main {...MAIN_CONTENT} className="flex flex-1 flex-col outline-none" data-testid="chaal-analysis">
 			<h1 className="sr-only">{m.chaal_analysis_title()}</h1>
-			{missing ? (
+			{unread && board.wanted ? (
 				<p className="ch-hairline w-full px-4 py-2 text-sm sm:px-6 lg:px-8">{m.chaal_analysis_missing()}</p>
 			) : null}
 			<div
@@ -302,10 +325,9 @@ function AnalysisBoardPage({
 								movable="both"
 								lastMove={node.uci ? { uci: node.uci, san: node.san ?? undefined } : null}
 								onMove={board.play}
-								shapes={shapes}
-								onShapesChange={(next) =>
-									board.setShapes(next.filter((shape) => !(bestArrow && sameShape(shape, bestArrow))))
-								}
+								shapes={node.shapes ?? []}
+								onShapesChange={board.setShapes}
+								hint={bestArrow}
 								autoQueen={preferences.autoQueen}
 								coordinates={preferences.coordinates}
 								theme={preferences.board}
@@ -483,7 +505,7 @@ function AnalysisBoardPage({
 					setDialog(null);
 					void openSaved(id);
 				}}
-				onDeleted={() => board.forget()}
+				onDeleted={board.forget}
 			/>
 		</main>
 	);
@@ -580,8 +602,6 @@ function BoardMenu({
 		</>
 	);
 }
-
-const sameShape = (a: Shape, b: Shape) => a.from === b.from && a.to === b.to && a.brush === b.brush;
 
 const resultOf = (tags: Record<string, string>) => {
 	const result = tags.Result;

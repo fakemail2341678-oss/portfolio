@@ -86,8 +86,9 @@ export function QuickPair({
 		store,
 		...(stream ? { stream } : {}),
 	});
-	const ready = live.status === "open";
-	const seeking = seek.state === "seeking";
+	// The tiles wait for Lichess's restatement: a game it restates isn't a seek's.
+	const ready = live.status === "open" && live.settled;
+	const seeking = seek.state === "seeking" || seek.state === "posting";
 	const go = (pace: OnlinePace) => void start({ pace, rated: ratedAllowed && rated, range });
 
 	return (
@@ -266,8 +267,11 @@ function SeekStatus({
 	}, [since]);
 
 	let text: string | null = null;
+	// What a screen reader is told: the state, not each second.
+	let said: string | null = null;
 	if (seek.state === "seeking") {
 		text = m.chaal_quick_seeking({ pace: paceLabel(seek.key), time: elapsed((now ?? seek.since) - seek.since) });
+		said = m.chaal_quick_seeking_said({ pace: paceLabel(seek.key) });
 	} else if (seek.state === "posted") text = m.chaal_quick_posted({ pace: paceLabel(seek.key) });
 	else if (seek.state === "ended") text = m.chaal_quick_ended();
 	else if (seek.state === "failed") text = seek.status === 429 ? m.chaal_error_lichess_wait() : m.chaal_quick_failed();
@@ -276,13 +280,16 @@ function SeekStatus({
 
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			<output
+			<p
 				className="min-h-5 text-sm"
-				aria-live="polite"
+				aria-hidden={said ? true : undefined}
 				data-testid="chaal-quick-status"
 				data-state={seek.state === "idle" ? (ready ? "ready" : "waiting") : seek.state}
 			>
 				{text}
+			</p>
+			<output className="sr-only" aria-live="polite">
+				{said ?? text}
 			</output>
 			{seek.state === "seeking" ? (
 				<Button type="button" variant="outline" size="sm" onClick={onCancel} data-testid="chaal-quick-cancel">

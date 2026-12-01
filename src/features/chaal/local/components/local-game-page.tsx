@@ -33,7 +33,7 @@ import { chaalLinks } from "../../links";
 import { useFairPlay } from "../../live/hooks/use-fair-play";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
 import { BoardPlace, PlayAction, PlayLayout, SAID_PLATE, ZenExit } from "../../shell/components/play-layout";
-import { useZen } from "../../shell/hooks/use-zen";
+import { useNotPlaying, useZen } from "../../shell/hooks/use-zen";
 import { type LocalGameView, useLocalGame } from "../hooks/use-local-game";
 import { useBrowserGames, useHydrated } from "../hooks/use-local-games";
 import { useStartLocalGame } from "../hooks/use-start";
@@ -57,7 +57,14 @@ export function ChaalLocalGamePage() {
 	const account = useQuery({ ...localGameQueryOptions(id), enabled: signedIn });
 	const browser = useBrowserGames().find((game) => game.id === id) ?? null;
 	const hydrated = useHydrated();
-	const record = account.data ?? browser;
+	// Which copy the board opens with, chosen once both can be read: a save that failed left the
+	// later one here. What either does after that is the board's own game.
+	const [opened, setOpened] = useState<{ id: string; here: boolean } | null>(null);
+	if (hydrated && !(signedIn && account.isPending) && opened?.id !== id) {
+		setOpened({ id, here: Boolean(browser && (!account.data || browser.updatedAt > account.data.updatedAt)) });
+	}
+	const here = opened?.id === id && opened.here;
+	const record = here ? (browser ?? account.data) : (account.data ?? browser);
 	const read = record ? fromRecord(record) : null;
 
 	if (!read?.ok) {
@@ -69,13 +76,14 @@ export function ChaalLocalGamePage() {
 			</main>
 		);
 	}
-	return <LocalGameBoard key={id} initial={read.game} signedIn={signedIn} />;
+	return <LocalGameBoard key={`${id}:${here}`} initial={read.game} signedIn={signedIn} />;
 }
 
 const GameSkeleton = () => <BoardPlace busy />;
 
 /** An id that's neither on the account nor in this browser: said where the board would be. */
 function MissingGame() {
+	useNotPlaying(true);
 	return (
 		<BoardPlace>
 			<div className={SAID_PLATE} data-testid="chaal-local-missing">
@@ -107,16 +115,25 @@ export function LocalGameBoard({
 	createEngine?: () => Engine;
 }) {
 	const fairPlay = useFairPlay();
-	const view = useLocalGame({ initial, signedIn, locked: fairPlay.locked, createEngine });
-	const { game, fen } = view;
+	const played = useLocalGame({ initial, signedIn, locked: fairPlay.locked, createEngine });
+	const { game, fen } = played;
 	const { preferences } = useChaalPreferences();
 	const notation = preferences.notation;
 	const confirm = useConfirm();
 	const startGame = useStartLocalGame();
 	const [flipped, setFlipped] = useState(false);
 	const [exporting, setExporting] = useState(false);
+	const [starting, setStarting] = useState(false);
 	// The ply shown when looking back; null follows the game.
 	const [viewing, setViewing] = useState<number | null>(null);
+	const view: LocalGameView = {
+		...played,
+		// Taking back shows the game again: the ply looked at may not be one of its any more.
+		takeBack: () => {
+			setViewing(null);
+			played.takeBack();
+		},
+	};
 
 	const tree = treeOf(game);
 	const last = game.moves.length;
@@ -128,6 +145,7 @@ export function LocalGameBoard({
 	const orientation = orientationOf(game, turn, flipped);
 	const over = game.result !== null;
 	const { zen: zenOn, toggle: toggleZen } = useZen();
+	useNotPlaying(over);
 	// The game over asks for a choice (Analyse, Export, Play again): zen gives the page back then.
 	const zen = zenOn && !over;
 
@@ -296,7 +314,11 @@ export function LocalGameBoard({
 									<Button
 										type="button"
 										variant="outline"
-										onClick={() => void startGame(setupOf(game))}
+										disabled={starting}
+										onClick={() => {
+											setStarting(true);
+											void startGame(setupOf(game)).finally(() => setStarting(false));
+										}}
 										data-testid="chaal-local-again"
 									>
 										<RotateCcwIcon aria-hidden />

@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
 import { LichessPrompt } from "../../community/components/header";
 import { useLichessFor } from "../../community/hooks/use-community-area";
+import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
 import type { ChaalColor } from "../../live/lib/events";
 import { chaalStudiesMutations, myStudiesQueryOptions } from "../queries";
@@ -50,7 +51,10 @@ export function SaveToStudyDialog({
 	const use = useLichessFor("studies");
 	const studies = useQuery({ ...myStudiesQueryOptions(), enabled: open && use === "ok" });
 	// Waits for Lichess (PLAN 15.6): the chapter is made there.
-	const save = useCrudMutation(chaalStudiesMutations.copy(), { invalidate: [] });
+	// The study has a chapter more: its page reads it again (the server forgets its copy too).
+	const save = useCrudMutation(chaalStudiesMutations.copy(), {
+		invalidate: [[...chaalKeys.all, "community", "study"]],
+	});
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);

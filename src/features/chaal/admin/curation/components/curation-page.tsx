@@ -72,17 +72,29 @@ function FeaturedRow({
 	);
 }
 
+/** Items in the order of `ids`: those it doesn't name (added since) after them, the ones gone left out. */
+function inOrder(items: ReadonlyArray<ChaalAdminFeatured>, ids: ReadonlyArray<string>): ChaalAdminFeatured[] {
+	const byId = new Map(items.map((item) => [item.id, item]));
+	const ordered = ids.flatMap((id) => byId.get(id) ?? []);
+	return [...ordered, ...items.filter((item) => !ids.includes(item.id))];
+}
+
 /** One section's featured items: added and changed in a dialog, reordered by dragging, deleted after a confirm. */
 function FeaturedList({ section, items }: { section: ChaalFeaturedSection; items: ReadonlyArray<ChaalAdminFeatured> }) {
 	const canCurate = useCan("chaal:curate");
 	const confirm = useConfirm();
-	const [order, setOrder] = useState<ReadonlyArray<ChaalAdminFeatured> | null>(null);
+	// The order dragged, by id: over the items as they are now (one deleted drops out, one added comes last).
+	const [order, setOrder] = useState<ReadonlyArray<string> | null>(null);
 	// The item being edited, by id: read from the list, so a reloaded newer version remounts the dialog (crudFormKey).
 	const [editing, setEditing] = useState<{ id?: string } | null>(null);
 	const editingItem = editing?.id ? items.find((item) => item.id === editing.id) : undefined;
-	const shown = order ?? items;
-	const reorder = useCrudMutation(chaalAdminMutations.reorderFeatured(), { invalidate: [chaalKeys.adminCuration()] });
-	const remove = useCrudMutation(chaalAdminMutations.deleteFeatured(), { invalidate: [chaalKeys.adminCuration()] });
+	const shown = order ? inOrder(items, order) : items;
+	const reorder = useCrudMutation(chaalAdminMutations.reorderFeatured(), {
+		invalidate: [chaalKeys.adminCuration(), chaalKeys.home()],
+	});
+	const remove = useCrudMutation(chaalAdminMutations.deleteFeatured(), {
+		invalidate: [chaalKeys.adminCuration(), chaalKeys.home()],
+	});
 	const saveOrder = () =>
 		reorder.mutate(
 			{ section, ids: shown.map((item) => item.id) },
@@ -144,7 +156,7 @@ function FeaturedList({ section, items }: { section: ChaalFeaturedSection; items
 						items={shown}
 						getId={(item) => item.id}
 						getLabel={(item) => localizedValue(item.title)}
-						onMove={(from, to) => setOrder(moveItem(shown, from, to))}
+						onMove={(from, to) => setOrder(moveItem(shown, from, to).map((item) => item.id))}
 						renderItem={(item, index, handle) => (
 							<FeaturedRow item={item} number={index + 1} handle={handle} actions={actions(item)} />
 						)}
@@ -184,7 +196,9 @@ function SectionsEditor({ sections }: { sections: ChaalAdminCuration["sections"]
 	const canCurate = useCan("chaal:curate");
 	const [edited, setEdited] = useState<ChaalAdminCuration["sections"] | null>(null);
 	const items = edited ?? sections;
-	const save = useCrudMutation(chaalAdminMutations.saveSections(), { invalidate: [chaalKeys.adminCuration()] });
+	const save = useCrudMutation(chaalAdminMutations.saveSections(), {
+		invalidate: [chaalKeys.adminCuration(), chaalKeys.home()],
+	});
 	const toggle = (key: ChaalHomeSectionKey, visible: boolean) =>
 		setEdited(items.map((section) => (section.key === key ? { ...section, visible } : section)));
 	const row = (section: ChaalAdminCuration["sections"][number], index: number, handle?: ReactNode) => (
@@ -249,7 +263,11 @@ function SectionsEditor({ sections }: { sections: ChaalAdminCuration["sections"]
 /** The announcement at the top of the home's sections; empty English hides it. */
 function AnnouncementForm({ announcement }: { announcement: ChaalAdminCuration["announcement"] }) {
 	const canCurate = useCan("chaal:curate");
-	const save = useCrudMutation(chaalAdminMutations.saveAnnouncement(), { invalidate: [chaalKeys.adminCuration()] });
+	// The form says a refusal on its fields (handleSaveError): the hook's own toast would say it twice.
+	const save = useCrudMutation(chaalAdminMutations.saveAnnouncement(), {
+		invalidate: [chaalKeys.adminCuration(), chaalKeys.home()],
+		onFailure: () => undefined,
+	});
 	const form = useAppForm({
 		...formOptions({ defaultValues: { announcement }, validators: formValidators(chaalAnnouncementInputSchema) }),
 		onSubmit: async ({ value, formApi }) => {

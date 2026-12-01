@@ -188,8 +188,9 @@ export function ChaalConnectionsPage() {
 	const confirm = useConfirm();
 	const list = useListPage({ tableId: CHAAL_CONNECTIONS_TABLE_ID, search, query: chaalConnectionsQueryOptions });
 	const collection = useCrudCollection(chaalConnectionRows);
+	// The admin's own connection may be among them.
 	const revoke = useCrudMutation(chaalAdminMutations.revokeConnections(), {
-		invalidate: [chaalKeys.adminConnections()],
+		invalidate: [chaalKeys.adminConnections(), chaalKeys.connection()],
 		optimistic: (ids) =>
 			updateRows(collection, ids, (row) => {
 				row.state = "revoked";
@@ -198,7 +199,10 @@ export function ChaalConnectionsPage() {
 
 	const askRevoke = async (rows: ReadonlyArray<ChaalAdminConnection>, done?: () => void) => {
 		const active = rows.filter((row) => row.state === "active");
-		if (active.length === 0) return;
+		if (active.length === 0) {
+			toast.info(m.chaal_admin_revoke_none());
+			return;
+		}
 		const first = active[0];
 		const confirmed = await confirm({
 			destructive: true,

@@ -165,6 +165,35 @@ describe("Players on the server", () => {
 		expect(row?.revokedAt).not.toBeNull();
 	});
 
+	it("a connection Lichess asks to wait reads the public page", async () => {
+		await connect("member");
+		fetcher.mockImplementationOnce(async () => Response.json({}, { status: 429 }));
+		const page = await players.playerPage(chaal(), session("member"), PLAYER);
+		expect(page.player.id).toBe(PLAYER);
+		expect(page.viewer?.following).toBeNull();
+	});
+
+	it("whether a player is online is each read's, never kept on the cached profile", async () => {
+		const shared = chaal();
+		const first = await players.playerPage(shared, null, PLAYER);
+		first.player.online = !first.player.online;
+		expect((await players.playerPage(shared, null, PLAYER)).player.online).not.toBe(first.player.online);
+	});
+
+	it("a day that doesn't exist is no filter", () => {
+		const params = players.gamesParams({ username: "me", since: "2026-13-40", until: "2026-13-41" }, 20);
+		expect(params).toMatchObject({ since: undefined, until: undefined });
+	});
+
+	it("a game that doesn't read is left out, and the page isn't the last for it", async () => {
+		const lines = gamesLines(20, 1e9).split("\n");
+		lines[3] = JSON.stringify({ id: "x" });
+		fetcher.mockImplementationOnce(async () => new Response(lines.join("\n")));
+		const page = await players.playerGames(chaal(), { username: "Me" });
+		expect(page.games).toHaveLength(19);
+		expect(page.next).toBe(page.games.at(-1)?.createdAt);
+	});
+
 	it("a name Lichess doesn't know is NOT_FOUND; the players switch refuses everything before Lichess is asked", async () => {
 		await expect(players.playerPage(chaal(), null, "nobody_here")).rejects.toMatchObject({ code: "NOT_FOUND" });
 		calls.length = 0;

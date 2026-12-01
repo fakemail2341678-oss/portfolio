@@ -8,6 +8,7 @@ import {
 } from "@/functions/chaal/local-games";
 import { deletedAlready } from "@/lib/crud/write-endings";
 import { chaalKeys } from "../keys";
+import { readBrowserGames } from "./lib/browser";
 import type { LocalGameRecord } from "./types";
 
 /**
@@ -47,10 +48,18 @@ export const chaalLocalMutations = {
 			mutationKey: [...chaalKeys.localGames(), "delete"],
 			mutationFn: (id: string) => deleteChaalLocalGame({ data: { id } }).catch(deletedAlready),
 		}),
-	/** This browser's games, once a session exists: the ids now on the account come back. */
+	/**
+	 * This browser's games, once a session exists, as they are when it's sent (a write that
+	 * waited for the network sends no old copy): what was sent of those now on the account.
+	 */
 	import: () =>
 		mutationOptions({
 			mutationKey: [...chaalKeys.localGames(), "import"],
-			mutationFn: (games: LocalGameRecord[]) => importChaalLocalGames({ data: { games } }),
+			mutationFn: async () => {
+				const games = readBrowserGames();
+				if (games.length === 0) return [];
+				const { imported } = await importChaalLocalGames({ data: { games } });
+				return games.filter((game) => imported.includes(game.id));
+			},
 		}),
 };

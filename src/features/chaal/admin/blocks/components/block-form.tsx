@@ -18,7 +18,7 @@ export function BlockDialog({ lichess, onClose }: { lichess?: string | undefined
 	const crud = useCrudForm({
 		toInput: (values: ChaalBlockFormValues) => chaalBlockInputSchema.parse(values),
 		create: chaalAdminMutations.block(),
-		invalidate: [chaalKeys.adminBlocks(), chaalKeys.adminConnections()],
+		invalidate: [chaalKeys.adminBlocks(), chaalKeys.adminConnections(), chaalKeys.connection()],
 		onSaved: onClose,
 		messages: { created: () => m.chaal_admin_block_created() },
 	});

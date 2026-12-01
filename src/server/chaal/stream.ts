@@ -6,6 +6,7 @@ import { challengePlayerInputSchema, seekInputSchema } from "@/features/chaal/pl
 import { isAppError } from "@/lib/errors";
 import { errorFields, log } from "@/server/log";
 import { modeOfSource, recordActivity } from "./activity";
+import { type ChaalConnectionRow, connectionOf } from "./connect/repository";
 import { type ChaalUser, type ConnectDeps, withToken } from "./connect/service";
 import { userLane } from "./lichess/lanes";
 import { mapChallengeLine, mapGameLine, mapStreamEvent } from "./lichess/schemas";
@@ -23,7 +24,8 @@ import { cancelChallenge, challengeForm, checkChallenge, seekForm } from "./play
  * through. A stream closes itself before the function's time limit; the event and game
  * streams then say `reconnect` and the client opens them again at once (Lichess restates
  * everything when they open, so nothing is lost); a challenge nobody answered in that time
- * is cancelled and said `expired`.
+ * is cancelled and said `expired`. One whose token may no longer be used (maintenance, the
+ * switch, a block, a disconnect) ends the same way, and opening it again is refused (0362).
  */
 
 /**
@@ -31,6 +33,15 @@ import { cancelChallenge, challengeForm, checkChallenge, seekForm } from "./play
  * Hobby (the default on every plan; Pro may raise it to 800 s), streaming included. 30 s spare.
  */
 export const STREAM_WINDOW_MS = 270_000;
+
+/** How often an open stream asks whether it still may be (the switches and blocks, read at most every 5 s). */
+const CHECK_MS = 5_000;
+/** Every how many of those the connection's row is read again. */
+const CONNECTION_EVERY = 6;
+
+/** The streams one account may hold open: a few tabs with a game each. More is nobody playing. */
+export const STREAMS_PER_USER = 16;
+const openStreams = new Map<string, number>();
 
 const encoder = new TextEncoder();
 const lineOf = (value: object) => encoder.encode(`${JSON.stringify(value)}\n`);
@@ -50,13 +61,17 @@ function refusal(error: unknown): Response {
 	return json(500, { error: "INTERNAL" });
 }
 
-export type StreamOptions = { windowMs?: number };
+export type StreamOptions = { windowMs?: number; checkMs?: number };
 
 /** Why a relay ended: its window ran out, Lichess ended it, it broke, or the browser went away. */
 type Ending = "window" | "ended" | "broke" | "client";
 
 type Relay<L extends object> = {
 	name: string;
+	user: ChaalUser;
+	/** Whether the stream may stay open (`mayStay`): not once maintenance, a block or a disconnect says otherwise. */
+	mayStay: () => Promise<boolean>;
+	checkMs: number;
 	upstream: ReadableStream<Uint8Array>;
 	abort: AbortController;
 	map: (value: unknown) => L | null;
@@ -68,9 +83,28 @@ type Relay<L extends object> = {
 };
 
 /** Passes a Lichess stream on: mapped lines and keepalives, then one closing line. */
-function relay<L extends object>({ name, upstream, abort, map, windowMs, closing, onLine, onEnd }: Relay<L>): Response {
+function relay<L extends object>({
+	name,
+	user,
+	mayStay,
+	checkMs,
+	upstream,
+	abort,
+	map,
+	windowMs,
+	closing,
+	onLine,
+	onEnd,
+}: Relay<L>): Response {
 	const opened = Date.now();
 	let closed = false;
+	openStreams.set(user.id, (openStreams.get(user.id) ?? 0) + 1);
+	const ended = (ending: Ending) => {
+		const left = (openStreams.get(user.id) ?? 1) - 1;
+		if (left > 0) openStreams.set(user.id, left);
+		else openStreams.delete(user.id);
+		onEnd?.(ending);
+	};
 	const body = new ReadableStream<Uint8Array>({
 		async start(controller) {
 			const finish = (ending: Exclude<Ending, "client">) => {
@@ -80,12 +114,20 @@ function relay<L extends object>({ name, upstream, abort, map, windowMs, closing
 				if (last) controller.enqueue(lineOf(last));
 				controller.close();
 				abort.abort();
-				onEnd?.(ending);
+				ended(ending);
 			};
 			// A first keepalive sends the headers at once, so the client knows it's open.
 			controller.enqueue(encoder.encode("\n"));
 			// timer: the stream's window: the route ends it before the platform's time limit does.
 			const deadline = setTimeout(() => finish("window"), windowMs);
+			// timer: the token's use is asked about again while it lasts; the page's next open is refused with the reason.
+			const checks = setInterval(() => {
+				// A check that fails (the database is away) changes nothing: the next one asks again.
+				mayStay().then(
+					(stays) => (stays ? undefined : finish("window")),
+					() => undefined,
+				);
+			}, checkMs);
 			try {
 				for await (const text of ndjsonLines(upstream)) {
 					if (closed) break;
@@ -104,6 +146,7 @@ function relay<L extends object>({ name, upstream, abort, map, windowMs, closing
 				finish("broke");
 			} finally {
 				clearTimeout(deadline);
+				clearInterval(checks);
 				log("info", `chaal ${name} stream closed`, { ms: Date.now() - opened });
 			}
 		},
@@ -112,7 +155,7 @@ function relay<L extends object>({ name, upstream, abort, map, windowMs, closing
 			if (closed) return;
 			closed = true;
 			abort.abort();
-			onEnd?.("client");
+			ended("client");
 		},
 	});
 	return new Response(body, {
@@ -129,24 +172,57 @@ function relay<L extends object>({ name, upstream, abort, map, windowMs, closing
 const reconnect = (ending: Exclude<Ending, "client">) =>
 	({ type: "reconnect", afterMs: ending === "window" ? 0 : ending === "ended" ? 1_000 : 2_000 }) as const;
 
-/** Refused before Lichess is asked: no session, or a blocked user. */
+/** Refused before Lichess is asked: no session, a blocked user, or too many streams open already. */
 async function gate(deps: ConnectDeps, user: ChaalUser | null): Promise<Response | null> {
 	if (!user) return json(401, { error: "UNAUTHORIZED" });
 	const blocks = await deps.controls.blocks();
-	return blocks.users.has(user.id) ? json(403, { error: "FORBIDDEN" }) : null;
+	if (blocks.users.has(user.id)) return json(403, { error: "FORBIDDEN" });
+	return (openStreams.get(user.id) ?? 0) >= STREAMS_PER_USER ? json(429, { error: "RATE_LIMITED" }) : null;
 }
+
+/**
+ * Whether a stream opened with `connection`'s token may stay open: what `withToken` refuses
+ * is refused here too while it lasts. The connection's row is read less often than the
+ * controls, which are cached.
+ */
+function stayOf(deps: ConnectDeps, connection: ChaalConnectionRow): () => Promise<boolean> {
+	let asked = 0;
+	return async () => {
+		const [settings, blocks] = await Promise.all([deps.controls.settings(), deps.controls.blocks()]);
+		if (settings.maintenance || !featureOn(settings.features, "play")) return false;
+		if (blocks.users.has(connection.userId) || blocks.lichess.has(connection.lichessId)) return false;
+		asked += 1;
+		if (asked % CONNECTION_EVERY !== 0) return true;
+		const row = await connectionOf(deps.db, connection.userId);
+		return row !== null && row.revokedAt === null && row.token === connection.token;
+	};
+}
+
+/** What opening a stream gives: Lichess's answer, and whether it may stay open. */
+type Opened = { upstream: ReadableStream<Uint8Array>; mayStay: () => Promise<boolean> };
+
+/** Opens a stream with the user's token. */
+const openStream = (
+	deps: ConnectDeps,
+	user: ChaalUser,
+	open: (token: string) => Promise<ReadableStream<Uint8Array>>,
+): Promise<Opened> =>
+	withToken(deps, user.id, "play", async (token, connection) => ({
+		upstream: await open(token),
+		mayStay: stayOf(deps, connection),
+	}));
 
 export async function eventStream(
 	deps: ConnectDeps,
 	user: ChaalUser | null,
-	{ windowMs = STREAM_WINDOW_MS }: StreamOptions = {},
+	{ windowMs = STREAM_WINDOW_MS, checkMs = CHECK_MS }: StreamOptions = {},
 ): Promise<Response> {
 	const refused = await gate(deps, user);
 	if (refused || !user) return refused ?? json(401, { error: "UNAUTHORIZED" });
 	const abort = new AbortController();
-	let upstream: ReadableStream<Uint8Array>;
+	let opened: Opened;
 	try {
-		upstream = await withToken(deps, user.id, "play", (token) =>
+		opened = await openStream(deps, user, (token) =>
 			deps.lichess.stream({
 				endpoint: "stream:event",
 				path: "/api/stream/event",
@@ -160,7 +236,9 @@ export async function eventStream(
 	}
 	return relay<ChaalEvent>({
 		name: "event",
-		upstream,
+		user,
+		...opened,
+		checkMs,
 		abort,
 		map: mapStreamEvent,
 		windowMs,
@@ -186,15 +264,17 @@ export async function gameStream(
 	deps: ConnectDeps,
 	user: ChaalUser | null,
 	gameId: string,
-	{ windowMs = STREAM_WINDOW_MS }: StreamOptions = {},
+	{ windowMs = STREAM_WINDOW_MS, checkMs = CHECK_MS }: StreamOptions = {},
 ): Promise<Response> {
 	const refused = await gate(deps, user);
 	if (refused || !user) return refused ?? json(401, { error: "UNAUTHORIZED" });
 	if (!GAME_ID.test(gameId)) return json(404, { error: "NOT_FOUND" });
 	const abort = new AbortController();
-	let upstream: ReadableStream<Uint8Array>;
+	let opened: Opened;
+	let chat: boolean;
 	try {
-		upstream = await withToken(deps, user.id, "play", (token) =>
+		chat = featureOn((await deps.controls.settings()).features, "chat");
+		opened = await openStream(deps, user, (token) =>
 			deps.lichess.stream({
 				endpoint: "stream:game",
 				path: `/api/board/game/stream/${gameId}`,
@@ -206,10 +286,11 @@ export async function gameStream(
 	} catch (error) {
 		return refusal(error);
 	}
-	const chat = featureOn((await deps.controls.settings()).features, "chat");
 	return relay<ChaalGameLine>({
 		name: "game",
-		upstream,
+		user,
+		...opened,
+		checkMs,
 		abort,
 		// With chat off, its lines never reach the page.
 		map: (value) => {
@@ -230,7 +311,7 @@ export async function challengeStream(
 	deps: ConnectDeps,
 	user: ChaalUser | null,
 	body: unknown,
-	{ windowMs = STREAM_WINDOW_MS }: StreamOptions = {},
+	{ windowMs = STREAM_WINDOW_MS, checkMs = CHECK_MS }: StreamOptions = {},
 ): Promise<Response> {
 	const refused = await gate(deps, user);
 	if (refused || !user) return refused ?? json(401, { error: "UNAUTHORIZED" });
@@ -238,10 +319,10 @@ export async function challengeStream(
 	if (!parsed.success || parsed.data.pace.kind !== "clock") return json(400, { error: "BAD_REQUEST" });
 	const input = parsed.data;
 	const abort = new AbortController();
-	let upstream: ReadableStream<Uint8Array>;
+	let opened: Opened;
 	try {
 		await checkChallenge(deps, input);
-		upstream = await withToken(deps, user.id, "play", (token) =>
+		opened = await openStream(deps, user, (token) =>
 			deps.lichess.stream({
 				endpoint: "stream:challenge",
 				method: "POST",
@@ -259,7 +340,9 @@ export async function challengeStream(
 	let done = false;
 	return relay<ChaalChallengeLine>({
 		name: "challenge",
-		upstream,
+		user,
+		...opened,
+		checkMs,
 		abort,
 		map: mapChallengeLine,
 		windowMs,
@@ -294,7 +377,7 @@ export async function seekStream(
 	deps: ConnectDeps,
 	user: ChaalUser | null,
 	body: unknown,
-	{ windowMs = STREAM_WINDOW_MS }: StreamOptions = {},
+	{ windowMs = STREAM_WINDOW_MS, checkMs = CHECK_MS }: StreamOptions = {},
 ): Promise<Response> {
 	const refused = await gate(deps, user);
 	if (refused || !user) return refused ?? json(401, { error: "UNAUTHORIZED" });
@@ -302,9 +385,9 @@ export async function seekStream(
 	if (!parsed.success || parsed.data.pace.kind !== "clock") return json(400, { error: "BAD_REQUEST" });
 	const input = parsed.data;
 	const abort = new AbortController();
-	let upstream: ReadableStream<Uint8Array>;
+	let opened: Opened;
 	try {
-		upstream = await withToken(deps, user.id, "play", async (token) =>
+		opened = await openStream(deps, user, async (token) =>
 			deps.lichess.stream({
 				endpoint: "stream:seek",
 				method: "POST",
@@ -320,7 +403,9 @@ export async function seekStream(
 	}
 	return relay<ChaalSeekLine>({
 		name: "seek",
-		upstream,
+		user,
+		...opened,
+		checkMs,
 		abort,
 		// Lichess sends only keepalives: anything else isn't ours to pass on.
 		map: () => null,

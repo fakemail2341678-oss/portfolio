@@ -100,9 +100,9 @@ describe("the analysis board's first explorer read", () => {
 });
 
 describe("a live game's chat", () => {
-	const live = (aiLevel: number | null) => ({
+	const live = (aiLevel: number | null, variant = "standard") => ({
 		color: "white",
-		game: { state: { status: "started" }, white: { aiLevel: null }, black: { aiLevel } },
+		game: { variant, state: { status: "started" }, white: { aiLevel: null }, black: { aiLevel } },
 	});
 
 	it("is read with the game against a person, and not against the AI or for a replay", async () => {
@@ -118,5 +118,12 @@ describe("a live game's chat", () => {
 		await loadGamePage(new QueryClient(), false, "ijkl9012");
 		expect(calls.chat).toHaveBeenCalledTimes(1);
 		expect(calls.replay).toHaveBeenCalledWith({ data: { id: "ijkl9012" } });
+	});
+
+	it("a variant the board doesn't play is the replay's page, even the player's own", async () => {
+		calls.liveGame.mockResolvedValueOnce(live(null, "crazyhouse"));
+		await loadGamePage(new QueryClient(), true, "mnop3456");
+		expect(calls.chat).not.toHaveBeenCalled();
+		expect(calls.replay).toHaveBeenCalledWith({ data: { id: "mnop3456" } });
 	});
 });

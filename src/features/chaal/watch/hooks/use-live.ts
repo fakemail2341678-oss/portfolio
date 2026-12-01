@@ -69,7 +69,8 @@ export function useOnScreen(ref: RefObject<Element | null>): boolean {
 			setShown(true);
 			return;
 		}
-		const observer = new IntersectionObserver((entries) => setShown(entries.some((entry) => entry.isIntersecting)), {
+		// The last entry is where it stands now: one callback may carry an earlier one too.
+		const observer = new IntersectionObserver((entries) => setShown(entries.at(-1)?.isIntersecting ?? false), {
 			rootMargin: "100px",
 		});
 		observer.observe(element);

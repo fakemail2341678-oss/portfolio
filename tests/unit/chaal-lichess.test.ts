@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { ndjsonLines, parseLine } from "@/features/chaal/live/lib/ndjson";
 import { AppError } from "@/lib/errors";
 import { chaalCacheKey, createChaalCache, untilUtcMidnight } from "@/server/chaal/lichess/cache";
@@ -11,6 +12,7 @@ import {
 	memoryCooldowns,
 	nextCooldown,
 } from "@/server/chaal/lichess/client";
+import { isFailure } from "@/server/chaal/lichess/counters";
 import { cooldownKey, createLanes, playLane, userLane } from "@/server/chaal/lichess/lanes";
 import { accountAnswer, dailyPuzzleAnswer, mapStreamEvent, tokenAnswer } from "@/server/chaal/lichess/schemas";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
@@ -126,6 +128,68 @@ describe("the Lichess client", () => {
 		});
 		time += COOLDOWN_MS;
 		await expect(lichess.json(daily, dailyPuzzleAnswer)).resolves.toMatchObject({ id: expect.any(String) });
+	});
+
+	it("the explorer asking to wait stops the explorer's calls only: moves go on", async () => {
+		const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(answer(429));
+		fetcher.mockImplementation(async () => answer(200, { ok: true }));
+		const lichess = createLichess(CONFIG, fetcher, { cooldowns: memoryCooldowns() });
+		const opening = { endpoint: "explorer:lichess", host: "explorer" as const, path: "/lichess", lane: userLane("u1") };
+		await expect(lichess.json(opening, dailyPuzzleAnswer)).rejects.toMatchObject({ reason: "lichess-wait" });
+		await expect(lichess.json(opening, dailyPuzzleAnswer)).rejects.toMatchObject({ reason: "lichess-wait" });
+		await lichess.send({ ...daily, method: "POST", lane: playLane("u1") });
+		expect(fetcher).toHaveBeenCalledTimes(2);
+	});
+
+	it("a call whose turn never came in time isn't made", async () => {
+		let time = 0;
+		let release = () => {};
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const fetcher = vi.fn<typeof fetch>(async () => {
+			await held;
+			return answer(200, recordedDaily());
+		});
+		const lichess = createLichess(CONFIG, fetcher, { now: () => time, queueWaitMs: 1_000 });
+		const first = lichess.json(daily, dailyPuzzleAnswer);
+		const second = lichess.json(daily, dailyPuzzleAnswer);
+		time = 5_000;
+		release();
+		await expect(first).resolves.toMatchObject({ id: expect.any(String) });
+		await expect(second).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+		expect(fetcher).toHaveBeenCalledTimes(1);
+	});
+
+	it("a paced list that outlasts its call is what came of it, when only so many were asked for", async () => {
+		const paced = () =>
+			new Response(
+				new ReadableStream<Uint8Array>({
+					start: (controller) => controller.enqueue(new TextEncoder().encode('{"id":"a"}\n{"id":"b"}\n')),
+				}),
+			);
+		const fetcher: typeof fetch = async (_input, init) => {
+			const response = paced();
+			const reader = response.body?.getReader();
+			const body = new ReadableStream<Uint8Array>({
+				async start(controller) {
+					init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+					const { value } = (await reader?.read()) ?? {};
+					if (value) controller.enqueue(value);
+				},
+			});
+			return new Response(body);
+		};
+		const lichess = createLichess(CONFIG, fetcher, { timeoutMs: 30 });
+		const line = z.object({ id: z.string() });
+		expect(await lichess.lines({ ...daily, endpoint: "following" }, line, 5)).toEqual([{ id: "a" }, { id: "b" }]);
+		await expect(lichess.lines({ ...daily, endpoint: "export" }, line)).rejects.toMatchObject({
+			code: "UPSTREAM_UNAVAILABLE",
+		});
+	});
+
+	it("a 404 is an answer, not a call that went wrong", () => {
+		expect([0, 200, 400, 404, 429, 503].map(isFailure)).toEqual([true, false, true, false, true, true]);
 	});
 
 	it("a cooldown doubles when a 429 comes within ten minutes of the last one ending, up to an hour", () => {

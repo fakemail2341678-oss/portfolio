@@ -5,9 +5,14 @@ import type { Tx } from "@/server/db/types";
 import type { GuestData } from "@/server/guests/data";
 import { log } from "@/server/log";
 import { moveAnalyses } from "./analysis/service";
-import { connectionOf, deleteConnection, moveConnection } from "./connect/repository";
+import { type ChaalConnectionRow, connectionOf, deleteConnection, moveConnection } from "./connect/repository";
 import { moveLocalGames } from "./local/service";
+import { forgetPendingAttempts } from "./puzzles/repository";
 import { movePuzzleAttempts } from "./puzzles/service";
+
+/** Whether a connection still works: neither revoked nor past its end. */
+const isLive = (row: ChaalConnectionRow, now: number = Date.now()) =>
+	!row.revokedAt && (row.expiresAt === null || row.expiresAt.getTime() > now);
 
 /** Revokes a sealed token at Lichess, best effort (connect/service.ts's `revokeSealed`, with the app's services). */
 type Revoke = (sealed: string, userId: string) => Promise<void>;
@@ -20,7 +25,7 @@ const revokeWithStore: Revoke = async (sealed, userId) => {
 /**
  * Chaal's guests (PLAN 13.5, "Guests"; decision 0254). A guest starts with nothing: it
  * connects Lichess, plays and saves on its own. The claim moves the guest's connection to
- * the account, unless the account already has one: then the account's stays, and the
+ * the account, unless the account already has one that works (0362): then the account's stays, and the
  * guest's token is revoked at Lichess outside the claim's transaction, not awaited (a
  * network call doesn't belong inside it; if the claim rolls back, that guest reconnects).
  * Preferences move the same way, the account's own winning (Task 73), and saved analyses
@@ -36,14 +41,23 @@ export function createChaalGuestData(revoke: Revoke = revokeWithStore): GuestDat
 			await claimPreferences(tx, fromUserId, toUserId);
 			await moveAnalyses(tx, fromUserId, toUserId);
 			await moveLocalGames(tx, fromUserId, toUserId);
-			await movePuzzleAttempts(tx, fromUserId, toUserId);
 			const guest = await connectionOf(tx, fromUserId);
+			const own = guest ? await connectionOf(tx, toUserId) : null;
+			if (!guest || (own && isLive(own))) {
+				// The guest's account stays behind, and what waited for it with it.
+				await forgetPendingAttempts(tx, fromUserId);
+				await movePuzzleAttempts(tx, fromUserId, toUserId);
+			}
 			if (!guest) return;
-			if (!(await connectionOf(tx, toUserId))) {
+			if (!own || !isLive(own)) {
+				// A connection that no longer works gives way to one that does.
+				if (own) await deleteConnection(tx, own);
+				await forgetPendingAttempts(tx, toUserId);
+				await movePuzzleAttempts(tx, fromUserId, toUserId);
 				await moveConnection(tx, fromUserId, toUserId);
 				return;
 			}
-			await deleteConnection(tx, fromUserId);
+			await deleteConnection(tx, guest);
 			void revoke(guest.token, toUserId).catch((error: unknown) =>
 				log("warn", "chaal guest token revoke failed", { error: String(error) }),
 			);

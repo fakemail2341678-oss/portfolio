@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isIsoDate } from "@/lib/i18n/date-only";
 import type { Score } from "../chess/lib/eval";
 import type { ChaalColor } from "../live/lib/events";
 import { lichessGameIdSchema, lichessUsernameSchema } from "../play/schema";
@@ -38,8 +39,11 @@ export const gameIdInputSchema = z.strictObject({ id: lichessGameIdSchema });
 
 const GAME_RESULTS = ["win", "loss", "draw"] as const;
 
-/** A day as the date filter writes it. */
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A day as the date filter writes it, and one that exists: Lichess would be asked for `since=NaN`. */
+const day = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/)
+	.refine(isIsoDate);
 
 /**
  * A page of a player's games (`?tab=games`): the filters as the URL holds them, and `before`,

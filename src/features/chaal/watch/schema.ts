@@ -24,7 +24,8 @@ export type ChaalTvGame = {
 	/** The last position Lichess exported (a few seconds behind), or null when it had none. */
 	fen: string | null;
 	lastMove: string | null;
-	perf: string;
+	/** Its pace's name, or null when Lichess hasn't exported the game yet: nothing is known of it but its channel. */
+	perf: string | null;
 	rated: boolean;
 	clock: { initial: number; increment: number } | null;
 };

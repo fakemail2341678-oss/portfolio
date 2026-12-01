@@ -12,7 +12,17 @@ import { chaalMutations } from "../../queries";
  */
 export function useDisconnectLichess() {
 	const confirm = useConfirm();
-	const disconnect = useCrudMutation(chaalMutations.disconnect(), { invalidate: [chaalKeys.connection()] });
+	// What Lichess told the connection goes with it: what the puzzles, the hub, players, teams and studies showed of it.
+	const disconnect = useCrudMutation(chaalMutations.disconnect(), {
+		invalidate: [
+			chaalKeys.connection(),
+			chaalKeys.puzzleProgress(),
+			chaalKeys.challenges(),
+			chaalKeys.following(),
+			chaalKeys.myTeams(),
+			chaalKeys.myStudies(),
+		],
+	});
 	const ask = async () => {
 		const confirmed = await confirm({
 			title: m.chaal_disconnect_title(),

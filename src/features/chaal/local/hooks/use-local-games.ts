@@ -1,8 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { useSession } from "@/hooks/use-session";
 import { chaalKeys } from "../../keys";
-import { deleteBrowserGames, readBrowserGames, subscribeBrowserGames } from "../lib/browser";
+import { forgetSentGames, readBrowserGames, subscribeBrowserGames } from "../lib/browser";
 import { chaalLocalMutations } from "../queries";
 import type { LocalGameRecord } from "../types";
 
@@ -33,16 +34,25 @@ export function useImportLocalGames() {
 	const signedIn = Boolean(session);
 	const games = useBrowserGames();
 	const running = useRef(false);
+	const queryClient = useQueryClient();
 	// Kept for the next page when it fails: nothing is lost by trying again.
-	const { mutate } = useCrudMutation(chaalLocalMutations.import(), {
-		invalidate: [chaalKeys.localGames()],
-		onFailure: () => {},
-	});
+	const { mutate } = useCrudMutation(
+		{
+			...chaalLocalMutations.import(),
+			onSuccess: async (sent) => {
+				// A page open on one of them reads it from the account before this browser forgets it.
+				await Promise.all(
+					sent.map((game) => queryClient.invalidateQueries({ queryKey: chaalKeys.localGame(game.id) })),
+				);
+				forgetSentGames(sent);
+			},
+		},
+		{ invalidate: [chaalKeys.localGames()], onFailure: () => {} },
+	);
 	useEffect(() => {
 		if (!signedIn || games.length === 0 || running.current) return;
 		running.current = true;
-		mutate([...games], {
-			onSuccess: ({ imported }) => deleteBrowserGames(imported),
+		mutate(undefined, {
 			onSettled: () => {
 				running.current = false;
 			},

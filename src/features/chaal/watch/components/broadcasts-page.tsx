@@ -15,6 +15,7 @@ import { CHAAL_PATHS, chaalLinks } from "../../links";
 import type { BroadcastsSearch } from "../../search";
 import { broadcastSearchQueryOptions, broadcastsQueryOptions, officialBroadcastsQueryOptions } from "../queries";
 import type { BroadcastInfo, BroadcastRoundSummary, BroadcastTourSummary } from "../schema";
+import { BROADCAST_PAGES } from "../schema";
 import { WatchHeader, WatchOff } from "./watch-header";
 
 const route = getRouteApi("/_chaal/app/chaal/broadcasts/");
@@ -96,6 +97,7 @@ function Toolbar({ search }: { search: BroadcastsSearch }) {
 						{m.chaal_broadcasts_search_label()}
 					</label>
 					<Input
+						key={search.q ?? ""}
 						id="chaal-broadcast-q"
 						name="q"
 						type="search"
@@ -224,7 +226,17 @@ export function BroadcastSection({
 }
 
 /** Pages of a list: Newer and Older, as links (the URL is the state). */
-function Pager({ page, next, make }: { page: number; next: number | null; make: (page: number) => BroadcastsSearch }) {
+function Pager({
+	page,
+	next: given,
+	make,
+}: {
+	page: number;
+	next: number | null;
+	make: (page: number) => BroadcastsSearch;
+}) {
+	// Past the pages the URL takes, Older would open the first again.
+	const next = given !== null && given <= BROADCAST_PAGES ? given : null;
 	if (page <= 1 && next === null) return null;
 	return (
 		<nav aria-label={m.chaal_broadcasts_pages()} className="flex gap-2 pt-2">

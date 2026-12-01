@@ -91,6 +91,11 @@ export function deleteBrowserGames(ids: ReadonlyArray<string>): void {
 	notifyLocal();
 }
 
+/** Forgets the copies the account now has: those still as they were sent, since a game may have gone on here meanwhile. */
+export function forgetSentGames(sent: ReadonlyArray<Pick<LocalGameRecord, "id" | "updatedAt">>): void {
+	deleteBrowserGames(sent.flatMap((game) => (readBrowserGame(game.id)?.updatedAt === game.updatedAt ? [game.id] : [])));
+}
+
 function removeKey(id: string) {
 	try {
 		window.localStorage.removeItem(keyOf(id));

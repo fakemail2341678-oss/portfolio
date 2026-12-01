@@ -5,8 +5,8 @@ import type { ChaalHealthRange } from "@/features/chaal/admin/search";
 import { AppError } from "@/lib/errors";
 import { chApiError, chApiStat, chConnection, chSettings } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
-import type { Lichess } from "../lichess/client";
 import { dailyPuzzleAnswer } from "../lichess/schemas";
+import type { ChaalAdminServices } from "./context";
 
 /**
  * /admin/chaal/health (PLAN Task 79, decision 0268): every server's Lichess calls by hour
@@ -132,7 +132,11 @@ export async function healthState(db: Db, range: ChaalHealthRange, now: number =
  * "Test Lichess": the daily puzzle through the public lane, past the cache, timed. During
  * the public lane's cooldown it says so without calling ("wait"); any other failure is "down".
  */
-export async function pingLichess(lichess: Lichess, now: () => number = Date.now): Promise<ChaalPing> {
+export async function pingLichess(
+	{ connect }: Pick<ChaalAdminServices, "connect">,
+	now: () => number = Date.now,
+): Promise<ChaalPing> {
+	const { lichess } = await connect();
 	const started = now();
 	try {
 		await lichess.json({ endpoint: "ping", path: "/api/puzzle/daily", lane: "public" }, dailyPuzzleAnswer);

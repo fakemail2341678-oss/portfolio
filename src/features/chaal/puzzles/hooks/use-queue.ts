@@ -20,6 +20,21 @@ const keyOf = (choice: QueueChoice) =>
 
 const emptyLane = (): Lane => ({ puzzles: [], loading: false, error: null, exhausted: false });
 
+/**
+ * The puzzles played on this page load, whichever queue or page they were in: a first batch
+ * kept for the visit, or a list of misses, comes back without them. Only the browser adds to
+ * it (a puzzle is played there), so the server's copy stays empty.
+ */
+const playedThisVisit = new Set<string>();
+
+/** A puzzle played: no queue of this visit offers it again. */
+export function markPlayed(id: string): void {
+	playedThisVisit.add(id);
+}
+
+/** Whether a puzzle was played on this page load. */
+export const playedHere = (id: string) => playedThisVisit.has(id);
+
 export type FetchBatch = (input: PuzzleBatchInput) => Promise<ChaalPuzzleBatch>;
 
 const fetchFromServer: FetchBatch = async (input) => {
@@ -49,7 +64,7 @@ export function usePuzzleQueue({
 	const [lanes, setLanes] = useState<Record<string, Lane>>(() =>
 		first ? { [keyOf(choice)]: { ...emptyLane(), puzzles: first.puzzles } } : {},
 	);
-	const [played, setPlayed] = useState<ReadonlySet<string>>(() => new Set());
+	const [played, setPlayed] = useState<ReadonlySet<string>>(() => new Set(playedThisVisit));
 	const [glicko, setGlicko] = useState<PuzzleGlicko | null>(first?.glicko ?? null);
 	const rounds = useRef<Record<string, number>>({});
 	const asking = useRef(new Set<string>());
@@ -68,6 +83,7 @@ export function usePuzzleQueue({
 		upcomingLane !== null &&
 		!upcomingLane.loading &&
 		!upcomingLane.error &&
+		!upcomingLane.exhausted &&
 		upcomingLane.puzzles.length === 0;
 
 	useEffect(() => {
@@ -119,7 +135,9 @@ export function usePuzzleQueue({
 		glicko,
 		/** The current puzzle is done: the next one comes up. */
 		next: () => {
-			if (current) setPlayed((was) => new Set([...was, current.id]));
+			if (!current) return;
+			markPlayed(current.id);
+			setPlayed((was) => new Set([...was, current.id]));
 		},
 		/** After an error: ask again. */
 		retry: () => setLanes((all) => ({ ...all, [key]: { ...(all[key] ?? emptyLane()), error: null } })),
