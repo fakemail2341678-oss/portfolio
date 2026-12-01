@@ -670,7 +670,8 @@ test.describe("Taskline timeline and dependencies", () => {
 		const saved = nextSave(page);
 		await page.getByRole("button", { name: "Save changes" }).click();
 		await saved;
-		await expect(page.getByText("Changes saved.")).toBeVisible();
+		// The save shows at once and is marked until the server has it (decision 0325).
+		await expect(page.getByTestId("write-mark")).toHaveCount(0);
 
 		// WEB-7 waits on WEB-2 and WEB-3: moving it to Done is refused and put back.
 		await open(page, "/app/taskline/sandbox/t/WEB-7");
@@ -740,6 +741,8 @@ test.describe("Taskline timeline and dependencies", () => {
 
 		// The list filters by it: only WEB-3, with its chip.
 		await open(page, "/app/taskline/sandbox/p/WEB/list");
+		// A custom field's filter is under More filters (decision 0326).
+		await page.getByTestId("task-filters").getByTestId("more-filters").click();
 		await page.getByTestId("task-filters").getByLabel("Severity").selectOption({ label: "High" });
 		await expect(page).toHaveURL(/[?&]cf=/);
 		await expect(page.getByTestId("task-row-open")).toHaveCount(1);
@@ -933,11 +936,11 @@ test.describe("Taskline automations", () => {
 		await context.close();
 
 		// Deleted again, so the flows after this one meet the project as it was.
-		await row.getByRole("button", { name: `Delete “${name}”?` }).click();
+		// Gone at once with Undo, sent when the Undo window ends (decision 0325).
 		const removed = nextSave(page);
-		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-		await removed;
+		await row.getByRole("button", { name: `Delete “${name}”?` }).click();
 		await expect(row).toHaveCount(0);
+		await removed;
 	});
 });
 

@@ -26,8 +26,10 @@ export function DetailLayout({
 }
 
 /**
- * Settings pages: a side navigation of sections and the current one beside it. On
- * phones the navigation is a row that scrolls sideways above the content.
+ * Settings pages: a side navigation of sections and the current one beside it. Where the
+ * page is narrow (a phone, or a tablet beside a shell's sidebar) the navigation is a row that
+ * scrolls sideways above the content: a container query, since the room is the page's, not the
+ * window's (decision 0363).
  *
  *   <SettingsLayout label={m.settings_title()} nav={<><SettingsNavLink to="/admin/settings/appearance">…</SettingsNavLink></>}>
  */
@@ -44,11 +46,16 @@ export function SettingsLayout({
 	className?: string;
 }) {
 	return (
-		<div className={cn("grid min-w-0 gap-6 md:grid-cols-[12rem_minmax(0,1fr)] md:items-start", className)}>
-			<nav aria-label={label} className="max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 md:sticky md:top-16">
-				<ul className="flex gap-1 md:flex-col">{nav}</ul>
-			</nav>
-			<div className="flex min-w-0 flex-col gap-6">{children}</div>
+		<div className={cn("@container/settings min-w-0", className)}>
+			<div className="grid min-w-0 gap-6 @2xl/settings:grid-cols-[12rem_minmax(0,1fr)] @2xl/settings:items-start">
+				<nav
+					aria-label={label}
+					className="@max-2xl/settings:-mx-4 @max-2xl/settings:overflow-x-auto @max-2xl/settings:px-4 @2xl/settings:sticky @2xl/settings:top-16"
+				>
+					<ul className="flex gap-1 @2xl/settings:flex-col">{nav}</ul>
+				</nav>
+				<div className="flex min-w-0 flex-col gap-6">{children}</div>
+			</div>
 		</div>
 	);
 }

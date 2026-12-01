@@ -25,6 +25,7 @@ const addItem = (slug: string, status: "draft" | "published", createdAt: Date) =
 		.values({ slug, title: slug, status, price: 1, tags: [], createdAt, updatedAt: createdAt });
 
 describe("getDashboard", () => {
+	// portfolio:start
 	it("counts what waits for the user, only where they hold the read permission (decision 0320)", async () => {
 		await db()
 			.insert(schema.portfolioContactMessage)
@@ -39,6 +40,7 @@ describe("getDashboard", () => {
 		const some = await getDashboard(db(), ["messages:read"], NOW);
 		expect(some.attention).toEqual([{ id: "messages", count: 1 }]);
 	});
+	// portfolio:end
 
 	it("every item the page can show has a counter, and every counter an item", () => {
 		expect(ADMIN_ATTENTION.map(({ id }) => id).sort()).toEqual(Object.keys(ATTENTION_COUNTERS).sort());

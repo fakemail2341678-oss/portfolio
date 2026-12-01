@@ -117,6 +117,8 @@ export const requestMemo = <T>(key: string, compute: () => Promise<T>): Promise<
  * or HEAD request (a page's render, a read's call), computed every time in any other, so a write
  * always reads afresh, inside its own transaction (Task 124: a Taskline page resolved the same
  * workspace and project once per server function, four queries each).
+ *
+ * @public
  */
 export const readMemo = <T>(key: string, compute: () => Promise<T>): Promise<T> => {
 	const method = storage.getStore()?.method;

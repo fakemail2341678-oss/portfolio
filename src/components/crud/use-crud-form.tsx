@@ -113,15 +113,18 @@ export function useCrudForm<TValues, TInput, TItem extends Versioned, TCreated, 
 	const giveBack = (error: Error, input: object) => {
 		const call = sent.current.get(input);
 		if (!call) return;
-		saved.current = false;
 		const form = mounted.current;
 		// Where the router is going, not where it was: the close's navigation may still be under way
 		// (a view transition, a slow loader), and the form it leaves must not take the errors (0306).
 		if (form && router.latestLocation.href === call.href) {
-			// Still open (nothing navigated): the errors go straight on the fields.
+			// Still open (nothing navigated): the errors go straight on the fields, and leaving asks again.
+			saved.current = false;
 			handleSaveError(form, error, () => setStale(true));
 			return;
 		}
+		// Leaving: the form may still be on screen while the list loads, and its unsaved-changes guard
+		// would block going back to it if this save counted as unsaved again (decision 0363). The form
+		// that opens is a new one, with its own guard.
 		returned.set(call.href, { values: call.values, error });
 		void router.navigate({ href: call.href });
 	};

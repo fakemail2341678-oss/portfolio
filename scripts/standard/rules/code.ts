@@ -2,8 +2,7 @@
  * The standard's "one way for each thing" rules: writes, reads, thin routes, key handlers, timers,
  * refusals, import boundaries and documented exports (docs/guides/conventions.md, "The standard").
  *
- * Most of these are counted per file: the list of known deviations holds how many a file has, so a
- * new one fails and a fixed one must be taken off the list.
+ * Each deviation names its file and line; any one fails (decision 0363).
  */
 import ts from "typescript";
 import { inReference } from "../../learn/areas.ts";

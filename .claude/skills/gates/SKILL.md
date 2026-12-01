@@ -26,7 +26,7 @@ pnpm gates:clean      # stops what a killed run left behind (servers, browsers)
 - **Long runs go in the foreground or in shards,** within the tool's time limit; never poll a background run in a loop. After a stopped run: `pnpm gates:clean`.
 - **A stale e2e server tests the old build.** `pnpm gates` restarts one whose build hash differs; when running `pnpm test:e2e` by hand, stop the server on port 3100 first (`pnpm diagnose` says if one runs).
 - **One rerun at most** for an e2e failure that looks like the machine, then treat it as real.
-- **The standard:** `pnpm standard` is the fast check of the rules alone (two seconds). After fixing a listed deviation: `pnpm standard --prune`.
+- **The standard:** `pnpm standard` is the fast check of the rules alone (two seconds). Any deviation fails; fix the code.
 
 ## When a gate fails
 

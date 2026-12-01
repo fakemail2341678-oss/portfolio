@@ -180,3 +180,11 @@ describe("a feed's cursor", () => {
 		);
 	});
 });
+
+describe("a multi-value param's edges", () => {
+	it('drops an object whose String() throws, as a crafted URL can send (`?tags={"toString":{}}`)', () => {
+		const tags = arrayParam(z.string().regex(/^[a-z]{1,8}$/));
+		expect(tags.parse({ toString: {} })).toEqual([]);
+		expect(tags.parse(["ok", { toString: {} }])).toEqual(["ok"]);
+	});
+});

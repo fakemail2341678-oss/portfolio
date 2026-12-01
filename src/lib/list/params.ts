@@ -83,7 +83,11 @@ export const arrayParam = <T extends z.ZodType<string>>(item: T, { max = 20 }: {
 	z
 		.preprocess((value) => {
 			const raw = value === undefined || value === "" ? [] : Array.isArray(value) ? value : [value];
-			const valid = raw.map(String).filter((entry) => item.safeParse(entry).success);
+			// Scalars only: String() of an object from the URL can throw (`?tags={"toString":{}}`), past `.catch`.
+			const scalars = raw
+				.filter((entry) => entry === null || ["string", "number", "boolean"].includes(typeof entry))
+				.map(String);
+			const valid = scalars.filter((entry) => item.safeParse(entry).success);
 			return [...new Set(valid)].slice(0, max);
 		}, z.array(item))
 		// Optional in links (absent = []), always an array once parsed.

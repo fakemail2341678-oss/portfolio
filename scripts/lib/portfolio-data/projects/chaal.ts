@@ -16,7 +16,7 @@ export const chaal = {
 	stack: ["TanStack Start", "React", "Lichess API", "Stockfish", "PostgreSQL", "Drizzle"],
 	featured: true,
 	cover: { motif: "signal", glyph: "C" },
-	appSlug: "chaal",
+	appSlug: "chaal", // @apps
 	links: [],
 	metrics: [
 		{ value: 98, format: "number", label: { en: "Lighthouse on a phone, the home", ne: "फोनमा लाइटहाउस, गृह" } },

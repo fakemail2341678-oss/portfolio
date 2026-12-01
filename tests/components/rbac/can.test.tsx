@@ -9,7 +9,7 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent from "@testing-library/user-event"; // @marquee
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -97,6 +97,7 @@ describe("<AdminSidebar>", () => {
 		expect(links()).toEqual(["/admin", "/admin/users", "/admin/roles", "/admin/settings/appearance"]);
 	});
 
+	// marquee:start
 	it("a product is one entry, its other sections closed beneath it until opened (decision 0320)", async () => {
 		await renderAs(["marquee:read", "marquee:configure"], <SidebarInProvider />);
 		const nav = within(screen.getByRole("navigation"));
@@ -120,4 +121,5 @@ describe("<AdminSidebar>", () => {
 			"/admin/settings/appearance",
 		]);
 	});
+	// marquee:end
 });

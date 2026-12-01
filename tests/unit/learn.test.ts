@@ -63,7 +63,9 @@ describe("markdown", () => {
 	});
 
 	it("drops a layer's strip marker at a line's end", () => {
-		expect(parseMarkdown("- **Taskline** <!-- @taskline -->", noInclude)).toEqual([
+		// Built here: written whole, the marker is one pnpm strip-demo acts on in this file.
+		const marker = ["<!--", "@taskline", "-->"].join(" ");
+		expect(parseMarkdown(`- **Taskline** ${marker}`, noInclude)).toEqual([
 			{ kind: "list", ordered: false, items: [[{ kind: "strong", text: "Taskline" }]] },
 		]);
 	});
@@ -252,8 +254,11 @@ describe("This page (the devtools' panel, decision 0317)", () => {
 	});
 
 	it("covers every route of the repository, each with its file and a guide that exists", () => {
-		const pages = buildPages(learnTree());
-		expect(pages.length).toBeGreaterThan(200);
+		const tree = learnTree();
+		const pages = buildPages(tree);
+		// Every route of the route tree, whichever layers a project kept (a stripped one has fewer than 100).
+		expect(pages.length).toBe(routeFiles(tree).size);
+		expect(pages.length).toBeGreaterThan(50);
 		for (const page of pages) {
 			expect(existsSync(page.file), page.file).toBe(true);
 			expect(existsSync(page.guide), `${page.file}: ${page.guide}`).toBe(true);

@@ -133,6 +133,33 @@ describe("strip-demo markers", () => {
 		expect(problems).toEqual([]);
 	});
 
+	// A shared file leaves with the last of its layers: the portfolio and Marquee's admin came to use
+	// src/server/db/quota.ts, and a project that kept only the portfolio lost it (decision 0363).
+	it("lists, for each file the script shares between layers, every layer whose code imports it", () => {
+		const script = readFileSync("scripts/strip-demo.ts", "utf8");
+		const shared = [...script.matchAll(/\{ paths: \[([^\]]+)\], layers: \[([^\]]+)\] \}/g)].map((match) => ({
+			paths: [...(match[1] ?? "").matchAll(/"([^"]+)"/g)].map((path) => path[1] ?? ""),
+			layers: [...(match[2] ?? "").matchAll(/"([^"]+)"/g)].map((layer) => layer[1] ?? ""),
+		}));
+		expect(shared.length).toBeGreaterThan(3);
+		const all = files();
+		const layerOf = (file: string) =>
+			LAYERS.find((layer) => new RegExp(`^(?:src|tests|e2e)/(?:.*/)?(?:_?${layer})(?:[-/]|\\.)`).test(file));
+		const problems = shared.flatMap(({ paths, layers }) =>
+			paths
+				.filter((path) => path.startsWith("src/"))
+				.flatMap((path) => {
+					const alias = `@/${path.slice("src/".length).replace(/\.tsx?$/, "")}`;
+					return all
+						.filter(({ file, content }) => file !== path && content.includes(`"${alias}"`))
+						.map(({ file }) => ({ file, layer: layerOf(file) }))
+						.filter(({ layer }) => layer !== undefined && !layers.includes(layer))
+						.map(({ file, layer }) => `${path}: ${file} is ${layer}'s`);
+				}),
+		);
+		expect(problems).toEqual([]);
+	});
+
 	// A layer's tests leave with it: tests/unit/kharcha-predict.test.ts stayed behind (PLAN Task 108c).
 	it("lists every test named after a layer in that layer's paths, or a folder of them", () => {
 		const script = readFileSync("scripts/strip-demo.ts", "utf8");

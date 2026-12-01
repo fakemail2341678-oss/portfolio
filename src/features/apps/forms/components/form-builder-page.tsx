@@ -90,7 +90,8 @@ function Builder({ form: loaded, userId, isGuest }: { form: FormDetail; userId: 
 		onFailure: () => {},
 	});
 	const status = useCrudMutation(formMutations.status(), {
-		invalidate: [formsKeys.list(userId)],
+		// The form's own read too: the builder opens on it again after Results (decision 0363).
+		invalidate: [formsKeys.list(userId), formsKeys.form(userId, form.id)],
 		optimistic: ({ id, status: next }) =>
 			updateRows(details, [id], (draft) => {
 				draft.status = next;

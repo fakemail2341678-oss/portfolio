@@ -4,7 +4,7 @@ import { expect, waitFor, within } from "storybook/test";
 import { DataTable } from "@/components/data-table";
 import { createTestCrud } from "@/functions/test-crud";
 import { m } from "@/paraglide/messages";
-import { sampleDetail, sampleItems, samplePublicCard } from "../../../../.storybook/mocks/data";
+import { sampleAdmin, sampleDetail, sampleItems, samplePublicCard } from "../../../../.storybook/mocks/data";
 import { testCrudColumns } from "../columns";
 import { TEST_CRUD_TABLE_ID } from "../search";
 import { TestCrudEditDialog } from "./edit-dialog";
@@ -123,7 +123,7 @@ export const TableWithHiddenColumns: Story = {
 
 /** The admin edit form in a dialog over the list (?edit=<id>, shown as /admin/test-crud/<id>). */
 export const EditDialog: Story = {
-	parameters: { app: { route: `/admin/test-crud?edit=${sampleDetail.id}` } },
+	parameters: { app: { session: sampleAdmin, route: `/admin/test-crud?edit=${sampleDetail.id}` } },
 	render: () => <TestCrudEditDialog id={sampleDetail.id} />,
 	play: async ({ canvasElement }) => {
 		const dialog = within(canvasElement.ownerDocument.body);
@@ -134,16 +134,16 @@ export const EditDialog: Story = {
 	},
 };
 
-export const NewItem: Story = { parameters: { app: { route: "/admin/test-crud/new" } } };
+export const NewItem: Story = { parameters: { app: { session: sampleAdmin, route: "/admin/test-crud/new" } } };
 
 export const EditItem: Story = {
 	args: { item: sampleDetail },
-	parameters: { app: { route: `/admin/test-crud/${sampleDetail.id}` } },
+	parameters: { app: { session: sampleAdmin, route: `/admin/test-crud/${sampleDetail.id}` } },
 };
 
 /** Empty submit: every required field reports, the summary takes focus, nothing is saved. */
 export const NewItemValidation: Story = {
-	parameters: { app: { route: "/admin/test-crud/new" } },
+	parameters: { app: { session: sampleAdmin, route: "/admin/test-crud/new" } },
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: m.crud_create() }));
 		const summary = await canvas.findByTestId("form-error-summary");
@@ -158,7 +158,7 @@ export const NewItemValidation: Story = {
 
 /** Fill the form like an admin: the slug follows the title and one request is sent. */
 export const CreatesItem: Story = {
-	parameters: { app: { route: "/admin/test-crud/new" } },
+	parameters: { app: { session: sampleAdmin, route: "/admin/test-crud/new" } },
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.type(canvas.getByRole("textbox", { name: m.test_crud_field_title() }), "Momo Kitchen Deluxe");
 		await expect(canvas.getByLabelText(m.test_crud_field_slug())).toHaveValue("momo-kitchen-deluxe");

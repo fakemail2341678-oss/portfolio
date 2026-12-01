@@ -24,8 +24,10 @@ import { E2E } from "./config.ts";
  */
 export async function prepareDatabase(
 	connectionString: string,
-	{ reset, seed = true, fixtures = false }: { reset: boolean; seed?: boolean; fixtures?: boolean },
+	options: { reset: boolean; seed?: boolean; fixtures?: boolean },
 ) {
+	// `fixtures` is the portfolio's: read on its own line, which pnpm strip-demo removes with it.
+	const { reset, seed = true } = options;
 	const client = new pg.Client({ connectionString });
 	await client.connect();
 	if (reset) {
@@ -38,7 +40,7 @@ export async function prepareDatabase(
 	if (seed) await moveExpensesUser(client, query, passwordHash); // @kharcha
 	await migrate(drizzle({ client }), { migrationsFolder: "./drizzle" });
 
-	await seedPortfolio(query, fixtures ? { with: PORTFOLIO_FIXTURES } : {}); // @portfolio
+	await seedPortfolio(query, options.fixtures ? { with: PORTFOLIO_FIXTURES } : {}); // @portfolio
 	if (!seed) return { query, close: () => client.end() };
 	await query("begin");
 	const context = { query, passwordHash, admin: { email: E2E.users.admin.email, name: E2E.users.admin.name } };

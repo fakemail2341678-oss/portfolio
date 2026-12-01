@@ -71,6 +71,7 @@ describe("0066_marquee_rename", () => {
 		expect(sources.some((source) => source.movie_template === "/marquee/api/1/movie/{id}")).toBe(true);
 	});
 
+	// portfolio:start
 	it("renames the case study, its screens, links and text", async () => {
 		const [project] = await rows<Record<string, unknown>>(
 			"select slug, title, glyph, client, summary, blocks, links from portfolio_project",
@@ -85,4 +86,5 @@ describe("0066_marquee_rename", () => {
 			links: [{ label: { en: "Open Marquee", ne: "मार्की खोल्नुहोस्" }, href: "/app/marquee" }],
 		});
 	});
+	// portfolio:end
 });

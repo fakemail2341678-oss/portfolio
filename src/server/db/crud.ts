@@ -138,6 +138,8 @@ export async function insertOnce<T extends WithId>(
  * The row with this id, or null: what a create that brings the browser's id finds when it was
  * sent again after a lost answer (decisions 0305, 0324). The service looks this up before its
  * checks (a quota, a count would refuse the repeat) and decides whether the row is the caller's.
+ *
+ * @public
  */
 export async function rowById<T extends WithId>(db: Db, table: T, id: string): Promise<RowOf<T> | null> {
 	const [row] = (await db
@@ -165,6 +167,8 @@ export async function sqlRows<Row extends z.ZodType>(db: Db, query: SQL, row: Ro
  * 0324): the same create sent twice at once makes one row. The second waits for the first,
  * finds the id taken and writes nothing, which is a CONFLICT with reason `retry`: the browser
  * sends it again, and it then finds the row. Without an id it is a plain insert.
+ *
+ * @public
  */
 export async function insertById<T extends WithId>(
 	db: Db,

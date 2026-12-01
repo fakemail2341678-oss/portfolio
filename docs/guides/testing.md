@@ -217,15 +217,13 @@ The standard ([conventions.md](conventions.md), "The standard"; decision 0297) i
 
 | File | Checks |
 | --- | --- |
-| `standard.test.ts` | Each of the 28 rules (`scripts/standard/rules/`) on the whole tree, against `known-deviations.json`. A deviation that is not listed fails; a listed one that is gone fails too |
-| `rules.test.ts` | The rules themselves, on a tree in memory (`fixture.ts`): one of each deviation, and a feature in the standard's shape that nothing may flag. The ratchet's arithmetic |
+| `standard.test.ts` | Each of the 32 rules (`scripts/standard/rules/`) on the whole tree. Any deviation fails (decision 0363) |
+| `rules.test.ts` | The rules themselves, on a tree in memory (`fixture.ts`): one of each deviation, and a feature in the standard's shape that nothing may flag |
 | `generator.test.ts` | What `pnpm new:feature`'s templates make has no deviation; `biome.json`'s import boundaries forbid only what the standard forbids |
 | `generator-test-crud.test.ts` | The templates rendered as `test-crud` are Test CRUD's code: every line in Test CRUD's file, in order, or in `generator-test-crud.json` with its reason (`tests/utils/line-match.ts`, decision 0319) |
 
 - **`pnpm standard`** is the same check without Vitest, in two seconds: `pnpm standard <file>` for one file, `--list <rule>` for a rule's deviations with their lines, `--summary` for the counts.
-- **A test fails with "new":** the code deviates. Fix the code. The message says what to do.
-- **A test fails with "fixed":** a listed deviation is gone. Run `pnpm standard --prune` and commit the shorter list with the fix.
-- **After moving files** the list's keys (paths) are stale: `pnpm standard --rewrite` writes it from the tree. Read the diff: it must only rename keys.
+- **A test fails:** the code deviates. Fix the code. Each line names the file, the line and what to do.
 - **A new rule** is a function from a tree to deviations in `scripts/standard/rules/`, with its deviation and its clean case in `fixture.ts`.
 
 ## Measuring the gates and auditing the source (`scripts/audit`)
@@ -262,3 +260,5 @@ Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don'
   - **Collecting garbage after every story file** (`--js-flags=--expose-gc`): a pass on three pages fell from 5.4 to 4.1 GB and took 72 s in place of 48 s; two pages without it are faster in the same memory.
 - **A play function that checks an overlay right after opening it** can run a frame early on a loaded machine: the element is in the document before it is shown. Wrap the visibility check in `waitFor` (`primitives.stories.tsx`'s context menu, Marquee's poster preview).
 - **`--grep "/admin"` in Git Bash matches nothing:** it rewrites an argument that starts with `/` into a Windows path. Write `--grep "[/]admin"`, or use PowerShell.
+- **A test that quotes a strip marker is stripped too:** `pnpm strip-demo` acts on a layer's HTML-comment marker inside a string as on any other. Build the marker at run time (`tests/unit/learn.test.ts`, 0363).
+- **A shared file left with a layer that still used it:** `src/server/db/quota.ts` was shared by the apps, Taskline and Kharcha, then the portfolio and Marquee's admin came to import it, and a project that kept only the portfolio failed to build. `strip-markers.test.ts` now checks that every layer importing a shared file is on its list (0363).

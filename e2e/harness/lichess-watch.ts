@@ -10,8 +10,10 @@
  * - **The TV's feeds** (`/api/tv/{channel}/feed`): a `featured` line for the channel's game
  *   (from the recordings, or `e2eWatch`), then the feed stays open.
  * - **A live round:** the recorded tournament's first round is played now (its tour and round
- *   answers say so, and its first board's result is `*`), and its PGN stream
- *   (`/api/stream/broadcast/round/{id}.pgn`) sends the recorded board, then what a test pushes.
+ *   answers say so, and its first board is at the opening position with the result `*`), and its
+ *   PGN stream (`/api/stream/broadcast/round/{id}.pgn`) sends the recorded boards but that one, then
+ *   what a test pushes. (The page keeps a read that is further on than the stream, decision 0362, so
+ *   the board being played can't be read at its recorded last move.)
  *
  * Test controls: `POST /e2e/lichess/watch-reset` (the game back to its fourth move, the streams closed),
  * `POST /e2e/lichess/watch-move` (`{ uci, wc?, bc? }`: the game plays a move,
@@ -20,7 +22,7 @@
  * to the round's open streams), `GET /e2e/lichess/watch-streams` (how many the browser holds).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Chess } from "chess.js";
+import { Chess, DEFAULT_POSITION as START_FEN } from "chess.js";
 
 type Json = (response: ServerResponse, status: number, body: unknown) => void;
 
@@ -314,12 +316,14 @@ export function createWatch({ read, json }: { read: (name: string) => string | u
 			if (request.method === "GET" && live && pathname === `/api/broadcast/-/-/${live}`) {
 				const answer = JSON.parse(read(`api_broadcast_-_-_${live}.json`) ?? "{}") as {
 					round: Record<string, unknown>;
-					games: Array<{ status?: string }>;
+					games: Array<{ id: string; name?: string; players?: unknown; status?: string }>;
 				};
 				json(response, 200, {
 					...answer,
 					round: liveRound(answer.round),
-					games: answer.games.map((game, index) => (index === 0 ? { ...game, status: "*" } : game)),
+					games: answer.games.map((game, index) =>
+						index === 0 ? { id: game.id, name: game.name, players: game.players, fen: START_FEN, status: "*" } : game,
+					),
 				});
 				return true;
 			}
@@ -337,7 +341,9 @@ export function createWatch({ read, json }: { read: (name: string) => string | u
 					"content-type": "application/x-chess-pgn",
 					"access-control-allow-origin": "*",
 				});
-				for (const game of answer.games) {
+				for (const [index, game] of answer.games.entries()) {
+					// The live round's first board is being played: it has only what a test pushes.
+					if (round === live && index === 0) continue;
 					const pgn = read(`api_study_${round}_${game.id}.pgn`);
 					if (pgn) response.write(`${pgn.trim()}\n\n\n`);
 				}

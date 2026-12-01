@@ -72,8 +72,10 @@ export type ProjectRecord = {
 	summary: Localized;
 	stack: string[];
 	featured: boolean;
+	// apps:start
 	/** The product the case study opens ("Try the app"): taskline, kharcha, chaal or marquee, or an /apps slug. */
 	appSlug?: string;
+	// apps:end
 	cover: { motif: "grid" | "orbit" | "waves" | "blocks" | "type" | "terrain" | "signal"; glyph: string };
 	links: Array<{ label: Localized; href: string }>;
 	metrics: MetricRecord[];

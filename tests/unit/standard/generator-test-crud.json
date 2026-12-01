@@ -53,14 +53,17 @@
 		]
 	},
 	"src/features/test-crud/components/test-crud.stories.tsx": {
-		"why": "Test CRUD's stories read the shared sample data (.storybook/mocks/data) and fill its own fields.",
+		"why": "Test CRUD's stories read the shared sample data (.storybook/mocks/data) and fill its own fields. Its status needs the publish permission (decision 0355), so its form stories sign in as the admin (decision 0363).",
 		"lines": [
 			"import { expect, waitFor } from \"storybook/test\";",
 			"import { sampleTestCrud, sampleTestCrudRows } from \"../../../../.storybook/mocks/functions/test-crud\";",
 			"\t\t\trows={sampleTestCrudRows}",
+			"export const NewItem: Story = { parameters: { app: { route: \"/admin/test-crud/new\" } } };",
 			"\targs: { item: sampleTestCrud },",
 			"\tparameters: { app: { route: `/admin/test-crud/${sampleTestCrud.id}` } },",
+			"\tparameters: { app: { route: \"/admin/test-crud/new\" } },",
 			"/** Fill the form like an admin: one request is sent with the fields. */",
+			"\tparameters: { app: { route: \"/admin/test-crud/new\" } },",
 			"\t\t// One JSON request: the fields."
 		]
 	},

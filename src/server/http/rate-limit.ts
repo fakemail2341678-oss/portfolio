@@ -54,7 +54,11 @@ export async function consumeRateLimit(
 	};
 }
 
-/** Gives a key its whole budget back: the caller proved themselves (a right PIN is not a guess). */
+/**
+ * Gives a key its whole budget back: the caller proved themselves (a right PIN is not a guess).
+ *
+ * @public
+ */
 export async function forgetRateLimit(db: Db, key: string): Promise<void> {
 	await db.delete(rateLimit).where(eq(rateLimit.key, `fn:${key}`));
 }

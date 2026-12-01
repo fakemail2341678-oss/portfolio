@@ -43,7 +43,11 @@ export const fromIsoDate = (value: string | undefined): Date | undefined => {
  */
 export const isoDateInstant = (value: IsoDate): Date => new Date(`${value}T12:00:00Z`);
 
-/** Whether `zone` is an IANA time zone this runtime knows ("Asia/Kathmandu"; not "NPT"). */
+/**
+ * Whether `zone` is an IANA time zone this runtime knows ("Asia/Kathmandu"; not "NPT").
+ *
+ * @public
+ */
 export const isTimeZone = (zone: string): boolean => {
 	try {
 		new Intl.DateTimeFormat("en-US", { timeZone: zone });

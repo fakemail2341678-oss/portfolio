@@ -29,6 +29,8 @@ export const isQuietEnding = (error: unknown) => error instanceof WriteDiscarded
  * A delete's answer when its row is already gone (decision 0321): `deleteThing(…).catch(deletedAlready)`.
  * A delete tried again after a lost answer finds nothing to delete, and NOT_FOUND then means
  * it did its job, so the row must not come back. Any other failure is thrown on.
+ *
+ * @public
  */
 export function deletedAlready(error: unknown): void {
 	if (!(isAppError(error) && error.code === "NOT_FOUND")) throw error;
@@ -38,5 +40,7 @@ export function deletedAlready(error: unknown): void {
  * A dialog's save the server refused (decisions 0321, 0324): the dialog closed when the change
  * showed, and opens again with what was typed and the error, which `CrudFormReturned` puts on
  * its fields.
+ *
+ * @public
  */
 export type RefusedSave<T> = { values: T; error: unknown };

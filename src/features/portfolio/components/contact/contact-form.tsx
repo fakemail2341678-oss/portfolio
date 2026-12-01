@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
+import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
 import { Honeypot } from "@/features/auth/components/bot-check-field";
 import { useTurnstile } from "@/features/auth/hooks/use-turnstile";
@@ -46,19 +46,26 @@ export function ContactForm({ turnstileSiteKey, posted }: { turnstileSiteKey: st
 	const captcha = useTurnstile(turnstileSiteKey);
 	const [formError, setFormError] = useState(() => postedError(posted.error));
 	const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
-	// write: irreversible (sends an email)
-	const send = useMutation({
-		mutationFn: (data: Parameters<typeof submitContactMessage>[0]["data"]) => submitContactMessage({ data }),
-		onSettled: () => captcha.reset(),
-		onError: (error) => {
-			const fields = isAppError(error) ? (error.fieldErrors ?? {}) : {};
-			setFieldErrors(
-				Object.fromEntries(FIELDS.flatMap((field) => (fields[field]?.[0] ? [[field, fields[field][0]]] : []))),
-			);
-			const onFields = FIELDS.some((field) => fields[field]?.length);
-			setFormError(onFields && !fields[FORM_ERROR_KEY] ? undefined : errorMessage(error));
+	// Irreversible (it sends an email, PLAN 15.6): no `optimistic`, so the write hook waits for the
+	// answer and never sends it twice. Nothing on the page reads a list, so nothing is refreshed.
+	const send = useCrudMutation(
+		{
+			mutationFn: (data: Parameters<typeof submitContactMessage>[0]["data"]) => submitContactMessage({ data }),
+			onSuccess: () => captcha.reset(),
 		},
-	});
+		{
+			invalidate: [],
+			onFailure: (error) => {
+				captcha.reset();
+				const fields = isAppError(error) ? (error.fieldErrors ?? {}) : {};
+				setFieldErrors(
+					Object.fromEntries(FIELDS.flatMap((field) => (fields[field]?.[0] ? [[field, fields[field][0]]] : []))),
+				);
+				const onFields = FIELDS.some((field) => fields[field]?.length);
+				setFormError(onFields && !fields[FORM_ERROR_KEY] ? undefined : errorMessage(error));
+			},
+		},
+	);
 
 	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();

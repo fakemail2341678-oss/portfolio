@@ -46,7 +46,7 @@ Never say what the session's effort is: it cannot be seen from inside. If the pl
 - A decision in `docs/decisions.md` for every non-obvious choice (next free number, added to the index; supersede explicitly).
 - The guide of the area, and `CLAUDE.md` when commands, layout or an everywhere pitfall changed.
 - In `docs/PLAN.md`: mark the task done in the status table and replace its section with a short "Done" summary (what changed, numbers before and after, deviations, left for the owner). Records keep their words: do not rewrite other done sections, old decisions or `docs/history`.
-- The standard's ratchet: a fixed deviation leaves `tests/unit/standard/known-deviations.json` in the same commit (`pnpm standard --prune`). Nothing is added to it without a decision.
+- The standard: `pnpm standard` finds no deviation. A rule changes only by a decision.
 
 ## 7. Commit
 

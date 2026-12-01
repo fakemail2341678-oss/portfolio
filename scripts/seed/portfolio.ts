@@ -31,13 +31,13 @@ const displayOrder = (list: ReadonlyArray<ProjectRecord>) =>
 
 const noon = (date: string) => `${date}T12:00:00Z`;
 
-async function insertProject(query: SeedQuery, project: ProjectRecord, sortOrder: number, now: Date) {
-	await query(
+/** Writes a project unless its slug is taken; true when it made the row. */
+async function insertProject(query: SeedQuery, project: ProjectRecord, sortOrder: number, now: Date): Promise<boolean> {
+	const { rowCount } = await query(
 		`insert into "portfolio_project" ("id", "slug", "title", "client", "year", "disciplines", "role", "duration",
-			"summary", "stack", "links", "metrics", "blocks", "motif", "glyph", "featured", "sort_order", "status", "published_at",
-			"app_slug")
+			"summary", "stack", "links", "metrics", "blocks", "motif", "glyph", "featured", "sort_order", "status", "published_at")
 		 values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11::jsonb, $12::jsonb, $13::jsonb,
-			$14, $15, $16, $17, 'published', $18, $19)
+			$14, $15, $16, $17, 'published', $18)
 		 on conflict ("slug") do nothing`,
 		[
 			stableId("portfolio-project", project.slug),
@@ -58,9 +58,14 @@ async function insertProject(query: SeedQuery, project: ProjectRecord, sortOrder
 			project.featured,
 			sortOrder,
 			now.toISOString(),
-			project.appSlug ?? null,
 		],
 	);
+	// apps:start
+	// Its own statement: the column is the apps layer's, and pnpm strip-demo drops it with the layer.
+	if (rowCount && project.appSlug)
+		await query(`update "portfolio_project" set "app_slug" = $2 where "slug" = $1`, [project.slug, project.appSlug]);
+	// apps:end
+	return (rowCount ?? 0) > 0;
 }
 
 async function insertPost(query: SeedQuery, post: PostRecord) {

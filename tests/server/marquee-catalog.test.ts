@@ -292,7 +292,8 @@ describe("the seeded sources and the lab", () => {
 		await env.client.exec(readFileSync(new URL("../../drizzle/0037_parda_player_base.sql", import.meta.url), "utf8"));
 		const rename = readFileSync(new URL("../../drizzle/0066_marquee_rename.sql", import.meta.url), "utf8")
 			.split("--> statement-breakpoint")
-			.filter((part) => !part.includes("DROP CONSTRAINT"));
+			// Its own tables only: the case study's rows are the portfolio's, gone from a project without it.
+			.filter((part) => !part.includes("DROP CONSTRAINT") && !part.includes("portfolio_"));
 		await env.client.exec(rename.join("\n"));
 	};
 

@@ -16,7 +16,7 @@ export const kharcha = {
 	stack: ["TanStack Start", "React", "TanStack DB", "PostgreSQL", "Drizzle", "Better Auth"],
 	featured: true,
 	cover: { motif: "grid", glyph: "K" },
-	appSlug: "kharcha",
+	appSlug: "kharcha", // @apps
 	links: [],
 	metrics: [
 		{ value: 26.9, format: "ms", label: { en: "Spend over 10,000 expenses", ne: "१०,००० खर्चमाथि खर्च-सूची" } },

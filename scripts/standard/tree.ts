@@ -238,7 +238,7 @@ export function importsOf(tree: Tree, file: string): Array<{ from: string; typeO
 
 /** One place where the code and the standard differ. */
 export type Deviation = {
-	/** What the list of known deviations holds: a path, or `path#name`. Several may share a key (they are counted). */
+	/** Where it is: a path, or `path#name`. Several may share a key. */
 	key: string;
 	line?: number;
 	/** What is wrong and what to do. */

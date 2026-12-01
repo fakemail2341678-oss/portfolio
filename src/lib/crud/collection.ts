@@ -130,6 +130,8 @@ export function updateRows<Row extends Identified>(
  *
  *   export const habitRows = collectionPer((userId) => crudCollection(`habits:${userId}`, habitsKeys.user(userId)));
  *   export const projectTaskRows = collectionPer((userId, ws, key) => crudCollection(…));
+ *
+ * @public
  */
 export function collectionPer<Key extends ReadonlyArray<string>, T>(make: (...key: Key) => T): (...key: Key) => T {
 	const made = new Map<string, T>();

@@ -219,7 +219,7 @@ async function reviewForm(query: SeedQuery, email: string | null) {
 // apps:end
 
 /** The harness's routes that make their rows the first time they are asked for. */
-const MADE_ON_FIRST_ASK = new Set([
+const MADE_ON_FIRST_ASK = new Set<string>([
 	"GET /e2e/note", // @apps
 	"GET /e2e/link", // @apps
 	"GET /e2e/habit", // @apps

@@ -114,7 +114,7 @@ The admin kit (Task 37, decision 0168): everything an admin page needs, so a fea
 | `Page`, `PageHeader` | The `<main>` with its width (`full`, `wide`, `default`, `narrow`: "Page anatomy" above) and the page's h1, description, actions; `tabs` takes `PageTabs` |
 | `PageTabs` + `PageTab` | Route tabs: links (`createLink`), `aria-current` on the matching route; spread `linkOptions` into `PageTab` (the roles section) |
 | `DetailLayout` | A record: main column plus an `aside` (sticky from `lg`) |
-| `SettingsLayout` + `SettingsNavLink` | Settings pages: side navigation (a row on phones) and the section (Appearance) |
+| `SettingsLayout` + `SettingsNavLink` | Settings pages: side navigation (a row that scrolls sideways when the page is under 42rem wide: a container query, so a tablet beside a shell's sidebar gets the row too, 0363) and the section (Appearance) |
 | `FormLayout`, `FormRail` | A form's page: the form fills the width, the rail (help, facts, activity) beside it from `xl` |
 | `FormSection`, `FormCard`, `StickyFormBar` | Long forms: named sections (heading beside the fields once the section is 48rem wide, a container query), cards with a footer, Save/Cancel stuck to the bottom |
 | `PageSection`, `StatGrid` | A titled part of a page: a `<section>` named by its `<h2>` (`hideTitle` for screen readers only, `panel` for the bordered box of a chart or a short list, `actions` on the title's line), and a row of `StatCard`s (three, or two then four columns). The admin overviews are built from them (0313) |

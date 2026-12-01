@@ -16,7 +16,7 @@ export const taskline = {
 	stack: ["TanStack Start", "React", "TanStack DB", "PostgreSQL", "Drizzle", "Better Auth"],
 	featured: true,
 	cover: { motif: "blocks", glyph: "T" },
-	appSlug: "taskline",
+	appSlug: "taskline", // @apps
 	links: [],
 	metrics: [
 		{

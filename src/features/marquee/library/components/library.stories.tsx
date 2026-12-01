@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { m } from "@/paraglide/messages";
 import { withMarquee } from "../../../../../.storybook/mocks/marquee";
 import { PosterCard } from "../../kit/components/title-card";
@@ -95,6 +95,7 @@ export const ProfileForm: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const body = within(canvasElement.ownerDocument.body);
-		await expect(await body.findByTestId("profile-form")).toBeVisible();
+		// The dialog fades in: wait until it is shown, not only in the DOM.
+		await waitFor(() => expect(body.getByTestId("profile-form")).toBeVisible());
 	},
 };

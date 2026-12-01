@@ -161,7 +161,7 @@ Better Auth signs users in; roles are sets of permissions edited in the admin's 
 | Unit, components, server | `pnpm test` | Vitest: plain code, jsdom components, services on PGlite |
 | Stories | `pnpm test:storybook` | Every story in Chrome, en/light and ne/dark, axe |
 | Browser review | `pnpm test:e2e` | Every page on a production build, 2 languages × 2 themes × 3 widths: axe, overflow, console, CSP, layout shift; and the flows |
-| The standard | `pnpm standard` | Folders, names and the one way for each thing, against the known deviations |
+| The standard | `pnpm standard` | Folders, names and the one way for each thing: any deviation fails |
 
 `pnpm gates` runs them all (with `typecheck`, `check`, `knip`, the builds, `i18n:check` and the bundle budget), narrowed to what changed, and prints what each covered. Work is done when they are green with no warnings. Read `docs/guides/testing.md`.
 
@@ -212,5 +212,5 @@ Layers sit on the core, each in its own folders. A product has a prefix for its 
 - Read `CLAUDE.md` first, then the rules of the area (`.claude/rules/`), then the guide. `AGENTS.md` says the same for other tools.
 - Follow the recipe for a repeated job in `.claude/skills/`: `new-feature`, `server-function`, `migration`, `gates`, `plan-task`.
 - Fix what the editor hook reports (Biome, then `pnpm standard` for the file) before going on.
-- Never add to `tests/unit/standard/known-deviations.json` without a decision, skip a gate, or weaken a test to pass one.
+- Never skip a gate, or weaken a test or a rule of the standard to pass one.
 - Docs move with the code, and records keep their words: done sections of the plan, old decisions and `docs/history` are not rewritten.

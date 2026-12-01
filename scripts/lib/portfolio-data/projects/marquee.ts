@@ -16,7 +16,7 @@ export const marquee = {
 	stack: ["TanStack Start", "React", "TMDB API", "PostgreSQL", "Drizzle", "Better Auth"],
 	featured: true,
 	cover: { motif: "waves", glyph: "M" },
-	appSlug: "marquee",
+	appSlug: "marquee", // @apps
 	links: [],
 	metrics: [
 		{

@@ -4533,7 +4533,8 @@ As 10.1 (with 14.1's differences), and:
 | 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Done (decision 0360) |
 | 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Done (decision 0361) |
 | 126e | Code review: Chaal, its admin included (split from 126) | xhigh | none | Done (decision 0362) |
-| 127 | Wrap-up: full suites, the matrix, the scorecard | high | impeccable | Planned |
+| 127 | Wrap-up: every suite in full, the template matrix, the ratchets emptied and removed (split; the measures, the docs and the scorecard are 127a) | high | none | Done (decision 0363) |
+| 127a | Wrap-up: measured again against Task 98, the docs, the decisions index, the scorecard (split from 127) | high | impeccable | Planned |
 
 - **Order.**
   - 98–101 are fixed: measure, make the gates fast (every later task runs them), write the rules, then move the files once.
@@ -5648,10 +5649,17 @@ One task per product, after its standard task. The design flow of 15.7. Each sta
 - **Left for the owner:** nothing to run: no migration, no new setting.
 - **Split (2026-11-30) by size, in six:** measured without stories, the core is about 50,000 lines (`src/lib` 4,700, `src/hooks` 600, `src/components` 15,000, the core's server 13,000, functions 1,000, routes 5,000, features 10,700), the apps 9,000, the portfolio 9,500, `scripts/` 14,700, Taskline 41,500, Kharcha 30,700, Marquee 28,400 and Chaal 37,500; the tests are 58,800 and e2e 11,800. Two sessions can't read that. **126** is the core (the features `admin`, `auth`, `rbac`, `audit`, `attachments`, `media`, `test-crud`, `dev`, `learn`, `flags`, `stack`, the core's `/admin` and `/dev` routes); **126a** the apps, the portfolio, `scripts/` and the tests' shared code (`tests/utils`, `tests/setup`, `e2e/harness`, `e2e/support`); **126b–126e** one product each, its `kit`, `shell`, `admin`, server, functions and routes. A layer's tests are read where a finding needs them. Each part has its own decision with its table.
 
-### Task 127: Wrap-up
+### Task 127: Wrap-up, every suite and the matrix (Done, decision 0363)
 
-- **Every suite in full,** and the template matrix: each `--keep-*` row and all layers.
-- **The ratchets' lists are empty** and the mechanism is removed.
+- **What changed:** every suite ran whole (typecheck, Biome, knip, i18n, `pnpm test` with coverage, Storybook in both passes, the build and the bundle, `build-storybook`, e2e in twelve shards) and every row of the template matrix ran in its own worktree. They found 19 things, each fixed (0363's table). Six were bugs a user meets: a refused optimistic save that never reopened its form (`useCrudForm`'s unsaved-changes guard blocked the way back), the Forms builder showing a published form as a draft after Results, `SettingsLayout` scrolling sideways beside a shell's sidebar at 768 px (now a container query), a crafted `?tags=` value that threw past the list contract's `.catch`, a portfolio-only project that couldn't build (`quota.ts`'s shared list), and the portfolio's seed writing the apps layer's column. The rest were tests and fixtures behind the code (Taskline's flows before 0325/0326, Chaal's fake round, Test CRUD's stories before 0355) and what a stripped project lost or kept wrongly (paths, markers, `@public`).
+- **The ratchet:** its last entry (the contact form's raw `useMutation`) fixed; `known-deviations.json`, `ratchet.ts`, `--prune` and `--rewrite` removed; any deviation fails (0363). CLAUDE.md, AGENTS.md, the rules, the skills, conventions.md, testing.md and learn.md say so.
+- **New tests:** `strip-markers.test.ts` checks that every layer importing a shared file is on its list (it fails on the old list); `list-properties.test.ts` the object whose `String()` throws; `seed-kit.test.ts` the case study's link to its product; `learn.test.ts` every route of the route tree in place of "over 200".
+- **Numbers:** `pnpm test` 3,616 tests before the fixes, 3,619 after (312 files); Storybook 423 tests a pass; e2e 4,379 tests, 121 min in twelve shards; the matrix 1,258 / 1,420 / 1,374 / 1,711 / 1,813 / 1,961 / 1,723 tests (all layers stripped, apps, portfolio, Taskline, Marquee, Chaal, Kharcha). `pnpm standard`: 0 deviations, 32 rules.
+- **Deviations:** the e2e times are a sharded run's, with fixes between shards, not a clean measure: 127a measures again. Kharcha's receipt flow failed once and passed on its retry and in its shard's rerun (127a watches it). Fixes made after a shard had passed were checked by the flows and pages they touch (the conflict, Forms, Taskline and Chaal flows, every `SettingsLayout` page, the portfolio's `/work` pages, Test CRUD), by shard 1 run whole again, and by the full Vitest run, not by a second whole e2e run.
+- **Left for the owner:** delete the matrix's leftover folders `C:\m1` to `C:\m17` (and the older `C:\t`, `C:\t101`, `C:\t32`, `C:\tb`, `C:\te`, `C:\tm`); Claude can't remove a folder at the drive's root. No migration, no new setting.
+
+### Task 127a: Wrap-up, the measures, the docs and the scorecard
+
 - **Measured again** against Task 98: a before and after table for every gate's time, coverage, the bundle, Lighthouse and the query budgets, as a decision.
 - **Docs:** every guide, CLAUDE.md, README and the Learn page say what the code does; the decisions index is regenerated.
 - **The scorecard** (`docs/history/part9-scorecard.md`): each claim (uniform, fast, server-rendered, safe, tested, documented, easy to learn) with the test or the number that proves it, and what is left for the owner.

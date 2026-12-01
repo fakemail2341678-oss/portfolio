@@ -77,6 +77,9 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"scripts/lib/portfolio-content.ts",
 			"scripts/lib/portfolio-data",
 			"tests/components/portfolio",
+			"tests/components/media",
+			"tests/unit/terrain-ridges.test.ts",
+			"scripts/lib/portfolio-fixtures.ts",
 			"tests/unit/portfolio-data.test.ts",
 			"tests/unit/portfolio-lib.test.ts",
 			"tests/unit/portfolio-tokens.test.ts",
@@ -115,6 +118,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/unit/habits-streaks.test.ts",
 			"tests/unit/forms-fields.test.ts",
 			"tests/unit/links-target.test.ts",
+			"tests/unit/links-state.test.ts",
 			"tests/server/apps-notes.test.ts",
 			"tests/server/apps-links.test.ts",
 			"tests/server/apps-habits.test.ts",
@@ -316,6 +320,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/unit/chaal-tokens.test.ts",
 			"tests/unit/chaal-first-load.test.ts",
 			"tests/unit/chaal-preferences.test.ts",
+			"tests/unit/chaal-review.test.ts",
 			".storybook/mocks/chaal.tsx",
 			"public/chaal",
 			"scripts/chaal-sounds.ts",
@@ -430,6 +435,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/kharcha-admin.test.ts",
 			"tests/unit/kharcha-access-properties.test.ts",
 			"tests/unit/kharcha-card.test.ts",
+			"tests/components/kharcha",
 			// @new-feature:kharcha-paths
 		],
 		packageScripts: [],
@@ -443,7 +449,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 /** Files more than one layer uses: removed only when every one of those layers goes. */
 const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/components/forms/csv-source.tsx"], layers: ["taskline", "kharcha"] },
-	{ paths: ["src/server/db/quota.ts"], layers: ["apps", "taskline", "kharcha"] },
+	{ paths: ["src/server/db/quota.ts"], layers: ["apps", "portfolio", "taskline", "marquee", "kharcha"] },
 	{ paths: [".impeccable/config.json"], layers: ["portfolio", "marquee"] },
 	{ paths: ["src/components/data-display/scroll-region.tsx"], layers: ["taskline", "marquee", "chaal", "kharcha"] },
 	// The horizontal rail (Task 61) is core, but only Marquee uses it so far.
@@ -452,6 +458,8 @@ const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/server/cache/lru.ts", "tests/unit/lru-cache.test.ts"], layers: ["marquee", "chaal"] },
 	// The segmented nav (Task 79) is core; only Marquee's, Chaal's and Kharcha's pages use it so far (Task 85's matrix).
 	{ paths: ["src/components/navigation/segment-nav.tsx"], layers: ["marquee", "chaal", "kharcha"] },
+	// The keyboard-only flows' helpers (Task 123a).
+	{ paths: ["e2e/support/keyboard.ts"], layers: ["taskline", "marquee"] },
 ];
 
 /** Written when the portfolio goes: the home page becomes a neutral landing page. */
@@ -705,8 +713,6 @@ if (stripped.length > 0) {
 		"drizzle/meta",
 	]);
 }
-// The removed layers' deviations from the standard are gone with their files (tests/unit/standard).
-run("taking the removed layers off the standard's list of known deviations", node, ["scripts/standard.ts", "--prune"]);
 if (build) {
 	run("building (regenerates the route tree)", node, ["node_modules/vite/bin/vite.js", "build"], configEnv);
 }

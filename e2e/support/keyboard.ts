@@ -19,7 +19,11 @@ export async function pressTo(page: Page, target: Locator, key = "Tab", limit = 
 	throw new Error(`not reached with ${limit} presses of ${key}`);
 }
 
-/** Tabs to `target` and presses Enter on it. */
+/**
+ * Tabs to `target` and presses Enter on it.
+ *
+ * @public
+ */
 export async function activate(page: Page, target: Locator, key = "Tab"): Promise<void> {
 	await pressTo(page, target, key);
 	await page.keyboard.press("Enter");

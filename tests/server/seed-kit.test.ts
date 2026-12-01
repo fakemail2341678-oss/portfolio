@@ -63,15 +63,30 @@ describe("the seeds", async () => {
 
 	it("reset finds the seed's rows by their ids: an owner's look-alikes stay (decision 0358)", async () => {
 		await query(`insert into "test_crud" ("slug", "title") values ('volume-knob', 'Volume knob')`);
+		// taskline:start
 		await query(
 			`insert into "tl_project" ("workspace_id", "key", "name") select "id", 'V2', 'Mine' from "tl_workspace" where "kind" = 'team'`,
 		);
+		// taskline:end
 		for (const name of ["demo", "taskline"]) await SEEDS.find((seed) => seed.name === name)?.reset?.(query);
 		expect((await query(`select 1 from "test_crud" where "slug" = 'volume-knob'`)).rows).toHaveLength(1);
-		expect((await query(`select 1 from "tl_project" where "key" = 'V2'`)).rows).toHaveLength(1);
+		expect((await query(`select 1 from "tl_project" where "key" = 'V2'`)).rows).toHaveLength(1); // @taskline
 		await query(`delete from "test_crud" where "slug" = 'volume-knob'`);
-		await query(`delete from "tl_project" where "key" = 'V2'`);
+		await query(`delete from "tl_project" where "key" = 'V2'`); // @taskline
 	});
+
+	// portfolio:start
+	// apps:start
+	it("portfolio: a case study opens its product, written in its own statement (decision 0363)", async () => {
+		const portfolio = SEEDS.find((seed) => seed.name === "portfolio");
+		if (!portfolio) throw new Error("no portfolio seed");
+		await runSeed(portfolio, context);
+		const { rows } = await query(`select "app_slug" from "portfolio_project" where "slug" = 'taskline'`);
+		expect(rows).toEqual([{ app_slug: "taskline" }]);
+		await portfolio.reset?.(query);
+	});
+	// apps:end
+	// portfolio:end
 
 	it("counts days from the app's today in Nepal, as the guests' samples do, not from UTC's", () => {
 		// 20:00 UTC on the 1st is 01:45 on the 2nd in Kathmandu.

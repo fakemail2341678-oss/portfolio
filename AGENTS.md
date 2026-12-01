@@ -34,4 +34,4 @@ pnpm standard        # no new deviation from the standard (two seconds)
 pnpm gates           # every gate, narrowed to what changed
 ```
 
-Never skip a gate, weaken a test, or add to `tests/unit/standard/known-deviations.json` without a decision in `docs/decisions.md`.
+Never skip a gate, or weaken a test or a rule of the standard (`pnpm standard`) to pass one; a rule changes only by a decision in `docs/decisions.md`.
