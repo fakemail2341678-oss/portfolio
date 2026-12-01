@@ -1,13 +1,15 @@
 import { formOptions, useStore } from "@tanstack/react-form";
-import { toast } from "sonner";
 import { z } from "zod";
+import { useCrudForm } from "@/components/crud/use-crud-form";
 import { FormDialog } from "@/components/dialogs/form-dialog";
-import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
-import { createKharchaBudget, setKharchaBudgetMonth, updateKharchaBudget } from "@/functions/kharcha/budgets";
+import { formValidators, useAppForm } from "@/components/forms";
 import { CURRENCIES, currencyLabel, toMajor, toMinor } from "@/lib/i18n/currency";
 import { formatMonthYear } from "@/lib/i18n/intl";
 import { isoDate } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
+import { kharchaKeys } from "../../keys";
+import { type BudgetFormInput, kharchaMutations } from "../../queries";
+import { useKharchaUserId } from "../../shell/hooks/use-kharcha-actions";
 import type { BudgetView, CategoryView } from "../../types";
 import { budgetName, PERIOD_LABELS } from "../labels";
 import { BUDGET_PERIODS, type BudgetPeriod, periodOf } from "../lib/period";
@@ -16,7 +18,7 @@ import { BUDGET_PERIODS, type BudgetPeriod, periodOf } from "../lib/period";
  * A budget's form (Task 94, lazy): new (a category or everything, a currency, a period, its
  * amount and its first day) or an existing one's amount and first day, and for a monthly
  * one, this month's own amount (empty: the budget's amount). Each save answers with all the
- * caller's budgets.
+ * caller's budgets. It saves through the form hook (`useCrudForm`): a stale edit offers Reload.
  */
 
 const EVERYTHING = "*";
@@ -31,8 +33,10 @@ const schema = z.object({
 	period: z.enum(BUDGET_PERIODS),
 	amount: positive,
 	startsOn: isoDate(),
-	monthAmount: z.number().nonnegative().optional(),
+	// Empty is the budget's amount; nothing this month is a budget's delete, not an amount of 0.
+	monthAmount: positive.optional(),
 });
+type Values = z.input<typeof schema>;
 
 type Props = {
 	/** Editing this one; else a new budget. */
@@ -46,51 +50,50 @@ type Props = {
 };
 
 export default function BudgetDialog({ budget, categories, currencies, homeCurrency, today, onSaved, onClose }: Props) {
+	const userId = useKharchaUserId();
 	const month = today.slice(0, 7);
 	const own = budget?.months.find((each) => each.month === month);
+	// One save (decision 0360): the amount and this month's own amount together, so a refused month saves nothing.
+	const crud = useCrudForm({
+		item: budget ? { id: budget.id, updatedAt: String(budget.version) } : undefined,
+		toInput: (value: Values): BudgetFormInput => {
+			const amountMinor = toMinor(value.amount, value.currency);
+			const monthMinor = value.monthAmount === undefined ? null : toMinor(value.monthAmount, value.currency);
+			const monthChanged = budget?.period === "month" && monthMinor !== (own?.amountMinor ?? null);
+			return {
+				categoryId: value.categoryId === EVERYTHING ? null : value.categoryId,
+				currency: value.currency,
+				period: value.period,
+				amountMinor,
+				startsOn: value.startsOn,
+				...(monthChanged ? { month: { month, amountMinor: monthMinor } } : {}),
+			};
+		},
+		create: kharchaMutations.createBudget(),
+		update: kharchaMutations.updateBudget(),
+		invalidate: [],
+		reload: kharchaKeys.budgets(userId),
+		messages: { created: () => m.kharcha_budget_saved(), saved: () => m.kharcha_budget_saved() },
+		onSaved: (saved) => {
+			onSaved(saved);
+			onClose();
+		},
+	});
+	// A home currency the admin no longer offers isn't a choice: the first one offered is.
+	const offered = currencies.includes(homeCurrency) ? homeCurrency : (currencies[0] ?? homeCurrency);
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: {
 				categoryId: budget?.category?.id ?? EVERYTHING,
-				currency: (budget?.currency ?? homeCurrency) as (typeof CURRENCIES)[number],
+				currency: (budget?.currency ?? offered) as (typeof CURRENCIES)[number],
 				period: (budget?.period ?? "month") as BudgetPeriod,
 				amount: budget ? toMajor(budget.amountMinor, budget.currency) : (undefined as unknown as number),
 				startsOn: budget?.startsOn ?? periodOf("month", today).start,
 				monthAmount: own && budget ? toMajor(own.amountMinor, budget.currency) : undefined,
-			} as z.input<typeof schema>,
+			} as Values,
 			validators: formValidators(schema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			try {
-				const amountMinor = toMinor(value.amount, value.currency);
-				let saved = budget
-					? await updateKharchaBudget({
-							data: { budgetId: budget.id, version: budget.version, amountMinor, startsOn: value.startsOn },
-						})
-					: await createKharchaBudget({
-							data: {
-								categoryId: value.categoryId === EVERYTHING ? null : value.categoryId,
-								currency: value.currency,
-								period: value.period,
-								amountMinor,
-								startsOn: value.startsOn,
-							},
-						});
-				if (budget && budget.period === "month") {
-					const monthMinor = value.monthAmount ? toMinor(value.monthAmount, value.currency) : null;
-					if (monthMinor !== (own?.amountMinor ?? null)) {
-						saved = await setKharchaBudgetMonth({
-							data: { budgetId: budget.id, month, amountMinor: monthMinor },
-						});
-					}
-				}
-				onSaved(saved);
-				toast.success(m.kharcha_budget_saved());
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	const currency = useStore(form.store, (state) => state.values.currency);
 	return (
@@ -100,6 +103,7 @@ export default function BudgetDialog({ budget, categories, currencies, homeCurre
 				description={m.kharcha_budget_description()}
 				submitLabel={m.kharcha_settings_save()}
 				onClose={onClose}
+				stale={crud.stale}
 				className="sm:max-w-lg"
 				data-testid="kharcha-budget-dialog"
 			>

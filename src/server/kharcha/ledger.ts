@@ -2,7 +2,14 @@ import "@tanstack/react-start/server-only";
 import { and, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { type Debt, expenseDebts, paymentDebt } from "@/features/kharcha/money/lib/ledger";
 import type { Amount } from "@/features/kharcha/types";
-import { type KhExpenseRow, type KhPaymentRow, khExpensePayer, khExpenseShare, khLedger } from "@/server/db/schema";
+import {
+	type KhExpenseRow,
+	type KhPaymentRow,
+	khExpensePayer,
+	khExpenseShare,
+	khGroup,
+	khLedger,
+} from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 
 /**
@@ -27,6 +34,10 @@ type Source =
  * payment's two people. A source in the trash has none. Returns the debts written.
  */
 export async function writeLedger(tx: Tx, source: Source): Promise<Debt[]> {
+	// A member leaving locks the group's row: a change of its money waits for them, or they for it, so
+	// nobody leaves owing what a change was writing meanwhile (groups/service.ts, `assertSettledIn`).
+	const groupId = "expense" in source ? source.expense.groupId : source.payment.groupId;
+	if (groupId) await tx.select({ id: khGroup.id }).from(khGroup).where(eq(khGroup.id, groupId)).for("key share");
 	if ("expense" in source) {
 		const { expense } = source;
 		await tx.delete(khLedger).where(eq(khLedger.expenseId, expense.id));

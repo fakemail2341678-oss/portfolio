@@ -403,7 +403,16 @@ function PaymentForm({ me, userId, onClose, payment, options, start, returned, o
 							/>
 						)}
 					</form.AppField>
-					<form.AppField name="currency">
+					<form.AppField
+						name="currency"
+						// What was handed over is in another currency: one made the same moves to another.
+						listeners={{
+							onChange: ({ value }) => {
+								if (form.getFieldValue("paidCurrency") === value)
+									form.setFieldValue("paidCurrency", other(value) as CurrencyCode);
+							},
+						}}
+					>
 						{(field) => (
 							<field.SelectField
 								label={m.kharcha_field_currency()}

@@ -3,6 +3,7 @@ import {
 	commentParts,
 	excerptOf,
 	mentionAt,
+	mentionedIds,
 	NOTIFY_DEFAULTS,
 	notifyMode,
 	parseThread,
@@ -70,5 +71,18 @@ describe("threads and settings", () => {
 	it("quotes a comment's start on one line", () => {
 		expect(excerptOf("  two\n\nlines  ")).toBe("two lines");
 		expect(excerptOf("x".repeat(200), 10)).toBe(`${"x".repeat(9)}…`);
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("mentions whole names only: @Ram Sharma isn't Ram as well, and @Ramesh isn't Ram (P2)", () => {
+		const people = [
+			{ id: "ram", handle: "Ram" },
+			{ id: "sharma", handle: "Ram Sharma" },
+		];
+		expect(mentionedIds("@Ram Sharma please pay", people)).toEqual(["sharma"]);
+		expect(mentionedIds("@Ram and @Ram Sharma", people).sort()).toEqual(["ram", "sharma"]);
+		expect(mentionedIds("@Ramesh paid", people)).toEqual([]);
+		expect(commentParts("hi @Ramesh", [{ id: "ram", name: "Ram" }])).toEqual([{ type: "text", text: "hi @Ramesh" }]);
 	});
 });

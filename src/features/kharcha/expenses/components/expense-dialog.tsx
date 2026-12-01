@@ -9,7 +9,6 @@ import { errorMessage } from "@/components/errors/error-page";
 import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { ImageAsset } from "@/features/attachments/schema";
-import { createKharchaTag } from "@/functions/kharcha/lists";
 import { newId } from "@/lib/crud/write";
 import {
 	CURRENCIES,
@@ -191,6 +190,8 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 		{ ...kharchaMutations.updateExpense(), onSuccess: () => void toast.success(m.kharcha_expense_saved()) },
 		{ ...write, optimistic: (input) => showLine(input, "update") },
 	);
+	// A tag typed here is made before the expense is sent (it waits: the expense names it by id).
+	const newTag = useCrudMutation(kharchaMutations.saveName(), { invalidate: [] });
 	const listId = useId();
 	const splitId = useId();
 	// What the caller chose themselves: the merchant's helpers never overwrite it.
@@ -262,9 +263,12 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 	const sharing = participants.length > 1;
 	const defaultMethod = group?.settings.defaultSplit ?? me.profile.defaultSplit;
 
+	// An edit in its own group offers the members it never named, never puts them on it: a title
+	// fixed on an old expense must not charge someone who joined since. People picked by hand join.
+	const join = !(expense && splitWith.kind === "group" && expense.groupId === splitWith.groupId);
 	/** The editor's draft for these people: kept as typed, people joining and leaving it. */
 	const draftFor = (people: ReadonlyArray<string>, currency: string): SplitDraft => {
-		if (splitDraft) return withPeople(splitDraft, people, me.person.id);
+		if (splitDraft) return withPeople(splitDraft, people, me.person.id, join);
 		if (expense && expense.people.length > 1) {
 			return withPeople(
 				draftFrom(
@@ -276,6 +280,7 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 				),
 				people,
 				me.person.id,
+				join,
 			);
 		}
 		return newDraft(people, me.person.id, defaultMethod === "full" ? "equal" : defaultMethod);
@@ -305,7 +310,9 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 					toast.error(m.kharcha_split_pick_people());
 					return;
 				}
-				const tagIds = await tagIdsFor(value.tags, lists);
+				const tagIds = await tagIdsFor(value.tags, lists, (name) =>
+					newTag.mutateAsync({ list: "tag", fields: { name } }),
+				);
 				const fields = {
 					kind: value.kind,
 					title: value.title.trim(),
@@ -622,13 +629,17 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 	);
 }
 
-/** The tags' ids, making the ones the caller typed that they don't have yet. */
-async function tagIdsFor(names: ReadonlyArray<string>, lists: KharchaLists | undefined): Promise<string[]> {
+/** The tags' ids, making the ones the caller typed that they don't have yet (`makeTag`: the write hook's). */
+async function tagIdsFor(
+	names: ReadonlyArray<string>,
+	lists: KharchaLists | undefined,
+	makeTag: (name: string) => Promise<KharchaLists>,
+): Promise<string[]> {
 	let known = lists?.tags ?? [];
 	const ids: string[] = [];
 	for (const name of names) {
 		const find = () => known.find((tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase());
-		if (!find()) known = (await createKharchaTag({ data: { name } })).tags;
+		if (!find()) known = (await makeTag(name)).tags;
 		const tag = find();
 		if (tag && !ids.includes(tag.id)) ids.push(tag.id);
 	}

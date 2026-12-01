@@ -121,7 +121,8 @@ export function guessMapping(header: ReadonlyArray<string>): ImportMapping {
  * it isn't an amount or has more decimals than the currency's.
  */
 export function parseImportAmount(text: string, currency: string): number {
-	const number = parseLocaleNumber(text.replace(/[^\d०-९.,+-]/g, ""));
+	// A currency before the number goes first, its dot with it: "Rs. 500" and "Rs.500" are 500, not .500.
+	const number = parseLocaleNumber(text.replace(/^\s*[^\d०-९\s.,+-]+\.?\s*/u, "").replace(/[^\d०-९.,+-]/g, ""));
 	if (number === undefined || !Number.isFinite(number)) return Number.NaN;
 	const minor = number * 10 ** minorDigits(currency);
 	return Math.abs(Math.round(minor) - minor) < 1e-6 ? Math.round(minor) : Number.NaN;

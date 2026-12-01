@@ -1,11 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
+import { toIsoDate } from "@/lib/i18n/date-only";
 import { formatDayMonth } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { kharchaKeys } from "../../keys";
@@ -95,9 +97,7 @@ export function JoinView({ token, invite }: { token: string; invite: JoinInvite 
 								</Link>
 							</Button>
 						)}
-						<p className="text-caption text-kh-muted">
-							{m.kharcha_join_until({ date: formatDayMonth(invite.expiresAt.slice(0, 10)) })}
-						</p>
+						<JoinUntil expiresAt={invite.expiresAt} />
 					</div>
 				) : (
 					<div className="flex flex-col gap-3">
@@ -111,4 +111,14 @@ export function JoinView({ token, invite }: { token: string; invite: JoinInvite 
 			</main>
 		</KharchaAuthFrame>
 	);
+}
+
+/**
+ * "The link works until 6 Dec": the day it stops in the reader's own zone. The server knows no
+ * zone, so its render (and the first in the browser, which must match it) says UTC's day.
+ */
+function JoinUntil({ expiresAt }: { expiresAt: string }) {
+	const [day, setDay] = useState(expiresAt.slice(0, 10));
+	useEffect(() => setDay(toIsoDate(new Date(expiresAt))), [expiresAt]);
+	return <p className="text-caption text-kh-muted">{m.kharcha_join_until({ date: formatDayMonth(day) })}</p>;
 }

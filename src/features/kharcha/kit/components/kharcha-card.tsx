@@ -38,6 +38,20 @@ export function expenseEffect(expense: CardExpense): { tone: "owed" | "owe" | "m
 	const net = expense.myPaidMinor - expense.myShareMinor;
 	if (expense.myPaidMinor === 0 && expense.myShareMinor === 0)
 		return { tone: "muted", amount: 0, words: m.kharcha_kit_not_involved() };
+	// A refund runs the other way (the money core's `expenseDebts`): whoever got it back owes the others their part.
+	if (expense.kind === "refund") {
+		if (net < 0) return { tone: "owed", amount: -net, words: m.kharcha_kit_owed_to_you() };
+		if (net > 0) {
+			const others = expense.people.filter((person) => !person.isMe);
+			const other = others.length === 1 ? others[0] : undefined;
+			return {
+				tone: "owe",
+				amount: net,
+				words: other ? m.kharcha_kit_you_owe_name({ name: other.name }) : m.kharcha_kit_you_owe(),
+			};
+		}
+		return { tone: "muted", amount: 0, words: m.kharcha_kit_even() };
+	}
 	if (net > 0) return { tone: "owed", amount: net, words: m.kharcha_kit_you_lent() };
 	if (net < 0) {
 		const payers = expense.payers.filter((payer) => payer.amountMinor > 0);

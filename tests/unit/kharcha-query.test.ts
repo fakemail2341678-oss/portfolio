@@ -801,3 +801,21 @@ describe("Spend's CSV", () => {
 		expect(tableProblem(many(1001), { header: false })).not.toBe(tableProblem([], { header: false }));
 	});
 });
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("an amount's currency before it goes with its dot: Rs. 500 is NPR 500, not 50 paisa (P1)", () => {
+		expect(parseImportAmount("Rs. 500", "NPR")).toBe(50_000);
+		expect(parseImportAmount("Rs.1,250", "NPR")).toBe(125_000);
+		expect(parseImportAmount("रु. १२,५००", "NPR")).toBe(1_250_000);
+		expect(parseImportAmount(".5", "NPR")).toBe(50);
+		expect(parseImportAmount("$ -12", "USD")).toBe(-1_200);
+	});
+
+	it("a value taken inside a comma list replaces only the value under the caret (P4)", () => {
+		const text = "tag:trip,wo,home";
+		const found = suggest(text, 11, { tag: ["work", "trip", "home"] });
+		const work = found.items.find((item) => item.insert === "work");
+		if (!work) throw new Error("work is offered");
+		expect(applySuggestion(text, found, work)).toEqual({ text: "tag:trip,work,home", caret: 13 });
+	});
+});

@@ -7,5 +7,4 @@ const all = async (): Promise<BudgetView[]> => sampleKharchaBudgets;
 export const listKharchaBudgets = fn(all).mockName("listKharchaBudgets");
 export const createKharchaBudget = fn(all).mockName("createKharchaBudget");
 export const updateKharchaBudget = fn(all).mockName("updateKharchaBudget");
-export const setKharchaBudgetMonth = fn(all).mockName("setKharchaBudgetMonth");
 export const deleteKharchaBudget = fn(all).mockName("deleteKharchaBudget");

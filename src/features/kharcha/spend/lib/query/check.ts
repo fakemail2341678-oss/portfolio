@@ -1,4 +1,5 @@
 import { addDays, addMonths, type IsoDate, isIsoDate, monthDays, weekdayOf } from "@/lib/i18n/date-only";
+import { latinDigits } from "@/lib/i18n/intl";
 import { FIELD_OPS, FIELD_WORDS, type FieldTerm, type QueryTerm } from "./ast";
 
 /**
@@ -7,9 +8,6 @@ import { FIELD_OPS, FIELD_WORDS, type FieldTerm, type QueryTerm } from "./ast";
  */
 
 export type TermProblem = "empty" | "op" | "value";
-
-const DEVANAGARI = /[०-९]/g;
-const latinDigits = (text: string) => text.replace(DEVANAGARI, (digit) => String(digit.charCodeAt(0) - 0x0966));
 
 /** An amount in major units ("500", "12.50", "१२५०"); null when it isn't one. No grouping commas: a comma means OR. */
 export function parseQueryAmount(text: string): string | null {

@@ -13,10 +13,17 @@ import { formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { PersonAvatar } from "../../kit/components/person-avatar";
-import { commentParts, REACTIONS, type Reaction, reactionLabel, type ThreadKey } from "../../lib/notifications";
+import {
+	commentParts,
+	mentionedIds,
+	REACTIONS,
+	type Reaction,
+	reactionLabel,
+	type ThreadKey,
+} from "../../lib/notifications";
 import type { CommentView, ThreadTalk } from "../../types";
 import { useCommentWrites } from "../hooks/use-comment-writes";
-import { CommentText, mentionsIn } from "./composer";
+import { CommentText } from "./composer";
 
 /** A comment's text: links open in a new tab (never followed by search engines), mentions are marked. Nothing is markup. */
 export function CommentBody({ comment }: { comment: Pick<CommentView, "body" | "mentions"> }) {
@@ -82,7 +89,7 @@ export function CommentLine({
 		const body = draft.trim();
 		if (!body) return;
 		setEditing(false);
-		edit.mutate({ commentId: comment.id, body, mentions: mentionsIn(body, people) });
+		edit.mutate({ commentId: comment.id, body, mentions: mentionedIds(body, people) });
 	};
 	const toggle = (emoji: Reaction, on: boolean) => react.mutate({ commentId: comment.id, emoji, on });
 

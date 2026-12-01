@@ -181,13 +181,18 @@ export default function SpendTable({
 				ids.length === 1 ? m.kharcha_expense_deleted() : m.crud_toast_bulk_deleted({ count: formatNumber(ids.length) }),
 		},
 	);
+	// Bulk actions change expenses: a payment in the selection (`type:payment`) is left out, not shown gone.
+	const expensesAmong = (ids: string[]) =>
+		ids.filter((id) => page.items.some((item) => item.id === id && item.source === "expense"));
 	const run = (ids: string[], action: BulkInput["action"], clear: () => void) => {
 		clear();
-		bulk.mutate({ ids, action });
+		const chosen = expensesAmong(ids);
+		if (chosen.length > 0) bulk.mutate({ ids: chosen, action });
 	};
 	const remove = (ids: string[], clear: () => void) => {
 		clear();
-		trash.mutate({ ids, action: { kind: "delete" } });
+		const chosen = expensesAmong(ids);
+		if (chosen.length > 0) trash.mutate({ ids: chosen, action: { kind: "delete" } });
 	};
 	const exportRows = async (ids: string[]) => {
 		try {

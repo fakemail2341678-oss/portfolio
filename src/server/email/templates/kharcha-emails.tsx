@@ -124,6 +124,16 @@ export type KharchaNotificationProps = EmailBaseProps & {
 	settingsUrl: string;
 };
 
+/** Sentences with a key each: coalesced rows of one thread often say the same ("Asha added Tea" twice). */
+const counted = (items: ReadonlyArray<string>) => {
+	const seen = new Map<string, number>();
+	return items.map((text) => {
+		const times = (seen.get(text) ?? 0) + 1;
+		seen.set(text, times);
+		return { key: `${times}:${text}`, text };
+	});
+};
+
 export function KharchaNotification({
 	locale,
 	siteName,
@@ -138,9 +148,9 @@ export function KharchaNotification({
 			<Heading as="h1" style={styles.heading}>
 				{heading}
 			</Heading>
-			{items.map((item) => (
-				<Text key={item} style={styles.text}>
-					{item}
+			{counted(items).map(({ key, text }) => (
+				<Text key={key} style={styles.text}>
+					{text}
 				</Text>
 			))}
 			{excerpt ? (
@@ -167,12 +177,21 @@ export type KharchaDigestProps = EmailBaseProps & {
 
 /** The digest's subject: how many updates. */
 export const digestSubject = ({ locale, siteName, items, more }: KharchaDigestProps): string =>
-	m.email_kharcha_digest_subject({ count: formatNumber(items.length + more, {}, locale), site: siteName }, { locale });
+	items.length + more === 1
+		? m.email_kharcha_digest_subject_one({ site: siteName }, { locale })
+		: m.email_kharcha_digest_subject(
+				{ count: formatNumber(items.length + more, {}, locale), site: siteName },
+				{ locale },
+			);
 
 export function KharchaDigest({ locale, siteName, name, items, more, url, settingsUrl }: KharchaDigestProps) {
 	const count = formatNumber(items.length + more, {}, locale);
+	const preview =
+		items.length + more === 1
+			? m.email_kharcha_digest_preview_one({}, { locale })
+			: m.email_kharcha_digest_preview({ count }, { locale });
 	return (
-		<EmailLayout locale={locale} siteName={siteName} preview={m.email_kharcha_digest_preview({ count }, { locale })}>
+		<EmailLayout locale={locale} siteName={siteName} preview={preview}>
 			<Heading as="h1" style={styles.heading}>
 				{m.email_kharcha_digest_heading({}, { locale })}
 			</Heading>

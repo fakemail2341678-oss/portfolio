@@ -10,6 +10,7 @@ import {
 	khExpensePayer,
 	khExpenseShare,
 	khFriend,
+	khGroupMember,
 	khPerson,
 	khProfile,
 	user,
@@ -60,6 +61,13 @@ export async function ensurePerson(db: Conn, userId: string): Promise<KhPersonRo
 
 		let person: KhPersonRow | null = null;
 		if (address) {
+			// Whoever added them by this address keeps the name they gave, not the account's.
+			await tx.execute(sql`
+				update kh_friend f set nickname = p.display_name
+				from kh_person p
+				where p.id = f.friend_id and p.email = ${address} and p.user_id is null
+					and f.nickname = '' and p.display_name <> ${account.name}
+			`);
 			const [waiting] = await tx
 				.update(khPerson)
 				.set({ userId, displayName: account.name })
@@ -180,6 +188,21 @@ export async function mergePerson(tx: Tx, fromId: string, toId: string): Promise
 	const from = people.find((row) => row.id === fromId);
 	const to = people.find((row) => row.id === toId);
 	if (!from || !to) throw notFound("Person");
+	// Everyone whose pages show the one who goes: their friends (a debt makes friends) and their groups' members.
+	const related = [
+		...(await tx.select({ id: khFriend.ownerId }).from(khFriend).where(eq(khFriend.friendId, fromId))),
+		...(await tx
+			.selectDistinct({ id: khGroupMember.personId })
+			.from(khGroupMember)
+			.where(
+				inArray(
+					khGroupMember.groupId,
+					tx.select({ id: khGroupMember.groupId }).from(khGroupMember).where(eq(khGroupMember.personId, fromId)),
+				),
+			)),
+	]
+		.map((row) => row.id)
+		.filter((id) => id !== fromId);
 
 	// Expenses that name both, before anything moves.
 	const ofFrom = await expensesNaming(tx, fromId);
@@ -284,6 +307,13 @@ export async function mergePerson(tx: Tx, fromId: string, toId: string): Promise
 		delete from kh_friend f using kh_friend t
 		where f.friend_id = ${fromId} and t.friend_id = ${toId} and f.owner_id = t.owner_id
 	`);
+	// Whoever knew the one who goes by its name keeps that name for the one who stays.
+	if (from.displayName !== to.displayName) {
+		await tx
+			.update(khFriend)
+			.set({ nickname: from.displayName })
+			.where(and(eq(khFriend.friendId, fromId), eq(khFriend.nickname, "")));
+	}
 	await tx.execute(sql`update kh_friend set friend_id = ${toId} where friend_id = ${fromId}`);
 
 	// History: the actor and the subject move; the thread of the two is no thread.
@@ -414,7 +444,7 @@ export async function mergePerson(tx: Tx, fromId: string, toId: string): Promise
 		const [expense] = await tx.select().from(khExpense).where(eq(khExpense.id, expenseId));
 		if (expense) await writeLedger(tx, { expense });
 	}
-	await bumpRevs(tx, [toId]);
+	await bumpRevs(tx, [toId, ...related]);
 }
 
 /** The expenses a person paid for and has a share of: all of them, or those among `among`. */

@@ -323,19 +323,23 @@ export async function makeDueRecurring(db: Db, now = new Date()): Promise<Recurr
 		.orderBy(asc(khRecurring.nextOn));
 	for (const candidate of candidates) {
 		if (!candidate.userId) continue;
-		const today = todayInZone(candidate.timeZone ?? "UTC", now);
-		const me: Me = await resolveMe(db, {
-			id: candidate.userId,
-			isGuest: candidate.guest === true,
-			permissions: [],
-		});
+		// Everything that can fail is inside: one owner's failure leaves the others' to be made.
+		let owner: Me | null = null;
 		try {
+			const today = todayInZone(candidate.timeZone ?? "UTC", now);
+			const me: Me = await resolveMe(db, {
+				id: candidate.userId,
+				isGuest: candidate.guest === true,
+				permissions: [],
+			});
+			owner = me;
 			const result = await inTransaction(db, async (tx) => makeOne(tx, me, candidate.id, today));
 			run.made += result.made;
 			run.instant.push(...result.instant);
 		} catch (error) {
-			const problem = problemOf(error);
-			if (!problem) {
+			const me = owner;
+			const problem = me ? problemOf(error) : null;
+			if (!me || !problem) {
 				run.failed += 1;
 				log("error", "kharcha daily job: a recurring expense failed", { id: candidate.id, ...errorFields(error) });
 				continue;

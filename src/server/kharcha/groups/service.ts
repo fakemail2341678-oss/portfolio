@@ -33,7 +33,14 @@ import { byCurrency, groupNetOf, groupNets, groupPairs, netsByGroup } from "../l
 import { produce } from "../notify/produce";
 import { loadPeople } from "../people";
 import { bumpRevs } from "../rev";
-import { amountList, assertCurrencyOffered, currentMemberIds } from "../rules";
+import {
+	amountList,
+	assertCurrencyOffered,
+	assertFormerSettled,
+	currentMemberIds,
+	openInPairs,
+	settlesInPairs,
+} from "../rules";
 import { assertQuota, getSettings, quotaError, quotasFor } from "../settings";
 
 /**
@@ -301,7 +308,13 @@ export async function updateGroup({ db, user }: KharchaServices, input: UpdateGr
 				endOn: input.endOn,
 				settings: { defaultSplit: input.defaultSplit, simplify: input.simplify },
 			},
+			// Every field of the form is a column of the row: holding them all is the whole edit (a repeat, 0304).
+			repeat: () => true,
 		});
+		// Pair by pair, someone who left at a net of zero could be named again (rules.ts).
+		if (settingsOf(before.settings).simplify && !settingsOf(group.settings).simplify) {
+			await assertFormerSettled(tx, group.id);
+		}
 		const scalars = (row: KhGroupRow) => ({
 			name: row.name,
 			kind: row.kind,
@@ -432,7 +445,12 @@ async function joinGroup(tx: Tx, me: Me, user: KharchaServices["user"], groupId:
  * made before it (src/server/kharcha/access.ts).
  */
 async function assertSettledIn(tx: Tx, groupId: string, personId: string, mine: boolean): Promise<void> {
-	const open = await groupNetOf(tx, groupId, personId);
+	// Locked first: an expense or payment being written in the group waits, or is waited for (writeLedger's lock).
+	await tx.select({ id: khGroup.id }).from(khGroup).where(eq(khGroup.id, groupId)).for("update");
+	const net = await groupNetOf(tx, groupId, personId);
+	// Pair by pair, a net of zero can still owe one member and be owed by another.
+	const open =
+		net.length > 0 || !(await settlesInPairs(tx, groupId)) ? net : openInPairs(await groupPairs(tx, groupId), personId);
 	if (open.length === 0) return;
 	throw ruleError(
 		"FORBIDDEN",

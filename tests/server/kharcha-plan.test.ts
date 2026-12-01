@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addDays, addMonths, monthDays, todayInZone } from "@/lib/i18n/date-only";
 import { APP_TIME_ZONE } from "@/lib/i18n/intl";
-import { khBudgetAlert, khExpense, khNotification, khRecurring } from "@/server/db/schema";
+import { khBudgetAlert, khExpense, khNotification, khProfile, khRecurring } from "@/server/db/schema";
 import * as budgets from "@/server/kharcha/budgets/service";
 import { runKharchaCron } from "@/server/kharcha/cron";
 import * as expenses from "@/server/kharcha/expenses/service";
@@ -417,5 +417,73 @@ describe("insights", () => {
 		expect(statement.truncated).toBe(false);
 		const thisMonthOnly = await insights.insightsStatement(as("maya"), {});
 		expect(thisMonthOnly.from).toBe(`${thisMonth}-01`);
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	const later = (days: number) => new Date(Date.now() + days * 86_400_000);
+	const monthly = (amountMinor: number) => ({
+		categoryId: null,
+		currency: "NPR" as const,
+		period: "month" as const,
+		amountMinor,
+		startsOn: `${thisMonth}-01`,
+	});
+
+	it("a category, tag or method deleted leaves the recurring expenses that held it, which go on being made (T2)", async () => {
+		const food = await categoryOf("maya", "food");
+		const { tags } = await lists.createTag(as("maya"), "home");
+		const tag = tags.find((each) => each.name === "home");
+		if (!tag) throw new Error("no tag");
+		const rent = await expenses.createExpense(
+			as("maya"),
+			expense({ title: "Rent", merchant: "", amountMinor: 3_000_000, categoryId: food, tagIds: [tag.id] }),
+		);
+		await recurring.repeatExpense(as("maya"), { expenseId: rent.id, unit: "month", every: 1, endsOn: null });
+		await lists.deleteCategory(as("maya"), food);
+		await lists.deleteTag(as("maya"), tag.id);
+		const [row] = await env.db.select().from(khRecurring);
+		expect(row?.template).toMatchObject({ categoryId: null, tagIds: [] });
+		expect(await recurring.makeDueRecurring(env.db, later(40))).toMatchObject({ made: 1, paused: 0, failed: 0 });
+	});
+
+	it("one owner the job can't work for leaves everyone else's alerts and recurring expenses to it (T5)", async () => {
+		for (const id of ["maya", "asha"]) {
+			await budgets.createBudget(as(id), monthly(100_000));
+			await expenses.createExpense(as(id), expense({ amountMinor: 90_000 }));
+			const rent = await expenses.createExpense(as(id), expense({ title: "Rent", merchant: "", amountMinor: 5_000 }));
+			await recurring.repeatExpense(as(id), { expenseId: rent.id, unit: "month", every: 1, endsOn: null });
+		}
+		// A zone the runtime doesn't know (a profile written before the check, an older ICU).
+		await env.db.update(khProfile).set({ timeZone: "Mars/Olympus_Mons" }).where(eq(khProfile.userId, "asha"));
+		expect((await budgets.sendBudgetAlerts(env.db)).sent).toBe(1);
+		expect(await recurring.makeDueRecurring(env.db, later(40))).toMatchObject({ made: 1, failed: 1 });
+	});
+
+	it("a budget's save and this month's own amount are one: a refused month saves neither (H1)", async () => {
+		const [budget] = await budgets.createBudget(as("maya"), monthly(1_000_000));
+		if (!budget) throw new Error("no budget");
+		const [saved] = await budgets.updateBudget(as("maya"), {
+			budgetId: budget.id,
+			version: budget.version,
+			amountMinor: 1_200_000,
+			startsOn: budget.startsOn,
+			month: { month: thisMonth, amountMinor: 1_500_000 },
+		});
+		expect(saved).toMatchObject({ amountMinor: 1_200_000, months: [{ month: thisMonth, amountMinor: 1_500_000 }] });
+		const weekly = (
+			await budgets.createBudget(as("maya"), { ...monthly(200_000), period: "week", startsOn: today })
+		).find((each) => each.period === "week");
+		if (!weekly) throw new Error("no weekly budget");
+		const refused = budgets.updateBudget(as("maya"), {
+			budgetId: weekly.id,
+			version: weekly.version,
+			amountMinor: 300_000,
+			startsOn: today,
+			month: { month: thisMonth, amountMinor: 5 },
+		});
+		expect(await code(refused)).toBe("BAD_REQUEST");
+		const after = (await budgets.listBudgets(as("maya"))).find((each) => each.id === weekly.id);
+		expect(after).toMatchObject({ amountMinor: 200_000, version: weekly.version });
 	});
 });

@@ -6,9 +6,9 @@ import type { Amount } from "@/features/kharcha/types";
 import { ruleError } from "@/lib/errors";
 import { formatMoney } from "@/lib/i18n/currency";
 import { m } from "@/paraglide/messages";
-import { khGroupMember } from "@/server/db/schema";
+import { khGroup, khGroupMember } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
-import { groupNets } from "./ledger";
+import { byCurrency, groupNets, groupPairs, type PairDebt } from "./ledger";
 import { befriend } from "./people";
 
 /** Rules more than one Kharcha service applies (docs/guides/kharcha.md "Server patterns"). */
@@ -57,7 +57,31 @@ export async function assertFormerSettled(tx: Tx, groupId: string): Promise<void
 	if (former.length === 0) return;
 	const gone = new Set(former.map((row) => row.id));
 	const nets = await groupNets(tx, groupId);
-	if (nets.some((net) => gone.has(net.personId))) {
+	const open =
+		nets.some((net) => gone.has(net.personId)) ||
+		((await settlesInPairs(tx, groupId)) &&
+			(await groupPairs(tx, groupId)).some((pair) => gone.has(pair.from) || gone.has(pair.to)));
+	if (open) {
 		throw ruleError("FORBIDDEN", "Kharcha: a former member would owe again", m.kharcha_error_former_member());
 	}
+}
+
+/**
+ * Whether the group settles pair by pair (simplify off): then a net of zero can hide debts
+ * each way (A owes B what C owes A), which its settle-up still offers and only members can pay.
+ */
+export async function settlesInPairs(tx: Tx, groupId: string): Promise<boolean> {
+	const [group] = await tx.select({ settings: khGroup.settings }).from(khGroup).where(eq(khGroup.id, groupId));
+	return group?.settings.simplify === false;
+}
+
+/** What the pair debts naming `personId` leave open, per currency: what they owe and are owed, added up. */
+export function openInPairs(pairs: ReadonlyArray<PairDebt>, personId: string): Amount[] {
+	const sums = new Map<string, number>();
+	for (const pair of pairs) {
+		if (pair.from === personId || pair.to === personId) {
+			sums.set(pair.currency, (sums.get(pair.currency) ?? 0) + pair.amount);
+		}
+	}
+	return [...sums].map(([currency, amountMinor]) => ({ currency, amountMinor })).sort(byCurrency);
 }

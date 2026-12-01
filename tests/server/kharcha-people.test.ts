@@ -12,6 +12,7 @@ import * as me from "@/server/kharcha/me/service";
 import * as payments from "@/server/kharcha/payments/service";
 import { befriend, ensurePerson, mergePerson } from "@/server/kharcha/people";
 import * as recurring from "@/server/kharcha/recurring/service";
+import { revOf } from "@/server/kharcha/rev";
 import { importSpend } from "@/server/kharcha/spend/import";
 import { saveSearch } from "@/server/kharcha/spend/saved";
 import { createTestDb } from "../utils/test-db";
@@ -342,12 +343,45 @@ describe("when an account goes", () => {
 		expect(await env.db.select().from(schema.khGroup).where(eq(schema.khGroup.id, alone.id))).toEqual([]);
 		expect(await env.db.select().from(schema.khPerson).where(eq(schema.khPerson.id, contact))).toEqual([]);
 		const [kept] = await env.db.select().from(schema.khPerson).where(eq(schema.khPerson.id, maya));
-		expect(kept).toMatchObject({ userId: null, displayName: "Maya" });
+		// Without its address too (S4): nobody emails it, and an account that verifies it later starts afresh.
+		expect(kept).toMatchObject({ userId: null, displayName: "Maya", email: null });
 		// Asha's side doesn't change: Maya still owes her, under Maya's name.
 		expect(await me.getBalances(as("asha"))).toEqual({ owed: [], owe: [{ currency: "NPR", amountMinor: 1_500 }] });
 		expect(
 			(await friends.listFriends(as("asha"))).map((friend) => [friend.person.name, friend.person.hasAccount]),
 		).toEqual([["Maya", false]]);
 		await expectLedgerConsistent(env.db);
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("whoever added someone by address keeps the name they gave once that person joins (S5)", async () => {
+		const mom = (await friends.addFriend(as("maya"), { name: "Mom", email: "asha@example.com" })).person.id;
+		expect(await personOf("asha")).toBe(mom);
+		const [friend] = await friends.listFriends(as("maya"));
+		expect(friend?.person.name).toBe("Mom");
+	});
+
+	it("a merge moves the rev of everyone who shared a group with the one who goes (S6)", async () => {
+		await env.db
+			.insert(schema.user)
+			.values({ id: "bikash", name: "Bikash", email: "bikash@example.com", emailVerified: true });
+		const bikash = await personOf("bikash");
+		await personOf("asha");
+		await friends.addFriend(as("maya"), { name: "Bikash", email: "bikash@example.com" });
+		const contact = (await friends.addFriend(as("maya"), { name: "A." })).person.id;
+		await groups.createGroup(as("maya"), {
+			name: "Flat",
+			kind: "home",
+			color: "teal",
+			currency: "NPR",
+			startOn: null,
+			endOn: null,
+			memberIds: [contact, bikash],
+		});
+		const before = await revOf(env.db, "bikash");
+		// The contact was Asha all along: it merges into her person.
+		await friends.setFriendEmail(as("maya"), { personId: contact, email: "asha@example.com", invite: false });
+		expect(await revOf(env.db, "bikash")).toBeGreaterThan(before);
 	});
 });

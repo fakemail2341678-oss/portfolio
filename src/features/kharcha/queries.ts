@@ -1,5 +1,11 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import { deleteKharchaBudget, listKharchaBudgets } from "@/functions/kharcha/budgets";
+import type { Versioned } from "@/components/crud/use-crud-form";
+import {
+	createKharchaBudget,
+	deleteKharchaBudget,
+	listKharchaBudgets,
+	updateKharchaBudget,
+} from "@/functions/kharcha/budgets";
 import {
 	createKharchaComment,
 	deleteKharchaComment,
@@ -46,6 +52,10 @@ import {
 import { acceptKharchaInvite, inviteKharchaFriend } from "@/functions/kharcha/invites";
 import { getKharchaInvite } from "@/functions/kharcha/join";
 import {
+	createKharchaCategory,
+	createKharchaMethod,
+	createKharchaRule,
+	createKharchaTag,
 	deleteKharchaCategory,
 	deleteKharchaMethod,
 	deleteKharchaRule,
@@ -54,6 +64,10 @@ import {
 	reorderKharchaCategories,
 	reorderKharchaMethods,
 	reorderKharchaRules,
+	updateKharchaCategory,
+	updateKharchaMethod,
+	updateKharchaRule,
+	updateKharchaTag,
 } from "@/functions/kharcha/lists";
 import {
 	completeKharchaOnboarding,
@@ -71,10 +85,12 @@ import {
 } from "@/functions/kharcha/payments";
 import { createKharchaDraft, deleteKharchaDraft, getKharchaUploadSettings } from "@/functions/kharcha/receipts";
 import {
+	createKharchaRecurring,
 	deleteKharchaRecurring,
 	listKharchaRecurring,
 	setKharchaRecurringPaused,
 	skipKharchaRecurring,
+	updateKharchaRecurring,
 } from "@/functions/kharcha/recurring";
 import { getKharchaSettleUp, remindKharchaFriend } from "@/functions/kharcha/settle";
 import {
@@ -93,11 +109,14 @@ import { kharchaKeys } from "./keys";
 import type {
 	AddFriendInput,
 	BulkInput,
+	CreateBudgetInput,
+	CreateCategoryInput,
 	CreateCommentInput,
 	CreateDraftInput,
 	CreateExpenseInput,
 	CreateGroupInput,
 	CreatePaymentInput,
+	CreateRuleInput,
 	FriendEmailInput,
 	ImportInput,
 	InviteInput,
@@ -107,16 +126,26 @@ import type {
 	PeopleInput,
 	ProfileInput,
 	ReactInput,
+	RepeatExpenseInput,
 	SettleUpInput,
 	SkipRecurringInput,
+	UpdateCategoryInput,
 	UpdateCommentInput,
 	UpdateExpenseInput,
 	UpdateFriendInput,
 	UpdateGroupInput,
+	UpdateMethodInput,
 	UpdatePaymentInput,
+	UpdateRuleInput,
 } from "./schema";
 import type { InsightsInput, SpendChartInput, SpendListInput, StatementInput } from "./search";
 import type { KharchaLists } from "./types";
+
+/** What the budget form sends: a new budget, or (with `month`) a monthly one's own amount for this month with its save. */
+export type BudgetFormInput = CreateBudgetInput & { month?: { month: string; amountMinor: number | null } };
+
+/** A list form's save: a new item's fields, or (`edit`) the changed item with its id. */
+export type ListSave<New, Edit> = { fields: New; edit?: undefined } | { fields?: undefined; edit: Edit };
 
 /** The lists the caller orders themselves (tags run by name). */
 type OrderedList = "categories" | "methods" | "rules";
@@ -245,6 +274,58 @@ export const kharchaStatementQueryOptions = (userId: string, input: StatementInp
  * after it landed finds nothing: done (`deletedAlready`, 0321).
  */
 export const kharchaMutations = {
+	/** The budget form's new budget (useCrudForm, decision 0360). */
+	createBudget: () =>
+		mutationOptions({
+			mutationFn: ({ month: _month, ...data }: BudgetFormInput) => createKharchaBudget({ data }),
+		}),
+	/** The budget form's save: its version travels as the form hook's `updatedAt`; this month's own amount with it. */
+	updateBudget: () =>
+		mutationOptions({
+			mutationFn: ({ id, updatedAt, amountMinor, startsOn, month }: BudgetFormInput & Versioned) =>
+				updateKharchaBudget({
+					data: { budgetId: id, version: Number(updatedAt), amountMinor, startsOn, ...(month ? { month } : {}) },
+				}),
+		}),
+	/** "Repeat…" on an expense (useCrudForm). */
+	createRecurring: () =>
+		mutationOptions({ mutationFn: (data: RepeatExpenseInput) => createKharchaRecurring({ data }) }),
+	/** A recurring expense's cadence and end; its version travels as the form hook's `updatedAt`. */
+	updateRecurring: () =>
+		mutationOptions({
+			mutationFn: ({ id, updatedAt, expenseId: _expenseId, ...cadence }: RepeatExpenseInput & Versioned) =>
+				updateKharchaRecurring({ data: { ...cadence, recurringId: id, version: Number(updatedAt) } }),
+		}),
+	/*
+	 * The Settings tabs' forms (useCrudForm, decision 0360): a new item of a list, or with its
+	 * `id` one changed (unversioned: the last save wins). Each answers with all the lists.
+	 */
+	saveCategory: () =>
+		mutationOptions({
+			mutationFn: ({ edit, fields }: ListSave<CreateCategoryInput, UpdateCategoryInput>) =>
+				edit ? updateKharchaCategory({ data: edit }) : createKharchaCategory({ data: fields }),
+		}),
+	/** A tag or a method by its name: from Settings, or a tag typed in the expense dialog (made before the expense is sent). */
+	saveName: () =>
+		mutationOptions({
+			mutationFn: ({
+				list,
+				edit,
+				fields,
+			}: { list: "tag" | "method" } & ListSave<{ name: string }, UpdateMethodInput>) =>
+				list === "tag"
+					? edit
+						? updateKharchaTag({ data: { id: edit.id, name: edit.name } })
+						: createKharchaTag({ data: fields })
+					: edit
+						? updateKharchaMethod({ data: edit })
+						: createKharchaMethod({ data: fields }),
+		}),
+	saveRule: () =>
+		mutationOptions({
+			mutationFn: ({ edit, fields }: ListSave<CreateRuleInput, UpdateRuleInput>) =>
+				edit ? updateKharchaRule({ data: edit }) : createKharchaRule({ data: fields }),
+		}),
 	/** Task 94: a budget gone (its alerts with it). */
 	deleteBudget: () =>
 		mutationOptions({

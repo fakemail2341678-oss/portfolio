@@ -200,3 +200,30 @@ describe("senders", () => {
 		expect(await env.db.select().from(khInvite)).toHaveLength(2);
 	});
 });
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("before the next job runs, the day it last rolled up is counted as it stands, not as it was then (T8)", async () => {
+		await activity();
+		// The job ran now: today is stored with what it had then.
+		await rollupDaily(env.db);
+		await expenses.createExpense(as("maya"), {
+			groupId: null,
+			kind: "expense",
+			title: "Tea",
+			merchant: "",
+			notes: "",
+			amountMinor: 5_000,
+			currency: "NPR",
+			spentOn: today,
+		});
+		const [stored] = await env.db.select().from(khDailyStat).where(eq(khDailyStat.day, today));
+		expect(stored?.expenses).toBe(1);
+		// Tomorrow at 00:45, before its job: today is yesterday, with everything that happened in it.
+		const tomorrow = new Date(new Date(`${today}T00:00:00Z`).getTime() + 86_400_000 + 45 * 60_000);
+		const overview = await getOverview(env.db, tomorrow);
+		expect(overview.days.find((day) => day.day === today)).toMatchObject({ expenses: 2 });
+		// Nothing stored yet (a new install): the trend is counted as it stands too.
+		await env.db.delete(khDailyStat);
+		expect((await getOverview(env.db, tomorrow)).days.find((day) => day.day === today)).toMatchObject({ expenses: 2 });
+	});
+});

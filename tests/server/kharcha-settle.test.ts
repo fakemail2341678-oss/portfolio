@@ -11,7 +11,7 @@ import {
 } from "@/features/kharcha/threads/lib/predict";
 import type { KharchaPerson } from "@/features/kharcha/types";
 import { newId } from "@/lib/crud/write";
-import { khActivity, khSettings } from "@/server/db/schema";
+import { khActivity, khNotification, khSettings } from "@/server/db/schema";
 import type { ReminderEmail } from "@/server/kharcha/access";
 import * as expenses from "@/server/kharcha/expenses/service";
 import * as friends from "@/server/kharcha/friends/service";
@@ -591,5 +591,143 @@ describe("payments and the trash before the server answers (decision 0328)", () 
 			version: saved.version,
 			amountMinor: 90_000,
 		});
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("an expense's or a group's save sent again after it landed is a repeat: one history line, one notice (S1)", async () => {
+		const { maya, asha, bikash, group } = await trip();
+		const [made] = (await threads.getGroupThread(as("maya"), group)).items.flatMap((item) =>
+			item.type === "expense" ? [item.expense] : [],
+		);
+		if (!made) throw new TypeError("the trip has its dinner");
+		const full = await expenses.getExpense(as("maya"), made.id);
+		// Exact amounts: a split whose keys the jsonb column gives back in another order.
+		const edit = {
+			expenseId: made.id,
+			version: full.version,
+			kind: "expense" as const,
+			title: "Dinner at Lakeside",
+			merchant: "",
+			notes: "",
+			amountMinor: 300_000,
+			currency: "NPR" as const,
+			spentOn: today,
+			payers: [{ person: maya, amount: 300_000 }],
+			split: {
+				method: "exact" as const,
+				parts: [
+					{ person: maya, amount: 100_000 },
+					{ person: asha, amount: 150_000 },
+					{ person: bikash, amount: 50_000 },
+				],
+			},
+		};
+		const saved = await expenses.updateExpense(as("maya"), edit);
+		const lines = async () =>
+			(await env.db.select().from(khActivity).where(eq(khActivity.expenseId, made.id))).filter(
+				(line) => line.kind === "expense.updated",
+			).length;
+		const notices = async () =>
+			(await env.db.select().from(khNotification).where(eq(khNotification.expenseId, made.id))).length;
+		const [history, told] = [await lines(), await notices()];
+		const again = await expenses.updateExpense(as("maya"), edit);
+		expect(again).toMatchObject({ version: saved.version, title: "Dinner at Lakeside" });
+		expect([await lines(), await notices()]).toEqual([history, told]);
+		// A different edit from the same version is still stale.
+		expect(await code(expenses.updateExpense(as("maya"), { ...edit, title: "Lunch" }))).toBe("CONFLICT");
+		await expectLedgerConsistent(env.db);
+
+		const current = await groups.getGroup(as("maya"), group);
+		const details = {
+			groupId: group,
+			version: current.version,
+			name: "Pokhara, again",
+			kind: current.kind,
+			color: current.color,
+			icon: current.icon,
+			currency: "NPR" as const,
+			startOn: null,
+			endOn: null,
+			defaultSplit: "shares" as const,
+			simplify: false,
+		};
+		const renamed = await groups.updateGroup(as("maya"), details);
+		expect(await groups.updateGroup(as("maya"), details)).toMatchObject({ version: renamed.version });
+	});
+
+	it("with simplify off, nobody leaves while pair debts name them, though their net is zero (S2)", async () => {
+		const { maya, asha, bikash, group } = await trip(false);
+		// Bikash pays 6,000 for the three: Maya's net is back to zero, but she owes Bikash and Asha owes her.
+		await expenses.createExpense(
+			as("bikash"),
+			expense({
+				groupId: group,
+				amountMinor: 600_000,
+				payers: [{ person: bikash, amount: 600_000 }],
+				split: { method: "equal", people: [maya, asha, bikash] },
+			}),
+		);
+		expect((await netsOf("maya", group))[maya] ?? 0).toBe(0);
+		expect(await code(groups.leaveGroup(as("maya"), group))).toBe("FORBIDDEN");
+		expect(await code(groups.removeMember(as("maya"), group, asha))).toBe("FORBIDDEN");
+	});
+
+	it("simplify can't be turned off while someone who left would be owed or owe pair by pair (S2)", async () => {
+		const { maya, asha, bikash, group } = await trip();
+		await expenses.createExpense(
+			as("bikash"),
+			expense({
+				groupId: group,
+				amountMinor: 600_000,
+				payers: [{ person: bikash, amount: 600_000 }],
+				split: { method: "equal", people: [maya, asha, bikash] },
+			}),
+		);
+		// Simplified, Maya is settled: she may leave, and the group passes to Asha.
+		await groups.leaveGroup(as("maya"), group);
+		const current = await groups.getGroup(as("asha"), group);
+		const off = {
+			groupId: group,
+			version: current.version,
+			name: current.name,
+			kind: current.kind,
+			color: current.color,
+			icon: current.icon,
+			currency: "NPR" as const,
+			startOn: null,
+			endOn: null,
+			defaultSplit: "equal" as const,
+			simplify: false,
+		};
+		expect(await code(groups.updateGroup(as("asha"), off))).toBe("FORBIDDEN");
+	});
+
+	it("an edit of what was handed over in another currency leaves a line of history (S10)", async () => {
+		const { asha, maya, group } = await trip();
+		const paid = await payments.createPayment(
+			as("asha"),
+			payment({
+				groupId: group,
+				fromId: asha,
+				toId: maya,
+				amountMinor: 100_000,
+				paid: { currency: "USD", amountMinor: 750, rate: "0.0075" },
+			}),
+		);
+		const before = (await env.db.select().from(khActivity).where(eq(khActivity.paymentId, paid.id))).length;
+		await payments.updatePayment(as("asha"), {
+			paymentId: paid.id,
+			version: paid.version,
+			amountMinor: 100_000,
+			currency: "NPR",
+			paid: { currency: "USD", amountMinor: 800, rate: "0.008" },
+			method: "",
+			note: "",
+			paidOn: today,
+		});
+		const after = await env.db.select().from(khActivity).where(eq(khActivity.paymentId, paid.id));
+		expect(after.length).toBeGreaterThan(before);
+		expect(after.some((line) => line.kind === "payment.updated")).toBe(true);
 	});
 });

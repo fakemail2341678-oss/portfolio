@@ -463,3 +463,42 @@ describe("The CSV import", () => {
 		expect(await code(importSpend(as("guest"), { key: crypto.randomUUID(), rows }))).toBe("FORBIDDEN");
 	});
 });
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("a negated field keeps the rows where it is empty: -group: lists every expense outside the group (T3)", async () => {
+		await world();
+		const outside = await titles("maya", '-group:"pokhara trip"');
+		expect(outside).toContain("Rice");
+		expect(outside).toContain("Daraz return");
+		expect(outside).not.toContain("Dinner");
+		// A payment with no method is no `method:esewa` payment.
+		expect(await titles("asha", "type:payment -method:card")).toEqual(["payment: for dinner"]);
+	});
+
+	it("a chart by tag counts an expense with two tags in both bars and in its total once (T4)", async () => {
+		const w = await world();
+		const home = (await lists.createTag(as("maya"), "home")).tags.find((tag) => tag.name === "home")?.id ?? "";
+		await expenses.updateExpense(as("maya"), {
+			...base,
+			expenseId: w.rice.id,
+			version: w.rice.version,
+			title: "Rice",
+			merchant: "Bhatbhateni",
+			amountMinor: 100_000,
+			tagIds: [w.work, home],
+		});
+		const chart = await spend.spendChart(as("maya"), { q: "rice", groupBy: "tag" });
+		const [npr] = chart.currencies;
+		expect(npr?.buckets.map((each) => each.amountMinor)).toEqual([100_000, 100_000]);
+		expect(npr?.total).toBe(100_000);
+	});
+
+	it("a saved searches' order names each of them once (T6)", async () => {
+		const [food, big] = [
+			...(await saved.saveSearch(as("maya"), { name: "Food", query: "category:food" })),
+			...(await saved.saveSearch(as("maya"), { name: "Big", query: "amount>1000" })).slice(1),
+		];
+		if (!food || !big) throw new Error("two searches");
+		expect(await code(saved.reorderSearches(as("maya"), [food.id, food.id]))).toBe("NOT_FOUND");
+	});
+});

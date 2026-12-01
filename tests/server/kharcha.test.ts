@@ -503,7 +503,13 @@ describe("Kharcha: groups", () => {
 		};
 		const saved = await groups.updateGroup(as("maya"), { ...fields, version: group.version });
 		expect(saved).toMatchObject({ name: "Mustang trip", settings: { defaultSplit: "shares", simplify: false } });
-		expect(await code(groups.updateGroup(as("maya"), { ...fields, version: group.version }))).toBe("CONFLICT");
+		// The same save sent again is a repeat (decision 0360); another from the old version is stale.
+		expect(await groups.updateGroup(as("maya"), { ...fields, version: group.version })).toMatchObject({
+			version: saved.version,
+		});
+		expect(await code(groups.updateGroup(as("maya"), { ...fields, name: "Manang trip", version: group.version }))).toBe(
+			"CONFLICT",
+		);
 	});
 });
 
@@ -526,5 +532,17 @@ describe("Kharcha: friends", () => {
 			hidden: true,
 		});
 		expect(hidden).toMatchObject({ nickname: "Sita didi", hidden: true, person: { name: "Sita didi" } });
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("a friend already on the list is added again at the friends quota; only a new one counts (S8)", async () => {
+		await env.db.insert(schema.khSettings).values({ settings: { quotas: { friends: 1 } } });
+		const asha = await friends.addFriend(as("maya"), { name: "Asha", email: "asha@example.com" });
+		// At the quota: Asha again, by her address, is no new friend.
+		expect(await friends.addFriend(as("maya"), { name: "Asha", email: "asha@example.com" })).toMatchObject({
+			person: { id: asha.person.id },
+		});
+		expect(await code(friends.addFriend(as("maya"), { name: "Bikash" }))).toBe("FORBIDDEN");
 	});
 });

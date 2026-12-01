@@ -1,14 +1,17 @@
 import { formOptions, useStore } from "@tanstack/react-form";
-import { toast } from "sonner";
 import { z } from "zod";
+import { useCrudForm } from "@/components/crud/use-crud-form";
 import { FormDialog } from "@/components/dialogs/form-dialog";
-import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
-import { createKharchaRecurring, updateKharchaRecurring } from "@/functions/kharcha/recurring";
+import { formValidators, useAppForm } from "@/components/forms";
 import { addDays, isoDateInstant } from "@/lib/i18n/date-only";
 import { formatDate } from "@/lib/i18n/intl";
 import { isoDate } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { cadenceLabel, UNIT_LABELS } from "../../budgets/labels";
+import { kharchaKeys } from "../../keys";
+import { kharchaMutations } from "../../queries";
+import type { RepeatExpenseInput } from "../../schema";
+import { useKharchaUserId } from "../../shell/hooks/use-kharcha-actions";
 import type { RecurringView } from "../../types";
 import { firstOnOrAfter, RECURRING_EVERY_MAX, RECURRING_UNITS, type RecurringUnit } from "../lib/cadence";
 
@@ -36,7 +39,27 @@ type Props = {
 const day = (value: string) => formatDate(isoDateInstant(value), { dateStyle: "medium", timeZone: "UTC" });
 
 export default function RepeatDialog({ from, today, onSaved, onClose }: Props) {
+	const userId = useKharchaUserId();
 	const existing = "recurring" in from ? from.recurring : null;
+	// Through the form hook (decision 0360): a stale edit offers Reload.
+	const crud = useCrudForm({
+		item: existing ? { id: existing.id, updatedAt: String(existing.version) } : undefined,
+		toInput: (value: z.input<typeof schema>): RepeatExpenseInput => ({
+			expenseId: "expenseId" in from ? from.expenseId : (existing?.id ?? ""),
+			unit: value.unit,
+			every: value.every,
+			endsOn: value.ends && value.endsOn ? value.endsOn : null,
+		}),
+		create: kharchaMutations.createRecurring(),
+		update: kharchaMutations.updateRecurring(),
+		invalidate: [],
+		reload: kharchaKeys.recurring(userId),
+		messages: { created: () => m.kharcha_recurring_saved(), saved: () => m.kharcha_recurring_saved() },
+		onSaved: (saved) => {
+			onSaved(saved);
+			onClose();
+		},
+	});
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: {
@@ -47,28 +70,7 @@ export default function RepeatDialog({ from, today, onSaved, onClose }: Props) {
 			},
 			validators: formValidators(schema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			try {
-				const cadence = {
-					unit: value.unit,
-					every: value.every,
-					endsOn: value.ends && value.endsOn ? value.endsOn : null,
-				};
-				onSaved(
-					existing
-						? await updateKharchaRecurring({
-								data: { recurringId: existing.id, version: existing.version, ...cadence },
-							})
-						: await createKharchaRecurring({
-								data: { expenseId: (from as { expenseId: string }).expenseId, ...cadence },
-							}),
-				);
-				toast.success(m.kharcha_recurring_saved());
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	const values = useStore(form.store, (state) => state.values);
 	const start = existing ? (existing.lastMadeOn ?? existing.startsOn) : (from as { spentOn: string }).spentOn;
@@ -84,6 +86,7 @@ export default function RepeatDialog({ from, today, onSaved, onClose }: Props) {
 				description={m.kharcha_recurring_description()}
 				submitLabel={m.kharcha_settings_save()}
 				onClose={onClose}
+				stale={crud.stale}
 				className="sm:max-w-lg"
 				data-testid="kharcha-repeat-dialog"
 			>

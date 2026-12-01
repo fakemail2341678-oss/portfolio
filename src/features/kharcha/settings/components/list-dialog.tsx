@@ -1,22 +1,22 @@
 import { formOptions, useStore } from "@tanstack/react-form";
 import { useId } from "react";
-import { toast } from "sonner";
 import { z } from "zod";
+import { useCrudForm } from "@/components/crud/use-crud-form";
 import { FormDialog } from "@/components/dialogs/form-dialog";
-import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
-import {
-	createKharchaCategory,
-	createKharchaMethod,
-	createKharchaRule,
-	createKharchaTag,
-	updateKharchaCategory,
-	updateKharchaMethod,
-	updateKharchaRule,
-	updateKharchaTag,
-} from "@/functions/kharcha/lists";
+import { formValidators, useAppForm } from "@/components/forms";
 import { required } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
-import { CATEGORY_NAME_MAX, MERCHANT_MAX, METHOD_MAX, TAG_NAME_MAX } from "../../schema";
+import { kharchaMutations, type ListSave } from "../../queries";
+import {
+	CATEGORY_NAME_MAX,
+	type CreateCategoryInput,
+	type CreateRuleInput,
+	MERCHANT_MAX,
+	METHOD_MAX,
+	TAG_NAME_MAX,
+	type UpdateCategoryInput,
+	type UpdateRuleInput,
+} from "../../schema";
 import {
 	CATEGORY_ICONS,
 	type CategoryView,
@@ -37,6 +37,19 @@ export type ListDialog =
 	| { kind: "rule"; rule?: RuleView };
 
 type Props = { lists: KharchaLists; onSaved: (lists: KharchaLists) => void; onClose: () => void };
+
+/**
+ * What each list form does once saved, through the form hook (decision 0360): Settings redraws
+ * from the answer (all the lists), the toast says so, the dialog closes. Unversioned: nothing to reload.
+ */
+const listSaved = (onSaved: Props["onSaved"], onClose: Props["onClose"]) => ({
+	invalidate: [],
+	messages: { created: () => m.kharcha_settings_saved() },
+	onSaved: (lists: KharchaLists) => {
+		onSaved(lists);
+		onClose();
+	},
+});
 
 /** The Settings tabs' forms (loaded with the first one opened): each saves, says so, and closes. */
 export default function ListDialogs({ dialog, ...props }: Props & { dialog: ListDialog }) {
@@ -61,6 +74,14 @@ const categorySchema = z.object({
 
 function CategoryDialog({ category, lists: _lists, onSaved, onClose }: Props & { category?: CategoryView }) {
 	const name = useId();
+	const crud = useCrudForm({
+		toInput: (value: z.input<typeof categorySchema>): ListSave<CreateCategoryInput, UpdateCategoryInput> => {
+			const fields = { name: value.name.trim(), icon: value.icon, color: value.color };
+			return category ? { edit: { ...fields, id: category.id, archived: value.archived } } : { fields };
+		},
+		create: kharchaMutations.saveCategory(),
+		...listSaved(onSaved, onClose),
+	});
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: {
@@ -71,20 +92,7 @@ function CategoryDialog({ category, lists: _lists, onSaved, onClose }: Props & {
 			},
 			validators: formValidators(categorySchema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			try {
-				const fields = { name: value.name.trim(), icon: value.icon, color: value.color };
-				onSaved(
-					category
-						? await updateKharchaCategory({ data: { ...fields, id: category.id, archived: value.archived } })
-						: await createKharchaCategory({ data: fields }),
-				);
-				toast.success(m.kharcha_settings_saved());
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	const color = useStore(form.store, (state) => state.values.color);
 	return (
@@ -136,29 +144,23 @@ function CategoryDialog({ category, lists: _lists, onSaved, onClose }: Props & {
 function NameDialog({ kind, item, onSaved, onClose }: Props & { kind: "tag" | "method"; item?: TagView | MethodView }) {
 	const max = kind === "tag" ? TAG_NAME_MAX : METHOD_MAX;
 	const method = item && "archived" in item ? item : undefined;
+	const schema = z.object({ name: required({ max }), archived: z.boolean() });
+	const crud = useCrudForm({
+		toInput: (value: z.input<typeof schema>) => {
+			const name = value.name.trim();
+			return item
+				? { list: kind, edit: { id: item.id, name, archived: value.archived } }
+				: { list: kind, fields: { name } };
+		},
+		create: kharchaMutations.saveName(),
+		...listSaved(onSaved, onClose),
+	});
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: { name: item?.name ?? "", archived: method?.archived ?? false },
-			validators: formValidators(z.object({ name: required({ max }), archived: z.boolean() })),
+			validators: formValidators(schema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			const name = value.name.trim();
-			try {
-				const saved =
-					kind === "tag"
-						? item
-							? await updateKharchaTag({ data: { id: item.id, name } })
-							: await createKharchaTag({ data: { name } })
-						: item
-							? await updateKharchaMethod({ data: { id: item.id, name, archived: value.archived } })
-							: await createKharchaMethod({ data: { name } });
-				onSaved(saved);
-				toast.success(m.kharcha_settings_saved());
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	const title =
 		kind === "tag"
@@ -207,6 +209,20 @@ const ruleSchema = z.object({
 });
 
 function RuleDialog({ rule, lists, onSaved, onClose }: Props & { rule?: RuleView }) {
+	const crud = useCrudForm({
+		toInput: (value: z.input<typeof ruleSchema>): ListSave<CreateRuleInput, UpdateRuleInput> => {
+			const fields = {
+				match: value.match,
+				pattern: value.pattern.trim(),
+				categoryId: value.categoryId === NONE ? null : value.categoryId,
+				tagIds: value.tagIds,
+				methodId: value.methodId === NONE ? null : value.methodId,
+			};
+			return rule ? { edit: { ...fields, id: rule.id } } : { fields };
+		},
+		create: kharchaMutations.saveRule(),
+		...listSaved(onSaved, onClose),
+	});
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: {
@@ -218,26 +234,7 @@ function RuleDialog({ rule, lists, onSaved, onClose }: Props & { rule?: RuleView
 			},
 			validators: formValidators(ruleSchema),
 		}),
-		onSubmit: async ({ value, formApi }) => {
-			const fields = {
-				match: value.match,
-				pattern: value.pattern.trim(),
-				categoryId: value.categoryId === NONE ? null : value.categoryId,
-				tagIds: value.tagIds,
-				methodId: value.methodId === NONE ? null : value.methodId,
-			};
-			try {
-				onSaved(
-					rule
-						? await updateKharchaRule({ data: { ...fields, id: rule.id } })
-						: await createKharchaRule({ data: fields }),
-				);
-				toast.success(m.kharcha_settings_saved());
-				onClose();
-			} catch (error) {
-				handleSaveError(formApi, error);
-			}
-		},
+		...crud.formProps,
 	});
 	const live = <T extends { archived: boolean; id: string }>(
 		items: ReadonlyArray<T>,

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { BookOpenIcon, HandCoinsIcon, type LucideIcon, PlayIcon, ReceiptIcon, ScaleIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/components/errors/error-page";
 import { Page } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -82,18 +83,23 @@ function TryButton() {
 	const { refresh } = useAuthNavigation();
 	const start = async () => {
 		setPending(true);
-		// Loaded on demand: most visitors never press it.
-		const { authClient } = await import("@/lib/auth-client");
-		setGuestScope("kharcha");
-		const { error } = await authClient.signIn.anonymous();
-		if (error) {
+		try {
+			// Loaded on demand: most visitors never press it.
+			const { authClient } = await import("@/lib/auth-client");
+			setGuestScope("kharcha");
+			const { error } = await authClient.signIn.anonymous();
+			if (error) {
+				toast.error(error.status === 429 ? m.kharcha_try_rate_limited() : authErrorMessage(error));
+				return;
+			}
+			// Re-runs the landing's guard, which sends the new guest to Home.
+			await refresh();
+		} catch (error) {
+			// Offline, or the chunk didn't load: the button comes back to be pressed again.
+			toast.error(errorMessage(error));
+		} finally {
 			setPending(false);
-			toast.error(error.status === 429 ? m.kharcha_try_rate_limited() : authErrorMessage(error));
-			return;
 		}
-		// Re-runs the landing's guard, which sends the new guest to Home.
-		await refresh();
-		setPending(false);
 	};
 	return (
 		<Button size="lg" onClick={() => void start()} disabled={pending} aria-busy={pending} data-testid="kharcha-try">

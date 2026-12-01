@@ -103,6 +103,8 @@ export async function addPayment(tx: Tx, actorId: string, input: NewPayment): Pr
 		"Payment",
 	);
 	await writeLedger(tx, { payment });
+	// Someone who left while it was being written (writeLedger waited for them) owes nothing by it.
+	if (payment.groupId) await assertFormerSettled(tx, payment.groupId);
 	await befriend(tx, [[payment.fromPerson, payment.toPerson]]);
 	await recordActivity(tx, actorId, scopeOf(payment), { kind: "payment.created", paymentId: payment.id });
 	await bumpRevs(tx, await touched(tx, payment.groupId, [actorId, payment.fromPerson, payment.toPerson]));
@@ -249,6 +251,10 @@ export async function updatePayment({ db, user }: KharchaServices, input: Update
 			paidOn: row.paidOn,
 			method: row.method,
 			note: row.note,
+			// What was handed over in another currency is part of the edit too.
+			paidCurrency: row.paidCurrency,
+			paidAmountMinor: row.paidAmountMinor,
+			rate: row.rate,
 		});
 		await recordActivity(
 			tx,

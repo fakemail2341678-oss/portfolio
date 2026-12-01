@@ -60,7 +60,9 @@ export function suggest(text: string, caret: number, vocabulary: Vocabulary): Su
 			.filter((value) => value.toLocaleLowerCase() !== typed.toLocaleLowerCase())
 			.slice(0, SUGGESTIONS_MAX)
 			.map((value): Suggestion => ({ insert: printValue(value), kind: "value", field: known }));
-		return { from: valueStart, to: end, items };
+		// The value under the caret ends at the next comma: `tag:trip,wo|rk,home` keeps ",home".
+		const comma = text.slice(caret, end).indexOf(",");
+		return { from: valueStart, to: comma === -1 ? end : caret + comma, items };
 	}
 	const typed = word.startsWith("-") ? word.slice(1) : word;
 	if (typed === "") return NONE;
@@ -85,6 +87,7 @@ export function applySuggestion(
 ): { text: string; caret: number } {
 	const head = text.slice(0, suggestions.from) + item.insert;
 	const tail = text.slice(suggestions.to);
-	const space = item.kind === "value" && !tail.startsWith(" ") ? " " : "";
+	// No space before the rest of a list (`,home`), nor where one already follows.
+	const space = item.kind === "value" && !/^[\s,]/u.test(tail) ? " " : "";
 	return { text: head + space + tail, caret: head.length + space.length };
 }

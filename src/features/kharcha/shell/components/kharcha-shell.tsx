@@ -98,6 +98,20 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 	const [paletteOpen, setPaletteOpen] = useState(false);
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
 	const [dialog, setDialog] = useState<ShellDialog | null>(null);
+	// A save refused after its dialog closed opens it again, but never over another the caller has open:
+	// it waits for that one to close.
+	const [waiting, setWaiting] = useState<ShellDialog[]>([]);
+	const open = useRef(dialog);
+	open.current = dialog;
+	const giveBack = (returned: ShellDialog) => {
+		if (open.current === null) setDialog(returned);
+		else setWaiting((list) => [...list, returned]);
+	};
+	const [next, ...later] = waiting;
+	if (dialog === null && next) {
+		setDialog(next);
+		setWaiting(later);
+	}
 	const unread = useFreshness(session ? userId : "");
 	const actions: KharchaActions = {
 		openPalette: () => setPaletteOpen(true),
@@ -193,7 +207,7 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 								{...(dialog.with ? { with: dialog.with } : {})}
 								{...(dialog.split ? { split: true } : {})}
 								{...(dialog.returned ? { returned: dialog.returned } : {})}
-								onReturned={(returned) => setDialog({ ...dialog, returned })}
+								onReturned={(returned) => giveBack({ ...dialog, returned })}
 							/>
 						) : dialog.action === "settle" ? (
 							<SettleDialog
@@ -202,7 +216,7 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 								start={dialog.start}
 								onClose={() => setDialog(null)}
 								{...(dialog.returned ? { returned: dialog.returned } : {})}
-								onReturned={(returned) => setDialog({ ...dialog, returned })}
+								onReturned={(returned) => giveBack({ ...dialog, returned })}
 							/>
 						) : (
 							<CreateDialog
@@ -211,7 +225,7 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 								userId={userId}
 								onClose={() => setDialog(null)}
 								{...(dialog.returned ? { returned: dialog.returned } : {})}
-								onReturned={(returned) => setDialog({ ...dialog, returned })}
+								onReturned={(returned) => giveBack({ ...dialog, returned })}
 							/>
 						)}
 					</Suspense>

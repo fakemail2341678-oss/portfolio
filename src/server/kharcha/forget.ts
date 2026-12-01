@@ -30,8 +30,8 @@ import { DRAFT_RECEIPTS, EXPENSE_RECEIPTS } from "./receipts/service";
  * - what is theirs alone goes: their personal expenses, the groups and shared expenses
  *   that held only them and their own name-only contacts, those contacts, their friend list;
  * - what they share with others stays, and so does their person, with its name and without
- *   its account (`kh_person.user_id` is set null by the foreign key), so the others'
- *   balances and history don't change.
+ *   its account (`kh_person.user_id` is set null by the foreign key) or its address, so the
+ *   others' balances and history don't change.
  *
  * A guest's Kharcha is a closed world (names only, no invites), so all of it goes. Called
  * for expired guests (`GuestData.forget`) and before an account is deleted
@@ -130,6 +130,12 @@ export async function forgetUsers(tx: Tx, userIds: ReadonlyArray<string>): Promi
 	const kept = await referenced(tx, own);
 	const gone = own.filter((id) => !kept.has(id));
 	if (gone.length > 0) await tx.delete(khPerson).where(inArray(khPerson.id, gone));
+	// Their own person stays without its address: nobody emails it any more, and an account that
+	// verifies the address later starts afresh instead of taking over what was theirs.
+	await tx
+		.update(khPerson)
+		.set({ email: null, mailedAt: null, unsubscribedAt: null })
+		.where(inArray(khPerson.id, people));
 }
 
 /** `forgetUsers` for one account, in its own transaction (Better Auth's `beforeDelete`). */

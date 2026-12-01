@@ -92,7 +92,12 @@ export const renameSearch = (services: KharchaServices, input: { id: string; nam
 export const reorderSearches = (services: KharchaServices, ids: ReadonlyArray<string>) =>
 	change(services, async (tx, me) => {
 		const mine = await searchesOf(tx, me.personId);
-		if (ids.length !== mine.length || ids.some((id) => !mine.some((search) => search.id === id))) {
+		// Each of the caller's searches once: `[a, a]` would leave another without a place of its own.
+		if (
+			new Set(ids).size !== ids.length ||
+			ids.length !== mine.length ||
+			ids.some((id) => !mine.some((search) => search.id === id))
+		) {
 			throw notFound("Saved search");
 		}
 		for (const [position, id] of ids.entries()) {

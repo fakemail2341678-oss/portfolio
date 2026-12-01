@@ -139,7 +139,8 @@ describe("a group's own writes", () => {
 		};
 		act(() => view.current.writes.save.mutate(input));
 		await waitFor(() => expect(view.current.shown?.name).toBe("Pokhara, again"));
-		expect(view.current.shown?.settings).toEqual({ defaultSplit: "shares", simplify: false });
+		// Simplify stays the server's until it lands: the suggestions shown are worked out with it (P7, decision 0360).
+		expect(view.current.shown?.settings).toEqual({ defaultSplit: "shares", simplify: group.settings.simplify });
 		expect(sent(server.updateKharchaGroup)?.version).toBe(group.version);
 		const error = new AppError("FORBIDDEN", "Only its members");
 		await act(async () => refuse(error));

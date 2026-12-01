@@ -64,15 +64,18 @@ async function peopleWithData(db: Db): Promise<number> {
 
 export async function getOverview(db: Db, now: Date = new Date()): Promise<KharchaOverview> {
 	const today = utcDay(now);
-	const startOfToday = new Date(`${today}T00:00:00Z`);
-	const [stored, live, week, month, people] = await Promise.all([
-		storedDays(db, addDays(today, 1 - TREND_DAYS), today),
-		countsPerDay(db, startOfToday, now),
+	const [saved, week, month, people] = await Promise.all([
+		storedDays(db, addDays(today, 1 - TREND_DAYS), addDays(today, 1)),
 		activeSince(db, new Date(`${addDays(today, -6)}T00:00:00Z`)),
 		activeSince(db, new Date(`${addDays(today, 1 - TREND_DAYS)}T00:00:00Z`)),
 		peopleWithData(db),
 	]);
-	// Today as it stands, not as the morning's rollup left it.
+	// The latest stored day was rolled up while it ran (today's after the job at 01:30, else
+	// yesterday's): it and what follows are counted as they stand, not as the rollup left them.
+	// With none stored yet (a new install), the whole trend is.
+	const from = saved.at(-1)?.day ?? addDays(today, 1 - TREND_DAYS);
+	const stored = saved.filter((row) => row.day < from);
+	const live = await countsPerDay(db, new Date(`${from}T00:00:00Z`), now);
 	const days = fillDays([...stored, ...live], today, TREND_DAYS);
 	const totals = Object.fromEntries(
 		KHARCHA_DAY_COUNTS.filter((key) => key !== "active").map((key) => [

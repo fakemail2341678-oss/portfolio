@@ -247,8 +247,11 @@ export function SpendView({ search }: { search: SpendSearch }) {
 							type: undefined,
 							category: undefined,
 							date: undefined,
+							shown: undefined,
 						})}
 					>
+						{/* What the controls were showing, for the fold without JavaScript (`spendQuery`); the transform drops it. */}
+						<input type="hidden" name="shown" value={q} />
 						<QueryInput
 							value={q}
 							vocabulary={vocabulary}

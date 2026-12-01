@@ -269,7 +269,10 @@ function fieldPair(term: FieldTerm, context: CompileContext): Pair {
 const termPair = (term: QueryTerm, context: CompileContext): Pair | null => {
 	const pair = term.kind === "text" ? textPair(term) : fieldPair(term, context);
 	if (!pair || !term.negated) return pair;
-	return { expense: not(pair.expense), payment: not(pair.payment) };
+	// "Not true", never `not`: a field that is empty (no group, no note) is null, and `not` of a
+	// null is null, so `-group:trip` would drop every expense outside a group.
+	const isNotTrue = (condition: SQL) => sql`(${condition}) is not true`;
+	return { expense: isNotTrue(pair.expense), payment: isNotTrue(pair.payment) };
 };
 
 /** Whether the query has `is:duplicate` (in any form): only then are the caller's duplicates looked for. */

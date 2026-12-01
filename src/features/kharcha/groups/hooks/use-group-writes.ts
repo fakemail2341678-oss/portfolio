@@ -30,7 +30,7 @@ export function useGroupWrites(userId: string, onSaveFailure?: (error: Error, in
 				row.startOn = input.startOn;
 				row.endOn = input.endOn;
 				row.settings.defaultSplit = input.defaultSplit;
-				row.settings.simplify = input.simplify;
+				// Simplify stays the server's until it lands: the suggestions shown are worked out by it.
 			}),
 		...(onSaveFailure ? { onFailure: onSaveFailure } : {}),
 	});

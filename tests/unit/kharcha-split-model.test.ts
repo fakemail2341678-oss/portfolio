@@ -6,6 +6,7 @@ import {
 	newDraft,
 	restField,
 	type SplitDraft,
+	withPeople,
 } from "@/features/kharcha/expenses/lib/split-model";
 
 /** The split step's remainder and its "Assigned X of Y" (Task 115a), on the comp's dinner: NPR 6,840 among four. */
@@ -56,5 +57,51 @@ describe("giveRest", () => {
 		const none = buildSplit(weights, amount, "NPR", "expense");
 		expect(restField(weights, none)).toBeNull();
 		expect(assignedOf(none, amount)).toBeNull();
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("an edited expense's draft offers the group's other members without putting them on it (F1)", () => {
+		const onIt = ["me", "asha", "bikash"];
+		for (const method of ["equal", "exact", "percent", "shares", "adjustment", "itemized"] as const) {
+			const draft = newDraft(onIt, "me", method);
+			const filled: SplitDraft = {
+				...draft,
+				exact: { me: "1000", asha: "1000", bikash: "1000" },
+				percent: { me: "50", asha: "25", bikash: "25" },
+				lines: [{ ...draft.lines[0], key: "l", label: "Dinner", amount: "3000", people: onIt }],
+			} as SplitDraft;
+			const before = buildSplit(filled, 300_000, "NPR", "expense");
+			// Sita joined the group since: she is offered, not charged.
+			const offered = withPeople(filled, [...onIt, "sita"], "me", false);
+			expect(offered.people).toContain("sita");
+			expect(offered.outside).toEqual(["sita"]);
+			expect(buildSplit(offered, 300_000, "NPR", "expense"), method).toEqual(before);
+		}
+		// Given something, she is on it.
+		const exactly = withPeople({ ...newDraft(onIt, "me", "exact") }, [...onIt, "sita"], "me", false);
+		const typed = { ...exactly, exact: { me: "750", asha: "750", bikash: "750", sita: "750" } };
+		const built = buildSplit(typed, 300_000, "NPR", "expense");
+		expect(built.ok && built.shares.map((share) => share.person)).toEqual(["me", "asha", "bikash", "sita"]);
+		// People picked by hand still join every method.
+		expect(withPeople(newDraft(onIt, "me"), [...onIt, "sita"], "me").included).toContain("sita");
+	});
+
+	it("an amount with more decimals than the currency's is a problem, never rounded (F6)", () => {
+		const built = buildSplit(
+			exact({ me: "1710.004", asha: "1890", bikash: "1620", sita: "1620" }),
+			amount,
+			"NPR",
+			"expense",
+		);
+		expect(built.ok).toBe(false);
+		expect(
+			buildSplit(exact({ me: "1710", asha: "1890", bikash: "1620", sita: "1620" }), amount, "NPR", "expense").ok,
+		).toBe(true);
+		const percent = {
+			...newDraft(people, "me", "percent"),
+			percent: { me: "25.004", asha: "25", bikash: "25", sita: "25" },
+		};
+		expect(buildSplit(percent, amount, "NPR", "expense").ok).toBe(false);
 	});
 });

@@ -219,7 +219,7 @@ export function ExpensePanel({ expense: read, userId }: { expense: ExpenseDetail
 									/>
 									{receipt.format === "pdf" ? (
 										<span className="absolute start-1 bottom-1 rounded-sm bg-kh-page px-1 font-semibold text-[0.6875rem]">
-											PDF
+											{m.kharcha_receipt_pdf()}
 										</span>
 									) : null}
 									<span className="sr-only">{m.kharcha_receipt_open({ number: formatNumber(index + 1) })}</span>
@@ -407,23 +407,23 @@ function SplitRows({ expense }: { expense: ExpenseDetail }) {
 							<li key={share.personId} className={row} data-testid={mine ? "kharcha-expense-my-share" : undefined}>
 								<PersonAvatar name={one?.name ?? ""} color={one?.color ?? "gray"} size="md" />
 								{mine ? (
-									// The caller's row says what it means for them, "You owe Asha", in its tone.
-									<span
-										className={cn(
-											"min-w-0 truncate font-medium text-sm first-letter:uppercase",
-											effect.tone === "owed" ? "text-kh-owed" : "text-kh-owe",
-										)}
-									>
-										{effect.words}
+									// The caller's row is their share like any other's, and under it what the expense means
+									// for them with its own amount ("You lent NPR 2,000.00"), in its tone.
+									<span className="flex min-w-0 flex-col">
+										<span className="truncate text-sm">{nameOf(share.personId)}</span>
+										<span
+											className={cn(
+												"truncate font-medium text-xs first-letter:uppercase",
+												effect.tone === "owed" ? "text-kh-owed" : "text-kh-owe",
+											)}
+										>
+											{effect.words} {formatMoney(effect.amount, expense.currency)}
+										</span>
 									</span>
 								) : (
 									<span className="min-w-0 truncate text-sm">{nameOf(share.personId)}</span>
 								)}
-								<Money
-									amountMinor={share.owedMinor}
-									currency={expense.currency}
-									{...(mine ? { tone: effect.tone } : {})}
-								/>
+								<Money amountMinor={share.owedMinor} currency={expense.currency} />
 							</li>
 						);
 					})}

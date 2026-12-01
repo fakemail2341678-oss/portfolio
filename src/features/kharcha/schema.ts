@@ -463,19 +463,20 @@ export const createBudgetInputSchema = z.strictObject({
 	amountMinor: minor,
 	startsOn: isoDate(),
 });
-/** A budget's amount and first day, at the `version` it was loaded at; what it is about stays. */
+/** A monthly budget's own amount for one month; null goes back to the budget's amount. */
+const budgetMonth = z.strictObject({ month: z.string().regex(MONTH_PATTERN), amountMinor: minor.nullable() });
+/**
+ * A budget's amount and first day, at the `version` it was loaded at; what it is about stays.
+ * With `month`, a monthly one's own amount for that month, saved with them.
+ */
 export const updateBudgetInputSchema = z.strictObject({
 	budgetId: id,
 	version: z.number().int().min(1),
 	amountMinor: minor,
 	startsOn: isoDate(),
+	month: budgetMonth.optional(),
 });
-/** A monthly budget's own amount for one month; null goes back to the budget's amount. */
-export const budgetMonthInputSchema = z.strictObject({
-	budgetId: id,
-	month: z.string().regex(MONTH_PATTERN),
-	amountMinor: minor.nullable(),
-});
+export const budgetMonthInputSchema = budgetMonth.extend({ budgetId: id });
 export const budgetIdInputSchema = z.strictObject({ budgetId: id });
 
 const cadence = {

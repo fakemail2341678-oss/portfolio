@@ -87,12 +87,16 @@ function ExpenseColumn({
 	children: React.ReactNode;
 }) {
 	const heading = useRef<HTMLHeadingElement>(null);
-	// Where the focus was (the line that opened it), to give it back on closing.
+	const column = useRef<HTMLElement>(null);
+	// Where the focus was (the line that opened the expense shown now), to give it back on closing.
 	const opener = useRef<HTMLElement | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each expense opened takes the focus, the column staying mounted between them.
 	useEffect(() => {
 		const active = document.activeElement;
-		if (!opener.current && active instanceof HTMLElement && active !== document.body) opener.current = active;
+		// Another line opened another expense: that line takes the focus back; a link inside the column doesn't.
+		if (active instanceof HTMLElement && active !== document.body && !column.current?.contains(active)) {
+			opener.current = active;
+		}
 		heading.current?.focus();
 	}, [expenseId]);
 	const close = () => {
@@ -107,6 +111,7 @@ function ExpenseColumn({
 	};
 	return (
 		<section
+			ref={column}
 			aria-labelledby="kharcha-expense-column-title"
 			// keys: Escape inside the column closes it, as it closes the sheet the column stands for.
 			onKeyDown={onKeyDown}

@@ -182,8 +182,9 @@ const TRAILING = /[.,;:!?)\]}'"]+$/;
 
 /**
  * Splits a comment into text, links (http and https only) and the mentions it holds:
- * "@Name" for each person it mentions, the longest names first. Nothing is markup: the
- * body is shown as text, so nothing in it can run.
+ * "@Name" for each person it mentions, the longest names first, each ending where a word
+ * does ("@Ram" isn't in "@Ramesh"). Nothing is markup: the body is shown as text, so nothing
+ * in it can run.
  */
 export function commentParts(body: string, mentioned: ReadonlyArray<{ id: string; name: string }>): CommentPart[] {
 	const names = [...mentioned].filter((person) => person.name).sort((a, b) => b.name.length - a.name.length);
@@ -194,7 +195,7 @@ export function commentParts(body: string, mentioned: ReadonlyArray<{ id: string
 		while (rest) {
 			let best: { index: number; person: { id: string; name: string } } | null = null;
 			for (const person of names) {
-				const index = rest.indexOf(`@${person.name}`);
+				const index = mentionIndex(rest, `@${person.name}`);
 				if (index >= 0 && (best === null || index < best.index)) best = { index, person };
 			}
 			if (!best) {
@@ -219,6 +220,27 @@ export function commentParts(body: string, mentioned: ReadonlyArray<{ id: string
 	pushText(body.slice(last));
 	return parts;
 }
+
+/** Where `handle` ("@Ram") first stands in `text` as a whole word, not the start of a longer one; -1 when nowhere. */
+function mentionIndex(text: string, handle: string): number {
+	for (let index = text.indexOf(handle); index >= 0; index = text.indexOf(handle, index + 1)) {
+		if (!/[\p{L}\p{M}\p{N}]/u.test(text.charAt(index + handle.length))) return index;
+	}
+	return -1;
+}
+
+/**
+ * The people a comment mentions: those whose "@handle" is still in it, read as `commentParts`
+ * draws them, so "@Ram Sharma" mentions Ram Sharma, not Ram as well.
+ */
+export const mentionedIds = (body: string, people: ReadonlyArray<{ id: string; handle: string }>): string[] => [
+	...new Set(
+		commentParts(
+			body,
+			people.map((person) => ({ id: person.id, name: person.handle })),
+		).flatMap((part) => (part.type === "mention" ? [part.personId] : [])),
+	),
+];
 
 /** The "@word" being typed at the caret, for the composer's suggestions: its start and what follows the @. */
 export function mentionAt(text: string, caret: number): { start: number; query: string } | null {

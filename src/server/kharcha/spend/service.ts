@@ -295,7 +295,7 @@ function bucketOf(groupBy: SpendGroupBy, meId: string): { key: SQL; label: SQL; 
 /**
  * The search's chart: the caller's spending (their share, refunds against it) summed by
  * `groupBy`, per currency. An expense with two tags counts in both; one shared with two
- * friends counts in each friend's bar (its own share each time). Lists keep their largest
+ * friends counts in each friend's bar (its own share each time), and in the total once. Lists keep their largest
  * buckets; periods run in order.
  */
 export async function spendChart(services: KharchaServices, input: SpendChartInput): Promise<SpendChart> {
@@ -320,6 +320,23 @@ export async function spendChart(services: KharchaServices, input: SpendChartInp
 	`,
 		z.object({ currency: z.string(), key: z.string(), label: z.string().nullable(), amount: z.coerce.number() }),
 	);
+	// Tags and friends count an expense in each of its bars, so its total is summed once, apart.
+	const totals = bucket.join
+		? new Map(
+				(
+					await sqlRows(
+						db,
+						sql`
+						select ${khExpense.currency} as currency, sum(${signedShare}) as amount
+						from ${khExpenseShare} inner join ${khExpense} on ${khExpense.id} = ${khExpenseShare.expenseId}
+						where ${where.expense}
+						group by 1
+					`,
+						z.object({ currency: z.string(), amount: z.coerce.number() }),
+					)
+				).map((row) => [row.currency, row.amount]),
+			)
+		: null;
 	const byCode = new Map<string, SpendBucket[]>();
 	for (const row of rows) {
 		byCode.set(row.currency, [
@@ -349,7 +366,7 @@ export async function spendChart(services: KharchaServices, input: SpendChartInp
 		currencies: [...byCode.entries()]
 			.map(([currency, buckets]) => {
 				const all = buckets.map(named);
-				const total = all.reduce((sum, each) => sum + each.amountMinor, 0);
+				const total = totals?.get(currency) ?? all.reduce((sum, each) => sum + each.amountMinor, 0);
 				if (time) return { currency, total, buckets: all.sort((a, b) => a.key.localeCompare(b.key)) };
 				const sorted = all.sort((a, b) => b.amountMinor - a.amountMinor || a.label.localeCompare(b.label));
 				const kept = sorted.slice(0, CHART_BUCKETS);

@@ -1,4 +1,4 @@
-import { minorDigits, toMinor } from "@/lib/i18n/currency";
+import { minorDigits } from "@/lib/i18n/currency";
 import { parseLocaleNumber } from "@/lib/i18n/intl";
 import { type Debt, expenseDebts } from "../../money/lib/ledger";
 import {
@@ -44,6 +44,12 @@ export type SplitDraft = {
 	tax: string;
 	/** `full`: who owes all of it. */
 	owesAll: string;
+	/**
+	 * People shown to choose from but not on the split until the caller gives them something:
+	 * a group's members an edited expense never named. Equal and the bill's lines leave them
+	 * unticked; amounts, percents, shares and adjustments leave them out until one is typed.
+	 */
+	outside: string[];
 };
 
 let lineSeq = 0;
@@ -72,6 +78,7 @@ export function newDraft(people: ReadonlyArray<string>, meId: string, method: Sp
 		service: "",
 		tax: "",
 		owesAll: ordered.find((person) => person !== meId) ?? meId,
+		outside: [],
 	};
 }
 
@@ -128,48 +135,66 @@ export function draftFrom(
 /**
  * The draft with `people` on it now: someone new joins every method (in equal, in every
  * line, one share), someone gone leaves; their numbers are kept in case they come back.
+ * With `join` false (an edited expense, given its group's other members), someone new is
+ * only offered: `outside`, on nothing until the caller gives them something.
  */
-export function withPeople(draft: SplitDraft, people: ReadonlyArray<string>, meId: string): SplitDraft {
+export function withPeople(draft: SplitDraft, people: ReadonlyArray<string>, meId: string, join = true): SplitDraft {
 	const ordered = [meId, ...people.filter((person) => person !== meId)];
 	const added = ordered.filter((person) => !draft.people.includes(person));
-	const kept = (list: ReadonlyArray<string>) => [...list.filter((person) => ordered.includes(person)), ...added];
+	const joining = join ? added : [];
+	const kept = (list: ReadonlyArray<string>) => [...list.filter((person) => ordered.includes(person)), ...joining];
 	return {
 		...draft,
 		people: ordered,
 		payer: ordered.includes(draft.payer) ? draft.payer : meId,
 		included: kept(draft.included),
-		shares: { ...Object.fromEntries(added.map((person) => [person, "1"])), ...draft.shares },
+		shares: { ...Object.fromEntries(joining.map((person) => [person, "1"])), ...draft.shares },
 		lines: draft.lines.map((line) => ({ ...line, people: kept(line.people) })),
 		owesAll: ordered.includes(draft.owesAll) ? draft.owesAll : (ordered.find((person) => person !== meId) ?? meId),
+		outside: [...draft.outside.filter((person) => ordered.includes(person)), ...(join ? [] : added)],
 	};
 }
 
 /** Typed text as a number: empty is 0, anything else not a plain decimal is NaN (the core calls that invalid). */
 const number = (text: string | undefined): number => parseLocaleNumber(text ?? "") ?? 0;
-/** Typed text as minor units of `currency` (empty is 0). */
-export const minorOf = (text: string | undefined, currency: string) => toMinor(number(text), currency);
-/** "33.33" (%) as basis points: 3333. */
-const basisPoints = (text: string | undefined) => Math.round(number(text) * (FULL_BP / 100));
+/** `value` in units of `scale` as a whole number; NaN when it has more decimals than that (a mistake, not a rounding). */
+const whole = (value: number, scale: number) => {
+	const scaled = value * scale;
+	return Math.abs(scaled - Math.round(scaled)) > 1e-6 ? Number.NaN : Math.round(scaled);
+};
+/** Typed text as minor units of `currency` (empty is 0); more decimals than it has is NaN, as the amount field refuses them. */
+export const minorOf = (text: string | undefined, currency: string) => whole(number(text), 10 ** minorDigits(currency));
+/** "33.33" (%) as basis points: 3333; a third decimal is NaN. */
+const basisPoints = (text: string | undefined) => whole(number(text), FULL_BP / 100);
 
-/** The core's `Split` from the draft (everyone on it named, a zero where nothing was typed). */
+/** The core's `Split` from the draft (everyone on it named, a zero where nothing was typed, except `outside`). */
 export function splitOf(draft: SplitDraft, currency: string): Split {
 	const { people } = draft;
+	// Someone only offered (`outside`) is on it once something is typed for them.
+	const named = (typed: Record<string, string>) =>
+		people.filter((person) => !draft.outside.includes(person) || Boolean(typed[person]?.trim()));
 	switch (draft.method) {
 		case "equal":
 			return { method: "equal", people: people.filter((person) => draft.included.includes(person)) };
 		case "exact":
 			return {
 				method: "exact",
-				parts: people.map((person) => ({ person, amount: minorOf(draft.exact[person], currency) })),
+				parts: named(draft.exact).map((person) => ({ person, amount: minorOf(draft.exact[person], currency) })),
 			};
 		case "percent":
-			return { method: "percent", parts: people.map((person) => ({ person, bp: basisPoints(draft.percent[person]) })) };
+			return {
+				method: "percent",
+				parts: named(draft.percent).map((person) => ({ person, bp: basisPoints(draft.percent[person]) })),
+			};
 		case "shares":
-			return { method: "shares", parts: people.map((person) => ({ person, weight: number(draft.shares[person]) })) };
+			return {
+				method: "shares",
+				parts: named(draft.shares).map((person) => ({ person, weight: number(draft.shares[person]) })),
+			};
 		case "adjustment":
 			return {
 				method: "adjustment",
-				parts: people.map((person) => ({ person, adjust: minorOf(draft.adjust[person], currency) })),
+				parts: named(draft.adjust).map((person) => ({ person, adjust: minorOf(draft.adjust[person], currency) })),
 			};
 		case "itemized":
 			return {
@@ -236,11 +261,15 @@ export function giveRest(
 	if (built.ok || field === null || (only && only !== field)) return null;
 	const left = "left" in built.problem ? built.problem.left : 0;
 	if (field === "percent") {
-		const next = Math.max(0, basisPoints(draft.percent[person]) + left);
+		const typed = basisPoints(draft.percent[person]);
+		if (Number.isNaN(typed)) return null;
+		const next = Math.max(0, typed + left);
 		return { ...draft, percent: { ...draft.percent, [person]: asText(next, 2) } };
 	}
 	const digits = minorDigits(currency);
-	const next = Math.max(0, minorOf(draft[field][person], currency) + left);
+	const typed = minorOf(draft[field][person], currency);
+	if (Number.isNaN(typed)) return null;
+	const next = Math.max(0, typed + left);
 	return { ...draft, [field]: { ...draft[field], [person]: asText(next, digits) } };
 }
 

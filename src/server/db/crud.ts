@@ -185,17 +185,26 @@ export async function insertById<T extends WithId>(
 /**
  * Whether `row` already holds every plain value of `set`: an edit sent again after it
  * landed (its answer was lost) finds a newer version but nothing to change. Values the
- * server computes (SQL, times) aren't compared; arrays and objects compare as JSON, which
- * can only say "no" for an equal value, never "yes" for a different one.
+ * server computes (SQL, times) aren't compared; arrays and objects compare as JSON with
+ * their keys in order, since a `jsonb` column gives its keys back in its own order (by
+ * length, then bytes), not the order they were sent in.
  */
 function holds(row: Record<string, unknown>, set: Record<string, unknown>): boolean {
 	return Object.entries(set).every(([key, value]) => {
 		if (value === undefined || value instanceof Date || is(value, SQL)) return true;
 		const current = row[key];
 		if (value === null || typeof value !== "object") return current === value;
-		return JSON.stringify(current) === JSON.stringify(value);
+		return sortedJson(current) === sortedJson(value);
 	});
 }
+
+/** JSON with every object's keys sorted, so two equal values print the same whatever their keys' order. */
+const sortedJson = (value: unknown): string =>
+	JSON.stringify(value, (_key, each: unknown) =>
+		each && typeof each === "object" && !Array.isArray(each)
+			? Object.fromEntries(Object.entries(each).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+			: each,
+	);
 
 /**
  * How an edit recognises itself sent again (decision 0304): given the row as it is now,

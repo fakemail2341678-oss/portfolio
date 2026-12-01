@@ -43,6 +43,28 @@ async function remapIn(tx: Tx, ownerId: string, from: string, to: string): Promi
 	`);
 }
 
+/**
+ * A deleted category, method or tag leaves the owner's recurring expenses' templates too, as it
+ * leaves their expenses: the next one is made without it, not refused and paused (`assertMine`).
+ */
+export async function dropFromTemplates(
+	tx: Tx,
+	ownerId: string,
+	item: { field: "categoryId" | "methodId" | "tagIds"; id: string },
+): Promise<void> {
+	if (item.field === "tagIds") {
+		await tx.execute(sql`
+			update kh_recurring set template = jsonb_set(template, '{tagIds}', (template -> 'tagIds') - ${item.id}::text)
+			where owner_id = ${ownerId} and template -> 'tagIds' @> jsonb_build_array(${item.id}::text)
+		`);
+		return;
+	}
+	await tx.execute(sql`
+		update kh_recurring set template = jsonb_set(template, ${`{${item.field}}`}::text[], 'null'::jsonb)
+		where owner_id = ${ownerId} and template ->> ${item.field} = ${item.id}
+	`);
+}
+
 export async function mergeLists(tx: Tx, fromId: string, toId: string): Promise<void> {
 	const theirs = await tx.select().from(khCategory).where(eq(khCategory.ownerId, toId));
 	for (const category of await tx.select().from(khCategory).where(eq(khCategory.ownerId, fromId))) {
@@ -106,20 +128,22 @@ export async function mergeLists(tx: Tx, fromId: string, toId: string): Promise<
  * Makes a person's categories and payment methods from the defaults, once (`kh_profile.lists_at`,
  * claimed in one UPDATE so two first requests can't both make them), named in `locale`. A
  * category or method of the same key or name they already have (a guest's, claimed) stays.
+ * Whether it made them now.
  */
 export async function ensureLists(
 	tx: Tx,
 	{ userId, personId }: { userId: string; personId: string },
 	settings: Pick<KharchaSettings, "categories">,
 	locale: Locale,
-): Promise<void> {
+): Promise<boolean> {
 	const [claimed] = await tx
 		.update(khProfile)
 		.set({ listsAt: new Date(), updatedAt: sql`${khProfile.updatedAt}` })
 		.where(and(eq(khProfile.userId, userId), isNull(khProfile.listsAt)))
 		.returning({ userId: khProfile.userId });
-	if (!claimed) return;
+	if (!claimed) return false;
 	await seedLists(tx, personId, settings, locale);
+	return true;
 }
 
 /** The default categories and methods for a person, in `locale`; what they already have stays. */

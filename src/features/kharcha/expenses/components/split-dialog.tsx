@@ -82,8 +82,13 @@ export default function SplitDialog({
 		if (!blocked) onSave(working);
 	};
 	const rest = built ? restField(working, built) : null;
-	// The rest goes to the last person with nothing typed yet (the rows are typed top down), else to the row focused last.
-	const blank = rest ? [...working.people].reverse().find((personId) => !working[rest][personId]?.trim()) : undefined;
+	// The rest goes to the last person with nothing typed yet (the rows are typed top down), else to the row focused last;
+	// never to someone only offered (`outside`), who isn't on it.
+	const blank = rest
+		? [...working.people]
+				.reverse()
+				.find((personId) => !working.outside.includes(personId) && !working[rest][personId]?.trim())
+		: undefined;
 	const receiver = blank ?? (target && working.people.includes(target) ? target : (working.people.at(-1) ?? null));
 	const give = (personId: string, only?: RestField) => {
 		const next = built ? giveRest(working, built, personId, currency, only) : null;

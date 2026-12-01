@@ -219,6 +219,8 @@ export async function addExpense(tx: Tx, actorId: string, input: NewExpense): Pr
 		people.filter((person) => person !== actorId),
 	);
 	await befriendDebtors(tx, await writeLedger(tx, { expense }));
+	// Someone who left while it was being written (writeLedger waited for them) owes nothing by it.
+	if (expense.groupId) await assertFormerSettled(tx, expense.groupId);
 	await recordActivity(tx, actorId, scopeOf(expense, people), {
 		kind: "expense.created",
 		expenseId: expense.id,
@@ -498,7 +500,27 @@ export async function updateExpense(
 		await assertPeople(tx, me, access.group, people, new Set(beforePeople));
 		await assertMine(tx, me, input);
 
+		// Sent again after it landed (decision 0304): the row holds the fields, and its people,
+		// the caller's own part and its receipts are as the edit wants them.
+		let repeated = false;
 		const expense = await saveVersioned(tx, khExpense, {
+			repeat: () => {
+				const same = (a: ReadonlyArray<string>, b: ReadonlyArray<string>) =>
+					a.length === b.length && a.every((each, index) => each === b[index]);
+				const listed = ({ payers, shares }: repo.ExpenseParts) => [
+					...payers.map((payer) => `paid:${payer.person}:${payer.amount}`),
+					...shares.map((share) => `owes:${share.person}:${share.owed}`),
+				];
+				repeated =
+					same(listed(beforeParts), listed(parts)) &&
+					(input.categoryId === undefined || beforeMine.categoryId === input.categoryId) &&
+					(input.methodId === undefined || beforeMine.methodId === input.methodId) &&
+					(input.tagIds === undefined ||
+						!parts.shares.some((share) => share.person === me.personId) ||
+						same([...beforeMine.tagIds].sort(), [...input.tagIds].sort())) &&
+					(input.receiptIds === undefined || same([...beforeReceipts].sort(), [...input.receiptIds].sort()));
+				return repeated;
+			},
 			id: before.id,
 			version: input.version,
 			what: "Expense",
@@ -513,6 +535,8 @@ export async function updateExpense(
 				split,
 			},
 		});
+		// Nothing is written twice: no history, no notices.
+		if (repeated) return { view: await expenseView(tx, me, { ...access, expense }, imageStore), instant: [] };
 		await repo.replaceParts(tx, expense.id, parts, {
 			personId: me.personId,
 			...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),

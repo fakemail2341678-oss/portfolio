@@ -69,7 +69,10 @@ export function ReceiptsField({
 					setUploading((list) => list.map((item) => (item.key === key ? { ...item, progress } : item))),
 			})
 				.then((asset) => {
-					onChange([...latest.current, asset]);
+					// Two uploads can finish before the next render: each adds to what the last one left.
+					const next = [...latest.current, asset];
+					latest.current = next;
+					onChange(next);
 					setUploading((list) => list.filter((item) => item.key !== key));
 				})
 				.catch((error: unknown) => {
@@ -90,7 +93,9 @@ export function ReceiptsField({
 	});
 
 	const remove = (asset: ImageAsset) => {
-		onChange(latest.current.filter((each) => each.id !== asset.id));
+		const next = latest.current.filter((each) => each.id !== asset.id);
+		latest.current = next;
+		onChange(next);
 		if (!saved.includes(asset.id)) void KHARCHA_UPLOADS.discard(asset.id).catch(() => undefined);
 	};
 
@@ -115,7 +120,7 @@ export function ReceiptsField({
 								<CloudImage image={asset} variant="thumb" alt="" className="size-full object-cover" loading="lazy" />
 								{asset.format === "pdf" ? (
 									<span className="absolute start-1 bottom-1 rounded-sm bg-kh-page px-1 font-semibold text-[0.6875rem]">
-										PDF
+										{m.kharcha_receipt_pdf()}
 									</span>
 								) : null}
 								<span className="sr-only">{m.kharcha_receipt_open({ number: formatNumber(index + 1) })}</span>

@@ -107,11 +107,6 @@ export async function befriendNew(
 	if (input.email && user.isGuest) {
 		throw ruleError("FORBIDDEN", "Kharcha: guests add names only", m.kharcha_error_guest_email());
 	}
-	await assertQuota(tx, `${me.personId}:friends`, {
-		table: khFriend,
-		where: eq(khFriend.ownerId, me.personId),
-		max: quotasFor(await getSettings(tx), user).friends,
-	});
 	const person = input.email
 		? await personByEmail(tx, me.personId, input.email, input.name)
 		: await insertContact(tx, me.personId, input.name);
@@ -123,6 +118,12 @@ export async function befriendNew(
 		.from(khFriend)
 		.where(and(eq(khFriend.ownerId, me.personId), eq(khFriend.friendId, person.id)));
 	if (!known) {
+		// Only a new friend counts: someone already on the list is added again at any count.
+		await assertQuota(tx, `${me.personId}:friends`, {
+			table: khFriend,
+			where: eq(khFriend.ownerId, me.personId),
+			max: quotasFor(await getSettings(tx), user).friends,
+		});
 		await befriend(tx, [[me.personId, person.id]]);
 		if (person.displayName !== input.name) {
 			await tx

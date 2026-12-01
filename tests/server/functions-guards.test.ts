@@ -690,13 +690,7 @@ const KHARCHA_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"deleteKharchaSearch",
 		"importKharchaSpend",
 	],
-	"kharcha/budgets.ts": [
-		"listKharchaBudgets",
-		"createKharchaBudget",
-		"updateKharchaBudget",
-		"setKharchaBudgetMonth",
-		"deleteKharchaBudget",
-	],
+	"kharcha/budgets.ts": ["listKharchaBudgets", "createKharchaBudget", "updateKharchaBudget", "deleteKharchaBudget"],
 	"kharcha/recurring.ts": [
 		"listKharchaRecurring",
 		"createKharchaRecurring",

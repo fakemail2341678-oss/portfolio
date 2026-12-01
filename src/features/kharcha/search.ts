@@ -45,6 +45,8 @@ export const spendSearch = spendList.search.extend({
 	type: barControl,
 	category: barControl,
 	date: barControl,
+	/** Without JavaScript, the query the bar showed when its form was sent: a control that still shows it changed nothing. */
+	shown: z.string().trim().max(QUERY_MAX).optional().catch(undefined),
 });
 export type SpendSearch = z.infer<typeof spendSearch>;
 

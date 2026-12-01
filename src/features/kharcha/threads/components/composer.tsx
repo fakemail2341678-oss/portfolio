@@ -8,15 +8,11 @@ import { newId } from "@/lib/crud/write";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { PersonAvatar } from "../../kit/components/person-avatar";
-import { COMMENT_MAX, mentionAt } from "../../lib/notifications";
+import { COMMENT_MAX, mentionAt, mentionedIds } from "../../lib/notifications";
 import type { ThreadTalk } from "../../types";
 import { useSendComment } from "../hooks/use-comment-writes";
 
 type Mentionable = ThreadTalk["mentionable"][number];
-
-/** The people whose "@handle" is still in the text: what the comment mentions. */
-export const mentionsIn = (body: string, people: ReadonlyArray<Pick<Mentionable, "id" | "handle">>): string[] =>
-	people.filter((person) => body.includes(`@${person.handle}`)).map((person) => person.id);
 
 /**
  * The text of a comment being written or edited (Task 92), with "@" suggestions: typing "@"
@@ -172,7 +168,7 @@ export function Composer({
 		const text = body.trim();
 		if (!text) return;
 		setBody("");
-		send.mutate({ id: newId(), thread: talk.thread, body: text, mentions: mentionsIn(text, talk.mentionable) });
+		send.mutate({ id: newId(), thread: talk.thread, body: text, mentions: mentionedIds(text, talk.mentionable) });
 	};
 	return (
 		<form

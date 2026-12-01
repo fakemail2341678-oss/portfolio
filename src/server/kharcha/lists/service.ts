@@ -34,19 +34,23 @@ const nameTaken = (error: unknown) =>
 		kh_method_name_unique: { field: "name", message: () => m.kharcha_error_name_taken() },
 	});
 
-/** Runs a change to the caller's lists in one transaction (their lists made first) and answers with them. */
-async function change(services: KharchaServices, work: (tx: Tx, me: Me) => Promise<void>): Promise<KharchaLists> {
+/**
+ * Runs a change to the caller's lists in one transaction (their lists made first) and answers
+ * with them. With no `work` it is the read: it moves the caller's `rev` only when it made
+ * their lists, since every page that reads the lists refetches when `rev` moves.
+ */
+async function change(services: KharchaServices, work?: (tx: Tx, me: Me) => Promise<void>): Promise<KharchaLists> {
 	try {
 		return await inTransaction(services.db, async (tx) => {
 			const me = await resolveMe(tx, services.user);
-			await repo.ensureLists(
+			const made = await repo.ensureLists(
 				tx,
 				{ userId: services.user.id, personId: me.personId },
 				await getSettings(tx),
 				getLocale(),
 			);
-			await work(tx, me);
-			await bumpRevs(tx, [me.personId]);
+			if (work) await work(tx, me);
+			if (work || made) await bumpRevs(tx, [me.personId]);
 			return listsOf(tx, me.personId);
 		});
 	} catch (error) {
@@ -102,7 +106,7 @@ async function listsOf(tx: Tx, personId: string): Promise<KharchaLists> {
 }
 
 /** The caller's lists, made from the defaults on their first visit. */
-export const getLists = (services: KharchaServices): Promise<KharchaLists> => change(services, async () => {});
+export const getLists = (services: KharchaServices): Promise<KharchaLists> => change(services);
 
 /** The merchants of the caller's history for the expense dialog's completion. */
 export async function getMerchants({ db, user }: KharchaServices): Promise<MerchantSuggestion[]> {
@@ -171,10 +175,11 @@ export const updateCategory = (services: KharchaServices, input: UpdateCategoryI
 			.where(eq(khCategory.id, row.id));
 	});
 
-/** Deleting a category leaves its expenses uncategorized and its rules without one (`set null`). */
+/** Deleting a category leaves its expenses uncategorized and its rules and recurring expenses without one (`set null`). */
 export const deleteCategory = (services: KharchaServices, id: string) =>
 	change(services, async (tx, me) => {
 		const row = await repo.ownCategory(tx, me.personId, id);
+		await repo.dropFromTemplates(tx, me.personId, { field: "categoryId", id: row.id });
 		await tx.delete(khCategory).where(eq(khCategory.id, row.id));
 	});
 
@@ -199,7 +204,9 @@ export const updateTag = (services: KharchaServices, input: { id: string; name: 
 export const deleteTag = (services: KharchaServices, id: string) =>
 	change(services, async (tx, me) => {
 		const [row] = await repo.ownTags(tx, me.personId, [id]);
-		if (row) await tx.delete(khTag).where(eq(khTag.id, row.id));
+		if (!row) return;
+		await repo.dropFromTemplates(tx, me.personId, { field: "tagIds", id: row.id });
+		await tx.delete(khTag).where(eq(khTag.id, row.id));
 	});
 
 // Payment methods.
@@ -224,6 +231,7 @@ export const updateMethod = (services: KharchaServices, input: UpdateMethodInput
 export const deleteMethod = (services: KharchaServices, id: string) =>
 	change(services, async (tx, me) => {
 		const row = await repo.ownMethod(tx, me.personId, id);
+		await repo.dropFromTemplates(tx, me.personId, { field: "methodId", id: row.id });
 		await tx.delete(khMethod).where(eq(khMethod.id, row.id));
 	});
 

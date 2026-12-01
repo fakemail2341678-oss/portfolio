@@ -364,6 +364,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0357](#0357-the-cores-code-review-46-findings-41-fixed-5-kept-with-their-reasons): The core's code review: 46 findings, 41 fixed, 5 kept with their reasons
 - [0358](#0358-the-apps-the-portfolios-the-scripts-and-the-tests-shared-code-review-60-findings-58-fixed-2-kept-with-their-reasons): The apps', the portfolio's, the scripts' and the tests' shared code review: 60 findings, 58 fixed, 2 kept with their reasons
 - [0359](#0359-tasklines-code-review-46-findings-45-fixed-1-fixed-in-part): Taskline's code review: 46 findings, 45 fixed, 1 fixed in part
+- [0360](#0360-kharchas-code-review-43-findings-40-fixed-1-fixed-in-part-2-kept-with-their-reasons): Kharcha's code review: 43 findings, 40 fixed, 1 fixed in part, 2 kept with their reasons
 </details>
 
 ---
@@ -5930,3 +5931,62 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **V6, descriptions in the board's summaries:** a whole project's board would carry every description (0227 measured 4.5 MB at 8,000 tasks without them).
   - **V5, smaller import limits:** 1,000 rows of real descriptions fit the cap; only pasted text, which has no file's cap, goes past it.
 - **Trade-off:** the board still doesn't search descriptions; the list does. A date custom field saves when it is left, not as the date is picked.
+
+## 0360: Kharcha's code review: 43 findings, 40 fixed, 1 fixed in part, 2 kept with their reasons
+
+- **What:** Part 9 Task 126c reviewed Kharcha (`src/server/kharcha`, `src/functions/kharcha` and `kharcha-admin`, `src/features/kharcha` with its kit, shell and admin, `src/routes/_kharcha` and `/admin/kharcha`, its Nitro routes, middleware and emails) with the `code-review` skill at high effort, in five passes: the server's core (access, the ledger, people, the rules, expenses, payments, settling, groups, friends, invites) with the functions; the server's other modules (Spend, the lists, budgets, recurring expenses, insights, Home, receipts, conversations, threads, notices, the admin) with the admin's functions, the routes and the emails; the feature's money core, kit, shell, expenses and shared files; Spend, threads, settling, groups and People; Home, Insights, budgets, recurring expenses, Settings, the admin, the auth, join and landing pages and the routes. Each finding was checked against the code before anything changed; each new test that holds a fix was run against the old code and failed there.
+
+  | # | Where | Finding | Verdict, fix | Test |
+  | --- | --- | --- | --- | --- |
+  | S1 | `server/kharcha/expenses/service.ts`, `groups/service.ts`, `server/db/crud.ts` | An expense edit or a group's settings, sent again by the write engine after a lost answer, were refused as stale: the dialog reopened over a save that had landed. `holds()` compared jsonb as JSON text, whose keys Postgres gives back in its own order, so no split or group setting could ever be a repeat | Fixed: both pass `repeat` (the expense's payers, shares, the caller's own part and receipts as sent; the group's form is its row); a repeated expense edit writes no history and no notice; `holds()` compares JSON with its keys sorted | `kharcha-settle.test.ts`; `kharcha.test.ts` (changed with it) |
+  | S2 | `groups/service.ts`, `rules.ts` | With simplify off, a member at a net of zero could leave while owing one member and owed by another: the settle-up still offered those pairs, and nobody could pay them | Fixed: leaving and removing also check the pair debts (`openInPairs`), a change can't leave a former member in one, and simplify can't be turned off while it would | `kharcha-settle.test.ts` (2) |
+  | S3 | `ledger.ts`, `groups/service.ts`, `expenses/service.ts`, `payments/service.ts` | Leaving read the nets while an expense or payment for the leaver was being written: both committed, and a former member owed | Fixed: `writeLedger` takes the group's row `for key share`, leaving and removing take it `for update`, and a new expense or payment checks former members too | none: PGlite has one connection |
+  | S4 | `forget.ts` | A deleted account's person kept its address: reminders and invites still went to it, and a new account verifying it took over the old one's history | Fixed: the person stays without its address | `kharcha-people.test.ts` (extended) |
+  | S5 | `people.ts` | Someone added by address showed the account's name once they joined, not the name the adder gave | Fixed: the adders with no nickname keep the old name as one, on the takeover and on a merge | `kharcha-people.test.ts` |
+  | S6 | `people.ts` | A merge moved only the stayer's `rev`: the others' open pages kept a person that was gone | Fixed: their friends and their groups' members are bumped | `kharcha-people.test.ts` |
+  | S7 | `expenses/service.ts` | "Not a duplicate" on an expense the caller may only read | Kept: the flag is the caller's own, on their own share; Home's duplicate to-do must be dismissable on any expense they see | none |
+  | S8 | `friends/service.ts` | At the friends quota, adding someone already a friend (by address, or as someone new in a group) was refused | Fixed: only a new friend counts | `kharcha.test.ts` |
+  | S9 | `friends/service.ts` | The 20 invites a day count an add with "invite" ticked even when no invite is made | Kept: a rate limit counts attempts, as the auth emails' do; one charged only on success can be probed for free | none |
+  | S10 | `payments/service.ts` | An edit of what was handed over in another currency left no history | Fixed: the paid currency, amount and rate are compared | `kharcha-settle.test.ts` |
+  | T1 | `lists/service.ts` | `getLists` bumped the caller's `rev` on every read: every page that reads the lists refetched everything each poll, forever | Fixed: a read moves `rev` only when it made the lists | `kharcha-spending.test.ts` |
+  | T2 | `lists/service.ts`, `lists/repository.ts` | A deleted category, tag or method stayed in recurring templates: the next one was refused and paused as "people" | Fixed: `dropFromTemplates` takes it out | `kharcha-plan.test.ts` |
+  | T3 | `spend/compile.ts` | A negated term on a field that can be empty (`-group:`, a payment's method or note) dropped the empty rows: `-group:trip` lost every personal expense | Fixed: negation is `is not true` | `kharcha-search.test.ts` |
+  | T4 | `spend/service.ts` | A chart by tag or by friend summed its total over the bars, counting an expense once per tag or friend | Fixed: the total is summed once, apart | `kharcha-search.test.ts` |
+  | T5 | `budgets/service.ts`, `recurring/service.ts` | One owner the daily job couldn't work for (a zone the runtime doesn't know, a lost connection) stopped everyone's alerts after them; the recurring job resolved its owner outside its `try` | Fixed: each owner on their own, logged | `kharcha-plan.test.ts` |
+  | T6 | `spend/saved.ts` | A reorder of saved searches accepted an id twice | Fixed: refused, as the lists' | `kharcha-search.test.ts` |
+  | T7 | `email/templates/kharcha-emails.tsx` | Coalesced rows of one sentence gave duplicate React keys; a digest of one said "1 updates" | Fixed: counted keys; `_one` messages | none (`email-templates.test.ts` renders them) |
+  | T8 | `admin/overview.ts` | Before the 01:30 job, yesterday showed only what the last run had seen | Fixed: the latest stored day and after are counted live (the whole trend when none is stored) | `kharcha-admin.test.ts` |
+  | F1 | `expenses/lib/split-model.ts`, `expense-dialog.tsx`, `split-dialog.tsx` | Editing an old group expense put every member who joined since on its split (equal, shares, adjustment: charged) | Fixed: they are offered (`outside`), on it once given something; people picked by hand still join | `kharcha-split-model.test.ts` |
+  | F2 | `kit/components/kharcha-card.tsx` | A refund's card and panel said the wrong direction ("you lent" for what the caller owes) | Fixed: a refund runs the other way, as `expenseDebts` | `kharcha-card.test.ts` (new) |
+  | F3 | `expenses/components/expense-panel.tsx` | The caller's SPLIT row put the effect's words ("You lent") beside their share's amount | Fixed: their name and share, the words with the effect's own amount under them | none |
+  | F4 | `expenses/components/receipts-field.tsx` | Two uploads finishing before a render dropped one receipt | Fixed: the latest list is updated before `onChange` | none |
+  | F5 | `shell/components/kharcha-shell.tsx` | A refusal after its dialog closed replaced whatever dialog was open | Fixed: it waits for that one to close | none |
+  | F6 | `expenses/lib/split-model.ts` | The split step rounded amounts with too many decimals | Fixed: NaN, which the core calls invalid; Give it to leaves such a field alone | `kharcha-split-model.test.ts` |
+  | F7 | `expenses/components/expense-sheet.tsx` | Closing the column gave the focus to the line of the first expense opened | Fixed: the line of the one shown | none |
+  | F8 | `expenses/components/expense-dialog.tsx` | A new tag was made off the write hook (0329's "Left") | Fixed: `useCrudMutation(kharchaMutations.saveName())`, waiting | none |
+  | F9 | `receipts-field.tsx`, `expense-panel.tsx` | The PDF badge was English | Fixed: `kharcha_receipt_pdf` | none |
+  | P1 | `spend/lib/csv.ts` | An import's "Rs. 500" was read as NPR 0.50 | Fixed: a currency before the number goes with its dot | `kharcha-query.test.ts` |
+  | P2 | `threads/components/composer.tsx`, `lib/notifications.ts` | "@Ram Sharma" also mentioned (and notified) Ram; "@Ramesh" drew Ram's mention | Fixed: `mentionedIds` reads whole names as `commentParts` draws them, the longest first | `kharcha-talk.test.ts` |
+  | P3 | `spend/components/spend-table.tsx` | Bulk delete showed payments (and expenses the caller can't delete) gone and counted them in its Undo | Fixed in part: payments are left out of every bulk action; an expense the caller may only read still shows gone until the refetch (Spend's rows carry no rights) | none |
+  | P4 | `spend/lib/query/suggest.ts` | A value taken inside a comma list deleted the values after it | Fixed: it replaces up to the next comma | `kharcha-query.test.ts` |
+  | P5 | `settle/components/settle-dialog.tsx` | The debt's currency changed to the one handed over left both the same, and "rate invalid" | Fixed: the handed-over currency moves to another | none |
+  | P6 | `spend/lib/query/edit.ts`, `input.ts`, `search.ts`, `spend-page.tsx` | Without JavaScript a select still showing the old value overwrote the term typed | Fixed: the form sends what the bar showed (`shown`), and the fold compares with it | none |
+  | P7 | `groups/hooks/use-group-writes.ts` | Simplify shown at once over the server's old suggestions | Fixed: it stays the server's until the save lands | `settings-writes.test.tsx` (changed with it) |
+  | P8 | `spend/lib/query/check.ts` | Its own copy of `latinDigits` | Fixed: the shared one | none |
+  | H1 | `budgets/components/budget-dialog.tsx`, `budgets/service.ts`, `schema.ts`, `functions/kharcha/budgets.ts` | A budget's save and its month's own amount were two calls: the second refused, the first had saved and every retry was stale | Fixed: `updateBudget` takes `month`, one transaction; `setKharchaBudgetMonth` removed | `kharcha-plan.test.ts` |
+  | H2 | `budget-dialog.tsx` | A month's own amount of 0 removed it silently | Fixed: refused as an amount | none |
+  | H3 | `budget-dialog.tsx` | A new budget defaulted to a home currency the admin no longer offers | Fixed: the first one offered | none |
+  | H4 | `landing/components/kharcha-landing-page.tsx` | "Try it" stayed spinning when its chunk or sign-in threw | Fixed: `try`/`finally` with a toast | none |
+  | H5 | `recurring/components/recurring-list.tsx` | A recurring expense edited in Settings left Home's to-do stale | Fixed: refreshes Kharcha's reads | none |
+  | H6 | `budget-dialog.tsx`, `repeat-dialog.tsx`, `settings/components/list-dialog.tsx` | Three dialogs saved by calling their server functions (0329's "Left") | Fixed: on `useCrudForm` (a stale budget or recurring edit offers Reload); `kharchaMutations.createBudget`, `updateBudget`, `createRecurring`, `updateRecurring`, `saveCategory`, `saveName`, `saveRule` | none |
+  | H7 | `join/components/join-page.tsx` | The invite's last day was UTC's | Fixed: the reader's, once the page runs in the browser (the server's render says UTC's) | none |
+  | H8 | `home/components/updates-list.tsx` | Mark all read was disabled by any one update's read | Fixed: its own write | none |
+
+- **Why:** the plan asks for every confirmed finding fixed, with a test where it was a bug (PLAN Task 126). S3 has no test: PGlite runs one connection. The UI fixes without a test of their own run in Task 127's e2e and Storybook. 0329's "Left" (four dialogs off the write hook) is closed by F8 and H6.
+- **Alternatives considered:**
+  - **S1, the expense dialog's edit waiting (no `optimistic`):** a line shown at once is 0305's point; the server recognising its own save is what 0304 asks of every optimistic edit.
+  - **S2, refusing a leave at any pair debt, simplify on too:** simplified, a net of zero is settled; the group's suggestions don't name them.
+  - **S3, locking the member rows:** an edit of an expense already naming someone doesn't read the membership; the group's row is the one place every money change of the group passes (`writeLedger`).
+  - **F1, leaving the group's other members out of an edit's editor:** an old expense couldn't then be given to someone who joined since.
+  - **H1, keeping two calls and passing the first's version to the second:** a refused month would still have saved the amount.
+- **Trade-off:** the expense panel's own row is two lines. A group's money writes and a member leaving wait for each other. A new install's admin overview counts its 30 days live until the first rollup.

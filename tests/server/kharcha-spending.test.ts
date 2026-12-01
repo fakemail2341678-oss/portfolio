@@ -10,6 +10,7 @@ import * as home from "@/server/kharcha/home/service";
 import * as lists from "@/server/kharcha/lists/service";
 import * as me from "@/server/kharcha/me/service";
 import * as receipts from "@/server/kharcha/receipts/service";
+import { revOf } from "@/server/kharcha/rev";
 import * as spend from "@/server/kharcha/spend/service";
 import { createFakeCloudinary } from "../utils/fake-cloudinary";
 import { code, reason } from "../utils/outcome";
@@ -374,5 +375,18 @@ describe("Kharcha: Spend", () => {
 		expect(rowsOf(await spendOf("maya", { sort: "-amount" }))[0]?.title).toBe("Rice");
 		// Asha sees her share of the dinner, nothing of Maya's own.
 		expect(rowsOf(await spendOf("asha")).map((row) => [row.title, row.myShareMinor])).toEqual([["Dinner", 4_500]]);
+	});
+});
+
+describe("Task 126c's review (decision 0360)", () => {
+	it("reading the lists moves the caller's rev only when it makes them; a change always does (T1)", async () => {
+		await lists.getLists(as("maya"));
+		const made = await revOf(env.db, "maya");
+		await lists.getLists(as("maya"));
+		await lists.getLists(as("maya"));
+		// Every page that reads the lists refetches when rev moves: a read that moved it would loop.
+		expect(await revOf(env.db, "maya")).toBe(made);
+		await lists.createTag(as("maya"), "work");
+		expect(await revOf(env.db, "maya")).toBe(made + 1);
 	});
 });

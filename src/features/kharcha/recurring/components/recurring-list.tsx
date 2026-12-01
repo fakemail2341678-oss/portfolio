@@ -12,6 +12,7 @@ import { cadenceLabel, PROBLEM_LABELS, recurringName } from "../../budgets/label
 import { CategoryIcon } from "../../kit/components/category-icon";
 import { KharchaEmpty } from "../../kit/components/kharcha-empty-panel";
 import { Money } from "../../kit/components/money-badge";
+import { refreshKharcha } from "../../lib/refresh";
 import { kharchaLinks } from "../../links";
 import { kharchaMeQueryOptions, kharchaRecurringQueryOptions } from "../../queries";
 import { useKharchaUserId } from "../../shell/hooks/use-kharcha-actions";
@@ -143,6 +144,8 @@ export function RecurringList() {
 						today={me.today}
 						onSaved={(next) => {
 							queryClient.setQueryData(kharchaRecurringQueryOptions(userId).queryKey, next);
+							// Home's "made tomorrow" to-do follows a new cadence.
+							void refreshKharcha(queryClient, userId);
 						}}
 						onClose={() => setEditing(null)}
 					/>

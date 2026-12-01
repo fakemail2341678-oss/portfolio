@@ -48,6 +48,18 @@ export function Updates({
 				row.read = true;
 			}),
 	});
+	// Its own write: one update being read (opened in a new tab) doesn't hold "Mark all read" back.
+	const readAll = useCrudMutation(kharchaMutations.readNotifications(), {
+		invalidate: [kharchaKeys.user(userId)],
+		optimistic: () =>
+			updateRows(
+				rows,
+				rows.toArray.map((row) => row.id),
+				(row) => {
+					row.read = true;
+				},
+			),
+	});
 	return (
 		<>
 			{unread > 0 ? (
@@ -55,8 +67,8 @@ export function Updates({
 					<Button
 						variant="ghost"
 						size="sm"
-						onClick={() => read.mutate(undefined)}
-						disabled={read.isPending}
+						onClick={() => readAll.mutate(undefined)}
+						disabled={readAll.isPending}
 						data-testid="kharcha-updates-read-all"
 					>
 						<CheckCheckIcon aria-hidden />

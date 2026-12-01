@@ -4530,7 +4530,7 @@ As 10.1 (with 14.1's differences), and:
 | 126 | Code review: the core (`src/lib`, `src/hooks`, `src/components`, the core's server, functions, routes and features; split, the other layers are 126a–126e) | xhigh | none | Done (decision 0357) |
 | 126a | Code review: the apps, the portfolio, `scripts/` and the tests' shared code (split from 126) | xhigh | none | Done (decision 0358) |
 | 126b | Code review: Taskline, its admin included (split from 126) | xhigh | none | Done (decision 0359) |
-| 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Planned |
+| 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Done (decision 0360) |
 | 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Planned |
 | 126e | Code review: Chaal, its admin included (split from 126) | xhigh | none | Planned |
 | 127 | Wrap-up: full suites, the matrix, the scorecard | high | impeccable | Planned |
@@ -5598,7 +5598,22 @@ One task per product, after its standard task. The design flow of 15.7. Each sta
 - **Deviations:** the three races (S5, S11, S12) have no test (PGlite has one connection); most UI fixes have none of their own (Task 127's e2e and Storybook run them).
 - **Left for the owner:** nothing to run: no migration, no new setting.
 
-### Tasks 126c–126e: Code review of the other layers
+### Task 126c: Code review: Kharcha (done)
+
+**Done** (2026-12-01, decision 0360). The `code-review` skill at high effort in five passes (the server's core with the functions; the server's other modules with the admin's functions, the routes and the emails; the money core, kit, shell, expenses and shared files; Spend, threads, settling, groups and People; Home, Insights, budgets, recurring expenses, Settings, the admin and the public pages with the routes). Every finding was checked against the code first.
+
+- **What changed:**
+  - **Money and groups:** an expense edit or a group's settings sent again after a lost answer is a repeat, not stale (the core's `holds()` compares jsonb with its keys sorted); with simplify off nobody leaves while a pair debt names them, and simplify can't be turned off over one; a leave and a group's money writes lock the group's row; editing an old group expense offers the members who joined since and never charges them (`outside`); a refund's card and panel say the right direction; the panel's own SPLIT row shows the effect's own amount.
+  - **People:** a deleted account's person keeps no address; whoever added someone by address keeps their name for them once they join; a merge moves its people's `rev`; an existing friend is added again at the quota.
+  - **Reads and the daily job:** reading the lists no longer moves `rev` (every page that reads them refetched each poll); a deleted category, tag or method leaves recurring templates; one owner the job can't work for leaves everyone else's alerts and recurring expenses; the admin's trend counts the latest stored day live.
+  - **Spend:** `-group:` and other negated empty fields keep their rows; a chart by tag or friend counts its total once; "Rs. 500" imports as 500; a suggestion inside a comma list keeps the rest; without JavaScript the typed term wins over a stale select (`shown`); bulk actions leave payments out; a saved searches' order takes each once.
+  - **Forms and dialogs:** the budget, repeat and lists' dialogs on `useCrudForm` and the new tag on the write hook (0329's "Left" closed); a budget's amount and this month's own amount are one save (`setKharchaBudgetMonth` removed); a month's 0 refused; a default currency the admin offers; the settle dialog's two currencies never the same; a refused save waits for the open dialog; two receipts finishing together both kept; whole-name mentions; the invite's last day in the reader's zone; "Try it" never stuck; Mark all read on its own write.
+- **Numbers:** 43 findings: 40 fixed, 1 in part (bulk delete still shows an expense the caller may only read gone until the refetch), 2 kept with their reasons ("Not a duplicate" on a read-only expense, the invite limit counting attempts). 22 new tests and 1 extended, in 12 files (one new: `kharcha-card.test.ts`); 2 changed with the behaviour they held (a group's same save twice, the simplify switch shown at once). Every new or extended test that holds a fix (22) was run against the old code and failed there.
+- **Gates:** typecheck, Biome on the changed files, `pnpm standard` (no new deviation), `i18n:check`, and the touched and affected test files: server 17 files, 383 tests; unit 16 files, 220 tests; components 4 files, 15 tests. Deferred to Task 127 by the owner's rule: Storybook, e2e, the builds, knip, the bundle and the full suites.
+- **Deviations:** S3's locks have no test (PGlite has one connection); most UI fixes have none of their own (Task 127's e2e and Storybook run them).
+- **Left for the owner:** nothing to run: no migration, no new setting.
+
+### Tasks 126d–126e: Code review of the other layers
 
 - **By layer** (the core, the admin, the apps, each product, the portfolio, scripts and tests), with the `code-review` skill at high effort. The owner can also run `/code-review ultra`, which is theirs to start.
 - **Looks for:** wrong behaviour, races, missing error paths, dead code, copies, needless complexity, weak types (no `as unknown as` left, every `biome-ignore` justified), effects that should be derived state, names.
