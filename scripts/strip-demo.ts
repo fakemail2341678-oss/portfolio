@@ -429,6 +429,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"src/routes/_admin/admin/kharcha",
 			"tests/server/kharcha-admin.test.ts",
 			"tests/unit/kharcha-access-properties.test.ts",
+			"tests/unit/kharcha-card.test.ts",
 			// @new-feature:kharcha-paths
 		],
 		packageScripts: [],

@@ -4,12 +4,16 @@ import { markedProgress } from "@/features/marquee/library/lib/marks";
 import {
 	airedEpisodes,
 	continueEntry,
+	episodeNumbers,
+	firstEpisodes,
+	hasAired,
 	isFinished,
 	isStarted,
 	minutesLeft,
 	nextUnwatched,
 	type ProgressRow,
 	type SeriesShape,
+	seriesShapeOf,
 } from "@/features/marquee/library/lib/progress";
 import { BLOCKER_STORES, blockerStore } from "@/features/marquee/player/lib/blocker";
 import {
@@ -22,6 +26,7 @@ import {
 	nextSource,
 	playOrder,
 	startFor,
+	watchedBetween,
 } from "@/features/marquee/player/lib/machine";
 import { connectionBand } from "@/features/marquee/player/lib/playback";
 import { fillTemplate, withStart } from "@/features/marquee/player/lib/templates";
@@ -66,6 +71,10 @@ describe("started and finished", () => {
 		expect(isFinished("tv", 1380, 1500)).toBe(true);
 		expect(isFinished("tv", 1300, 1500)).toBe(false);
 		expect(isFinished("movie", 9999, null)).toBe(false);
+		// A short is all "left": only its share counts.
+		expect(isFinished("movie", 5, 240)).toBe(false);
+		expect(isFinished("movie", 230, 240)).toBe(true);
+		expect(isFinished("tv", 1, 90)).toBe(false);
 	});
 
 	it("rounds the time left up to whole minutes", () => {
@@ -351,5 +360,91 @@ describe("what a mark shows at once (decision 0333)", () => {
 
 	it("leaves a season or the series as it is when the page doesn't know the series' shape", () => {
 		expect(markedProgress(started, "tv", { scope: "season", season: 1 }, true)).toBe(started);
+	});
+});
+
+describe("a series TMDB numbers through", () => {
+	const seasons = [
+		{ number: 0, episodes: 39 },
+		{ number: 1, episodes: 61 },
+		{ number: 2, episodes: 16 },
+		{ number: 3, episodes: 14 },
+	];
+	const firsts = firstEpisodes(seasons, { season: 3, episode: 91 });
+	const shape: SeriesShape = {
+		seasons: seasons.map((season) => ({ ...season, first: firsts.get(season.number) })),
+		latest: { season: 3, episode: 90 },
+	};
+
+	it("is told by an episode past its season's size, where the seasons before it say", () => {
+		expect([...firsts]).toEqual([
+			[1, 1],
+			[2, 62],
+			[3, 78],
+		]);
+		expect(firstEpisodes(seasons, { season: 3, episode: 14 }).size).toBe(0);
+		expect(firstEpisodes(seasons, { season: 3, episode: 300 }).size).toBe(0);
+		expect(firstEpisodes(seasons, null).size).toBe(0);
+		expect(episodeNumbers({ number: 3, episodes: 3, first: 78 })).toEqual([78, 79, 80]);
+	});
+
+	it("goes on to the next number, across its seasons", () => {
+		expect(nextUnwatched(shape, new Set(), { season: 1, episode: 61 })).toEqual({ season: 2, episode: 62 });
+		expect(nextUnwatched(shape, new Set(), { season: 2, episode: 77 })).toEqual({ season: 3, episode: 78 });
+		expect(airedEpisodes(shape, 3).at(0)).toEqual({ season: 3, episode: 78 });
+		expect(airedEpisodes(shape, 3).at(-1)).toEqual({ season: 3, episode: 90 });
+		const marked = markedProgress(
+			{ cta: null, share: null, episodes: [] },
+			"tv",
+			{ scope: "season", season: 2 },
+			true,
+			shape,
+		);
+		expect(marked.episodes[0]).toMatchObject({ season: 2, episode: 62 });
+		const cleared = markedProgress(marked, "tv", { scope: "season", season: 2 }, false, shape);
+		expect(cleared.episodes).toEqual([]);
+	});
+});
+
+describe("a special as the last one aired", () => {
+	it("leaves what the next one says: nothing after it has aired", () => {
+		const seasons = [
+			{ number: 1, episodes: 8 },
+			{ number: 2, episodes: 8 },
+		];
+		const special = { season: 0, episode: 2 };
+		const soon = seriesShapeOf({ seasons, latest: special, next: { season: 2, episode: 1 } });
+		expect(airedEpisodes(soon)).toHaveLength(8);
+		expect(hasAired(soon, { season: 2, episode: 1 })).toBe(false);
+		expect(hasAired(soon, special)).toBe(true);
+		// Not started: none has.
+		expect(airedEpisodes(seriesShapeOf({ seasons, latest: null, next: { season: 1, episode: 1 } }))).toEqual([]);
+		expect(airedEpisodes(seriesShapeOf({ seasons, latest: { season: 1, episode: 3 }, next: null }))).toHaveLength(3);
+	});
+
+	it("without a next one says nothing of how far the seasons got, so the next episode isn't waiting", () => {
+		const shape = seriesShapeOf({
+			seasons: [{ number: 1, episodes: 8 }],
+			latest: { season: 0, episode: 2 },
+			next: null,
+		});
+		expect(shape.latest).toBeNull();
+		const entry = continueEntry(
+			"tv",
+			[{ season: 1, episode: 3, watched: 1500, duration: 1500, finished: true, updatedAt: 1 }],
+			shape,
+		);
+		expect(entry).toEqual({ kind: "next", season: 1, episode: 4 });
+		expect(airedEpisodes(shape, 1)).toHaveLength(8);
+	});
+});
+
+describe("what a position report adds to what was watched", () => {
+	it("is what playing could cover since the last one, however seldom the player reports; a seek adds nothing", () => {
+		expect(watchedBetween(0.25, 250)).toBe(0.25);
+		expect(watchedBetween(10, 10_000)).toBe(10);
+		expect(watchedBetween(20, 10_000)).toBe(20);
+		expect(watchedBetween(600, 10_000)).toBe(0);
+		expect(watchedBetween(-30, 10_000)).toBe(0);
 	});
 });

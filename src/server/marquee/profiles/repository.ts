@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { internalError } from "@/lib/errors";
 import { insertById, rowById } from "@/server/db/crud";
 import { pdAccount, pdProfile } from "@/server/db/schema";
@@ -51,9 +51,16 @@ export const profilesOf = (db: Db | Tx, ownerId: string) =>
 		.where(eq(pdProfile.ownerId, ownerId))
 		.orderBy(desc(pdProfile.isDefault), asc(pdProfile.createdAt), asc(pdProfile.id));
 
-export async function countProfiles(db: Db | Tx, ownerId: string): Promise<number> {
-	const [row] = await db.select({ value: count() }).from(pdProfile).where(eq(pdProfile.ownerId, ownerId));
-	return row?.value ?? 0;
+/** The owner's profiles, locked for this transaction: their number and their locks change one at a time. */
+export async function lockProfiles(tx: Tx, ownerId: string): Promise<MarqueeProfileRow[]> {
+	await tx
+		.select({ id: pdProfile.id })
+		.from(pdProfile)
+		.where(eq(pdProfile.ownerId, ownerId))
+		.orderBy(asc(pdProfile.id))
+		.for("update");
+	// Read again once they're ours: a profile another change added while this one waited is in this read only.
+	return profilesOf(tx, ownerId);
 }
 
 export type ProfileWrite = Partial<
@@ -65,7 +72,11 @@ export type ProfileWrite = Partial<
  * makes one row: the second finds the id taken, a CONFLICT with reason `retry`, and finds the
  * row when it is sent again (`profileById`).
  */
-export async function insertProfile(db: Db, ownerId: string, values: ProfileWrite & { name: string; id?: string }) {
+export async function insertProfile(
+	db: Db | Tx,
+	ownerId: string,
+	values: ProfileWrite & { name: string; id?: string },
+) {
 	if (values.id !== undefined) return insertById(db, pdProfile, { ownerId, ...values }, "pd_profile");
 	const [row] = await db
 		.insert(pdProfile)

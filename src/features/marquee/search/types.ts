@@ -29,12 +29,13 @@ export type SearchPageData =
 			page: number;
 			/** At most TMDB's 500. */
 			pageCount: number;
-			total: number;
+			/** How many there are; null where TMDB's count holds titles a kids' cap hides. */
+			total: number | null;
 			/** Null: TMDB couldn't answer. Empty for no query. */
 			hits: SearchHit[] | null;
 			/** Trending titles, when there's no query or nothing was found; null otherwise or when TMDB failed. */
 			suggestions: HubTitle[] | null;
-			/** Over the per-IP limit for searches without a session: nothing was asked. */
+			/** Over the caller's search limit: nothing was asked. */
 			limited?: true;
 	  };
 

@@ -433,3 +433,34 @@ describe("the kids' cap in the catalogue", () => {
 		expect(regionFor(undefined, undefined, "US")).toBe("US");
 	});
 });
+
+describe("a kids' profile's lists", () => {
+	it("show a title the moment it's added, and count only what the cap shows", async () => {
+		const ctx = await ctxFor("asha", "PG");
+		// The catalogue's certificates were read before the title was known: they're kept for ten minutes.
+		await ctx.catalog?.services.controls.certifications();
+		await env.db.insert(schema.pdTitle).values([
+			{ ...snapshot("movie", 901, "For everyone", 2020), certification: "G" },
+			{ ...snapshot("movie", 902, "Not for kids", 2021), certification: "R" },
+			{ ...snapshot("tv", 903, "A series", 2022), certification: "TV-Y" },
+			{ ...snapshot("movie", 904, "Unrated", 2022), certification: null },
+		]);
+		await env.db.insert(schema.pdListItem).values(
+			[
+				["movie", 901],
+				["movie", 902],
+				["tv", 903],
+				["movie", 904],
+			].map(([media, tmdbId]) => ({
+				profileId: ctx.viewer.profile.id,
+				kind: "watchlist" as const,
+				media: media as "movie" | "tv",
+				tmdbId: tmdbId as number,
+			})),
+		);
+		const list = await saved.listPage(ctx, { type: "all", sort: "title", page: 1 }, "en");
+		expect(list.titles.map((title) => title.id)).toEqual([903, 901]);
+		expect(list.total).toBe(2);
+		expect((await saved.listPage(await ctxFor("asha"), { type: "all", sort: "title", page: 1 }, "en")).total).toBe(4);
+	});
+});

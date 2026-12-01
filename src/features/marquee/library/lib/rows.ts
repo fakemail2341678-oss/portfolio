@@ -32,6 +32,8 @@ export const titleKey = (ref: { media: LibraryMedia; id: number }) => `${ref.med
 // One object per row id, so an unchanged entry keeps its identity between answers (the collection's `!==`).
 const savedMade = new Map<string, SavedRow>();
 const savedRow = (id: string): SavedRow => {
+	// The server renders once and keeps nothing: only a browser's collection compares rows.
+	if (typeof window === "undefined") return { id };
 	let row = savedMade.get(id);
 	if (!row) {
 		row = { id };

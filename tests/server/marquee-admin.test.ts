@@ -137,7 +137,7 @@ describe("sources", () => {
 		).rejects.toMatchObject({ code: "CONFLICT", reason: "stale" });
 	});
 
-	it("enables, disables and pins without moving the version, and the CSP follows", async () => {
+	it("enables, disables and pins, and the CSP follows; a form opened before it is stale", async () => {
 		const controls = createMarqueeControls(env.db);
 		const created = await sources.createSource(admin(), {
 			...SOURCE,
@@ -148,7 +148,21 @@ describe("sources", () => {
 		const framed = () => controls.sources().then((rows) => embedOrigins(rows, { includeDisabled: false }));
 		expect(await framed()).toContain("https://player.example.com");
 		const disabled = await sources.setSourceState({ ...admin(), controls }, { id: created.id, enabled: false });
-		expect(disabled).toMatchObject({ enabled: false, updatedAt: created.updatedAt });
+		expect(disabled.enabled).toBe(false);
+		// The form still holds the switch as it was: saving it must not turn the server back on.
+		await expect(
+			sources.updateSource(admin(), {
+				...SOURCE,
+				movieTemplate: "https://player.example.com/movie/{id}",
+				tvTemplate: "https://player.example.com/tv/{id}/{season}/{episode}",
+				origins: ["https://player.example.com"],
+				name: { en: "Renamed", ne: "" },
+				enabled: true,
+				id: created.id,
+				updatedAt: created.updatedAt,
+			}),
+		).rejects.toMatchObject({ code: "CONFLICT" });
+		expect((await sources.getSource(admin(), created.id)).enabled).toBe(false);
 		expect(await framed()).not.toContain("https://player.example.com");
 		await sources.setSourceState(admin(), { id: created.id, pinned: true });
 		expect(await auditOf("marquee.source.state")).toHaveLength(2);

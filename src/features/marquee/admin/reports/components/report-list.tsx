@@ -8,6 +8,7 @@ import { StatusOf } from "@/components/data-display/status-badge";
 import type { DataTableColumn, RowAction } from "@/components/data-table";
 import { SearchFilter, SelectFilter } from "@/components/filters/filters";
 import { Button } from "@/components/ui/button";
+import { adminKeys } from "@/features/admin/keys";
 import { useListPage } from "@/hooks/use-list-page";
 import { updateRows } from "@/lib/crud/collection";
 import { choiceChip, defineFilters, textChip } from "@/lib/crud/filters";
@@ -127,7 +128,8 @@ export function MarqueeReportsPage() {
 	};
 	const collection = useCrudCollection(marqueeReportRows);
 	const setStatus = useCrudMutation(marqueeAdminMutations.setReportStatus(), {
-		invalidate: [marqueeAdminKeys.reports(), marqueeAdminKeys.sources()],
+		// The overview and the admin's dashboard count the open ones too.
+		invalidate: [marqueeAdminKeys.all, adminKeys.dashboard()],
 		optimistic: ({ ids, status }) =>
 			updateRows(collection, ids, (row) => {
 				row.status = status;

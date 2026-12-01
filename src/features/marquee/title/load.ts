@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 import { loadDetailOr404 } from "@/lib/crud/route";
+import { formatNumber } from "@/lib/i18n/intl";
 import { ensureQuery } from "@/lib/query";
 import { type JsonLd, localizedUrl, type SeoImage } from "@/lib/seo";
 import { m } from "@/paraglide/messages";
@@ -143,7 +144,7 @@ export async function loadTitlePage(
 		);
 	}
 	return {
-		title: title.year ? `${title.title} (${title.year})` : title.title,
+		title: title.year ? `${title.title} (${formatNumber(title.year, { useGrouping: false })})` : title.title,
 		description: describe(title.overview, m.marquee_title_description({ title: title.title })),
 		path: MARQUEE_PATHS.title(title.media, title.id, title.slug),
 		image: preview(imageBase, title.backdrop, title.title),
@@ -256,7 +257,7 @@ export async function loadCollectionPage(
 		title: collection.name,
 		description: describe(
 			collection.overview,
-			m.marquee_collection_description({ name: collection.name, count: String(parts.length) }),
+			m.marquee_collection_description({ name: collection.name, count: formatNumber(parts.length) }),
 		),
 		path,
 		image: preview(imageBase, collection.backdrop, collection.name),
@@ -278,7 +279,7 @@ export async function loadCuratedPage(
 		title: collection.name,
 		description: describe(
 			collection.description,
-			m.marquee_curated_description({ name: collection.name, count: String(parts.length) }),
+			m.marquee_curated_description({ name: collection.name, count: formatNumber(parts.length) }),
 		),
 		path,
 		image: preview(imageBase, collection.backdrop, collection.name),

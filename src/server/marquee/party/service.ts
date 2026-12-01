@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { PARTY_MAX_MEMBERS, partySource } from "@/features/marquee/party/lib/source";
 import type { PartyJoin, PartyPageData, PartyPulse, PartySnapshot, PartyState } from "@/features/marquee/party/types";
 import { AppError, internalError } from "@/lib/errors";
@@ -36,6 +36,9 @@ const SAVE_EVERY_MS = 10_000;
 type Locale = "en" | "ne";
 
 const gone = () => new AppError("NOT_FOUND", "Party not found");
+
+/** A party never explores (ranking.ts): its plays teach the ranking nothing, and everyone is on its source. */
+const NO_EXPLORING = { random: () => 1 };
 
 const stateOf = (row: repo.PartyRow): PartySnapshot => ({
 	state: row.state,
@@ -96,6 +99,7 @@ export async function createParty(
 		{ media: target.media, id: target.id, season: target.season, episode: target.episode },
 		{ profileId: profile.id, autoplay: profile.autoplay, audioLanguage: profile.audioLanguage },
 		locale,
+		NO_EXPLORING,
 	);
 	const source = partySource(watch.sources, watch.order.ok);
 	if (!source) throw new AppError("CONFLICT", "No source can play this title");
@@ -143,6 +147,7 @@ export async function partyPage(
 		{ media: row.media, id: row.tmdbId, season: row.season ?? undefined, episode: row.episode ?? undefined },
 		viewer,
 		locale,
+		NO_EXPLORING,
 	);
 	let sourceId = row.sourceId;
 	if (!watch.sources.some((source) => source.id === sourceId)) {
@@ -272,7 +277,13 @@ export async function pulseParty(
 			Object.assign(values, { state, position: report.position, stateAt: new Date(at) });
 		}
 	}
-	await ctx.db.update(pdParty).set(values).where(eq(pdParty.id, row.id));
+	// Ended since it was read (the host's own End, a takedown): a sign of life in flight never brings it back.
+	const [alive] = await ctx.db
+		.update(pdParty)
+		.set(values)
+		.where(and(eq(pdParty.id, row.id), ne(pdParty.state, "ended")))
+		.returning({ id: pdParty.id });
+	if (!alive) throw gone();
 	const host = await repo.memberOf(ctx.db, row.id, row.hostId);
 	return { now: nowMs, hostMemberId: host?.id ?? member.id };
 }

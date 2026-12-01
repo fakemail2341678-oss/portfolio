@@ -516,3 +516,65 @@ describe("guests", () => {
 		expect(profile).toMatchObject({ id: guest.viewer.profile.id, ownerId: "bina", isDefault: true });
 	});
 });
+
+describe("a series TMDB numbers through (One Piece)", () => {
+	const ONE_PIECE = 37854;
+	const watch = (season: number, episode?: number) =>
+		watchPage(
+			catalog(),
+			env.db,
+			{ media: "tv", id: ONE_PIECE, season, episode },
+			{ profileId: null, autoplay: true },
+			"en",
+		);
+
+	it("plays its latest episode, opens a season at its first, and knows the neighbours", async () => {
+		const latest = await watch(23, 1180);
+		expect(latest.episode).toMatchObject({ season: 23, episode: 1180 });
+		expect(latest.previous).toEqual({ season: 23, episode: 1179 });
+		expect(latest.next).toBeNull();
+		const opened = await watch(23);
+		expect(opened.episode).toMatchObject({ season: 23, episode: 1156 });
+		expect(opened.previous).toEqual({ season: 22, episode: 1155 });
+		expect((await watch(22, 1155)).next).toEqual({ season: 23, episode: 1156 });
+		await expect(watch(23, 1181)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await expect(watch(23, 5)).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("marks a season's own numbers, and goes on to the next", async () => {
+		const ctx = await ctxFor("asha");
+		await library.mark(ctx, { media: "tv", id: ONE_PIECE, scope: "season", season: 22, watched: true }, "en");
+		const progress = await library.titleProgress(ctx, { media: "tv", id: ONE_PIECE }, "en");
+		expect(progress.episodes).toHaveLength(67);
+		expect(Math.min(...progress.episodes.map((each) => each.episode))).toBe(1089);
+		expect(progress.cta).toEqual({ kind: "next", season: 23, episode: 1156 });
+		await library.mark(ctx, { media: "tv", id: ONE_PIECE, scope: "season", season: 22, watched: false }, "en");
+		expect((await library.titleProgress(ctx, { media: "tv", id: ONE_PIECE }, "en")).episodes).toEqual([]);
+	});
+});
+
+describe("claiming a guest with profiles of its own", () => {
+	it("fills the account's five and joins the rest to its default", async () => {
+		await addUser("visitor", true);
+		const mine = await ctxFor("asha");
+		await env.db.insert(schema.pdProfile).values([1, 2, 3].map((n) => ({ ownerId: "asha", name: `Mine ${n}` })));
+		await ctxFor("visitor");
+		const [one, two] = await env.db
+			.insert(schema.pdProfile)
+			.values(
+				[1, 2].map((n) => ({ ownerId: "visitor", name: `Theirs ${n}`, createdAt: new Date(Date.now() + n * 1000) })),
+			)
+			.returning();
+		for (const row of [one, two]) {
+			await env.db
+				.insert(schema.pdProgress)
+				.values({ profileId: row?.id as string, media: "movie", tmdbId: row === one ? 1 : 2, watched: 100 });
+		}
+		await env.db.transaction((tx) => MARQUEE_GUEST_DATA.claim(tx, "visitor", "asha"));
+		const rows = await env.db.select().from(schema.pdProfile).where(eq(schema.pdProfile.ownerId, "asha"));
+		expect(rows).toHaveLength(5);
+		expect(rows.map((row) => row.name)).toContain("Theirs 1");
+		const kept = await env.db.select().from(schema.pdProgress).where(eq(schema.pdProgress.tmdbId, 2));
+		expect(kept.map((row) => row.profileId)).toEqual([mine.viewer.profile.id]);
+	});
+});

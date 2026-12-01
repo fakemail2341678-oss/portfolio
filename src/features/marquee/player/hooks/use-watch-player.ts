@@ -5,6 +5,7 @@ import { useSession } from "@/hooks/use-session";
 import { localizedValue } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
 import { localEntry, pickedServer, pickServer, saveLocalProgress } from "../../library/lib/local";
+import { isFinished } from "../../library/lib/progress";
 import type { PlayerCommand, PlayerEvent } from "../adapters/types";
 import { ADAPTERS } from "../lib/adapters";
 import {
@@ -18,11 +19,12 @@ import {
 	playOrder,
 	type Resume,
 	startFor,
+	watchedBetween,
 } from "../lib/machine";
 import { connectionBand, type MarqueeBand } from "../lib/playback";
 import { reportPlay, reportProgress } from "../lib/report";
 import { createStallDetector } from "../lib/stall";
-import { withStart } from "../lib/templates";
+import { playerOrigin, withStart } from "../lib/templates";
 import type { WatchPageData, WatchSource } from "../lib/watch-types";
 import { useRedirectGuard } from "./use-redirect-guard";
 
@@ -80,7 +82,9 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 	const [clickHint, setClickHint] = useState(false);
 
 	const tried = useRef(new Set<string>());
-	// Timers and listeners outlive a render: they read these, never a render's state.
+	// Timers, toasts and listeners outlive a render: they read these, never a render's state.
+	const signedInRef = useRef(signedIn);
+	const sourceRef = useRef<WatchSource | null>(null);
 	const orderRef = useRef<WatchSource[]>([]);
 	const bandRef = useRef<MarqueeBand>("unknown");
 	const play = useRef<PlayRecord | null>(null);
@@ -90,6 +94,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 	const firstReport = useRef(true);
 	const watchedS = useRef(0);
 	const lastPosition = useRef<number | null>(null);
+	const lastReportAt = useRef(0);
 	const deadline = useRef<ReturnType<typeof setTimeout> | null>(null);
 	/** Where the viewer is, as far as Marquee knows: our record, then the player's reports. */
 	const resume = useRef<Resume | null>(data.resume);
@@ -130,7 +135,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		const at = positionRef.current;
 		if (firstMoveAt.current === null || at <= 0) return;
 		resume.current = { position: at, sourceId: play.current?.source.id ?? null };
-		if (!signedIn) {
+		if (!signedInRef.current) {
 			saveLocalProgress({
 				media: title.media,
 				id: title.id,
@@ -214,6 +219,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		setEnded(false);
 		setClickHint(next.needsClick);
 		setSource(next);
+		sourceRef.current = next;
 		setSrc(withStart(next.url, initial));
 		setStatus("loading");
 		// A needs-click source's deadline starts at the viewer's first click in it.
@@ -223,6 +229,9 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 	const fail = (failed: WatchSource, reason: string) => {
 		clearDeadline();
 		const record = play.current;
+		// A player can say it failed again and again: once is enough.
+		if (record?.source.id === failed.id && record.failed) return;
+		saveProgress();
 		if (record && record.source.id === failed.id) {
 			record.failed = true;
 			record.failReason = reason;
@@ -242,6 +251,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		}
 		setSrc(null);
 		setSource(null);
+		sourceRef.current = null;
 		setStatus("unavailable");
 	};
 
@@ -250,7 +260,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		pickServer(sourceId);
 		setPicked(sourceId);
 		const next = sourceId ? orderRef.current.find((each) => each.id === sourceId) : orderRef.current[0];
-		if (!next || next.id === source?.id) return;
+		if (!next || next.id === sourceRef.current?.id) return;
 		if (play.current) {
 			play.current.switchedAway = true;
 			sendPlay();
@@ -266,8 +276,12 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		const frame = frameRef.current?.contentWindow;
 		if (!build || !frame) return;
 		stall.current.noteCommand(Date.now());
-		const targetOrigin = source.url.startsWith("/") ? window.location.origin : (source.origins[0] ?? "*");
-		frame.postMessage(build(value), targetOrigin);
+		frame.postMessage(build(value), playerOrigin(source.url));
+	};
+
+	/** Back from the end: it's playing again, so nothing follows it yet. */
+	const rewound = (at: number) => {
+		if (durationRef.current !== null && at < durationRef.current - 1) setEnded(false);
 	};
 
 	const onEvent = (event: PlayerEvent) => {
@@ -296,13 +310,14 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 				}
 				const previous = lastPosition.current;
 				lastPosition.current = event.position;
-				if (previous !== null && event.position > previous && event.position - previous < 5) {
-					watchedS.current += event.position - previous;
+				if (previous !== null) {
+					watchedS.current += watchedBetween(event.position - previous, now - lastReportAt.current);
 				}
+				lastReportAt.current = now;
 				if (firstReport.current) {
 					firstReport.current = false;
 					const adapter = ADAPTERS[current.source.adapter];
-					const ours = data.resume?.position ?? null;
+					const ours = resume.current?.position ?? null;
 					if (
 						(adapter.startPosition === "self" || adapter.startPosition === "none") &&
 						isBehind(ours, event.position)
@@ -321,6 +336,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 				positionRef.current = event.position;
 				setPosition(event.position);
 				setPlaying(true);
+				rewound(event.position);
 				if (firstMoveAt.current !== null) pulses.maybeExecute();
 				break;
 			}
@@ -335,6 +351,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 				positionRef.current = event.position;
 				setPosition(event.position);
 				lastPosition.current = event.position;
+				rewound(event.position);
 				break;
 			case "ended":
 				setPlaying(false);
@@ -367,7 +384,9 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		}
 		if (!resume.current && !signedIn) {
 			const local = localEntry(title.media, title.id, episode?.season, episode?.episode);
-			if (local && local.watched > 0) resume.current = { position: local.watched, sourceId: null };
+			// As the server's resume: what was finished starts over.
+			if (local && local.watched > 0 && !isFinished(title.media, local.watched, local.duration))
+				resume.current = { position: local.watched, sourceId: null };
 		}
 		load(first, startFor(first, resume.current));
 		return clearDeadline;
@@ -380,6 +399,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 	const offerLatest = useRef(offerSwitch);
 	useEffect(() => {
 		offerLatest.current = offerSwitch;
+		signedInRef.current = signedIn;
 	});
 	useEffect(() => {
 		// timer: sampling the player for stalls each tick, a clock and not a debounce or a throttle.

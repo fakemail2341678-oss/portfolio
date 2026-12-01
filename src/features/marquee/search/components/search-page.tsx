@@ -16,6 +16,7 @@ import type { HubTitle } from "../../home/types";
 import { marqueeLinks } from "../../links";
 import { QUERY_MAX, SEARCH_TABS, type SearchTab } from "../../search";
 import { INSET } from "../../title/components/title-section";
+import { useMemoryOwner } from "../hooks/use-remember-viewed";
 import { rememberSearch } from "../lib/recent";
 import { marqueeSearchQueryOptions } from "../queries";
 import type { SearchPageData } from "../types";
@@ -139,7 +140,11 @@ function Results({ data }: { data: Extract<SearchPageData, { configured: true }>
 			<>
 				<div className="flex flex-col gap-3" data-testid="marquee-search-empty">
 					<output className="block font-medium text-lg">
-						{data.page > 1 ? m.marquee_search_past_end() : m.marquee_search_nothing({ q: data.q })}
+						{data.page > data.pageCount && data.page > 1
+							? m.marquee_search_past_end()
+							: data.pageCount > 1
+								? m.marquee_search_page_empty()
+								: m.marquee_search_nothing({ q: data.q })}
 					</output>
 					<ul className="list-disc ps-5 text-pd-muted text-sm">
 						<li>{m.marquee_search_tip_spelling()}</li>
@@ -153,6 +158,8 @@ function Results({ data }: { data: Extract<SearchPageData, { configured: true }>
 						{m.marquee_search_try_discover()}
 					</Link>
 				</div>
+				{/* Takedowns and a kids' cap leave gaps in TMDB's pages: another may have something. */}
+				<Pagination page={data.page} pageCount={data.pageCount} layout="center" hideWhenSingle />
 				<Suggestions titles={data.suggestions} imageBase={data.imageBase} />
 			</>
 		);
@@ -160,7 +167,9 @@ function Results({ data }: { data: Extract<SearchPageData, { configured: true }>
 	return (
 		<>
 			<output className="block text-pd-muted text-sm">
-				{m.marquee_search_count({ count: formatNumber(data.total), q: data.q })}
+				{data.total === null
+					? m.marquee_search_results({ q: data.q })
+					: m.marquee_search_count({ count: formatNumber(data.total), q: data.q })}
 			</output>
 			<HitGrid hits={data.hits} imageBase={data.imageBase} data-testid="marquee-search-results" />
 			<Pagination page={data.page} pageCount={data.pageCount} layout="center" hideWhenSingle />
@@ -176,9 +185,10 @@ function Results({ data }: { data: Extract<SearchPageData, { configured: true }>
 export function MarqueeSearchPage() {
 	const search = route.useSearch();
 	const { data } = useSuspenseQuery(marqueeSearchQueryOptions(getLocale(), search));
+	const owner = useMemoryOwner();
 	useEffect(() => {
-		if (search.q) rememberSearch(search.q);
-	}, [search.q]);
+		if (search.q && owner !== null) rememberSearch(owner, search.q);
+	}, [search.q, owner]);
 	return (
 		<main {...MAIN_CONTENT} className="flex flex-1 flex-col outline-none" data-testid="marquee-search">
 			<header className={cn(INSET, "flex flex-col gap-5 bg-pd-mask pt-8")}>

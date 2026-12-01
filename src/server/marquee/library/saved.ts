@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-import { withinCap } from "@/features/marquee/lib/kids";
 import { titleSlug } from "@/features/marquee/lib/slug";
 import { progressShare } from "@/features/marquee/library/lib/progress";
 import type {
@@ -135,18 +134,6 @@ export async function rate(
 
 const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-/** Leaves out what a takedown removed, and under a cap what isn't known to be within it. */
-async function shownTitles(ctx: MarqueeServices, titles: LibraryTitle[]): Promise<LibraryTitle[]> {
-	if (!ctx.catalog) return titles;
-	const blocked = await ctx.catalog.services.controls.blocked();
-	const cap = ctx.catalog.cap;
-	const certificates = cap ? await ctx.catalog.services.controls.certifications() : null;
-	return titles.filter((title) => {
-		const key = titleKey(title.media, title.id);
-		return !blocked.has(key) && (!cap || withinCap(cap, title.media, certificates?.get(key)));
-	});
-}
-
 async function titlesPage(
 	ctx: MarqueeServices,
 	kind: MarqueeListKind,
@@ -158,12 +145,12 @@ async function titlesPage(
 		media: query.type === "all" ? null : query.type,
 		sort: query.sort,
 		locale,
+		cap: ctx.catalog?.cap ?? null,
 		page: query.page,
 		pageSize: PAGE_SIZE,
 	});
-	const titles = await shownTitles(
-		ctx,
-		rows.map((row) => ({
+	const titles = rows.map(
+		(row): LibraryTitle => ({
 			media: row.media,
 			id: row.id,
 			slug: titleSlug(row.title.en),
@@ -174,7 +161,7 @@ async function titlesPage(
 			overview: "",
 			genres: row.genres,
 			rating: 0,
-		})),
+		}),
 	);
 	return {
 		imageBase: ctx.catalog?.services.tmdb.config.imageBase ?? "",

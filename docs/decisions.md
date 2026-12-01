@@ -365,6 +365,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0358](#0358-the-apps-the-portfolios-the-scripts-and-the-tests-shared-code-review-60-findings-58-fixed-2-kept-with-their-reasons): The apps', the portfolio's, the scripts' and the tests' shared code review: 60 findings, 58 fixed, 2 kept with their reasons
 - [0359](#0359-tasklines-code-review-46-findings-45-fixed-1-fixed-in-part): Taskline's code review: 46 findings, 45 fixed, 1 fixed in part
 - [0360](#0360-kharchas-code-review-43-findings-40-fixed-1-fixed-in-part-2-kept-with-their-reasons): Kharcha's code review: 43 findings, 40 fixed, 1 fixed in part, 2 kept with their reasons
+- [0361](#0361-marquees-code-review-84-findings-80-fixed-2-fixed-in-part-2-kept-with-their-reasons): Marquee's code review: 84 findings, 80 fixed, 2 fixed in part, 2 kept with their reasons
 </details>
 
 ---
@@ -5990,3 +5991,104 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
   - **F1, leaving the group's other members out of an edit's editor:** an old expense couldn't then be given to someone who joined since.
   - **H1, keeping two calls and passing the first's version to the second:** a refused month would still have saved the amount.
 - **Trade-off:** the expense panel's own row is two lines. A group's money writes and a member leaving wait for each other. A new install's admin overview counts its 30 days live until the first rollup.
+
+## 0361: Marquee's code review: 84 findings, 80 fixed, 2 fixed in part, 2 kept with their reasons
+
+- **What:** Part 9 Task 126d reviewed Marquee (`src/server/marquee`, `src/functions/marquee` and `marquee-admin`, `src/features/marquee` with its kit, shell and admin, `src/routes/_marquee` and `/admin/marquee`, its Nitro routes and middleware) with the `code-review` skill at high effort, in five passes: the catalogue, TMDB and the functions; the server's other modules (the library, profiles, notices, parties, the player, the admin's services, the cron) with the Nitro routes; the player, the party, the library, the profiles, the schedule and the ads; the title's pages, the home, the kit, search, Discover, the shell and the routes; the admin's pages with their functions and services. The same code was read beside them. Each finding was checked against the code before anything changed; each new test that holds a fix was run against the old code and failed there.
+
+  | # | Where | Finding | Verdict, fix | Test |
+  | --- | --- | --- | --- | --- |
+  | C1 | `tmdb/mappers.ts`, `library/lib/progress.ts`, `marks.ts`, `player/watch.ts`, `notify/check.ts`, `watch-panel.tsx` | TMDB numbers some long series through (One Piece's season 23 is 1156 to 1180): every place walked a season from 1 to its size, so its latest episodes were 404s on the watch page (from the episode list, the bell and the digest), marks wrote numbers it doesn't have, Continue watching said it was complete and a new season was announced as "E1–1157" | Fixed: a season carries `first` where its numbers say so (`firstEpisodes`), everything walks `episodeNumbers`, and the watch page also takes what the season's own list names | `marquee-library.test.ts` (unit, server), `marquee-tmdb.test.ts`, `marquee-alerts.test.ts` (unit) |
+  | C2 | `tmdb/mappers.ts`, `catalog/requests.ts` | A series' key crew came from `credits`, its latest season's only | Fixed: every season's (`aggregate_credits`), the creators, then who worked on most episodes | `marquee-tmdb.test.ts` |
+  | C3 | `tmdb/mappers.ts`, `tmdb/pages.ts` | Nepali pages showed TMDB's placeholders ("Episode 1180", "Season 2") and original-language collection names where English has one; an episode's name could be borrowed from another episode's answer | Fixed: one `ownName`, the same episode only, `nepaliName` for collections | `marquee-tmdb.test.ts` |
+  | C4 | `catalog/service.ts` | A collection whose every film is over a kids' cap, taken down or adult still showed its name, text and pictures | Fixed: a 404, as a title's | `marquee-title.test.ts` |
+  | C5 | `catalog/discover-requests.ts` | Discover's "newest" with a year listed titles not out yet | Fixed: the earlier of today and the year's end | `marquee-discover.test.ts` |
+  | C6 | `catalog/search.ts`, `search-page.tsx` | Under a cap or takedowns, search counted TMDB's hits, gave no suggestions for a page with none, and left no way to the next pages | Fixed in part: one page is counted as shown, more under a cap not at all, an empty page says so and keeps its pages; TMDB's pages can still be empty | `marquee-search.test.ts` |
+  | C7 | `tmdb/mappers.ts` | `production_countries: []` hid the origin country | Fixed | `marquee-tmdb.test.ts` |
+  | C8 | `tmdb/mappers.ts` | A title new in the Nepali list alone (the two are cached apart) showed in its original language, with no slug | Fixed: left out unless its name is Nepali | `marquee-tmdb.test.ts` |
+  | C9 | `catalog/hubs.ts`, `people.ts` | One title TMDB couldn't answer took down a curated rail or page, whose 50 titles were all read at once for 20 | Fixed: in batches, as far as needed, what can be answered; its failure only when nothing can | `marquee-curation.test.ts` |
+  | C10 | `catalog/context.ts`, `player/limits.ts`, `search/` | Any session, a guest's too, skipped the limits that protect the one TMDB token; counting a search was a free TMDB call | Fixed: searches per user, guests' calls per guest, the statistics' note its own limit; the message no longer says to sign in | `marquee-context.test.ts` (one changed with it) |
+  | C11 | `tmdb/mappers.ts`, `catalog/refresh.ts`, `lib/kids.ts` | A movie's US certificate was its first release's, so a milder re-cut let a kids' profile into an R film | Fixed: the strictest on the ladder (`strictestCertificate`) | `marquee-kids.test.ts`, `marquee-tmdb.test.ts` |
+  | C12 | `catalog/context.ts` | Its own copy of `isTimeZone` | Fixed: the shared one | none |
+  | S1 | `player/daily.ts`, `stats.ts`, `admin/overview.ts` | A few made-up plays overflowed `sum()::int`: the overview failed, and the daily rollup stopped before its prune | Fixed: sums stop at what an integer holds (`watchedSeconds`) | `marquee-curation.test.ts` |
+  | S2 | `notify/check.ts`, `rules.ts` | A special as the last episode aired moved a follow's state to season 0: the next episode was announced as a whole season | Fixed: `seenAfter`; where only a special was seen, the latest alone is new | `marquee-alerts.test.ts` (unit, server) |
+  | S3 | `library/lib/progress.ts`, `library/service.ts`, `player/watch.ts`, the title page | With a special as the latest, nothing counted as aired: Continue watching dropped the series, the watch page had no next episode, marks did nothing | Fixed: `seriesShapeOf` reads how far it got from the next episode, else unknown | `marquee-library.test.ts` (unit) |
+  | S4 | `notify/service.ts` | The bell counted alerts it doesn't list (taken down, over a cap, past the latest 30), which could never be read | Fixed: counted over what it lists | `marquee-alerts.test.ts` |
+  | S5 | `admin/overview.ts` | Before the daily job, yesterday showed its first hours | Fixed: the latest stored day and after are counted live (as 0360's T8) | `marquee-curation.test.ts` (extended) |
+  | S6 | `party/service.ts` | One new party in twenty was put on a server short of data, though its plays teach the ranking nothing | Fixed: a party never explores | `marquee-party.test.ts` |
+  | S7 | `party/service.ts` | A pulse in flight brought an ended party back | Fixed: a pulse writes only a party that hasn't ended | `marquee-party.test.ts` |
+  | S8 | `profiles/service.ts`, `repository.ts` | Two requests at once could lock every profile, or pass the five-profile limit | Fixed: the owner's rows are locked first, and read again | none: PGlite has one connection |
+  | S9 | `library/saved.ts`, `saved/repository.ts` | A kids' profile didn't see what it had just added for ten minutes (cached certificates), and the count held what the cap hides | Fixed: the cap and takedowns in the list's query, from `pd_title`'s own certificate | `marquee-saved.test.ts` |
+  | S10 | `admin/curation.ts` | A taken-down title known to the snapshot could be put in a slot or a collection | Fixed: refused; what the row already holds stays, so it can still be renamed, unpublished or ended | `marquee-curation.test.ts` (2) |
+  | S11 | `notify/service.ts` | A followed series whose next episode had just aired (day-old details) left the schedule with its later ones | Fixed | `marquee-alerts.test.ts` |
+  | S12 | `guest-data.ts` | A claim could pass the five-profile limit | Fixed: past it, a guest's profile joins the default | `marquee-library.test.ts` |
+  | S13 | `admin/sources.ts` | A form opened before a server was disabled or pinned from the list put the old switch back | Fixed: the switch moves the version (this replaces 0237's "leave the version alone" for these two, as 0359 did for a rule's switch) | `marquee-admin.test.ts` (changed with it) |
+  | S14 | `notify/digest.ts` | A banned account kept getting the digest, with no way to turn it off | Fixed | `marquee-alerts.test.ts` |
+  | S15 | `profiles/service.ts`, `http/rate-limit.ts` | The right PIN counted as a try: five switches locked a parent out | Fixed: `forgetRateLimit` after a match; no PIN is no try | `marquee-profiles.test.ts` (changed with it) |
+  | S16 | `library/service.ts` | Continue watching reads the latest 40 titles: after 40 finished ones, an older one in progress isn't offered | Kept: each is a details read; the library's History has it | none |
+  | S17 | `profiles/service.ts` | A viewer whose every profile is locked (rows from before 0244) reads the default's library at the door | Kept: S8 closes the race that made it, `keepOneOpen` the rest; refusing the calls would shut the account out of its own picker | none |
+  | P1 | `library/hooks/use-viewer-session.ts` | A refused import of the browser's progress was sent again as fast as the server answered | Fixed: once a visit | `viewer-session.test.tsx` (new) |
+  | P2 | `player/load.ts`, `party/load.ts` | A title reopened within a minute started at the old resume point, and saved it over the newer one | Fixed: the loader forgets an earlier visit's answer (`forgetEarlierVisit`) | none |
+  | P3 | `party/lib/sync.ts`, `use-party-room.ts` | A server changed in the lobby loaded everyone's player at once, ready or not | Fixed: only a ready member's, and a start-together one when live | none |
+  | P4 | `use-party-room.ts` | Ready pressed while the channel was opening never reached the room | Fixed | none |
+  | P5 | `party/lib/sync.ts` | After the film ended nobody could rewind or replay it | Fixed: an earlier position clears the end | `marquee-party.test.ts` (unit, 2) |
+  | P6 | `use-watch-player.ts` | The offer to switch could do nothing (a stale render's server), or send the last progress to the browser after a guest started | Fixed: refs | `watch-player.test.tsx` (new) |
+  | P7 | `player-frame.tsx` | Servers shared one iframe: the old player's messages counted as the new one's, and Back went to the old server | Fixed: keyed by its URL | none |
+  | P8 | `use-watch-player.ts` | A visitor's finished episode opened seconds from its end | Fixed: it starts over, as with a session | `watch-player.test.tsx` |
+  | P9 | `party/lib/sync.ts` | Someone joining in the countdown started early and stayed ahead | Fixed: told the start, they count down too | `marquee-party.test.ts` (unit) |
+  | P10 | `watch-panel.tsx`, `use-watch-player.ts` | Up next went on while paused, and after a rewind from the end | Fixed | `watch-player.test.tsx` (2) |
+  | P11 | `profiles-page.tsx` | Picking a profile in Nepali opened the English home | Fixed: `publicHref` | none |
+  | P12 | `profiles-page.tsx` | Making the profile in use a kids' one left the page managing, and uncapped lists in the cache | Fixed: managing follows `canManage`; a change of cap, kids or region reloads | none |
+  | P13 | `use-viewer-session.ts` | Two quick presses started two guests; a failed chunk or call was an unhandled rejection | Fixed: one start at a time, a toast | `viewer-session.test.tsx` |
+  | P14 | `library/lib/progress.ts` | A short was finished from its first second | Fixed: the minutes-left rule only past twice its length | `marquee-library.test.ts` (unit, extended) |
+  | P15 | `profile-form.tsx` | The PIN section kept the lock the dialog opened with | Fixed: the live profile's | none |
+  | P16 | `use-viewer-session.ts` | One odd entry (a length of 0) refused the whole import | Fixed: checked as the server does | `viewer-session.test.tsx` |
+  | P17 | `use-watch-player.ts`, `use-party-room.ts` | A command went to the row's first origin, not the player's | Fixed: `playerOrigin` | none |
+  | P18 | `use-watch-player.ts` | A player failing again and again toasted each time; up to 15 s of progress was lost on a fallback | Fixed | `watch-player.test.tsx` |
+  | P19 | `use-watch-player.ts` | "You were at" only with a session, and never after another server | Fixed: from the place known | none |
+  | P20 | `player/lib/machine.ts` | A player reporting every 5 s or more counted nothing watched | Fixed: `watchedBetween`, by the clock | `marquee-library.test.ts` (unit) |
+  | P21 | `player/lib/playback.ts` | Save-Data without a measured speed was "unknown" | Fixed: slow | none |
+  | P22 | `watch-page.tsx` | Closing picture-in-picture after switching servers went back to the switch's place | Fixed: the latest | none |
+  | P23 | `use-party-room.ts` | A party's failed play was reported as not failed, and a seldom-reporting player's as stalling | Fixed | none |
+  | P24 | `use-party-room.ts`, `channel.ts`, `party-page.tsx` | Pulses after the end; a client left reconnecting after a failed join; one party's state shown for another's | Fixed | none |
+  | P25 | `party/lib/sync.ts` | One person in two tabs was two members, enough to start the countdown | Fixed: one, ready when either is | `marquee-party.test.ts` (unit) |
+  | P26 | `profile-form.tsx` | Saving a profile that chose no picture gave it the sun | Fixed: it keeps its letter | none |
+  | P27 | `profiles/lib/pin.ts` | A PIN's field dropped Nepali digits | Fixed: read as the same | none |
+  | P28 | `bell-menu.tsx` | "9+" in Latin digits on Nepali pages | Fixed | none |
+  | P29 | `ads/hooks/use-marquee-ads.ts` | A session whose profile hadn't loaded could be a kids' one, and got ads | Fixed: none until it's known | none |
+  | P30 | `library/lib/rows.ts` | The server kept every saved row it ever rendered | Fixed: only a browser keeps them | none |
+  | T1 | `marquee-title-page.tsx` | From one title to another, a visitor's Resume stayed the first one's | Fixed: keyed by title | none |
+  | T2 | `search.ts` | `?q=1917` from a plain form lost the query | Fixed: the lists' `searchParam` | `marquee-search.test.ts` |
+  | T3 | `search.ts` | A sixth genre cleared all of them | Fixed: the first five | `marquee-discover.test.ts` (changed with it) |
+  | T4 | `discover-page.tsx` | A change of type turned a network into a studio with its id | Fixed in part: cleared with JavaScript; without it the form still sends the old one | none |
+  | T5 | `marquee-page.tsx` | One hub's slide, pause and rail scroll carried to the next | Fixed: keyed by page | none |
+  | T6 | `billboard-hero.tsx` | The billboard vanished when its list got shorter than its slide | Fixed: it starts over | `billboard.test.tsx` |
+  | T7 | `episodes-section.tsx`, `title-hero.tsx` | A season still airing, and a series caught up with, could never be unmarked | Fixed: the aired episodes count; caught up is watched | none |
+  | T8 | `title-hero.tsx`, `episodes-section.tsx` | An announced episode with no date was offered as aired | Fixed: by how far the series got | `marquee-library.test.ts` (unit, `hasAired`) |
+  | T9 | `search/lib/recent.ts`, `use-remember-viewed.ts` | A kids' profile saw what others searched and opened | Fixed: each profile's own | none |
+  | T10 | `search-overlay.tsx` | A failed search showed nothing | Fixed: it says so | none |
+  | T11 | `shell/hooks/use-return-to.ts` | A guest's sign-up link nested the sign-up page as its own return | Fixed | none |
+  | T12 | `catalog/discover-requests.ts` | "30–60 min" left out 30-minute series | Fixed | `marquee-discover.test.ts` (changed with it) |
+  | T13 | `title/load.ts` | Latin digits in Nepali heads | Fixed | none |
+  | T14 | `title/components/marquee-title-page.tsx`, `player/watch.ts` | A season TMDB lists and can't find made its watch page a 404 | Fixed: only the episode's name is lost, as on the title's page | `marquee-library.test.ts` |
+  | A1 | `settings-page.tsx` | Another admin's save, or a switch beside it, dropped what was typed in the settings form | Fixed: the form keeps what it opened with; saving over a newer version says so | none |
+  | A2 | `layout-page.tsx` | Rails changed while a layout was being saved were dropped | Fixed | none |
+  | A3 | `admin/curation.ts` | Two layout saves overwrote each other, or one failed on the key | Fixed: one at a time, stale over another (`was`) | `marquee-curation.test.ts` |
+  | A4 | `admin/curation.ts` | A new collection read up to 100 details at once | Fixed: in batches | none |
+  | A5 | `admin/curation.ts`, `catalog/hubs.ts` | A tagline or description in Nepali alone was dropped | Fixed: kept, TMDB's where a language has none | `marquee-curation.test.ts` |
+  | A6 | `admin/curation.ts` | A slug race on an edit lost its field error | Fixed: the constraint's violation is mapped too | none |
+  | A7 | `report-list.tsx` | Resolving reports left the overview's and the dashboard's counts | Fixed | none |
+  | A8 | `admin/curation.ts`, `sources.ts` | An insert that returned nothing was a 404 | Fixed: `internalError` | none |
+  | A9 | `admin/curation.ts` | A deleted slot's audit row had no title | Fixed | none |
+  | A10 | `title-cell.tsx`, `title-list-field.tsx` | TMDB ids in Latin digits beside Nepali ones | Fixed: one `tmdbIdText` | none |
+  | A11 | the reorder dialogs, `layout-page.tsx` | Positions in Latin digits | Fixed | none |
+
+- **Why:** the plan asks for every confirmed finding fixed, with a test where it was a bug (PLAN Task 126). S8's and A3's locks have no test of their race: PGlite runs one connection. The page and hook fixes without a test of their own run in Task 127's e2e and Storybook.
+- **Alternatives considered:**
+  - **C1, asking TMDB for every season to learn its numbers:** one more call per season on every details read; the episode TMDB names last says it for the whole series.
+  - **C8, caching both languages as one entry:** every English page would pay for the Nepali answer.
+  - **C10, limiting accounts' catalogue calls too:** a write on each of their calls; an account is verified and can be banned, and the search limit holds what the cache can't answer.
+  - **S1, a `bigint` column:** a migration for a number no real audience reaches; a ceiling keeps the job and the page alive.
+  - **S13, leaving the two switches out of the form's save when unchanged:** the form would show a state it doesn't save.
+  - **P2, `gcTime: 0` on the watch query:** the loader's answer would be gone before the page reads it.
+- **Trade-off:** hovering a watch link more than three seconds before opening it reads the page twice. A title only the Nepali list has waits for the English one. A visitor's overlay memory stays the visitor's when they sign in. Marking a server from the list makes an open form of it stale.

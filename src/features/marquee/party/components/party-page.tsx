@@ -358,7 +358,8 @@ export function MarqueePartyPage() {
 			data-testid="marquee-party"
 		>
 			{data.configured ? (
-				<Room data={data} />
+				// Another party is another room.
+				<Room key={data.code} data={data} />
 			) : (
 				<>
 					<h1 className="sr-only">{m.marquee_catalog_unconfigured()}</h1>

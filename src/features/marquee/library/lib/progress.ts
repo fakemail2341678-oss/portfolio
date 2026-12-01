@@ -9,7 +9,7 @@ export type ProgressMedia = "movie" | "tv";
 /** Started after a minute or 2%. */
 export const STARTED_SECONDS = 60;
 export const STARTED_SHARE = 0.02;
-/** Finished at 92%, or with 5 minutes left of a movie, 2 of an episode. */
+/** Finished at 92%, or with 5 minutes left of a movie, 2 of an episode (of one more than twice as long). */
 export const FINISHED_SHARE = 0.92;
 export const FINISHED_LEFT = { movie: 300, tv: 120 } as const;
 /** Untouched for six months: off the rail (History keeps it, Task 67). */
@@ -22,7 +22,9 @@ export function isStarted(watched: number, duration: number | null): boolean {
 
 export function isFinished(media: ProgressMedia, watched: number, duration: number | null): boolean {
 	if (duration === null || duration <= 0) return false;
-	return watched / duration >= FINISHED_SHARE || duration - watched <= FINISHED_LEFT[media];
+	if (watched / duration >= FINISHED_SHARE) return true;
+	// A short is all "left": only its share counts.
+	return duration > 2 * FINISHED_LEFT[media] && duration - watched <= FINISHED_LEFT[media];
 }
 
 export type ProgressRow = {
@@ -37,11 +39,69 @@ export type ProgressRow = {
 
 export type EpisodeKey = { season: number; episode: number };
 
+const compare = (a: EpisodeKey, b: EpisodeKey) => a.season - b.season || a.episode - b.episode;
+
+/** A season's size, and its first episode's number where TMDB numbers the series through (else 1). */
+export type SeasonShape = { number: number; episodes: number; first?: number | undefined };
+
 /** A series' shape: its seasons' sizes, and the last episode that has aired (null: none yet, or unknown). */
 export type SeriesShape = {
-	seasons: ReadonlyArray<{ number: number; episodes: number }>;
+	seasons: ReadonlyArray<SeasonShape>;
 	latest: EpisodeKey | null;
 };
+
+/** The place just before an episode: all that aired when it's the next one. */
+const before = (key: EpisodeKey): EpisodeKey => ({ season: key.season, episode: key.episode - 1 });
+
+/**
+ * A series' shape from its catalogue details. A special (season 0) says nothing of how far the
+ * seasons got: with one as the last aired episode, or none yet, they got to just before the next
+ * one, or it's unknown.
+ */
+export function seriesShapeOf(details: {
+	seasons: ReadonlyArray<SeasonShape>;
+	latest: EpisodeKey | null;
+	next: EpisodeKey | null;
+}): SeriesShape {
+	const { latest, next } = details;
+	return {
+		seasons: details.seasons.map(({ number, episodes, first }) => ({ number, episodes, first })),
+		latest:
+			latest && latest.season > 0
+				? { season: latest.season, episode: latest.episode }
+				: next && next.season > 0
+					? before(next)
+					: null,
+	};
+}
+
+/** Whether an episode has aired by `shape`; unknown counts as aired, so nothing is hidden for lack of data. */
+export const hasAired = (shape: SeriesShape, key: EpisodeKey) =>
+	key.season === 0 || shape.latest === null || compare(key, shape.latest) <= 0;
+
+/**
+ * The seasons' first episode numbers where TMDB numbers a series through ("One Piece": season 23's
+ * 25 episodes are 1156 to 1180), told by an episode it names (the last aired, or the next) whose
+ * number is past its season's size and where the seasons before it say. Empty for a series
+ * numbered season by season, as almost all are.
+ */
+export function firstEpisodes(seasons: ReadonlyArray<SeasonShape>, named: EpisodeKey | null): Map<number, number> {
+	const firsts = new Map<number, number>();
+	if (!named) return firsts;
+	let before = 0;
+	for (const season of seasons.filter((each) => each.number > 0).sort((a, b) => a.number - b.number)) {
+		firsts.set(season.number, before + 1);
+		before += season.episodes;
+	}
+	const size = seasons.find((season) => season.number === named.season)?.episodes ?? 0;
+	const first = firsts.get(named.season);
+	const through = first !== undefined && named.episode > size && named.episode >= first && named.episode < first + size;
+	return through ? firsts : new Map();
+}
+
+/** A season's episode numbers, in order. */
+export const episodeNumbers = (season: SeasonShape): number[] =>
+	Array.from({ length: season.episodes }, (_, at) => (season.first ?? 1) + at);
 
 export type ContinueEntry =
 	/** Part way through: the movie, or this episode. */
@@ -52,8 +112,6 @@ export type ContinueEntry =
 	| { kind: "schedule"; season: number; episode: number }
 	/** Watched to the end: off the rail, *Rewatch* on the title. */
 	| { kind: "complete" };
-
-const compare = (a: EpisodeKey, b: EpisodeKey) => a.season - b.season || a.episode - b.episode;
 
 /** Latest first; a tie (a season marked at once) goes to the later episode. */
 const byRecent = (a: ProgressRow, b: ProgressRow) =>
@@ -68,7 +126,7 @@ const keyOf = (row: Pick<ProgressRow, "season" | "episode">) => `${row.season}:$
 export function nextUnwatched(shape: SeriesShape, finished: ReadonlySet<string>, after: EpisodeKey): EpisodeKey | null {
 	const regular = shape.seasons.filter((season) => season.number > 0).sort((a, b) => a.number - b.number);
 	for (const season of regular) {
-		for (let episode = 1; episode <= season.episodes; episode++) {
+		for (const episode of episodeNumbers(season)) {
 			const key = { season: season.number, episode };
 			if (after.season > 0 && compare(key, after) <= 0) continue;
 			if (!finished.has(keyOf(key))) return key;
@@ -76,9 +134,6 @@ export function nextUnwatched(shape: SeriesShape, finished: ReadonlySet<string>,
 	}
 	return null;
 }
-
-/** Has `key` aired, given the last aired episode? Unknown counts as aired, so nothing is hidden for lack of data. */
-const aired = (shape: SeriesShape, key: EpisodeKey) => shape.latest === null || compare(key, shape.latest) <= 0;
 
 /**
  * What Continue watching shows for one title, from its rows: null when nothing has
@@ -108,7 +163,7 @@ export function continueEntry(
 	const finished = new Set(rows.filter((row) => row.finished).map(keyOf));
 	const next = nextUnwatched(shape, finished, { season: latest.season, episode: latest.episode });
 	if (!next) return { kind: "complete" };
-	return aired(shape, next) ? { kind: "next", ...next } : { kind: "schedule", ...next };
+	return hasAired(shape, next) ? { kind: "next", ...next } : { kind: "schedule", ...next };
 }
 
 /** Seconds left of a resume, rounded up to whole minutes for "23 min left". */
@@ -124,9 +179,9 @@ export function airedEpisodes(shape: SeriesShape, season?: number): EpisodeKey[]
 	const keys: EpisodeKey[] = [];
 	for (const each of shape.seasons) {
 		if (season !== undefined ? each.number !== season : each.number === 0) continue;
-		for (let episode = 1; episode <= each.episodes; episode++) {
+		for (const episode of episodeNumbers(each)) {
 			const key = { season: each.number, episode };
-			if (aired(shape, key)) keys.push(key);
+			if (hasAired(shape, key)) keys.push(key);
 		}
 	}
 	return keys;

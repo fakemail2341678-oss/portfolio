@@ -146,7 +146,16 @@ function DiscoverFilters({ data, values }: { data: Ready; values: Filters }) {
 	const type = filters.type;
 	const anyLabel = m.filters_any();
 	return (
-		<FilterBar values={values} preserve={["keyword"]} label={m.marquee_discover_filters()} className="w-full">
+		<FilterBar
+			values={values}
+			preserve={["keyword"]}
+			label={m.marquee_discover_filters()}
+			className="w-full"
+			// A network and a studio share ids (174 is AMC, and Warner Bros.): another type has none chosen.
+			transform={(next, previous) =>
+				(next.type ?? "movie") === (previous.type ?? "movie") ? next : { ...next, company: undefined }
+			}
+		>
 			<SelectFilter
 				name="type"
 				label={m.marquee_discover_type()}
@@ -242,9 +251,16 @@ function DiscoverResults({ data }: { data: Ready }) {
 	}
 	if (data.titles.length === 0) {
 		return (
-			<output className="block text-pd-muted" data-testid="marquee-discover-empty">
-				{data.page > 1 ? m.marquee_search_past_end() : m.marquee_discover_empty()}
-			</output>
+			<>
+				<output className="block text-pd-muted" data-testid="marquee-discover-empty">
+					{data.page > data.pageCount && data.page > 1
+						? m.marquee_search_past_end()
+						: data.pageCount > 1
+							? m.marquee_search_page_empty()
+							: m.marquee_discover_empty()}
+				</output>
+				<Pagination page={data.page} pageCount={data.pageCount} layout="center" hideWhenSingle />
+			</>
 		);
 	}
 	return (

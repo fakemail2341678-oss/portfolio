@@ -136,16 +136,15 @@ export function Billboard({
 }) {
 	const id = useId();
 	// The previous slide stays in the page while it fades out.
-	const [{ index, previous }, setSlide] = useState<{ index: number; previous: number | null }>({
-		index: 0,
-		previous: null,
-	});
+	const [slide, setSlide] = useState<{ index: number; previous: number | null }>({ index: 0, previous: null });
 	const [paused, setPaused] = useState(false);
 	const [held, setHeld] = useState(false);
 	// A drag across the picture (decision 0346): where it started, and how far the picture follows it.
 	const drag = useRef<{ x: number; y: number; at: number; pointer: number } | null>(null);
 	const [offset, setOffset] = useState<number | null>(null);
 	const count = items.length;
+	// A list read again can be shorter (a takedown) than the slide shown: it starts over.
+	const { index, previous } = slide.index < count ? slide : { index: 0, previous: null };
 
 	const show = (next: number) => {
 		if (next !== index) setSlide({ index: next, previous: index });
@@ -192,7 +191,7 @@ export function Billboard({
 		const timer = window.setInterval(
 			() => {
 				if (document.hidden) return;
-				setSlide((slide) => ({ index: (slide.index + 1) % count, previous: slide.index }));
+				setSlide((shown) => ({ index: (shown.index + 1) % count, previous: shown.index }));
 			},
 			phone ? PHONE_INTERVAL : INTERVAL,
 		);

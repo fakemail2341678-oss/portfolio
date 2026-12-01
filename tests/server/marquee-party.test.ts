@@ -462,3 +462,68 @@ describe("a party's plays", () => {
 		expect(play?.inParty).toBe(true);
 	});
 });
+
+describe("what a party never does", () => {
+	it("starts on a source still short of data, as one play in twenty does", async () => {
+		const [proven, unproven] = await env.db.select().from(schema.pdSource).orderBy(schema.pdSource.position);
+		await env.db.insert(schema.pdSourceStat).values({
+			day: new Date().toISOString().slice(0, 10),
+			sourceId: proven?.id as string,
+			band: "all",
+			plays: 50,
+			score: 0.9,
+		});
+		time += 30_001;
+		const dice = vi.spyOn(Math, "random").mockReturnValue(0);
+		try {
+			const code = await create();
+			expect((await row(code)).sourceId).toBe(proven?.id);
+			await env.db.update(schema.pdParty).set({ sourceId: null });
+			const page = await party.partyPage(catalog(), env.db, realtime, code, { profileId: null, autoplay: true }, "en");
+			expect(page.sourceId).toBe(proven?.id);
+			expect(page.sourceId).not.toBe(unproven?.id);
+		} finally {
+			dice.mockRestore();
+		}
+	});
+
+	it("comes back after its end, when the host's sign of life was already on its way", async () => {
+		const code = await create();
+		const asha = await ctx("asha");
+		const { id } = await row(code);
+		// The end lands after the pulse read the party, before it writes.
+		const { memberOf } = await import("@/server/marquee/party/repository");
+		const racing = {
+			...asha,
+			db: new Proxy(env.db, {
+				get(target, key, receiver) {
+					if (key === "update") {
+						return (table: unknown) =>
+							table === schema.pdParty
+								? {
+										set: (values: unknown) => ({
+											where: (where: unknown) => ({
+												returning: async (columns: unknown) => {
+													await target.update(schema.pdParty).set({ state: "ended" }).where(eq(schema.pdParty.id, id));
+													return target
+														.update(schema.pdParty)
+														.set(values as never)
+														.where(where as never)
+														.returning(columns as never);
+												},
+											}),
+										}),
+									}
+								: target.update(table as never);
+					}
+					return Reflect.get(target, key, receiver);
+				},
+			}),
+		};
+		expect(await memberOf(env.db, id, "asha")).not.toBeNull();
+		await expect(
+			party.pulseParty(racing, code, { playing: true, started: true, position: 10, at: Date.now() }),
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect((await row(code)).state).toBe("ended");
+	});
+});

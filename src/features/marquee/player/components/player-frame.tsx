@@ -60,7 +60,10 @@ export function PlayerFrame({
 	}, [url, origins, adapter, frameRef, onEvent, target, host]);
 
 	return (
+		// A new player is a new frame: the old one's last messages don't count as its own, and the
+		// browser's Back leaves the page rather than going back to the old server.
 		<iframe
+			key={url}
 			ref={frameRef}
 			src={url}
 			title={title}

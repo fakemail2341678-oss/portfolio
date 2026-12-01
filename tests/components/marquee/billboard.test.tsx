@@ -42,6 +42,15 @@ const drag = (from: { x: number; y: number }, to: { x: number; y: number }, poin
 };
 
 describe("Billboard", () => {
+	it("starts over when the list read again is shorter than the slide shown", () => {
+		const { rerender } = render(<Billboard items={ITEMS} />);
+		drag({ x: 300, y: 100 }, { x: 150, y: 110 });
+		drag({ x: 300, y: 100 }, { x: 150, y: 110 });
+		expect(title()).toBe("Title 3");
+		rerender(<Billboard items={ITEMS.slice(0, 2)} />);
+		expect(title()).toBe("Title 1");
+	});
+
 	it("moves to the next slide on a swipe left and back on a swipe right", () => {
 		render(<Billboard items={ITEMS} />);
 		expect(title()).toBe("Title 1");

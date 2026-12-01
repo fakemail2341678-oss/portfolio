@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, count, desc, eq, gte, inArray, isNull, max } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, max } from "drizzle-orm";
 import { pdListItem, pdNotification, pdProgress } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 
@@ -18,14 +18,6 @@ export async function latestNotifications(db: Db, profileId: string, limit: numb
 		)
 		.orderBy(desc(pdNotification.createdAt), desc(pdNotification.id))
 		.limit(limit);
-}
-
-export async function unreadCount(db: Db, profileId: string): Promise<number> {
-	const [row] = await db
-		.select({ value: count() })
-		.from(pdNotification)
-		.where(and(eq(pdNotification.profileId, profileId), isNull(pdNotification.readAt)));
-	return row?.value ?? 0;
 }
 
 /** Marks the profile's alerts read: `ids`, or every unread one. */

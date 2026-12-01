@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { strictestCertificate } from "@/features/marquee/lib/kids";
 import { isAppError } from "@/lib/errors";
 import { type MarqueeMedia, pdTitle } from "@/server/db/schema";
 import { inTransaction } from "@/server/db/transaction";
@@ -92,7 +93,7 @@ export async function usCertificateOf(tmdb: Tmdb, media: MarqueeMedia, id: numbe
 	if (media === "movie") {
 		const answer = parse(releaseDates, await tmdb.get(`movie/${id}/release_dates`), "release dates");
 		const us = answer.results.find((row) => row.iso_3166_1 === "US");
-		return us?.release_dates.map((date) => date.certification?.trim()).find(Boolean) ?? null;
+		return strictestCertificate((us?.release_dates ?? []).map((date) => date.certification));
 	}
 	const answer = parse(contentRatings, await tmdb.get(`tv/${id}/content_ratings`), "content ratings");
 	return answer.results.find((row) => row.iso_3166_1 === "US")?.rating?.trim() || null;

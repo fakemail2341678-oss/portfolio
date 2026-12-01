@@ -6,8 +6,9 @@
 
 /**
  * One details call holds a title page (PLAN 12.4). `credits` is a movie's,
- * `aggregate_credits` a series' (every season's cast, with episode counts); TMDB
- * ignores the one that doesn't apply, as it does `release_dates` and `content_ratings`.
+ * `aggregate_credits` a series' (every season's people, with episode counts; its `credits`
+ * are the latest season's only). TMDB ignores what a type doesn't have: `release_dates` on a
+ * series, `content_ratings` and `aggregate_credits` on a movie.
  */
 export const DETAILS_APPEND = [
 	"credits",

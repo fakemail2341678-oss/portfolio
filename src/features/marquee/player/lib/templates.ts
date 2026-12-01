@@ -38,6 +38,9 @@ export function fillTemplate(
 export const withStart = (url: string, seconds: number) =>
 	url.replaceAll("{start}", String(Math.max(0, Math.floor(seconds))));
 
+/** The origin a filled player URL is served from: this app's own for a path. In the browser only. */
+export const playerOrigin = (url: string) => new URL(url, window.location.href).origin;
+
 export const isRelativeTemplate = (template: string) => template.startsWith("/") && !template.startsWith("//");
 
 const httpsOriginOf = (template: string): string | null => {

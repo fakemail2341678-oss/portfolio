@@ -1,5 +1,11 @@
 import "@tanstack/react-start/server-only";
-import { continueEntry, isFinished } from "@/features/marquee/library/lib/progress";
+import {
+	continueEntry,
+	episodeNumbers,
+	hasAired,
+	isFinished,
+	seriesShapeOf,
+} from "@/features/marquee/library/lib/progress";
 import type { WatchPageData, WatchSource } from "@/features/marquee/player/lib/watch-types";
 import { AppError, isAppError } from "@/lib/errors";
 import { originOf } from "@/lib/http/csp";
@@ -33,6 +39,9 @@ export const deadlineFor = (p90StartMs: number | null) =>
 
 type Target = { season: number; episode: number } | null;
 
+const shapeOf = (details: TitleDetails) =>
+	seriesShapeOf({ seasons: details.seasonList, latest: details.latest, next: details.next });
+
 /** The episode before and after `at`, across regular seasons; `next` only once it has aired. */
 function neighbours(details: TitleDetails, at: { season: number; episode: number }) {
 	const seasons = details.seasonList
@@ -43,25 +52,19 @@ function neighbours(details: TitleDetails, at: { season: number; episode: number
 	let previous: Target = null;
 	let next: Target = null;
 	if (here) {
-		if (at.episode > 1) previous = { season: at.season, episode: at.episode - 1 };
+		const first = here.first ?? 1;
+		if (at.episode > first) previous = { season: at.season, episode: at.episode - 1 };
 		else if (index > 0) {
 			const before = seasons[index - 1];
-			if (before) previous = { season: before.number, episode: before.episodes };
+			if (before) previous = { season: before.number, episode: (before.first ?? 1) + before.episodes - 1 };
 		}
-		if (at.episode < here.episodes) next = { season: at.season, episode: at.episode + 1 };
+		if (at.episode < first + here.episodes - 1) next = { season: at.season, episode: at.episode + 1 };
 		else {
 			const after = seasons[index + 1];
-			if (after) next = { season: after.number, episode: 1 };
+			if (after) next = { season: after.number, episode: after.first ?? 1 };
 		}
 	}
-	const latest = details.latest;
-	if (
-		next &&
-		latest &&
-		(next.season > latest.season || (next.season === latest.season && next.episode > latest.episode))
-	) {
-		next = null;
-	}
+	if (next && !hasAired(shapeOf(details), next)) next = null;
 	return { previous, next };
 }
 
@@ -78,17 +81,14 @@ async function startingEpisode(
 		const entry = continueEntry(
 			"tv",
 			rows.map((row) => ({ ...row, updatedAt: row.updatedAt.getTime() })),
-			{
-				seasons: details.seasonList.map((season) => ({ number: season.number, episodes: season.episodes })),
-				latest: details.latest ? { season: details.latest.season, episode: details.latest.episode } : null,
-			},
+			shapeOf(details),
 		);
 		if (entry?.kind === "resume" && entry.season !== null && entry.episode !== null) {
 			return { season: entry.season, episode: entry.episode };
 		}
 		if (entry?.kind === "next") return { season: entry.season, episode: entry.episode };
 	}
-	return { season: first, episode: 1 };
+	return { season: first, episode: details.seasonList.find((season) => season.number === first)?.first ?? 1 };
 }
 
 export type WatchRequest = {
@@ -104,7 +104,7 @@ export async function watchPage(
 	request: WatchRequest,
 	viewer: { profileId: string | null; autoplay: boolean; audioLanguage?: string | null },
 	locale: Locale,
-	/** Tests pin the dice and the clock; a play rolls them. */
+	/** Tests pin the dice and the clock, a party never explores; a play rolls them. */
 	options: { random?: () => number; now?: Date } = {},
 ): Promise<Extract<WatchPageData, { configured: true }>> {
 	const { services } = catalog;
@@ -114,27 +114,33 @@ export async function watchPage(
 		request.media === "movie"
 			? null
 			: request.season !== undefined
-				? { season: request.season, episode: request.episode ?? 1 }
+				? {
+						season: request.season,
+						episode:
+							request.episode ?? details.seasonList.find((season) => season.number === request.season)?.first ?? 1,
+					}
 				: await startingEpisode(db, viewer.profileId, details);
-	if (request.media === "tv") {
-		const known = at && details.seasonList.find((season) => season.number === at.season);
-		if (!at || !known || at.episode < 1 || at.episode > Math.max(known.episodes, 1)) {
-			throw new AppError("NOT_FOUND", "Episode not found");
-		}
-	}
+	const known = at && details.seasonList.find((season) => season.number === at.season);
+	if (request.media === "tv" && !known) throw new AppError("NOT_FOUND", "Episode not found");
 
 	let episode: Extract<WatchPageData, { configured: true }>["episode"] = null;
-	if (at) {
+	if (at && known) {
 		episode = { ...at, name: "", still: null };
+		const numbers = episodeNumbers(known);
+		// A season TMDB has no episodes for yet still plays its first.
+		let found = numbers.includes(at.episode) || (numbers.length === 0 && at.episode === 1);
 		try {
 			const season = await titleSeason(services, scope, details.id, at.season);
-			const found = season.episodes.find((each) => each.number === at.episode);
-			if (found) episode = { ...at, name: found.name, still: found.still };
+			const named = season.episodes.find((each) => each.number === at.episode);
+			if (named) episode = { ...at, name: named.name, still: named.still };
+			// The season's own list has the last word on numbers its size can't tell.
+			found ||= Boolean(named);
 		} catch (error) {
 			// The player still plays; the episode's name is the only loss.
-			if (!isAppError(error) || error.code !== "UPSTREAM_UNAVAILABLE") throw error;
+			if (!isAppError(error) || (error.code !== "UPSTREAM_UNAVAILABLE" && error.code !== "NOT_FOUND")) throw error;
 			log("warn", "marquee watch season unavailable", { id: details.id, season: at.season, ...errorFields(error) });
 		}
+		if (!found) throw new AppError("NOT_FOUND", "Episode not found");
 	}
 
 	const settings = await services.controls.settings();

@@ -25,6 +25,7 @@ import type { Locale } from "@/paraglide/runtime";
 import { marqueeLibraryKeys } from "../../keys";
 import { isKidsCap, KIDS_CAPS } from "../../lib/kids";
 import { isProfileAvatar, PROFILE_AVATARS } from "../lib/options";
+import { pinDigits } from "../lib/pin";
 import { marqueeProfilesMutations } from "../queries";
 import type { ProfileInput, ProfileSummary, ProfilesData } from "../types";
 import { AVATAR_ICONS } from "./profile-avatar";
@@ -53,7 +54,8 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, () => string>> = { en: m.language_
 
 const valuesOf = (profile: ProfileSummary | null): Values => ({
 	name: profile?.name ?? "",
-	avatar: profile?.avatar ?? PROFILE_AVATARS[0],
+	// A profile that chose none keeps its letter; a new one starts on a picture.
+	avatar: profile ? (profile.avatar ?? "") : PROFILE_AVATARS[0],
 	kids: profile?.kids ?? false,
 	cap: profile?.cap ?? AUTO,
 	region: profile?.region ?? AUTO,
@@ -254,14 +256,15 @@ export function ProfileFormDialog({
 					</form.Form>
 					<CrudFormReturned crud={{ returned: returned && { error: returned.error, onStale: () => {} }, reloads: 0 }} />
 				</form.AppForm>
-				{profile ? <PinSection profile={profile} /> : null}
+				{/* Its lock as it is now: the section below changes it while the dialog is open. */}
+				{profile ? <PinSection profile={data.profiles.find((each) => each.id === profile.id) ?? profile} /> : null}
 			</DialogContent>
 		</Dialog>
 	);
 }
 
 /** The PIN lock: four digits to open the profile from another one. */
-function PinSection({ profile }: { profile: ProfileSummary }) {
+function PinSection({ profile }: { profile: Pick<ProfileSummary, "id" | "locked"> }) {
 	const [pin, setPin] = useState("");
 	// A credential: it waits for the server (PLAN 15.6), which also renews the active profile's cookie.
 	const setting = useCrudMutation(marqueeProfilesMutations.setPin(), { invalidate: [marqueeLibraryKeys.all] });
@@ -297,7 +300,7 @@ function PinSection({ profile }: { profile: ProfileSummary }) {
 						maxLength={4}
 						pattern="[0-9]{4}"
 						value={pin}
-						onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+						onChange={(event) => setPin(pinDigits(event.target.value))}
 						className="w-28 tracking-[0.5em]"
 						data-testid="profile-pin-input"
 					/>

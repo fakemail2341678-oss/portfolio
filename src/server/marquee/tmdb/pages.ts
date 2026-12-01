@@ -13,6 +13,7 @@ import {
 	itemSchema,
 	linksOf,
 	nepaliName,
+	ownName,
 	parse,
 	summaries,
 	type TitleSummary,
@@ -95,22 +96,18 @@ export const mapSeason = (raw: unknown): SeasonDetails => {
 	};
 };
 
-/** TMDB names an episode it has no Nepali name for "एपिसोड 3" or leaves it blank: the English one is better then. */
-const PLACEHOLDER_NAME = /^(episode|एपिसोड|भाग)\s*[\d०-९]+$/i;
-
 export const fillInSeason = (nepali: SeasonDetails, english: SeasonDetails): SeasonDetails => {
 	const byNumber = new Map(english.episodes.map((episode) => [episode.number, episode]));
 	return {
 		...nepali,
-		name: nepali.name.trim() || english.name,
+		name: ownName(nepali.name, english.name),
 		overview: nepali.overview.trim() || english.overview,
 		episodes: nepali.episodes.map((episode) => {
 			const fallback = byNumber.get(episode.number);
 			if (!fallback) return episode;
-			const name = episode.name.trim();
 			return {
 				...episode,
-				name: !name || (PLACEHOLDER_NAME.test(name) && !PLACEHOLDER_NAME.test(fallback.name)) ? fallback.name : name,
+				name: ownName(episode.name, fallback.name),
 				overview: episode.overview.trim() || fallback.overview,
 			};
 		}),

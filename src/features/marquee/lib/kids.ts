@@ -31,6 +31,16 @@ export function allowedRatings(cap: string, media: "movie" | "tv"): ReadonlyArra
 	return MOVIE_LADDER.slice(0, MOVIE_LADDER.indexOf(known) + 1);
 }
 
+/**
+ * A movie's US certificate among its releases' (a re-cut can be milder than the theatrical one): the
+ * strictest on the ladder, else the first TMDB gives; null for none.
+ */
+export function strictestCertificate(certificates: ReadonlyArray<string | null | undefined>): string | null {
+	const given = certificates.map((each) => each?.trim() ?? "").filter(Boolean);
+	const known = MOVIE_LADDER.filter((each) => given.includes(each));
+	return known.at(-1) ?? given[0] ?? null;
+}
+
 /** Whether a title's US certificate is within the cap. No certificate is never within one (fail closed). */
 export const withinCap = (cap: string, media: "movie" | "tv", rating: string | null | undefined): boolean =>
 	Boolean(rating) && allowedRatings(cap, media).includes(rating ?? "");

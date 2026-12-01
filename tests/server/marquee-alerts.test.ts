@@ -503,3 +503,87 @@ describe("the digest's choice", () => {
 		expect(row).toMatchObject({ digest: true, locale: "ne" });
 	});
 });
+
+describe("a special, and an account that can't open Marquee", () => {
+	it("doesn't make the next regular episode a whole new season", async () => {
+		const asha = await ctxFor("asha");
+		await follow(asha, SERIES);
+		airing.set(SERIES, { last: ep(2, 5, "2026-11-01") });
+		await check();
+		airing.set(SERIES, { last: ep(0, 3) });
+		expect(await check(later(1))).toMatchObject({ alerts: 0 });
+		const [state] = await env.db.select().from(schema.pdFollowState);
+		expect(state).toMatchObject({ lastSeason: 2, lastEpisode: 5 });
+		airing.set(SERIES, { last: ep(2, 6, "2026-11-06") });
+		expect(await check(later(2))).toMatchObject({ alerts: 1 });
+		expect((await notifications())[0]).toMatchObject({ season: 2, episode: 6, lastEpisode: 6 });
+	});
+
+	it("emails nobody banned", async () => {
+		const sent: EmailMessage[] = [];
+		const provider: EmailProvider = {
+			name: "console",
+			send: async (message) => {
+				sent.push(message);
+				return { id: "1" };
+			},
+		};
+		const asha = await ctxFor("asha");
+		await profiles.setDigest({ ...asha, isGuest: false }, true, "en");
+		await env.db.insert(schema.pdNotification).values({
+			profileId: asha.viewer.profile.id,
+			tmdbId: SERIES,
+			season: 1,
+			episode: 1,
+			lastEpisode: 1,
+			data: { title: { en: "Series", ne: "" }, poster: null, backdrop: null, name: "", airDate: null },
+			createdAt: NOW,
+		});
+		await env.db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, "asha"));
+		expect(await sendDigests(env.db, new Set(), { provider, now: NOW })).toEqual({ sent: 0, failed: 0 });
+		expect(sent).toEqual([]);
+	});
+});
+
+describe("the bell's count", () => {
+	it("is of the alerts it lists, so opening it always clears it", async () => {
+		const asha = await ctxFor("asha");
+		const alert = (tmdbId: number, episode: number) => ({
+			profileId: asha.viewer.profile.id,
+			tmdbId,
+			season: 1,
+			episode,
+			lastEpisode: episode,
+			data: { title: { en: "Series", ne: "" }, poster: null, backdrop: null, name: "", airDate: null },
+			createdAt: new Date(NOW.getTime() + episode * 1000),
+		});
+		await env.db
+			.insert(schema.pdNotification)
+			.values([...Array.from({ length: 35 }, (_, at) => alert(SERIES, at + 1)), alert(OTHER, 1)]);
+		await env.db.insert(schema.pdBlockedTitle).values({ media: "tv", tmdbId: OTHER, reason: "A notice" });
+		const inbox = await alerts.inbox({ ...asha, catalog: catalog() }, "en");
+		expect(inbox.items).toHaveLength(30);
+		expect(inbox.unread).toBe(30);
+		await alerts.markRead(
+			asha,
+			inbox.items.map((item) => item.id),
+		);
+		expect((await alerts.inbox({ ...asha, catalog: catalog() }, "en")).unread).toBe(0);
+	});
+});
+
+describe("a followed series whose next episode has just aired", () => {
+	it("still shows the season's later ones", async () => {
+		const asha = await ctxFor("asha");
+		await follow(asha, SERIES);
+		detailsPatch.set(SERIES, {
+			next_episode_to_air: { season_number: 1, episode_number: 4, name: "Four", air_date: "2026-11-04" },
+		});
+		seasons.set(`${SERIES}:1`, [
+			{ episode_number: 4, name: "Four", air_date: "2026-11-04" },
+			{ episode_number: 5, name: "Five", air_date: "2026-11-11" },
+		]);
+		const schedule = await alerts.followingSchedule({ ...asha, catalog: catalog() }, "en", "2026-11-05", NOW);
+		expect(schedule.entries.map((entry) => [entry.episode, entry.airDate])).toEqual([[5, "2026-11-11"]]);
+	});
+});

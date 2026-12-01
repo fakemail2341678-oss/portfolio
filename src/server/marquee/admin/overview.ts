@@ -5,14 +5,14 @@ import type { MarqueeOverviewRange } from "@/features/marquee/admin/search";
 import { addDays } from "@/lib/i18n/date-only";
 import { pdPlay, pdReport, pdSearchStat, pdSource } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
-import { type DailyRow, playsPerDay, storedDays } from "../player/daily";
+import { type DailyRow, playsPerDay, storedDays, watchedSeconds } from "../player/daily";
 import { utcDay } from "../player/stats";
 import { titleNames } from "./takedowns";
 
 /**
  * /admin/marquee (PLAN Task 69, decision 0242): the finished days from `pd_daily_stat`,
- * today from `pd_play` as it stands, and the top lists read from the window's rows. Days
- * are UTC, as `pd_search_stat`'s are.
+ * the days since from `pd_play` as it stands, and the top lists read from the window's rows.
+ * Days are UTC, as `pd_search_stat`'s are.
  */
 
 /** The chart's days. */
@@ -53,7 +53,7 @@ async function topTitles(db: Db, since: Date) {
 			media: pdPlay.media,
 			tmdbId: pdPlay.tmdbId,
 			plays: count(),
-			watchedS: sql<number>`(coalesce(sum(${pdPlay.watchedS}), 0))::int`,
+			watchedS: watchedSeconds,
 		})
 		.from(pdPlay)
 		.where(gte(pdPlay.createdAt, since))
@@ -100,20 +100,25 @@ export async function getOverview(
 	now: Date = new Date(),
 ): Promise<AdminOverview> {
 	const today = utcDay(now);
-	const startOfToday = new Date(`${today}T00:00:00Z`);
 	const sinceDay = addDays(today, 1 - RANGE_DAYS[range]);
 	const since = new Date(`${sinceDay}T00:00:00Z`);
-	const [stored, live, titles, topSearches, zeroSearches, serverRows, [open]] = await Promise.all([
-		storedDays(db, addDays(today, 1 - TREND_DAYS)),
-		playsPerDay(db, startOfToday, now),
+	const firstDay = addDays(today, 1 - TREND_DAYS);
+	const trend = async () => {
+		const saved = await storedDays(db, firstDay);
+		// The latest stored day was rolled up while it ran: it and what follows are counted as they
+		// stand, not as the rollup left them. With none stored yet (a new install), the whole trend is.
+		const from = saved.at(-1)?.day ?? firstDay;
+		const live = await playsPerDay(db, new Date(`${from}T00:00:00Z`), now);
+		return fillDays([...saved.filter((row) => row.day < from), ...live], today, TREND_DAYS);
+	};
+	const [days, titles, topSearches, zeroSearches, serverRows, [open]] = await Promise.all([
+		trend(),
 		topTitles(db, since),
 		searches(db, sinceDay, false),
 		searches(db, sinceDay, true),
 		servers(db, since),
 		db.select({ total: count() }).from(pdReport).where(eq(pdReport.status, "open")),
 	]);
-	// Today as it stands, not as the morning's rollup left it.
-	const days = fillDays([...stored.filter((row) => row.day !== today), ...live], today, TREND_DAYS);
 	const inRange = days.slice(-RANGE_DAYS[range]);
 	const plays = sum(inRange, playsOf);
 	const failed = sum(inRange, (row) => row.failed);

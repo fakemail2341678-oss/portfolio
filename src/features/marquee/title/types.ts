@@ -42,6 +42,8 @@ export type SeasonSummary = {
 	poster: string | null;
 	year: number | null;
 	episodes: number;
+	/** Its first episode's number, only where TMDB numbers the series through (`firstEpisodes`); else 1. */
+	first?: number;
 };
 
 export type ExternalLinks = {

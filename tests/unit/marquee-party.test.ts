@@ -428,3 +428,70 @@ describe("a party's source", () => {
 		expect(sources.map(takesStart)).toEqual([false, true, true]);
 	});
 });
+
+describe("after the film ends", () => {
+	const over = () =>
+		reduceSync(room({ playerPosition: 7190 }), { type: "player", event: { kind: "ended" }, now: NOW }).state;
+
+	it("a seek back plays it again, here and for everyone", () => {
+		expect(over().playerEnded).toBe(true);
+		const mine = reduceSync(over(), { type: "local", action: "seek", position: 600, now: NOW + 5000 });
+		expect(mine.state.playerEnded).toBe(false);
+		expect(commands(mine)).toEqual([{ action: "seek", position: 600 }, { action: "play" }]);
+		const theirs = reduceSync(
+			over(),
+			remote("sam", { type: "state", playing: true, position: 600, at: NOW + 5000 }, NOW + 5000),
+		);
+		expect(theirs.state.playerEnded).toBe(false);
+		expect(commands(theirs)).toContainEqual({ action: "play" });
+	});
+
+	it("the room's clock running on past the end changes nothing", () => {
+		const later = reduceSync(
+			over(),
+			remote("sam", { type: "state", playing: true, position: 7200, at: NOW + 9000 }, NOW + 9000),
+		);
+		expect(later.state.playerEnded).toBe(true);
+		expect(commands(later)).toEqual([]);
+	});
+});
+
+describe("someone arriving during the countdown", () => {
+	const counting = (): SyncState => {
+		const started = reduceSync(
+			room({ phase: "lobby", me: "host", playerPosition: 0, shared: { playing: false, position: 0, at: NOW } }),
+			{ type: "start", now: NOW },
+		);
+		expect(started.state.phase).toBe("countdown");
+		return started.state;
+	};
+
+	it("is told when it starts, and counts down with the rest", () => {
+		const told = reduceSync(counting(), {
+			type: "presence",
+			members: [member("host", 1), member("me", 2), member("sam", 3), member("late", 4)],
+			now: NOW + 500,
+		});
+		const [message] = published(told);
+		expect(message).toEqual({ type: "state", playing: true, position: 0, at: NOW + COUNTDOWN_MS });
+		const late = room({ phase: "lobby", playerPosition: 0, shared: { playing: false, position: 0, at: NOW - 9000 } });
+		const joined = reduceSync(late, remote("host", message as PartyMessage, NOW + 600));
+		expect(joined.state).toMatchObject({ phase: "countdown", startAt: NOW + COUNTDOWN_MS });
+		const live = reduceSync(joined.state, { type: "tick", now: NOW + COUNTDOWN_MS });
+		expect(live.state.phase).toBe("live");
+		expect(groupPosition(live.state, NOW + COUNTDOWN_MS)).toBe(0);
+	});
+});
+
+describe("one person with the room open twice", () => {
+	it("is one member, ready when either page is", () => {
+		const alone = room({ phase: "lobby", me: "host", host: "host", members: [] });
+		const result = reduceSync(alone, {
+			type: "presence",
+			members: [member("host", 1, true), member("host", 1, false)],
+			now: NOW,
+		});
+		expect(result.state.members).toEqual([member("host", 1, true)]);
+		expect(result.state.phase).toBe("lobby");
+	});
+});

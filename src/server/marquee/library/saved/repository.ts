@@ -1,9 +1,11 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, count, desc, eq, gte, lt, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { allowedRatings } from "@/features/marquee/lib/kids";
 import {
 	type MarqueeListKind,
 	type MarqueeMedia,
 	type MarqueeRatingValue,
+	pdBlockedTitle,
 	pdContinueState,
 	pdFavouritePerson,
 	pdListItem,
@@ -57,17 +59,30 @@ export type ListPageQuery = {
 	media: MarqueeMedia | null;
 	sort: "added" | "title" | "year";
 	locale: "en" | "ne";
+	/** A kids' profile's cap: only titles `pd_title` knows to be within it. */
+	cap: string | null;
 	page: number;
 	pageSize: number;
 };
 
 /**
  * A page of the profile's list, named from `pd_title` (an add fills it in). A row
- * `pd_title` doesn't know is left out (it can't be named).
+ * `pd_title` doesn't know is left out (it can't be named), and so is what a takedown removed or a
+ * kids' cap hides, so the count is of what the pages show.
  */
 export async function listPage(db: Db | Tx, profileId: string, query: ListPageQuery) {
 	const filters: SQL[] = [eq(pdListItem.profileId, profileId), eq(pdListItem.kind, query.kind)];
 	if (query.media) filters.push(eq(pdListItem.media, query.media));
+	filters.push(
+		sql`not exists (select 1 from ${pdBlockedTitle} where ${pdBlockedTitle.media} = ${pdListItem.media} and ${pdBlockedTitle.tmdbId} = ${pdListItem.tmdbId})`,
+	);
+	if (query.cap !== null) {
+		const cap = query.cap;
+		const within = (media: MarqueeMedia) =>
+			and(eq(pdListItem.media, media), inArray(pdTitle.certification, [...allowedRatings(cap, media)]));
+		const either = or(within("movie"), within("tv"));
+		if (either) filters.push(either);
+	}
 	const where = and(...filters);
 	const name = sql<string>`coalesce(nullif(${pdTitle.title}->>${query.locale}, ''), ${pdTitle.title}->>'en')`;
 	const order =

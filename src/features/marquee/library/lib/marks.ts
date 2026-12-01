@@ -1,5 +1,5 @@
 import type { EpisodeProgress, LibraryMedia, TitleProgressData } from "../types";
-import { airedEpisodes, type EpisodeKey, type SeriesShape } from "./progress";
+import { airedEpisodes, type EpisodeKey, episodeNumbers, type SeriesShape } from "./progress";
 
 /**
  * What a title's page shows the moment a mark is pressed (decision 0333), by the server's
@@ -24,7 +24,7 @@ function markedEpisodes(target: MarkTarget, watched: boolean, shape: SeriesShape
 	if (target.scope === "title") return airedEpisodes(shape);
 	if (watched) return airedEpisodes(shape, target.season);
 	const season = shape.seasons.find((each) => each.number === target.season);
-	return Array.from({ length: season?.episodes ?? 0 }, (_, at) => ({ season: target.season, episode: at + 1 }));
+	return season ? episodeNumbers(season).map((episode) => ({ season: target.season, episode })) : [];
 }
 
 /** The progress as it will be after marking `target` watched (or not). */

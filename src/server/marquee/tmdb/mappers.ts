@@ -1,6 +1,8 @@
 import "@tanstack/react-start/server-only";
 import { z } from "zod";
+import { strictestCertificate } from "@/features/marquee/lib/kids";
 import { titleSlug } from "@/features/marquee/lib/slug";
+import { firstEpisodes } from "@/features/marquee/library/lib/progress";
 import type {
 	CreditPerson,
 	EpisodeRef,
@@ -8,6 +10,7 @@ import type {
 	KeyCrewMember,
 	Provider,
 	ProviderKind,
+	SeasonSummary,
 	TitleReview,
 	TitleVideo,
 	WatchProviders,
@@ -56,7 +59,7 @@ export type TitleDetails = TitleSummary & {
 	episodes: number | null;
 	next: EpisodeRef | null;
 	latest: EpisodeRef | null;
-	seasonList: Array<{ number: number; name: string; poster: string | null; year: number | null; episodes: number }>;
+	seasonList: SeasonSummary[];
 	spokenLanguages: string[];
 	networks: Provider[];
 	companies: string[];
@@ -308,13 +311,16 @@ const certificationOf = (details: Details, region: string) => {
 	return release?.release_dates.find((date) => date.certification)?.certification ?? null;
 };
 
-/** Every country's certificate, one each. */
+/** Every country's certificate, one each; the US's is the strictest of its releases, which a kids' cap reads. */
 const ratingsOf = (details: Details) => {
 	const rows = details.content_ratings
 		? details.content_ratings.results.map((row) => ({ country: row.iso_3166_1, rating: row.rating }))
 		: (details.release_dates?.results ?? []).map((row) => ({
 				country: row.iso_3166_1,
-				rating: row.release_dates.find((date) => date.certification)?.certification ?? "",
+				rating:
+					(row.iso_3166_1 === "US"
+						? strictestCertificate(row.release_dates.map((date) => date.certification))
+						: row.release_dates.find((date) => date.certification)?.certification) ?? "",
 			}));
 	return rows.filter((row) => row.rating.trim() !== "");
 };
@@ -366,33 +372,35 @@ export const crewOf = (
 
 const KEY_JOB_ORDER = new Map<string, number>(KEY_JOBS.map((job, index) => [job, index]));
 
-/** Key crew: a series' creators first, then the people in KEY_JOBS, in that order. */
-const keyCrewOf = (details: Details): KeyCrewMember[] => {
-	const people = new Map<number, KeyCrewMember & { rank: number }>();
+/**
+ * Key crew: a movie's in KEY_JOBS' order; a series' creators, then whoever worked on most of its
+ * episodes (its `credits` are its latest season's only, `aggregate_credits` every season's).
+ */
+const keyCrewOf = (media: MarqueeMedia, details: Details): KeyCrewMember[] => {
+	const people = new Map<number, KeyCrewMember & { rank: number; episodes: number }>();
 	for (const creator of details.created_by ?? []) {
-		people.set(creator.id, {
-			id: creator.id,
-			name: creator.name,
-			jobs: ["Creator"],
-			rank: KEY_JOB_ORDER.get("Creator") ?? 0,
-		});
+		people.set(creator.id, { id: creator.id, name: creator.name, jobs: ["Creator"], rank: -1, episodes: 0 });
 	}
-	const credits = details.credits?.crew.length ? details.credits.crew : (details.aggregate_credits?.crew ?? []);
+	const everySeason = details.aggregate_credits?.crew ?? [];
+	const credits = media === "tv" && everySeason.length ? everySeason : (details.credits?.crew ?? []);
 	for (const person of credits) {
-		const jobs = (person.jobs?.map((job) => job.job) ?? [person.job]).filter((job) => KEY_JOB_ORDER.has(job));
-		if (jobs.length === 0) continue;
+		const held = (person.jobs ?? [{ job: person.job, episode_count: 0 }]).filter((each) => KEY_JOB_ORDER.has(each.job));
+		if (held.length === 0) continue;
+		const jobs = held.map((each) => each.job);
 		const rank = Math.min(...jobs.map((job) => KEY_JOB_ORDER.get(job) ?? 99));
+		const episodes = Math.max(...held.map((each) => each.episode_count));
 		const known = people.get(person.id);
 		if (known) {
 			known.jobs.push(...jobs.filter((job) => !known.jobs.includes(job)));
 			known.rank = Math.min(known.rank, rank);
-		} else people.set(person.id, { id: person.id, name: person.name, jobs, rank });
+			known.episodes = Math.max(known.episodes, episodes);
+		} else people.set(person.id, { id: person.id, name: person.name, jobs, rank, episodes });
 	}
-	// Producers are many on a series: they come last, and the list stops at LIMITS.crew.
+	const afterCreators = (each: { rank: number }) => (each.rank < 0 ? 0 : 1);
 	return [...people.values()]
-		.sort((a, b) => a.rank - b.rank)
+		.sort((a, b) => afterCreators(a) - afterCreators(b) || b.episodes - a.episodes || a.rank - b.rank)
 		.slice(0, LIMITS.crew)
-		.map(({ rank: _rank, ...member }) => member);
+		.map(({ rank: _rank, episodes: _episodes, ...member }) => member);
 };
 
 const VIDEO_ORDER = ["Trailer", "Teaser", "Clip", "Featurette", "Behind the Scenes", "Opening Credits", "Bloopers"];
@@ -478,6 +486,12 @@ export const mapDetails = (media: MarqueeMedia, raw: unknown, region: string): T
 	const imdbId = details.imdb_id ?? details.external_ids?.imdb_id ?? null;
 	const credits =
 		media === "tv" && details.aggregate_credits?.cast.length ? details.aggregate_credits : details.credits;
+	const next = episodeRef(details.next_episode_to_air);
+	const latest = episodeRef(details.last_episode_to_air);
+	const firsts = firstEpisodes(
+		(details.seasons ?? []).map((season) => ({ number: season.season_number, episodes: season.episode_count })),
+		latest ?? next,
+	);
 	return {
 		...toSummary(media, details),
 		...(details.adult || details.softcore ? { adult: true as const } : {}),
@@ -494,17 +508,21 @@ export const mapDetails = (media: MarqueeMedia, raw: unknown, region: string): T
 		releaseDate: dateOf(media === "movie" ? details.release_date : details.first_air_date),
 		lastAirDate: dateOf(details.last_air_date),
 		episodes: details.number_of_episodes ?? null,
-		next: episodeRef(details.next_episode_to_air),
-		latest: episodeRef(details.last_episode_to_air),
+		next,
+		latest,
 		// Specials (season 0) last, as the page lists them.
 		seasonList: (details.seasons ?? [])
-			.map((season) => ({
-				number: season.season_number,
-				name: season.name,
-				poster: season.poster_path ?? null,
-				year: yearOf(season.air_date),
-				episodes: season.episode_count,
-			}))
+			.map((season): SeasonSummary => {
+				const first = firsts.get(season.season_number);
+				return {
+					number: season.season_number,
+					name: season.name,
+					poster: season.poster_path ?? null,
+					year: yearOf(season.air_date),
+					episodes: season.episode_count,
+					...(first === undefined ? {} : { first }),
+				};
+			})
 			.sort((a, b) => (a.number === 0 ? 1 : b.number === 0 ? -1 : a.number - b.number)),
 		spokenLanguages: (details.spoken_languages ?? []).map((language) => language.iso_639_1),
 		networks: (details.networks ?? []).map((network) => ({
@@ -513,7 +531,9 @@ export const mapDetails = (media: MarqueeMedia, raw: unknown, region: string): T
 			logo: network.logo_path ?? null,
 		})),
 		companies: (details.production_companies ?? []).map((company) => company.name).filter(Boolean),
-		countries: details.production_countries?.map((country) => country.iso_3166_1) ?? details.origin_country ?? [],
+		countries: details.production_countries?.length
+			? details.production_countries.map((country) => country.iso_3166_1)
+			: (details.origin_country ?? []),
 		budget: details.budget,
 		revenue: details.revenue,
 		ratings: ratingsOf(details),
@@ -532,7 +552,7 @@ export const mapDetails = (media: MarqueeMedia, raw: unknown, region: string): T
 				}
 			: null,
 		cast: castOf(credits?.cast ?? []).slice(0, LIMITS.cast),
-		crew: keyCrewOf(details),
+		crew: keyCrewOf(media, details),
 		videos: videosOf(details),
 		gallery: {
 			backdrops: (details.images?.backdrops ?? []).slice(0, LIMITS.gallery).map((image) => image.file_path),
@@ -565,12 +585,18 @@ export const fillIn = <T extends TitleSummary>(nepali: T, english: T): T => ({
 	overview: nepali.overview.trim() || english.overview,
 });
 
+/**
+ * A list's Nepali titles filled in. The two languages are read and cached apart, so a title can be
+ * new in one alone: without its English it is left out unless its name is Nepali, rather than shown
+ * in its original language.
+ */
 const fillInTitles = (nepali: TitleSummary[], english: TitleSummary[]) => {
 	// Keyed by media type too: a mixed list (trending/all) can hold a movie and a series with one id.
 	const byKey = new Map(english.map((item) => [`${item.media}:${item.id}`, item]));
-	return nepali.map((item) => {
+	return nepali.flatMap((item) => {
 		const fallback = byKey.get(`${item.media}:${item.id}`);
-		return fallback ? fillIn(item, fallback) : item;
+		if (fallback) return [fillIn(item, fallback)];
+		return DEVANAGARI.test(item.title) ? [item] : [];
 	});
 };
 
@@ -579,8 +605,21 @@ export const fillInList = (nepali: TitleList, english: TitleList): TitleList => 
 	results: fillInTitles(nepali.results, english.results),
 });
 
+/** TMDB names what it has no Nepali name for "Episode 3", "एपिसोड ३" or "Season 2", or leaves it blank. */
+const PLACEHOLDER_NAME = /^(episode|season|एपिसोड|भाग|सिजन)\s*[\d०-९]+$/i;
+
+/** An episode's or a season's Nepali name, or the English one where TMDB has only a placeholder for it. */
+export const ownName = (nepali: string, english: string) => {
+	const name = nepali.trim();
+	if (!name) return english;
+	return PLACEHOLDER_NAME.test(name) && english.trim() && !PLACEHOLDER_NAME.test(english.trim()) ? english : name;
+};
+
 const fillInRef = (nepali: EpisodeRef | null, english: EpisodeRef | null) =>
-	nepali && english ? { ...nepali, name: nepali.name.trim() || english.name } : nepali;
+	// The same episode only: the two answers are cached apart, and one can be a week behind the other.
+	nepali && english && nepali.season === english.season && nepali.episode === english.episode
+		? { ...nepali, name: ownName(nepali.name, english.name) }
+		: nepali;
 
 /**
  * A title's Nepali details with English where TMDB has nothing: names, overview, the
@@ -595,11 +634,11 @@ export const fillInDetails = (nepali: TitleDetails, english: TitleDetails): Titl
 		latest: fillInRef(nepali.latest, english.latest),
 		seasonList: nepali.seasonList.map((season) => ({
 			...season,
-			name: season.name.trim() || seasons.get(season.number)?.name || season.name,
+			name: ownName(season.name, seasons.get(season.number)?.name ?? ""),
 		})),
 		collection:
 			nepali.collection && english.collection
-				? { ...nepali.collection, name: nepali.collection.name.trim() || english.collection.name }
+				? { ...nepali.collection, name: nepaliName(nepali.collection.name, english.collection.name) }
 				: nepali.collection,
 		videos: nepali.videos.length ? nepali.videos : english.videos,
 		reviews: nepali.reviews.length ? nepali.reviews : english.reviews,

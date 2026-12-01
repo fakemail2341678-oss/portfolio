@@ -22,7 +22,9 @@ describe("discover's URL contract", () => {
 	it("reads repeated genres as a list of at most five, and blank fields as unset", () => {
 		expect(discoverSearchSchema.parse({ genres: ["28", "12"] }).genres).toEqual([28, 12]);
 		expect(discoverSearchSchema.parse({ genres: "35" }).genres).toEqual([35]);
-		expect(discoverSearchSchema.parse({ genres: ["1", "2", "3", "4", "5", "6"] }).genres).toEqual([]);
+		// One too many, or one that's no id, never clears the rest.
+		expect(discoverSearchSchema.parse({ genres: ["1", "2", "3", "4", "5", "6"] }).genres).toEqual([1, 2, 3, 4, 5]);
+		expect(discoverSearchSchema.parse({ genres: ["28", "x", "-1"] }).genres).toEqual([28]);
 		expect(discoverSearchSchema.parse({ from: "", rating: "", runtime: "" })).toEqual({ ...DISCOVER_DEFAULTS });
 	});
 });
@@ -65,7 +67,7 @@ describe("discover's request", () => {
 		expect(request({ type: "series", status: "ended", company: "213", runtime: "short" })).toEqual({
 			media: "tv",
 			path: "discover/tv",
-			params: { page: 1, sort_by: "popularity.desc", with_status: 3, with_networks: 213, "with_runtime.lte": 30 },
+			params: { page: 1, sort_by: "popularity.desc", with_status: 3, with_networks: 213, "with_runtime.lte": 29 },
 		});
 	});
 
@@ -77,6 +79,10 @@ describe("discover's request", () => {
 			"vote_count.gte": 10,
 		});
 		expect(request({ type: "series", sort: "title" }).params).toMatchObject({ sort_by: "name.asc" });
+		// Whatever year the filter reaches; an earlier one still ends there.
+		const last = (to: number) => request({ sort: "newest", to }).params["primary_release_date.lte"];
+		expect(last(2100)).toBe(TODAY);
+		expect(last(2001)).toBe("2001-12-31");
 	});
 
 	it("drops what doesn't apply to the type, and swaps years the wrong way round", () => {

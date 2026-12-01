@@ -21,6 +21,8 @@ export const RECOVER_AFTER_MS = 1_000;
 /** How long the room waits before the host can go on without someone. */
 export const CONTINUE_AFTER_MS = 30_000;
 export const COUNTDOWN_MS = 3_000;
+/** A start less than this away is now: clocks agree to about this much. */
+const COUNTDOWN_LEFT_MS = 250;
 /** A host who's gone this long hands over: long enough for a reload to come back. */
 export const TAKE_OVER_AFTER_MS = 15_000;
 const TAKE_OVER_RETRY_MS = 10_000;
@@ -189,11 +191,17 @@ const started = (state: SyncState) => state.phase === "live" || state.phase === 
 
 /** The room's new state from this viewer: everyone follows, and the host saves it if it paused. */
 function shareLocal(state: SyncState, shared: Shared, now: number, seek: boolean): SyncResult {
-	const applied = reconcile({ ...state, shared }, now, { forceSeek: seek });
+	const applied = reconcile({ ...backFromEnd(state, shared.position), shared }, now, { forceSeek: seek });
 	const effects: SyncEffect[] = [{ kind: "publish", message: { type: "state", ...shared } }, ...applied.effects];
 	if (isHost(state)) effects.push({ kind: "save" });
 	return { state: applied.state, effects };
 }
+
+/** A position the film hasn't ended at: what was over plays again from there. */
+const backFromEnd = (state: SyncState, position: number): SyncState =>
+	state.playerEnded && position < (state.playerPosition ?? Number.POSITIVE_INFINITY) - DRIFT_S
+		? { ...state, playerEnded: false }
+		: state;
 
 /** The host starts the shared countdown. */
 function startCountdown(state: SyncState, now: number): SyncResult {
@@ -236,7 +244,13 @@ function onRemote(state: SyncState, from: string | undefined, message: PartyMess
 				position: message.position,
 				at: message.at,
 			};
-			const applied = reconcile({ ...state, shared, phase: "live", startAt: null }, now, { drift: true });
+			// Told of a start still to come: someone who arrived during the countdown counts down with the rest.
+			if (message.playing && state.phase === "lobby" && message.at - now > COUNTDOWN_LEFT_MS) {
+				return { state: { ...state, shared, phase: "countdown", startAt: message.at }, effects: [] };
+			}
+			const applied = reconcile({ ...backFromEnd(state, shared.position), shared, phase: "live", startAt: null }, now, {
+				drift: true,
+			});
 			return {
 				state: applied.state,
 				effects: isHost(state) ? [...applied.effects, { kind: "save" }] : applied.effects,
@@ -326,7 +340,11 @@ function onPlayer(state: SyncState, event: PlayerEvent, now: number): SyncResult
 		case "ready":
 			return reconcile({ ...state, playerReady: true, echoUntil: now + LOAD_ECHO_MS }, now, { drift: false });
 		case "position": {
-			const moved: SyncState = { ...state, playerPosition: event.position, playerPlaying: true };
+			const moved: SyncState = {
+				...backFromEnd(state, event.position),
+				playerPosition: event.position,
+				playerPlaying: true,
+			};
 			if (isStalled(state) && state.stalledAt !== null) {
 				if (event.position <= state.stalledAt) return { state: moved, effects: [] };
 				const movingSince = state.movingSince ?? now;
@@ -377,7 +395,12 @@ function onPlayer(state: SyncState, event: PlayerEvent, now: number): SyncResult
 
 function onPresence(state: SyncState, event: Extract<SyncEvent, { type: "presence" }>): SyncResult {
 	const { now } = event;
-	const members = [...event.members].sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
+	// Someone with the room open twice is one member, ready when either page is.
+	const byId = new Map<string, PartyMember>();
+	for (const member of event.members) {
+		byId.set(member.id, { ...member, ready: member.ready || (byId.get(member.id)?.ready ?? false) });
+	}
+	const members = [...byId.values()].sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
 	const entrants = members.filter((member) => !state.members.some((each) => each.id === member.id));
 	const hostHere = members.some((member) => member.id === state.host);
 	let next: SyncState = {
@@ -398,10 +421,16 @@ function onPresence(state: SyncState, event: Extract<SyncEvent, { type: "presenc
 	if (started(next) && entrants.length > 0) {
 		const teller = members.find((member) => !entrants.includes(member));
 		if (teller?.id === next.me) {
-			const position = groupPosition(next, now);
+			const counting = next.phase === "countdown";
 			effects.push({
 				kind: "publish",
-				message: { type: "state", playing: next.shared.playing, position, at: now },
+				message: {
+					type: "state",
+					playing: next.shared.playing,
+					position: counting ? next.shared.position : groupPosition(next, now),
+					// In the countdown, when it starts: the newcomer counts down too.
+					at: counting ? next.shared.at : now,
+				},
 			});
 		}
 	}

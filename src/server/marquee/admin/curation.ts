@@ -11,11 +11,21 @@ import {
 	type TitleOption,
 } from "@/features/marquee/admin/schema";
 import type { MarqueePage } from "@/features/marquee/search";
-import { AppError, isAppError } from "@/lib/errors";
+import { staleError } from "@/lib/concurrency";
+import { AppError, internalError, isAppError } from "@/lib/errors";
 import type { Localized } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
-import { notFound, saveVersioned, withAudit } from "@/server/db/crud";
-import { type MarqueeMedia, pdBillboard, pdCollection, pdCollectionItem, pdRail, pdTitle } from "@/server/db/schema";
+import { notFound, saveVersioned, uniqueViolation, withAudit } from "@/server/db/crud";
+import { lockQuota } from "@/server/db/quota";
+import {
+	type MarqueeMedia,
+	pdBillboard,
+	pdBlockedTitle,
+	pdCollection,
+	pdCollectionItem,
+	pdRail,
+	pdTitle,
+} from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
 import { searchCatalog, titleDetails, usCertificate } from "../catalog/service";
 import { collectionRailKey, loadCuration, mergedRails, slotState } from "../curation";
@@ -54,51 +64,68 @@ export async function searchTitles({ catalog }: MarqueeCurator, q: string): Prom
 		.slice(0, PICKER_SIZE);
 }
 
-/** Keeps a snapshot of each title `pd_title` doesn't have; one that can't be read is an error on `field`. */
+/** How many titles are read at once, in both languages: TMDB allows about 40 calls a second (PLAN 12.4). */
+const READ_BATCH = 5;
+
+/**
+ * Keeps a snapshot of each title `pd_title` doesn't have; one that's taken down, or can't be read, is
+ * an error on `field`. What the row already `held` stays: a takedown drops it from the pages, and
+ * must not stand in the way of renaming or ending what holds it.
+ */
 async function rememberTitles(
 	{ db, catalog }: MarqueeCurator,
-	refs: ReadonlyArray<{ media: MarqueeMedia; id: number }>,
+	chosen: ReadonlyArray<{ media: MarqueeMedia; id: number }>,
 	field: string,
+	held: ReadonlyArray<{ media: MarqueeMedia; tmdbId: number }> = [],
 ) {
+	const refs = chosen.filter((ref) => !held.some((row) => row.media === ref.media && row.tmdbId === ref.id));
 	if (refs.length === 0) return;
+	const refuse = () =>
+		new AppError("BAD_REQUEST", "Marquee: a chosen title can't be read", {
+			fieldErrors: { [field]: [m.marquee_admin_title_unavailable()] },
+		});
+	const [blocked] = await db
+		.select({ id: pdBlockedTitle.id })
+		.from(pdBlockedTitle)
+		.where(or(...refs.map((ref) => and(eq(pdBlockedTitle.media, ref.media), eq(pdBlockedTitle.tmdbId, ref.id)))))
+		.limit(1);
+	if (blocked) throw refuse();
 	const known = await db
 		.select({ media: pdTitle.media, id: pdTitle.tmdbId })
 		.from(pdTitle)
 		.where(or(...refs.map((ref) => and(eq(pdTitle.media, ref.media), eq(pdTitle.tmdbId, ref.id)))));
 	const missing = refs.filter((ref) => !known.some((row) => row.media === ref.media && row.id === ref.id));
 	if (missing.length === 0) return;
-	const refuse = () =>
-		new AppError("BAD_REQUEST", "Marquee: a chosen title can't be read", {
-			fieldErrors: { [field]: [m.marquee_admin_title_unavailable()] },
-		});
 	if (!catalog) throw refuse();
 	const { region } = await catalog.controls.settings();
-	await Promise.all(
-		missing.map(async (ref) => {
-			const read = (locale: "en" | "ne") =>
-				titleDetails(catalog, { locale, region, cap: null }, ref.media, ref.id).catch((error: unknown) => {
-					if (isAppError(error) && error.code === "NOT_FOUND") throw refuse();
-					throw error;
-				});
-			const [english, nepali] = await Promise.all([read("en"), read("ne")]);
-			await rememberTitle(db, {
-				media: ref.media,
-				tmdbId: ref.id,
-				title: { en: english.title, ne: nepali.title || english.title },
-				poster: english.poster,
-				backdrop: english.backdrop,
-				year: english.year,
-				genres: english.genres,
-				runtime: english.runtime,
-				certification: usCertificate(english),
-				certificationCheckedAt: new Date(),
+	const remember = async (ref: (typeof missing)[number]) => {
+		const read = (locale: "en" | "ne") =>
+			titleDetails(catalog, { locale, region, cap: null }, ref.media, ref.id).catch((error: unknown) => {
+				if (isAppError(error) && error.code === "NOT_FOUND") throw refuse();
+				throw error;
 			});
-		}),
-	);
+		const [english, nepali] = await Promise.all([read("en"), read("ne")]);
+		await rememberTitle(db, {
+			media: ref.media,
+			tmdbId: ref.id,
+			title: { en: english.title, ne: nepali.title || english.title },
+			poster: english.poster,
+			backdrop: english.backdrop,
+			year: english.year,
+			genres: english.genres,
+			runtime: english.runtime,
+			certification: usCertificate(english),
+			certificationCheckedAt: new Date(),
+		});
+	};
+	for (let at = 0; at < missing.length; at += READ_BATCH) {
+		await Promise.all(missing.slice(at, at + READ_BATCH).map(remember));
+	}
 }
 
 const emptyToNull = (text: string) => (text === "" ? null : text);
-const taglineOf = (tagline: Localized) => (tagline.en.trim() ? tagline : null);
+/** Optional text: null when it's empty in both languages. */
+const textOrNull = (text: Localized) => (text.en.trim() || text.ne.trim() ? text : null);
 
 // ---------------------------------------------------------------------------
 // Billboard slots
@@ -157,7 +184,7 @@ const billboardFields = (input: BillboardInput) => {
 		page: input.page,
 		media,
 		tmdbId: id,
-		tagline: taglineOf(input.tagline),
+		tagline: textOrNull(input.tagline),
 		startsOn: emptyToNull(input.startsOn),
 		endsOn: emptyToNull(input.endsOn),
 	};
@@ -176,7 +203,7 @@ export async function createBillboard(ctx: MarqueeCurator, input: BillboardInput
 			.insert(pdBillboard)
 			.values({ ...fields, position: (last?.position ?? -1) + 1 })
 			.returning();
-		if (!row) throw notFound(BILLBOARD);
+		if (!row) throw internalError("pd_billboard: insert returned nothing");
 		const names = await titleNames(tx, [row]);
 		const title = names.get(`${row.media}:${row.tmdbId}`);
 		audit({ action: "marquee.billboard.create", target: billboardTarget(row, title), after: billboardSummary(row) });
@@ -191,7 +218,8 @@ export async function updateBillboard(
 	{ id, updatedAt, ...input }: BillboardInput & { id: string; updatedAt: string },
 ): Promise<AdminBillboard> {
 	const fields = billboardFields(input);
-	await rememberTitles(ctx, [{ media: fields.media, id: fields.tmdbId }], "title");
+	const held = await ctx.db.select().from(pdBillboard).where(eq(pdBillboard.id, id));
+	await rememberTitles(ctx, [{ media: fields.media, id: fields.tmdbId }], "title", held);
 	const saved = await withAudit(ctx.db, ctx.actor, async (tx, audit) => {
 		const [before] = await tx.select().from(pdBillboard).where(eq(pdBillboard.id, id));
 		if (!before) throw notFound(BILLBOARD);
@@ -268,10 +296,11 @@ export async function deleteBillboards(
 			.delete(pdBillboard)
 			.where(inArray(pdBillboard.id, [...ids]))
 			.returning();
+		const names = await titleNames(tx, rows);
 		audit(
 			...rows.map((row) => ({
 				action: "marquee.billboard.delete" as const,
-				target: billboardTarget(row),
+				target: billboardTarget(row, names.get(`${row.media}:${row.tmdbId}`)),
 				before: billboardSummary(row),
 			})),
 		);
@@ -349,7 +378,7 @@ export async function getCollection({ db }: { db: Db }, id: string): Promise<Adm
 const collectionFields = (input: CollectionInput) => ({
 	slug: input.slug,
 	name: input.name,
-	description: input.description.en.trim() ? input.description : null,
+	description: textOrNull(input.description),
 	published: input.published,
 });
 
@@ -403,8 +432,8 @@ export async function updateCollection(
 	{ id, updatedAt, ...input }: CollectionInput & { id: string; updatedAt: string },
 ): Promise<AdminCollection> {
 	const refs = uniqueRefs(input.items);
-	await rememberTitles(ctx, refs.map(parseTitleRef), "items");
-	await withAudit(ctx.db, ctx.actor, async (tx, audit) => {
+	await rememberTitles(ctx, refs.map(parseTitleRef), "items", await itemsOf(ctx.db, [id]));
+	const save = withAudit(ctx.db, ctx.actor, async (tx, audit) => {
 		const [before] = await tx.select().from(pdCollection).where(eq(pdCollection.id, id));
 		if (!before) throw notFound(COLLECTION);
 		const [taken] = await tx
@@ -433,6 +462,10 @@ export async function updateCollection(
 			),
 			after: collectionSummary(row, refs),
 		});
+	});
+	// Two saves taking one slug at once both find it free: the constraint refuses the second, on its field too.
+	await save.catch((error: unknown) => {
+		throw uniqueViolation(error, { pd_collection_slug_unique: { field: "slug", message: m.slug_field_taken } });
 	});
 	ctx.controls.invalidate();
 	return getCollection(ctx, id);
@@ -486,14 +519,19 @@ export async function getLayout({ db }: { db: Db }, page: MarqueePage): Promise<
 /** A rail in the audit log: its key, and whether it is hidden. */
 const railAudit = (rail: { key: string; visible: boolean }) => (rail.visible ? rail.key : `${rail.key} (hidden)`);
 
-/** A page's whole layout at once: every rail it has, each once, or nothing changes. */
+/**
+ * A page's whole layout at once: every rail it has, each once, or nothing changes. One save of a page
+ * at a time, and only over the layout it was made from (`was`): another admin's isn't undone by it.
+ */
 export async function saveLayout(
 	{ db, actor, controls }: MarqueeCurator,
-	{ page, rails }: LayoutInput,
+	{ page, rails, was }: LayoutInput,
 ): Promise<AdminLayout> {
 	const saved = await withAudit(db, actor, async (tx, audit) => {
+		await lockQuota(tx, `marquee-layout:${page}`);
 		const curation = await loadCuration(tx);
 		const known = mergedRails(page, curation);
+		if (was && was.map(railAudit).join() !== known.map(railAudit).join()) throw staleError("Marquee layout");
 		const keys = new Set(known.map((rail) => rail.key));
 		if (
 			new Set(rails.map((rail) => rail.key)).size !== rails.length ||

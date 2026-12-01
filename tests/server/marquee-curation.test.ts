@@ -258,6 +258,69 @@ describe("collections", () => {
 		await expect(curatedPage(services(), EN, "festival-picks")).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
 
+	it("are refused with a title taken down, known to the snapshot or not", async () => {
+		await curation.createCollection(curator(), { ...COLLECTION, items: items() });
+		await env.db.insert(schema.pdBlockedTitle).values({ media: "movie", tmdbId: movie(0), reason: "test" });
+		const refused = await fieldErrorsOf(
+			curation.createCollection(curator(), { ...COLLECTION, slug: "another", items: items() }),
+		);
+		expect(Object.keys(refused)).toEqual(["items"]);
+		const slot = await fieldErrorsOf(curation.createBillboard(curator(), { ...SLOT, title: `movie:${movie(0)}` }));
+		expect(Object.keys(slot)).toEqual(["title"]);
+	});
+
+	it("that hold one already can still be renamed and unpublished; another blocked title can't join", async () => {
+		const created = await curation.createCollection(curator(), { ...COLLECTION, items: items() });
+		await env.db.insert(schema.pdBlockedTitle).values([
+			{ media: "movie", tmdbId: movie(0), reason: "test" },
+			{ media: "movie", tmdbId: movie(1), reason: "test" },
+		]);
+		const edit = { ...COLLECTION, items: items(), id: created.id };
+		const renamed = await curation.updateCollection(curator(), {
+			...edit,
+			name: { en: "Renamed", ne: "" },
+			updatedAt: created.updatedAt,
+		});
+		expect(renamed.name.en).toBe("Renamed");
+		const refused = await fieldErrorsOf(
+			curation.updateCollection(curator(), {
+				...edit,
+				items: [...items(), `movie:${movie(1)}`],
+				updatedAt: renamed.updatedAt,
+			}),
+		);
+		expect(Object.keys(refused)).toEqual(["items"]);
+	});
+
+	it("keep a description, and a slot its tagline, written in Nepali alone", async () => {
+		const ne = { en: "", ne: "नेपालीमा मात्र" };
+		const created = await curation.createCollection(curator(), { ...COLLECTION, items: items(), description: ne });
+		expect((await curation.getCollection(curator(), created.id)).description).toEqual(ne);
+		await curation.createBillboard(curator(), { ...SLOT, title: `movie:${movie(0)}`, tagline: ne });
+		expect((await hubPage(services(), NE, "home")).billboard[0]?.tagline).toBe(ne.ne);
+		const { tagline } = await titleDetails(services(), EN, "movie", movie(0));
+		expect((await hubPage(services(), EN, "home")).billboard[0]?.tagline).toBe(tagline);
+	});
+
+	it("show what TMDB can answer, and fail only when it answers nothing", async () => {
+		await curation.createCollection(curator(), { ...COLLECTION, items: items() });
+		const failingFor = (id: number | null): CatalogServices => ({
+			...services(),
+			tmdb: {
+				...tmdb,
+				get: (path, params) =>
+					id === null || path === `movie/${id}`
+						? Promise.reject(new AppError("UPSTREAM_UNAVAILABLE", "down"))
+						: tmdb.get(path, params),
+			},
+		});
+		const page = await curatedPage(failingFor(movie(0)), EN, "festival-picks");
+		expect(page.parts.map((part) => part.id)).toEqual([series(0)]);
+		await expect(curatedPage(failingFor(null), EN, "festival-picks")).rejects.toMatchObject({
+			code: "UPSTREAM_UNAVAILABLE",
+		});
+	});
+
 	it("refuse a taken slug on its field, creating and editing, without a failed statement", async () => {
 		const first = await curation.createCollection(curator(), { ...COLLECTION, items: items() });
 		const other = await curation.createCollection(curator(), { ...COLLECTION, slug: "other", items: [] });
@@ -341,6 +404,22 @@ describe("the layout", () => {
 		expect(await auditOf("marquee.layout.update")).toHaveLength(1);
 		// Hubs have their own.
 		expect(ids(await hubPage(services(), EN, "movies", NOW))).toEqual(PAGE_LAYOUTS.movies.rails.map((rail) => rail.id));
+	});
+
+	it("is stale when another save came first", async () => {
+		const { rails } = await curation.getLayout(curator(), "home");
+		const read = rails.map(({ key, visible }) => ({ key, visible }));
+		const hidden = read.map((rail, at) => (at === 0 ? { ...rail, visible: false } : rail));
+		await curation.saveLayout(curator(), { page: "home", rails: hidden, was: read });
+		await expect(
+			curation.saveLayout(curator(), { page: "home", rails: [...read].reverse(), was: read }),
+		).rejects.toMatchObject({ code: "CONFLICT" });
+		const now = await curation.getLayout(curator(), "home");
+		expect(now.rails[0]?.visible).toBe(false);
+		// Over the layout as it is now, it saves.
+		await expect(
+			curation.saveLayout(curator(), { page: "home", rails: [...hidden].reverse(), was: hidden }),
+		).resolves.toMatchObject({ saved: true });
 	});
 
 	it("gives a rail added in code later a place at the end", async () => {
@@ -477,6 +556,16 @@ describe("the overview", () => {
 		expect(kept?.accountPlays).toBe(1);
 	});
 
+	it("survives made-up plays: anyone's browser says how long it watched", async () => {
+		await env.db
+			.insert(schema.pdPlay)
+			.values(Array.from({ length: 3 }, (_, at) => play(at + 1, "2026-11-05T01:00:00Z", { watchedS: 2_000_000_000 })));
+		await expect(rollupDaily(env.db, NOW)).resolves.toMatchObject({ days: 1 });
+		const overview = await getOverview({ db: env.db }, "today", NOW);
+		expect(overview.watchedS).toBe(2_147_483_647);
+		expect(overview.topTitles[0]).toMatchObject({ plays: 3, watchedS: 2_147_483_647 });
+	});
+
 	it("runs in the daily job, on its own", async () => {
 		await env.db.insert(schema.pdPlay).values(play(1, "2026-11-05T01:00:00Z"));
 		const result = await runMarqueeCron(env.db, null, { now: NOW });
@@ -492,7 +581,7 @@ describe("the overview", () => {
 		await env.db.insert(schema.pdDailyStat).values([
 			{ day: "2026-10-10", accountPlays: 5, viewers: 3, watchedS: 3_600 },
 			{ day: "2026-11-02", accountPlays: 2, guestPlays: 1, failed: 1, viewers: 2, watchedS: 7_200 },
-			// The morning's rollup of today: the plays below replace it.
+			// The morning's rollup of today (the latest day stored): the plays below replace it.
 			{ day: "2026-11-05", accountPlays: 99, viewers: 99 },
 		]);
 		await env.db.insert(schema.pdPlay).values([
@@ -537,6 +626,15 @@ describe("the overview", () => {
 		expect(week.days).toHaveLength(30);
 		expect(week.days.at(-1)).toMatchObject({ day: "2026-11-05", account: 1, anonymous: 1 });
 		expect(week.days.at(-2)).toMatchObject({ day: "2026-11-04", account: 0 });
+
+		// Before the job has run, the latest stored day is yesterday's first hours: its plays are counted as they are.
+		await env.db.delete(schema.pdDailyStat).where(eq(schema.pdDailyStat.day, "2026-11-05"));
+		await env.db
+			.insert(schema.pdPlay)
+			.values([play(3, "2026-11-02T10:00:00Z", { watchedS: 60 }), play(4, "2026-11-04T23:00:00Z", { watchedS: 60 })]);
+		const later = await getOverview({ db: env.db }, "7d", NOW);
+		expect(later.days.find((each) => each.day === "2026-11-02")).toMatchObject({ account: 1, watchedS: 60 });
+		expect(later.days.find((each) => each.day === "2026-11-04")).toMatchObject({ account: 1 });
 
 		// Nothing played: no rate, not a zero.
 		expect((await getOverview({ db: env.db }, "today", new Date("2027-03-01T00:00:00Z"))).failureRate).toBeNull();

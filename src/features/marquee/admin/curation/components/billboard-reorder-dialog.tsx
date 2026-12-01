@@ -12,6 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import type { MarqueePage } from "../../../search";
 import { titleText } from "../../components/title-cell";
@@ -61,7 +62,9 @@ export function ReorderBillboardDialog({
 						renderItem={(item, index, handle) => (
 							<div className="flex items-center gap-3 rounded-md border bg-card p-2">
 								{handle}
-								<span className="w-6 text-end text-muted-foreground text-sm tabular-nums">{index + 1}</span>
+								<span className="w-6 text-end text-muted-foreground text-sm tabular-nums">
+									{formatNumber(index + 1)}
+								</span>
 								<span className="min-w-0 flex-1 truncate font-medium">{titleText(item)}</span>
 								<StatusOf status={item.state} map={SLOT_STATES} />
 							</div>

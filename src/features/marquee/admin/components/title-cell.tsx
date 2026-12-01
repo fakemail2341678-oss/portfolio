@@ -10,7 +10,10 @@ import type { MarqueeAdminMedia } from "../schema";
 export const titleText = (row: { media: MarqueeAdminMedia; tmdbId: number; title: Localized | null }) =>
 	row.title
 		? localizedValue(row.title)
-		: m.marquee_admin_title_unknown({ media: MEDIA_LABELS[row.media](), id: row.tmdbId });
+		: m.marquee_admin_title_unknown({ media: MEDIA_LABELS[row.media](), id: tmdbIdText(row.tmdbId) });
+
+/** A TMDB id in the page's digits, never grouped. */
+export const tmdbIdText = (id: number) => formatNumber(id, { useGrouping: false });
 
 /**
  * The title's name, and under it its type, its TMDB id and a link to its Marquee page (a
@@ -30,7 +33,7 @@ export function TitleCell({
 				{titleText(row)}
 			</Link>
 			<span className="text-muted-foreground text-xs">
-				{MEDIA_LABELS[row.media]()} · TMDB {row.tmdbId}
+				{MEDIA_LABELS[row.media]()} · TMDB {tmdbIdText(row.tmdbId)}
 				{episode?.season != null && episode.episode != null
 					? ` · ${m.marquee_admin_episode({ season: formatNumber(episode.season), episode: formatNumber(episode.episode) })}`
 					: ""}

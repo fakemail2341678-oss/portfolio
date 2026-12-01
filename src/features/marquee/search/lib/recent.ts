@@ -2,9 +2,9 @@ import { z } from "zod";
 import { QUERY_MAX } from "../../search";
 
 /**
- * The search overlay's memory (Task 66, decision 0239), in this browser only: the last
- * searches, and the titles and people opened lately. Never sent anywhere. Every access is
- * wrapped: storage can be full, off or refused.
+ * The search overlay's memory (Task 66, decision 0239), in this browser only and each profile's own
+ * (`owner`, "" for a visitor): the last searches, and the titles and people opened lately. Never sent
+ * anywhere. Every access is wrapped: storage can be full, off or refused.
  */
 
 const SEARCHES_KEY = "pd_recent_searches";
@@ -61,23 +61,25 @@ function clear(key: string) {
 	}
 }
 
-export const recentSearches = (): string[] => read(SEARCHES_KEY, searchesSchema, []);
+const keyOf = (key: string, owner: string) => (owner ? `${key}:${owner}` : key);
+
+export const recentSearches = (owner: string): string[] => read(keyOf(SEARCHES_KEY, owner), searchesSchema, []);
 
 /** The latest first, without repeats (compared without case). */
-export function rememberSearch(q: string) {
+export function rememberSearch(owner: string, q: string) {
 	const query = q.trim().slice(0, QUERY_MAX);
 	if (!query) return;
-	const others = recentSearches().filter((each) => each.toLocaleLowerCase() !== query.toLocaleLowerCase());
-	write(SEARCHES_KEY, [query, ...others].slice(0, MAX_SEARCHES));
+	const others = recentSearches(owner).filter((each) => each.toLocaleLowerCase() !== query.toLocaleLowerCase());
+	write(keyOf(SEARCHES_KEY, owner), [query, ...others].slice(0, MAX_SEARCHES));
 }
 
-export const clearRecentSearches = () => clear(SEARCHES_KEY);
+export const clearRecentSearches = (owner: string) => clear(keyOf(SEARCHES_KEY, owner));
 
-export const recentlyViewed = (): RecentlyViewed[] => read(VIEWED_KEY, viewedSchema, []);
+export const recentlyViewed = (owner: string): RecentlyViewed[] => read(keyOf(VIEWED_KEY, owner), viewedSchema, []);
 
-export function rememberViewed(item: RecentlyViewed) {
-	const others = recentlyViewed().filter((each) => each.media !== item.media || each.id !== item.id);
-	write(VIEWED_KEY, [item, ...others].slice(0, MAX_VIEWED));
+export function rememberViewed(owner: string, item: RecentlyViewed) {
+	const others = recentlyViewed(owner).filter((each) => each.media !== item.media || each.id !== item.id);
+	write(keyOf(VIEWED_KEY, owner), [item, ...others].slice(0, MAX_VIEWED));
 }
 
-export const clearRecentlyViewed = () => clear(VIEWED_KEY);
+export const clearRecentlyViewed = (owner: string) => clear(keyOf(VIEWED_KEY, owner));

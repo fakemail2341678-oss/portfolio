@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, ListVideoIcon, RectangleHorizontalIcon, TvIcon } from "lucide-react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
@@ -91,6 +91,11 @@ function Screen({ data }: { data: Data }) {
 		const url = player.resumeSrc();
 		if (url && player.src) setMoved({ base: player.src, url });
 	};
+	// The window can close long after it opened, on another server: what it runs then is the latest.
+	const resumeLatest = useRef(resumeHere);
+	useEffect(() => {
+		resumeLatest.current = resumeHere;
+	});
 	const togglePip = () => {
 		resumeHere();
 		if (pip.host) {
@@ -98,7 +103,7 @@ function Screen({ data }: { data: Data }) {
 			return;
 		}
 		const box = wrapper.current?.getBoundingClientRect();
-		void pip.open({ width: box?.width ?? 640, height: box?.height ?? 360 }, resumeHere);
+		void pip.open({ width: box?.width ?? 640, height: box?.height ?? 360 }, () => resumeLatest.current());
 	};
 	const { title, episode } = data;
 	const adapter = player.source ? ADAPTERS[player.source.adapter] : null;
@@ -223,7 +228,12 @@ function Screen({ data }: { data: Data }) {
 						</output>
 					) : null}
 					{player.nearEnd && data.next && !upNextDismissed ? (
-						<UpNext data={data} next={data.next} onCancel={() => setUpNextDismissed(true)} />
+						<UpNext
+							data={data}
+							next={data.next}
+							paused={!player.playing && !player.ended}
+							onCancel={() => setUpNextDismissed(true)}
+						/>
 					) : null}
 				</div>
 				<div className="flex flex-col gap-2 px-4 pt-1 pb-4 sm:px-6 lg:px-8" data-testid="player-bar">

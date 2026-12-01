@@ -27,6 +27,7 @@ export type MarqueeViewerKind = "account" | "guest" | "anonymous";
 
 /** The connection band from `navigator.connection` (absent outside Chromium). */
 export function connectionBand(connection: { downlink?: number; saveData?: boolean } | undefined): MarqueeBand {
-	if (!connection || typeof connection.downlink !== "number") return "unknown";
-	return connection.saveData || connection.downlink < 10 ? "slow" : "ok";
+	if (connection?.saveData) return "slow";
+	if (typeof connection?.downlink !== "number") return "unknown";
+	return connection.downlink < 10 ? "slow" : "ok";
 }

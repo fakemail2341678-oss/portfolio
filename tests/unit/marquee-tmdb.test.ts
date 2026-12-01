@@ -6,7 +6,7 @@ import { isAppError } from "@/lib/errors";
 import { PAGE_LAYOUTS, railContext } from "@/server/marquee/catalog/rails";
 import { createTmdbCache, TMDB_TTL, tmdbCacheKey } from "@/server/marquee/tmdb/cache";
 import { createTmdb } from "@/server/marquee/tmdb/client";
-import { fillIn, fillInList, mapDetails, mapList, nepaliName } from "@/server/marquee/tmdb/mappers";
+import { fillIn, fillInDetails, fillInList, mapDetails, mapList, nepaliName } from "@/server/marquee/tmdb/mappers";
 import { fixtureName } from "../../e2e/harness/tmdb";
 
 const fixture = (name: string): unknown =>
@@ -311,5 +311,67 @@ describe("the rails", () => {
 			),
 		).toBe("discover_tv+air_date.gte+with_genres=16.ne-NP.json");
 		expect(fixtureName("movie/550", [["append_to_response", "credits"]], "en-US")).toBe("movie_550.en-US.json");
+	});
+});
+
+describe("a series' details", () => {
+	const details = (id: number, language = "en-US") => mapDetails("tv", fixture(`tv_${id}.${language}`), "US");
+
+	it("know the first number of each season of a series numbered through (One Piece), and no other's", () => {
+		const onePiece = details(37854);
+		expect(onePiece.latest).toMatchObject({ season: 23, episode: 1180 });
+		expect(onePiece.seasonList.find((season) => season.number === 23)).toMatchObject({ episodes: 25, first: 1156 });
+		expect(onePiece.seasonList.find((season) => season.number === 0)?.first).toBeUndefined();
+		expect(details(253).seasonList.every((season) => season.first === undefined)).toBe(true);
+	});
+
+	it("name the key crew of every season: the creators, then who worked on most episodes", () => {
+		const crew = details(253).crew;
+		expect(crew[0]).toMatchObject({ name: "Gene Roddenberry", jobs: expect.arrayContaining(["Creator"]) });
+		// Its `credits` are the last season's producers alone.
+		expect(crew[1]).toMatchObject({ name: "Gerald Perry Finnerman", jobs: ["Director of Photography"] });
+		expect(crew.some((person) => person.name === "Marc Daniels")).toBe(true);
+	});
+
+	it("fall back to the origin country when TMDB lists no country of production", () => {
+		const raw = { ...(fixture("tv_253.en-US") as object), production_countries: [], origin_country: ["JP"] };
+		expect(mapDetails("tv", raw, "US").countries).toEqual(["JP"]);
+	});
+
+	it("in Nepali, take English names over TMDB's placeholders", () => {
+		const nepali = fillInDetails(details(37854, "ne-NP"), details(37854));
+		expect(nepali.latest?.name).toContain("Elbaph");
+		expect(nepali.seasonList.find((season) => season.number === 2)?.name).toBe("Whiskey Peak & Little Garden");
+		// Another episode's name is never borrowed: the two answers are cached apart.
+		const behind = { ...details(37854), latest: { season: 23, episode: 1179, name: "Last week", airDate: null } };
+		expect(fillInDetails(details(37854, "ne-NP"), behind).latest?.name).toBe("Episode 1180");
+	});
+});
+
+describe("a movie's US certificate", () => {
+	it("is the strictest of its releases", () => {
+		const raw = {
+			id: 1,
+			title: "Two cuts",
+			release_dates: {
+				results: [
+					{ iso_3166_1: "GB", release_dates: [{ certification: "12A" }, { certification: "15" }] },
+					{ iso_3166_1: "US", release_dates: [{ certification: "PG-13" }, { certification: "R" }] },
+				],
+			},
+		};
+		expect(mapDetails("movie", raw, "GB").ratings).toEqual([
+			{ country: "GB", rating: "12A" },
+			{ country: "US", rating: "R" },
+		]);
+	});
+});
+
+describe("a Nepali list newer than the English one", () => {
+	it("leaves out a title it can't name, rather than showing it in its original language", () => {
+		const item = (id: number, title: string) => ({ id, title, overview: "" });
+		const list = (...results: unknown[]) => mapList("movie", { page: 1, total_pages: 1, results });
+		const filled = fillInList(list(item(1, "モブ"), item(2, "話"), item(3, "लूट")), list(item(1, "Mob")));
+		expect(filled.results.map((each) => each.title)).toEqual(["Mob", "लूट"]);
 	});
 });

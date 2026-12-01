@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedRatings, isKidsCap, withinCap } from "@/features/marquee/lib/kids";
+import { allowedRatings, isKidsCap, strictestCertificate, withinCap } from "@/features/marquee/lib/kids";
 import { isTmdbRegion, TMDB_REGIONS } from "@/features/marquee/profiles/lib/options";
 import { cappedRequest } from "@/server/marquee/catalog/kids-requests";
 import { PAGE_LAYOUTS, railContext } from "@/server/marquee/catalog/rails";
@@ -32,6 +32,17 @@ describe("the kids' ladder", () => {
 		expect(withinCap("PG", "tv", "PG")).toBe(false);
 		expect(isKidsCap("NC-17")).toBe(false);
 		expect(allowedRatings("NC-17", "movie")).toEqual(["G"]);
+	});
+});
+
+describe("a movie's certificate among its releases", () => {
+	it("is the strictest, so a milder re-cut never lets the film in", () => {
+		expect(strictestCertificate(["", "PG-13", "R"])).toBe("R");
+		expect(strictestCertificate([" PG ", null, undefined])).toBe("PG");
+		// Off the ladder: as TMDB gives it, which no cap allows.
+		expect(strictestCertificate(["NR"])).toBe("NR");
+		expect(strictestCertificate(["NR", "G"])).toBe("G");
+		expect(strictestCertificate([""])).toBeNull();
 	});
 });
 

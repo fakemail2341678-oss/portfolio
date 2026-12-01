@@ -124,7 +124,7 @@ export function MarqueeBell() {
 							className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-pd-action px-1 font-medium text-[0.625rem] text-pd-on-action tabular-nums"
 							data-testid="marquee-bell-count"
 						>
-							{unread > 9 ? "9+" : formatNumber(unread)}
+							{unread > 9 ? `${formatNumber(9)}+` : formatNumber(unread)}
 						</span>
 					) : null}
 				</Button>

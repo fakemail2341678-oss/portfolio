@@ -39,18 +39,30 @@ type Episode = { season: number; episode: number };
 
 /**
  * Up next (PLAN 12.5): near the end, the next episode with a 10 s countdown when the
- * profile autoplays (Cancel stops it), or a button when it doesn't.
+ * profile autoplays (Cancel stops it, and it waits while the player is paused), or a button when
+ * it doesn't.
  */
-export function UpNext({ data, next, onCancel }: { data: Data; next: Episode; onCancel: () => void }) {
+export function UpNext({
+	data,
+	next,
+	paused,
+	onCancel,
+}: {
+	data: Data;
+	next: Episode;
+	/** The player is paused before its end: the viewer is reading the credits. */
+	paused: boolean;
+	onCancel: () => void;
+}) {
 	const navigate = useNavigate();
 	const [left, setLeft] = useState(UP_NEXT_COUNTDOWN_S);
 	const link = marqueeLinks.watch(data.title.media, data.title.id, data.title.slug, next);
 	useEffect(() => {
-		if (!data.autoplay) return;
+		if (!data.autoplay || paused) return;
 		// timer: counts down Up next a second at a time, not a debounce or a throttle.
 		const timer = setInterval(() => setLeft((value) => value - 1), 1_000);
 		return () => clearInterval(timer);
-	}, [data.autoplay]);
+	}, [data.autoplay, paused]);
 	const gone = useRef(false);
 	useEffect(() => {
 		if (!data.autoplay || left > 0 || gone.current) return;
@@ -96,7 +108,8 @@ export function EpisodesSheet({
 }) {
 	const current = data.episode;
 	const [season, setSeason] = useState(current?.season ?? 1);
-	const page = current && season === current.season ? Math.ceil(current.episode / EPISODES_PER_PAGE) : 1;
+	const first = data.seasons.find((each) => each.number === season)?.first ?? 1;
+	const page = current && season === current.season ? Math.ceil((current.episode - first + 1) / EPISODES_PER_PAGE) : 1;
 	const { data: episodes, isPending } = useQuery({
 		...marqueeSeasonQueryOptions(getLocale(), data.title.id, season, page),
 		enabled: open,

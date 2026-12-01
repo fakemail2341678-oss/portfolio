@@ -33,6 +33,7 @@ import { marqueeProfilesQueryOptions } from "../../library/queries";
 import { MARQUEE_PATHS, marqueeLinks } from "../../links";
 import { INSET } from "../../title/components/title-section";
 import { marqueeProfileRows } from "../collection";
+import { pinDigits } from "../lib/pin";
 import { marqueeProfilesMutations } from "../queries";
 import type { ProfileInput, ProfileSummary, ProfilesData } from "../types";
 import { ProfileAvatar } from "./profile-avatar";
@@ -50,7 +51,8 @@ const focusRing = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring
 /** Every cached answer may differ for another profile, so Marquee starts again from its home. */
 function useSwitch() {
 	const router = useRouter();
-	return () => window.location.assign(router.buildLocation(marqueeLinks.home()).href);
+	// The address as the browser shows it, in the page's language.
+	return () => window.location.assign(router.buildLocation(marqueeLinks.home()).publicHref);
 }
 
 function PinDialog({
@@ -105,7 +107,7 @@ function PinDialog({
 							autoComplete="off"
 							maxLength={4}
 							value={pin}
-							onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+							onChange={(event) => setPin(pinDigits(event.target.value))}
 							aria-invalid={error ? true : undefined}
 							aria-describedby={error ? "pin-error" : undefined}
 							className="w-32 tracking-[0.5em]"
@@ -225,7 +227,9 @@ function Profiles({ data }: { data: ProfilesData }) {
 	// The account's own profile leads, as the server orders it: a profile just added (which the
 	// write engine puts first until the server answers) takes its place after it.
 	const profiles = [...useLiveRows(rows, data.profiles)].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
-	const [managing, setManaging] = useState(false);
+	const [managingOn, setManaging] = useState(false);
+	// A profile in use just made a kids' one manages nothing: its tiles switch again.
+	const managing = data.canManage && managingOn;
 	const [locked, setLocked] = useState<ProfileSummary | null>(null);
 	const [editing, setEditing] = useState<Editing>(null);
 	const invalidate = [marqueeLibraryKeys.all];
@@ -264,8 +268,13 @@ function Profiles({ data }: { data: ProfilesData }) {
 	};
 	const save = (profile: ProfileSummary | null, fields: ProfileInput) => {
 		setEditing(null);
-		if (profile) update.mutate({ id: profile.id, ...fields });
-		else create.mutate({ id: newId(), ...fields });
+		if (profile) {
+			// What the profile in use may see changed: every list on every page may with it.
+			const sees = (each: { kids: boolean; cap: string | null; region: string | null }) =>
+				`${each.kids} ${each.cap} ${each.region}`;
+			const reload = profile.id === data.active && sees(profile) !== sees(fields);
+			update.mutate({ id: profile.id, ...fields }, reload ? { onSuccess: switched } : {});
+		} else create.mutate({ id: newId(), ...fields });
 	};
 	const canAdd = data.canManage && profiles.length < data.max;
 	return (

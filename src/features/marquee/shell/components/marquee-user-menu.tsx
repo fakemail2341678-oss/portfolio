@@ -24,8 +24,7 @@ import { m } from "@/paraglide/messages";
 import { marqueeViewerQueryOptions } from "../../library/queries";
 import { MARQUEE_PATHS, marqueeLinks } from "../../links";
 import { ProfileAvatar } from "../../profiles/components/profile-avatar";
-
-const AUTH_PAGES = new Set(["/app/marquee/sign-in", "/app/marquee/sign-up"]);
+import { AUTH_PAGES, useReturnTo } from "../hooks/use-return-to";
 
 /**
  * The top mask's account control: "Sign in" for visitors (they browse and watch
@@ -38,13 +37,14 @@ export function MarqueeUserMenu() {
 	const session = useSession();
 	const { data: viewer } = useQuery({ ...marqueeViewerQueryOptions(), enabled: Boolean(session) });
 	const signOut = useSignOut({ signedOutTo: MARQUEE_PATHS.home });
-	const location = useLocation();
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const back = useReturnTo();
 	if (!session) {
 		// Already on the way in: the page is the form.
-		if (AUTH_PAGES.has(location.pathname)) return null;
+		if (AUTH_PAGES.has(pathname)) return null;
 		return (
 			<Button asChild variant="ghost" size="sm">
-				<Link {...marqueeLinks.signIn(location.href)} data-testid="marquee-sign-in-link">
+				<Link {...marqueeLinks.signIn(back)} data-testid="marquee-sign-in-link">
 					{m.marquee_sign_in()}
 				</Link>
 			</Button>
@@ -92,7 +92,7 @@ export function MarqueeUserMenu() {
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
-					<AccountMenuItem guest={guest} account={marqueeLinks.account()} signUp={marqueeLinks.signUp(location.href)} />
+					<AccountMenuItem guest={guest} account={marqueeLinks.account()} signUp={marqueeLinks.signUp(back)} />
 					{canEnterAdmin(session.permissions) ? <AdminMenuItem /> : null}
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />

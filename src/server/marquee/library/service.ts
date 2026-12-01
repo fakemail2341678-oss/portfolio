@@ -4,11 +4,13 @@ import {
 	CONTINUE_MAX_AGE_MS,
 	continueEntry,
 	type EpisodeKey,
+	episodeNumbers,
 	isFinished,
 	minutesLeft,
 	type ProgressRow,
 	progressShare,
 	type SeriesShape,
+	seriesShapeOf,
 } from "@/features/marquee/library/lib/progress";
 import type {
 	ContinueItem,
@@ -58,10 +60,7 @@ const toRow = (row: repo.ProgressDbRow): ProgressRow => ({
 async function seriesShape(ctx: MarqueeServices, id: number, locale: Locale): Promise<SeriesShape | null> {
 	if (!ctx.catalog) return null;
 	const details = await titleDetails(ctx.catalog.services, catalogScope(ctx.catalog, locale), "tv", id);
-	return {
-		seasons: details.seasonList.map((season) => ({ number: season.number, episodes: season.episodes })),
-		latest: details.latest ? { season: details.latest.season, episode: details.latest.episode } : null,
-	};
+	return seriesShapeOf({ seasons: details.seasonList, latest: details.latest, next: details.next });
 }
 
 export type ProgressInput = TitleRef & {
@@ -177,12 +176,9 @@ export async function continueWatching(
 			if (blocked.has(titleKey(media, tmdbId))) return null;
 			try {
 				const details = await titleDetails(catalog.services, scope, media, tmdbId);
-				const shape: SeriesShape | undefined =
+				const shape =
 					media === "tv"
-						? {
-								seasons: details.seasonList.map((season) => ({ number: season.number, episodes: season.episodes })),
-								latest: details.latest ? { season: details.latest.season, episode: details.latest.episode } : null,
-							}
+						? seriesShapeOf({ seasons: details.seasonList, latest: details.latest, next: details.next })
 						: undefined;
 				const cta = ctaOf(continueEntry(media, rows.map(toRow), shape));
 				if (!cta || (cta.kind !== "resume" && cta.kind !== "next")) return null;
@@ -251,9 +247,7 @@ export async function mark(ctx: MarqueeServices, input: MarkInput, locale: Local
 		input.scope === "season"
 			? shape.seasons
 					.filter((season) => season.number === input.season)
-					.flatMap((season) =>
-						Array.from({ length: season.episodes }, (_, at) => ({ season: season.number, episode: at + 1 })),
-					)
+					.flatMap((season) => episodeNumbers(season).map((episode) => ({ season: season.number, episode })))
 			: keys;
 	await (input.watched
 		? repo.markWatched(ctx.db, profileId, "tv", input.id, keys)

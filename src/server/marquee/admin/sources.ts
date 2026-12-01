@@ -8,7 +8,7 @@ import {
 	type SourceStateInput,
 } from "@/features/marquee/admin/schema";
 import { sourceFieldProblems, type TemplateProblem } from "@/features/marquee/player/lib/templates";
-import { AppError } from "@/lib/errors";
+import { AppError, internalError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
 import { changes } from "@/server/audit/record";
 import { notFound, saveVersioned, withAudit } from "@/server/db/crud";
@@ -220,7 +220,7 @@ export async function createSource({ db, actor, controls }: MarqueeAdminServices
 			.insert(pdSource)
 			.values({ ...fields(input), position: (last?.position ?? -1) + 1 })
 			.returning();
-		if (!row) throw notFound(WHAT);
+		if (!row) throw internalError("pd_source: insert returned nothing");
 		audit({ action: "marquee.source.create", target: target(row), after: summary(row) });
 		return row;
 	});
@@ -245,7 +245,10 @@ export async function updateSource(
 	return toAdmin(saved);
 }
 
-/** Enable, disable, pin or unpin from the list: one UPDATE, last write wins, the version stays. */
+/**
+ * Enable, disable, pin or unpin from the list: one UPDATE, last write wins. It moves the version, so
+ * an edit form opened before it is stale rather than putting the old switch back.
+ */
 export async function setSourceState(
 	{ db, actor, controls }: MarqueeAdminServices,
 	{ id, ...state }: SourceStateInput,
@@ -257,8 +260,13 @@ export async function setSourceState(
 	const saved = await withAudit(db, actor, async (tx, audit) => {
 		const [before] = await tx.select().from(pdSource).where(eq(pdSource.id, id)).for("update");
 		if (!before) throw notFound(WHAT);
-		if (Object.keys(set).length === 0) return before;
-		const [row] = await tx.update(pdSource).set(set).where(eq(pdSource.id, id)).returning();
+		if (Object.keys(set).every((key) => before[key as keyof typeof set] === set[key as keyof typeof set]))
+			return before;
+		const [row] = await tx
+			.update(pdSource)
+			.set({ ...set, version: sql`${pdSource.version} + 1` })
+			.where(eq(pdSource.id, id))
+			.returning();
 		if (!row) throw notFound(WHAT);
 		const changed = changes(summary(before), summary(row), ["enabled", "pinned"]);
 		if (changed) audit({ action: "marquee.source.state", target: target(row), ...changed });

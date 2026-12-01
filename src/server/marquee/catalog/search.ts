@@ -7,7 +7,7 @@ import { db } from "@/server/db/client";
 import { pdSearchStat } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import type { SearchHit as CatalogHit } from "../tmdb/search";
-import { catalogScope, limitAnonymousSearch, type MarqueePublic, withinSearchLimit } from "./context";
+import { catalogScope, limitSearch, limitSearchNote, type MarqueePublic, withinSearchLimit } from "./context";
 import { degrade, toHubTitle } from "./hubs";
 import { PAGE_LAYOUTS, railContext } from "./rails";
 import { type CatalogScope, type CatalogServices, listTitles, searchCatalog } from "./service";
@@ -62,13 +62,16 @@ export async function searchPage(
 	const results = await degrade("search", () =>
 		searchCatalog(services, scope, KINDS[search.tab], search.q, search.page),
 	);
-	const found = results !== null && results.totalResults > 0;
+	const pageCount = Math.min(results?.totalPages ?? 0, TMDB_MAX_PAGE);
+	// TMDB counts what takedowns and a kids' cap hide: one page is counted as shown, more under a cap not at all.
+	const total = pageCount <= 1 ? (results?.hits.length ?? 0) : scope.cap ? null : (results?.totalResults ?? 0);
+	const nothing = results !== null && results.hits.length === 0 && search.page === 1;
 	return {
 		...base,
-		pageCount: Math.min(results?.totalPages ?? 0, TMDB_MAX_PAGE),
-		total: results?.totalResults ?? 0,
+		pageCount,
+		total,
 		hits: results?.hits.map(toHit) ?? null,
-		suggestions: results !== null && !found ? await trending(services, scope) : null,
+		suggestions: nothing ? await trending(services, scope) : null,
 	};
 }
 
@@ -142,19 +145,20 @@ export async function searchFor(
 	return searchPage(ctx.catalog.services, catalogScope(ctx.catalog, search.locale), search);
 }
 
-/** The overlay's hits for a caller, counted against an anonymous caller's search limit. */
+/** The overlay's hits for a caller, counted against their search limit. */
 export async function suggestFor(
 	ctx: MarqueePublic,
 	q: string,
 	locale: CatalogScope["locale"],
 ): Promise<SearchSuggestData> {
 	if (!ctx.catalog) return { imageBase: "", hits: [] };
-	await limitAnonymousSearch(ctx.session);
+	await limitSearch(ctx.session);
 	return searchSuggest(ctx.catalog.services, catalogScope(ctx.catalog, locale), q);
 }
 
-/** `noteSearch` for a caller: nothing when the catalogue is unconfigured. */
+/** `noteSearch` for a caller, within its own limit: nothing when the catalogue is unconfigured. */
 export async function recordSearch(ctx: MarqueePublic, q: string, locale: CatalogScope["locale"]): Promise<void> {
 	if (!ctx.catalog) return;
+	await limitSearchNote(ctx.session);
 	await noteSearch(db, ctx.catalog.services, catalogScope(ctx.catalog, locale), q);
 }

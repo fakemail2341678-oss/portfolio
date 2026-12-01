@@ -12,13 +12,13 @@ import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/use-can";
 import { deleteRows } from "@/lib/crud/collection";
 import { isoDateInstant } from "@/lib/i18n/date-only";
-import { formatDate, formatNumber } from "@/lib/i18n/intl";
+import { formatDate } from "@/lib/i18n/intl";
 import { localizedValue } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
 import type { MarqueePage } from "../../../search";
 import { marqueeBillboardRows } from "../../collection";
 import { PageNav } from "../../components/segment-nav";
-import { titleText } from "../../components/title-cell";
+import { titleText, tmdbIdText } from "../../components/title-cell";
 import { marqueeAdminKeys } from "../../keys";
 import { MEDIA_LABELS, SLOT_STATES } from "../../labels";
 import { marqueeAdminMutations, marqueeBillboardsQueryOptions } from "../../queries";
@@ -52,7 +52,7 @@ const columns: ReadonlyArray<DataTableColumn<AdminBillboard>> = [
 			<RecordLink
 				link={{ to: "/admin/marquee/billboard/$id", params: { id: row.id } }}
 				permission="marquee:curate"
-				detail={`${MEDIA_LABELS[row.media]()} · TMDB ${formatNumber(row.tmdbId, { useGrouping: false })}`}
+				detail={`${MEDIA_LABELS[row.media]()} · TMDB ${tmdbIdText(row.tmdbId)}`}
 			>
 				{titleText(row)}
 			</RecordLink>

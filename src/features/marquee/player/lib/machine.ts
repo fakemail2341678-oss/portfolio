@@ -63,6 +63,13 @@ export function startFor(source: Pick<WatchSource, "id">, resume: Resume | null)
 export const BEHIND_S = 60;
 export const isBehind = (ours: number | null, reported: number) => ours !== null && ours - reported > BEHIND_S;
 
+/**
+ * The seconds a position report adds to what was watched: how far it moved, when that's no more than
+ * playing (at up to double speed) could cover since the last report; a seek adds nothing.
+ */
+export const watchedBetween = (moved: number, elapsedMs: number): number =>
+	moved > 0 && moved <= (elapsedMs / 1000) * 2 + 2 ? moved : 0;
+
 /** Stuttering (PLAN 12.5): 2 stalls, or 6 s stalled, in the first 2 minutes. Marquee only offers to switch. */
 export const STUTTER = { withinS: 120, count: 2, ms: 6_000 } as const;
 export const isStuttering = (stalls: StallSummary, playedS: number) =>

@@ -12,6 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { formatNumber } from "@/lib/i18n/intl";
 import { localizedValue } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
 import { marqueeAdminKeys } from "../../keys";
@@ -63,7 +64,9 @@ export function ReorderSourcesDialog({
 						renderItem={(item, index, handle) => (
 							<div className="flex items-center gap-3 rounded-md border bg-card p-2">
 								{handle}
-								<span className="w-6 text-end text-muted-foreground text-sm tabular-nums">{index + 1}</span>
+								<span className="w-6 text-end text-muted-foreground text-sm tabular-nums">
+									{formatNumber(index + 1)}
+								</span>
 								<span className="min-w-0 flex-1 truncate font-medium">{localizedValue(item.name)}</span>
 								{item.pinned ? <StatusBadge tone="info">{m.marquee_admin_source_pinned()}</StatusBadge> : null}
 								{item.enabled ? null : <StatusBadge tone="neutral">{m.marquee_admin_source_disabled()}</StatusBadge>}

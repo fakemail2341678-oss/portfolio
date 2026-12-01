@@ -11,9 +11,10 @@ import { useEnsureViewer } from "../../library/hooks/use-viewer-session";
 import type { PlayerCommand, PlayerEvent } from "../../player/adapters/types";
 import { useRedirectGuard } from "../../player/hooks/use-redirect-guard";
 import { ADAPTERS } from "../../player/lib/adapters";
+import { watchedBetween } from "../../player/lib/machine";
 import { lasting, reportPlay, reportProgress } from "../../player/lib/report";
 import { createStallDetector } from "../../player/lib/stall";
-import { withStart } from "../../player/lib/templates";
+import { playerOrigin, withStart } from "../../player/lib/templates";
 import type { PartyChannel, PartyPresence } from "../lib/channel";
 import { addSample, type ClockSample, clockOffset } from "../lib/clock";
 import { partyMode } from "../lib/source";
@@ -90,6 +91,7 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 	const stall = useRef(createStallDetector());
 	const wasStalled = useRef(false);
 	const lastPosition = useRef<number | null>(null);
+	const lastReportAt = useRef(0);
 	const pulseTurn = useRef(0);
 	const durationRef = useRef<number | null>(null);
 	const moved = useRef(false);
@@ -170,14 +172,14 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 		const build = source ? ADAPTERS[source.adapter].command : null;
 		if (!source || !frame || !build) return;
 		stall.current.noteCommand(Date.now());
-		frame.postMessage(build(command), source.url.startsWith("/") ? window.location.origin : (source.origins[0] ?? "*"));
+		frame.postMessage(build(command), playerOrigin(source.url));
 	};
 
 	const publish = (message: PartyMessage) => channelRef.current?.publish(message);
 
 	const pulse = (withState: boolean) => {
 		const state = syncRef.current;
-		if (!state.me) return;
+		if (!state.me || state.phase === "ended") return;
 		const at = serverNow();
 		const report =
 			withState && state.me === state.host
@@ -223,9 +225,14 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 			case "publish":
 				publish(effect.message);
 				break;
-			case "load":
-				loadAt(effect.position);
+			case "load": {
+				// Nobody's player starts before they press Ready, nor a start-together one before the countdown ends:
+				// then it's the effect below that loads it.
+				const { mode, phase } = syncRef.current;
+				if (readyRef.current && (mode === "full" || phase === "live")) loadAt(effect.position);
+				else setSrc(null);
 				break;
+			}
 			case "save":
 				pulse(true);
 				break;
@@ -298,6 +305,8 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 					return;
 				}
 				channelRef.current = channel;
+				// Ready was pressed while the channel was still opening.
+				if (presence.current.ready) channel.setPresence(presence.current);
 				setConnected(true);
 				pulse(false);
 			} catch (error) {
@@ -384,7 +393,9 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 
 	const onEvent = (event: PlayerEvent) => {
 		const at = Date.now();
-		stall.current.observe(event, at);
+		// A player that reports slowly would look stalled between reports (`infersStalls`).
+		const source = sourceNow();
+		if (source && ADAPTERS[source.adapter].infersStalls) stall.current.observe(event, at);
 		if (event.kind === "ready" || event.kind === "position") {
 			if (event.duration) {
 				setDuration(event.duration);
@@ -393,9 +404,8 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 		}
 		if (event.kind === "position") {
 			const previous = lastPosition.current;
-			if (previous !== null && event.position > previous && event.position - previous < 5) {
-				watchedS.current += event.position - previous;
-			}
+			if (previous !== null) watchedS.current += watchedBetween(event.position - previous, at - lastReportAt.current);
+			lastReportAt.current = at;
 			if (previous !== null && event.position !== previous && !moved.current) {
 				moved.current = true;
 				if (play.current) play.current.startMs = Math.min(600_000, at - play.current.setAt);
@@ -410,8 +420,9 @@ export function usePartyRoom(data: Data, frameRef: RefObject<HTMLIFrameElement |
 			setPosition(event.position);
 		}
 		if (event.kind === "pause" || event.kind === "ended") saveProgress();
-		if (event.kind === "failed" || event.kind === "ended") sendPlay();
 		dispatch({ type: "player", event, now: serverNow() });
+		// After the room knows: the report says whether the player failed.
+		if (event.kind === "failed" || event.kind === "ended") sendPlay();
 	};
 
 	/** The viewer's own controls: they go to the whole room. */

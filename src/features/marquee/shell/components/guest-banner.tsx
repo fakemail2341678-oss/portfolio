@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useSession } from "@/hooks/use-session";
 import { formatDate } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { useImportLocalProgress } from "../../library/hooks/use-viewer-session";
 import { marqueeViewerQueryOptions } from "../../library/queries";
 import { marqueeLinks } from "../../links";
+import { useReturnTo } from "../hooks/use-return-to";
 
 /**
  * Under the top mask for a guest (PLAN 12.5, "Guests"): the day their progress is deleted,
@@ -17,7 +18,7 @@ export function MarqueeGuestBanner() {
 	const session = useSession();
 	const guest = session?.isAnonymous === true;
 	const { data: viewer } = useQuery({ ...marqueeViewerQueryOptions(), enabled: guest });
-	const location = useLocation();
+	const back = useReturnTo();
 	if (!guest) return null;
 	return (
 		<aside aria-label={m.guest_banner_label()} className="bg-pd-ground-2 text-sm" data-testid="marquee-guest-banner">
@@ -27,7 +28,7 @@ export function MarqueeGuestBanner() {
 						? m.marquee_guest_banner({ date: formatDate(viewer.guestDeletesAt, { dateStyle: "long" }) })
 						: m.marquee_guest_banner_soon()}
 				</span>
-				<Link {...marqueeLinks.signUp(location.href)} className="font-medium underline underline-offset-4">
+				<Link {...marqueeLinks.signUp(back)} className="font-medium underline underline-offset-4">
 					{m.marquee_guest_banner_action()}
 				</Link>
 			</p>

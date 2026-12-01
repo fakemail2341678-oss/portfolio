@@ -9,6 +9,7 @@ import { Page, PageHeader } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useCan } from "@/hooks/use-can";
+import { formatNumber } from "@/lib/i18n/intl";
 import { localizedValue } from "@/lib/i18n/localized";
 import { m } from "@/paraglide/messages";
 import { railLabel } from "../../../home/lib/rail-labels";
@@ -38,7 +39,7 @@ function RailRow({
 	return (
 		<div className="flex items-center gap-3 rounded-md border bg-card p-2" data-testid="marquee-layout-rail">
 			{handle}
-			<span className="w-6 text-end text-muted-foreground text-sm tabular-nums">{number}</span>
+			<span className="w-6 text-end text-muted-foreground text-sm tabular-nums">{formatNumber(number)}</span>
 			<span className="min-w-0 flex-1 truncate font-medium">{name}</span>
 			{rail.collection ? (
 				<StatusBadge tone={rail.collection.published ? "info" : "neutral"}>
@@ -63,13 +64,15 @@ function LayoutEditor({ layout }: { layout: AdminLayout }) {
 	const save = useCrudMutation(marqueeAdminMutations.saveLayout(), { invalidate: [marqueeAdminKeys.all] });
 	const toggle = (key: string, visible: boolean) =>
 		setRails(items.map((rail) => (rail.key === key ? { ...rail, visible } : rail)));
+	const sent = (each: ReadonlyArray<AdminLayoutRail>) => each.map(({ key, visible }) => ({ key, visible }));
 	const submit = () =>
 		save.mutate(
-			{ page: layout.page, rails: items.map(({ key, visible }) => ({ key, visible })) },
+			{ page: layout.page, rails: sent(items), was: sent(layout.rails) },
 			{
 				onSuccess: () => {
 					toast.success(m.marquee_admin_layout_saved());
-					setRails(null);
+					// What was changed while it was being saved is still to save.
+					setRails((now) => (now === rails ? null : now));
 				},
 			},
 		);

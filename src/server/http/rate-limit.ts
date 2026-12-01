@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { lt, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { ruleError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
 import { rateLimit } from "@/server/db/schema";
@@ -52,6 +52,11 @@ export async function consumeRateLimit(
 		remaining: Math.max(0, max - count),
 		retryAfterSeconds: Math.max(0, Math.ceil((started + windowSeconds * 1000 - now) / 1000)),
 	};
+}
+
+/** Gives a key its whole budget back: the caller proved themselves (a right PIN is not a guess). */
+export async function forgetRateLimit(db: Db, key: string): Promise<void> {
+	await db.delete(rateLimit).where(eq(rateLimit.key, `fn:${key}`));
 }
 
 /** How long a counter is kept after its last use: past the longest window (a day). */

@@ -1,6 +1,7 @@
 import { formOptions } from "@tanstack/react-form";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { CrudForm, crudFormKey, useCrudForm } from "@/components/crud/use-crud-form";
@@ -29,14 +30,30 @@ const LANGUAGE_NAMES: Readonly<Record<(typeof locales)[number], () => string>> =
 	ne: m.language_ne,
 };
 
-function SettingsForm({ settings }: { settings: AdminSettings }) {
-	const crud = useCrudForm({
+function SettingsForm({
+	settings,
+	onNewer,
+}: {
+	settings: AdminSettings;
+	/** The settings to start over from: what was saved, or the newer ones Reload read. */
+	onNewer: (settings: AdminSettings) => void;
+}) {
+	const queryClient = useQueryClient();
+	const { stale: reload, ...rest } = useCrudForm({
 		item: { id: "settings", updatedAt: settings.updatedAt },
 		toInput: (values: Values) => formSchema.parse(values),
 		update: marqueeAdminMutations.updateSettings(),
 		invalidate: [marqueeAdminKeys.settings()],
 		reload: marqueeAdminKeys.settings(),
+		onSaved: onNewer,
 	});
+	const stale =
+		reload &&
+		(async () => {
+			await reload();
+			onNewer(queryClient.getQueryData(marqueeSettingsQueryOptions().queryKey) ?? settings);
+		});
+	const crud = { ...rest, stale };
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: {
@@ -142,12 +159,19 @@ function PurgeCard({ settings }: { settings: AdminSettings }) {
  */
 export function MarqueeSettingsPage() {
 	const { data: settings } = useSuspenseQuery(marqueeSettingsQueryOptions());
+	// The form keeps the settings it opened with, whatever another admin or the switches beside it
+	// save meanwhile: what's typed stays, and saving over a newer version says so.
+	const [opened, setOpened] = useState(settings);
 	return (
 		<Page width="full" data-testid="marquee-admin-settings">
 			<PageHeader title={m.marquee_admin_settings_title()} description={m.marquee_admin_settings_description()} />
 			<PlaybackSwitch />
 			<AdsSwitch />
-			<SettingsForm key={crudFormKey({ id: "settings", updatedAt: settings.updatedAt })} settings={settings} />
+			<SettingsForm
+				key={crudFormKey({ id: "settings", updatedAt: opened.updatedAt })}
+				settings={opened}
+				onNewer={setOpened}
+			/>
 			<PurgeCard settings={settings} />
 		</Page>
 	);

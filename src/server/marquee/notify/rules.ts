@@ -3,6 +3,7 @@
  * case by case (tests/unit/marquee-alerts.test.ts).
  */
 
+/** Where a series got to: a season and the number of its latest episode. Season 0 is the specials. */
 export type EpisodePoint = { season: number; episode: number };
 export type NewEpisodes = { season: number; episode: number; lastEpisode: number };
 
@@ -19,18 +20,28 @@ const later = (a: EpisodePoint, b: EpisodePoint) =>
  * The episodes that aired since the check last saw `seen`, as one range of the latest's
  * season, or null: on the first check (no `seen`, which only records where the series
  * is), when nothing moved, for specials (season 0), and when the latest aired more than
- * `FRESH_DAYS` before `today` (a gap in checking, or TMDB filling in old data).
+ * `FRESH_DAYS` before `today` (a gap in checking, or TMDB filling in old data). `first` is the
+ * season's first number, for a series TMDB numbers through. Where only a special was seen, nothing
+ * says what was missed: the latest alone is new.
  */
 export function newEpisodes(
 	seen: EpisodePoint | null,
-	latest: (EpisodePoint & { airDate: string | null }) | null,
+	latest: (EpisodePoint & { airDate: string | null; first?: number | undefined }) | null,
 	today: string,
 ): NewEpisodes | null {
 	if (!seen || !latest || latest.season < 1 || !later(latest, seen)) return null;
 	if (latest.airDate && daysBetween(latest.airDate, today) > FRESH_DAYS) return null;
-	const first = seen.season === latest.season ? seen.episode + 1 : 1;
+	const onlySpecials = seen.season === 0 && seen.episode > 0;
+	const first = seen.season === latest.season ? seen.episode + 1 : onlySpecials ? latest.episode : (latest.first ?? 1);
 	return { season: latest.season, episode: Math.min(first, latest.episode), lastEpisode: latest.episode };
 }
+
+/**
+ * What the state keeps of a check: the latest episode aired, but a special never moves it off the
+ * season it got to, or the next regular episode would look like a whole new season.
+ */
+export const seenAfter = (state: EpisodePoint | null, latest: EpisodePoint | null): EpisodePoint | null =>
+	latest === null || (latest.season < 1 && state !== null && state.season > 0) ? state : latest;
 
 const daysBetween = (from: string, to: string) =>
 	Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);

@@ -29,7 +29,8 @@ export const utcDay = (at: Date) => at.toISOString().slice(0, 10);
 
 export type SourceStanding = typeof pdSourceStat.$inferSelect;
 
-const int = (value: unknown) => sql<number>`(${value})::int`;
+/** A count or a sum as an integer, at most what one holds (plays are reported by anyone's browser). */
+const int = (value: unknown) => sql<number>`least(${value}, 2147483647)::int`;
 const num = (value: unknown) => sql<number>`coalesce(${value}, 0)::float8`;
 
 /** Every source's plays in the window, per band and in all (`grouping sets`). Party plays never count. */

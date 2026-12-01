@@ -107,7 +107,8 @@ function MarqueePageView({ page }: { page: MarqueePage }) {
 			) : (
 				<h1 className="sr-only">{hubTitle(page)}</h1>
 			)}
-			{data.configured ? <PageContent data={data} /> : <CatalogUnconfigured />}
+			{/* Another hub is another page: its billboard starts at its first slide, its rails at their start. */}
+			{data.configured ? <PageContent key={data.page} data={data} /> : <CatalogUnconfigured />}
 		</main>
 	);
 }

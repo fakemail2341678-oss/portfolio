@@ -214,6 +214,18 @@ describe("a person", () => {
 	});
 });
 
+describe("a collection with nothing to show", () => {
+	it("is a 404 to a kids' profile whose cap hides every film of it, and when all are taken down", async () => {
+		const id = recordedCollection();
+		await expect(collectionPage(services(), { ...EN, cap: "G" }, id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		const { parts } = await collectionPage(services(), EN, id);
+		await env.db
+			.insert(schema.pdBlockedTitle)
+			.values(parts.map((part) => ({ media: part.media, tmdbId: part.id, reason: "test" })));
+		await expect(collectionPage(services(), EN, id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+});
+
 describe("a collection", () => {
 	it("lists its films in release order, minus takedowns", async () => {
 		const id = recordedCollection();

@@ -27,6 +27,12 @@ export type DailyRow = Omit<typeof pdDailyStat.$inferInsert, "updatedAt"> & {
 
 const count = (filter: ReturnType<typeof sql>) => sql<number>`(count(*) filter (where ${filter}))::int`;
 
+/**
+ * Seconds watched in all, at most what an integer holds: plays are reported by anyone's browser, and
+ * a made-up day must not fail the rollup or the overview.
+ */
+export const watchedSeconds = sql<number>`least(coalesce(sum(${pdPlay.watchedS}), 0), 2147483647)::int`;
+
 /** Each day's plays from `since`, up to `until`. A party's plays count: they were watched. */
 export function playsPerDay(db: Db, since: Date, until: Date): Promise<DailyRow[]> {
 	return (
@@ -38,7 +44,7 @@ export function playsPerDay(db: Db, since: Date, until: Date): Promise<DailyRow[
 				anonymousPlays: count(sql`${pdPlay.viewerKind} = 'anonymous'`),
 				failed: count(sql`${pdPlay.failed}`),
 				viewers: sql<number>`(count(distinct ${pdPlay.viewerKey}))::int`,
-				watchedS: sql<number>`(coalesce(sum(${pdPlay.watchedS}), 0))::int`,
+				watchedS: watchedSeconds,
 			})
 			.from(pdPlay)
 			.where(sql`${pdPlay.createdAt} >= ${since} and ${pdPlay.createdAt} < ${until}`)

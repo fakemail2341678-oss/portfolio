@@ -259,12 +259,17 @@ export async function personDetails(
 	return { ...person, credits: await visible(services, scope, person.credits) };
 }
 
-/** A collection, its parts in release order minus takedowns. */
+/**
+ * A collection, its parts in release order minus takedowns. With no part to show (all taken down,
+ * adult, or over a kids' cap) it is a 404, as a title is: its name and pictures are its films'.
+ */
 export async function collectionDetails(
 	services: CatalogServices,
 	scope: CatalogScope,
 	id: number,
 ): Promise<CollectionDetails> {
 	const collection = await read(services, scope, "details", `collection/${id}`, {}, mapCollection, fillInCollection);
-	return { ...collection, parts: await visible(services, scope, collection.parts) };
+	const parts = await visible(services, scope, collection.parts);
+	if (parts.length === 0) throw new AppError("NOT_FOUND", `Nothing to show in collection/${id}`);
+	return { ...collection, parts };
 }

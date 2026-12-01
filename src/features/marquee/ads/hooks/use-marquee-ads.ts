@@ -24,6 +24,8 @@ export function useMarqueeAds() {
 	const { data: session } = useQuery({ ...sessionQueryOptions(), enabled: adsConfigured });
 	const { data: viewer } = useQuery({ ...marqueeViewerQueryOptions(), enabled: adsConfigured && Boolean(session) });
 	const kids = viewer?.profile?.kids === true;
+	// A session whose profile isn't known may be a kids' one: no ads until it is.
+	const unknown = Boolean(session) && !viewer;
 	// useQuery: the layout's loader read it; a failed read leaves the env's choice, which useSuspenseQuery would turn into the page's error.
 	const { data: switchedOn } = useQuery(marqueeAdsQueryOptions());
 	const off = switchedOn === false;
@@ -34,8 +36,8 @@ export function useMarqueeAds() {
 			void removeAds();
 			return;
 		}
-		if (consent === "granted" && isMarqueeAdPath(pathname)) loadAds();
-	}, [consent, kids, off, pathname]);
+		if (!unknown && consent === "granted" && isMarqueeAdPath(pathname)) loadAds();
+	}, [consent, kids, unknown, off, pathname]);
 
 	useBlocker({
 		shouldBlockFn: ({ next }) => {

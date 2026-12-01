@@ -2,13 +2,13 @@ import "@tanstack/react-start/server-only";
 import { getCookie, getRequest, getRequestHeader } from "@tanstack/react-start/server";
 import { isTmdbRegion } from "@/features/marquee/profiles/lib/options";
 import { isAppError } from "@/lib/errors";
-import { todayInZone } from "@/lib/i18n/date-only";
+import { isTimeZone, todayInZone } from "@/lib/i18n/date-only";
 import { APP_TIME_ZONE } from "@/lib/i18n/intl";
 import type { Localized } from "@/lib/i18n/localized";
 import type { Session } from "@/lib/session";
-import { clientIpHash, trustedClientIp } from "@/server/auth/client-ip";
 import { db } from "@/server/db/client";
 import { enforceRateLimit } from "@/server/http/rate-limit";
+import { clientKey } from "../player/limits";
 import { browsingProfile, PROFILE_COOKIE } from "../profiles/service";
 import { marqueeCache, marqueeControls, marqueeTmdb } from "../tmdb/store";
 import type { CatalogScope, CatalogServices } from "./service";
@@ -40,9 +40,10 @@ export function regionFor(profileRegion: string | null | undefined, country: str
 }
 
 /**
- * Calls over HTTP without a session, per IP (decision 0234). A page load reads the
- * catalogue inside its own request, through the cache, so only direct calls count:
- * client-side navigation stays far below this, and a script walking the catalogue doesn't.
+ * Calls over HTTP without an account (decision 0234): a visitor's per IP, a guest's per guest, whose
+ * session anyone can start. A page load reads the catalogue inside its own request, through the
+ * cache, so only direct calls count: client-side navigation stays far below this, and a script
+ * walking the catalogue doesn't.
  */
 const ANONYMOUS_LIMIT = { max: 300, windowSeconds: 300 } as const;
 
@@ -50,12 +51,8 @@ const isServerFunctionCall = (request: Request) => new URL(request.url).pathname
 
 export async function marqueeCatalog(session: Session | null): Promise<MarqueeCatalog | null> {
 	if (!marqueeTmdb) return null;
-	if (!session) {
-		const request = getRequest();
-		if (isServerFunctionCall(request)) {
-			const ip = clientIpHash(trustedClientIp(request));
-			await enforceRateLimit(db, `marquee-catalog:${ip ?? "unknown"}`, ANONYMOUS_LIMIT);
-		}
+	if ((!session || session.isAnonymous) && isServerFunctionCall(getRequest())) {
+		await enforceRateLimit(db, `marquee-catalog:${clientKey(session)}`, ANONYMOUS_LIMIT);
 	}
 	const [settings, profile] = await Promise.all([
 		marqueeControls.settings(),
@@ -70,22 +67,12 @@ export async function marqueeCatalog(session: Session | null): Promise<MarqueeCa
 	};
 }
 
-const isTimeZone = (zone: string | undefined): zone is string => {
-	if (!zone) return false;
-	try {
-		new Intl.DateTimeFormat("en", { timeZone: zone });
-		return true;
-	} catch {
-		return false;
-	}
-};
-
 /**
  * The viewer's time zone (decision 0241): Vercel's `x-vercel-ip-timezone` when it names a
  * real zone, else Marquee's (`APP_TIME_ZONE`). The schedule's "today" is the viewer's.
  */
 export function viewerZone(header: string | undefined): string {
-	return isTimeZone(header) ? header : APP_TIME_ZONE;
+	return header && isTimeZone(header) ? header : APP_TIME_ZONE;
 }
 
 /** Today in the viewer's zone, as "YYYY-MM-DD". Inside a request only. */
@@ -110,22 +97,25 @@ export async function marqueeAdsEnabled(): Promise<boolean> {
 }
 
 /**
- * Searches without a session, per IP (Task 66, decision 0239): each one is a TMDB call
- * the cache rarely answers, so they have their own limit, page loads included. About
+ * Searches, per IP without a session and per user with one (Task 66, decision 0239): each one is a
+ * TMDB call the cache rarely answers, so they have their own limit, page loads included. About
  * one search every two seconds for five minutes; the overlay waits for a pause in typing.
  */
 const SEARCH_LIMIT = { max: 150, windowSeconds: 300 } as const;
 
-export async function limitAnonymousSearch(session: Session | null): Promise<void> {
-	if (session) return;
-	const ip = clientIpHash(trustedClientIp(getRequest()));
-	await enforceRateLimit(db, `marquee-search:${ip ?? "unknown"}`, SEARCH_LIMIT);
+export async function limitSearch(session: Session | null): Promise<void> {
+	await enforceRateLimit(db, `marquee-search:${clientKey(session)}`, SEARCH_LIMIT);
 }
 
-/** Whether a search may go ahead: false once an anonymous caller is over the limit. */
+/** Counting a search for the statistics: as many as searching allows, apart from it. */
+export async function limitSearchNote(session: Session | null): Promise<void> {
+	await enforceRateLimit(db, `marquee-search-note:${clientKey(session)}`, SEARCH_LIMIT);
+}
+
+/** Whether a search may go ahead: false once the caller is over the limit. */
 export async function withinSearchLimit(session: Session | null): Promise<boolean> {
 	try {
-		await limitAnonymousSearch(session);
+		await limitSearch(session);
 		return true;
 	} catch (error) {
 		if (isAppError(error) && error.code === "RATE_LIMITED") return false;

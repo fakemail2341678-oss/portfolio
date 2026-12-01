@@ -21,7 +21,7 @@ import { COLLECTION_MAX_TITLES, type MarqueeAdminMedia, parseTitleRef, type Titl
 const toOption = (title: TitleOption): FieldOption => ({
 	value: title.ref,
 	label: title.year ? `${title.title} (${formatNumberPlain(title.year)})` : title.title,
-	description: `${MEDIA_LABELS[title.media]()} · TMDB ${title.id}`,
+	description: `${MEDIA_LABELS[title.media]()} · TMDB ${formatNumberPlain(title.id)}`,
 });
 
 const formatNumberPlain = (value: number) => formatNumber(value, { useGrouping: false });
@@ -33,8 +33,10 @@ export const savedOption = (saved: {
 	title: Localized | null;
 }): FieldOption => ({
 	value: `${saved.media}:${saved.tmdbId}`,
-	label: saved.title ? localizedValue(saved.title) : `${MEDIA_LABELS[saved.media]()} ${saved.tmdbId}`,
-	description: `${MEDIA_LABELS[saved.media]()} · TMDB ${saved.tmdbId}`,
+	label: saved.title
+		? localizedValue(saved.title)
+		: `${MEDIA_LABELS[saved.media]()} ${formatNumberPlain(saved.tmdbId)}`,
+	description: `${MEDIA_LABELS[saved.media]()} · TMDB ${formatNumberPlain(saved.tmdbId)}`,
 });
 
 /** The picker's search: TMDB through the admin's function, takedowns gone. */
@@ -59,7 +61,8 @@ export function TitleListField({
 	const full = values.length >= COLLECTION_MAX_TITLES;
 	const named = (ref: string) => {
 		const label = state.labelOf(ref);
-		return label === ref ? `${MEDIA_LABELS[parseTitleRef(ref).media]()} ${parseTitleRef(ref).id}` : label;
+		const { media, id } = parseTitleRef(ref);
+		return label === ref ? `${MEDIA_LABELS[media]()} ${formatNumberPlain(id)}` : label;
 	};
 	const toggle = (ref: string) => {
 		if (values.includes(ref)) field.handleChange(values.filter((item) => item !== ref));

@@ -54,7 +54,8 @@ export async function sendDigests(
 				isNull(pdNotification.emailedAt),
 				gte(pdNotification.createdAt, new Date(now.getTime() - DIGEST_WINDOW_MS)),
 				eq(pdAccount.digest, true),
-				sql`${user.isAnonymous} is not true`,
+				// Guests have no email, and a banned account can't open Marquee to turn this off.
+				sql`${user.isAnonymous} is not true and ${user.banned} is not true`,
 			),
 		)
 		.orderBy(asc(user.id), asc(pdNotification.createdAt));

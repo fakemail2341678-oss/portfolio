@@ -18,9 +18,10 @@ import type { Session } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 import { type Locale, locales } from "@/paraglide/runtime";
 import { user } from "@/server/db/schema";
-import type { Db } from "@/server/db/types";
+import { inTransaction } from "@/server/db/transaction";
+import type { Db, Tx } from "@/server/db/types";
 import { serverEnv } from "@/server/env";
-import { enforceRateLimit } from "@/server/http/rate-limit";
+import { enforceRateLimit, forgetRateLimit } from "@/server/http/rate-limit";
 import type { MarqueeCatalog } from "../catalog/context";
 import type { MarqueeProfileRow } from "./repository";
 import * as repo from "./repository";
@@ -193,9 +194,12 @@ function mayManage(ctx: Services, target?: MarqueeProfileRow) {
 /** Inside a locked profile means its PIN was entered, not just that the fallback landed on it (0244). */
 const inside = (ctx: Services, target: MarqueeProfileRow) => ctx.viewer.opened && target.id === ctx.viewer.profile.id;
 
-/** Refuses a change that would leave every profile of the account locked (0244). */
-async function keepOneOpen(ctx: Services, change: { lock?: string; remove?: string }) {
-	const rows = await repo.profilesOf(ctx.db, ctx.viewer.userId);
+/**
+ * Refuses a change that would leave every profile of the account locked (0244). Their rows are locked
+ * first, so two changes at once can't each count on the other's profile.
+ */
+async function keepOneOpen(tx: Tx, ctx: Services, change: { lock?: string; remove?: string }) {
+	const rows = await repo.lockProfiles(tx, ctx.viewer.userId);
 	const open = rows.some((row) => row.id !== change.remove && row.id !== change.lock && row.pinHash === null);
 	if (!open) {
 		throw ruleError("CONFLICT", "One profile stays without a PIN", m.marquee_profile_pin_last_open());
@@ -247,12 +251,18 @@ export async function createProfile(ctx: Services, fields: ProfileFields, id?: s
 		}
 	}
 	mayManage(ctx);
-	if ((await repo.countProfiles(ctx.db, ctx.viewer.userId)) >= MAX_PROFILES) {
-		throw ruleError("CONFLICT", `At most ${MAX_PROFILES} profiles`, m.marquee_profiles_full({ count: MAX_PROFILES }));
-	}
-	return repo.insertProfile(ctx.db, ctx.viewer.userId, {
-		...cleanFields(fields, false),
-		...(id === undefined ? {} : { id }),
+	return inTransaction(ctx.db, async (tx) => {
+		const rows = await repo.lockProfiles(tx, ctx.viewer.userId);
+		// The same create, sent twice at once: the first one landed while this one waited.
+		const made = rows.find((row) => row.id === id);
+		if (made) return made;
+		if (rows.length >= MAX_PROFILES) {
+			throw ruleError("CONFLICT", `At most ${MAX_PROFILES} profiles`, m.marquee_profiles_full({ count: MAX_PROFILES }));
+		}
+		return repo.insertProfile(tx, ctx.viewer.userId, {
+			...cleanFields(fields, false),
+			...(id === undefined ? {} : { id }),
+		});
 	});
 }
 
@@ -269,8 +279,10 @@ export async function deleteProfile(ctx: Services, id: string): Promise<void> {
 	const target = await owned(ctx, id);
 	mayManage(ctx, target);
 	if (target.isDefault) throw new AppError("BAD_REQUEST", "The default profile stays");
-	if (target.pinHash === null) await keepOneOpen(ctx, { remove: id });
-	await repo.deleteProfile(ctx.db, ctx.viewer.userId, id);
+	await inTransaction(ctx.db, async (tx) => {
+		if (target.pinHash === null) await keepOneOpen(tx, ctx, { remove: id });
+		await repo.deleteProfile(tx, ctx.viewer.userId, id);
+	});
 }
 
 /** Sets or removes a profile's PIN. Returns the row, whose cookie the caller renews when it's the active one. */
@@ -278,9 +290,10 @@ export async function setPin(ctx: Services, id: string, pin: string | null): Pro
 	const target = await owned(ctx, id);
 	mayManage(ctx, target);
 	if (pin !== null && !PIN_PATTERN.test(pin)) throw new AppError("BAD_REQUEST", "A PIN is four digits");
-	if (pin !== null && target.pinHash === null) await keepOneOpen(ctx, { lock: id });
-	const row = await repo.updateProfile(ctx.db, ctx.viewer.userId, id, {
-		pinHash: pin === null ? null : await hashPin(pin),
+	const pinHash = pin === null ? null : await hashPin(pin);
+	const row = await inTransaction(ctx.db, async (tx) => {
+		if (pin !== null && target.pinHash === null) await keepOneOpen(tx, ctx, { lock: id });
+		return repo.updateProfile(tx, ctx.viewer.userId, id, { pinHash });
 	});
 	if (!row) throw new AppError("NOT_FOUND", "Profile not found");
 	return row;
@@ -293,10 +306,14 @@ export async function setPin(ctx: Services, id: string, pin: string | null): Pro
 export async function switchProfile(ctx: Services, id: string, pin: string | undefined): Promise<string> {
 	const target = await owned(ctx, id);
 	if (target.pinHash !== null && !inside(ctx, target)) {
-		await enforceRateLimit(ctx.db, `marquee-pin:${target.id}`, PIN_LIMIT);
-		if (!pin || !(await pinMatches(pin, target.pinHash))) {
-			throw new AppError("BAD_REQUEST", "Wrong PIN", { fieldErrors: { pin: [m.marquee_profile_pin_wrong()] } });
-		}
+		const wrong = () =>
+			new AppError("BAD_REQUEST", "Wrong PIN", { fieldErrors: { pin: [m.marquee_profile_pin_wrong()] } });
+		// No PIN is no guess, and a right one gives the five back: switching often isn't walking the PINs.
+		if (!pin) throw wrong();
+		const tries = `marquee-pin:${target.id}`;
+		await enforceRateLimit(ctx.db, tries, PIN_LIMIT);
+		if (!(await pinMatches(pin, target.pinHash))) throw wrong();
+		await forgetRateLimit(ctx.db, tries);
 	}
 	return profileCookieValue(target);
 }

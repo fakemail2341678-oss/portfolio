@@ -103,7 +103,8 @@ async function slideOf(
 ): Promise<BillboardSlide> {
 	const slide: HubSlide = {
 		...toHubTitle(details),
-		tagline: tagline?.en.trim() ? localizedValue(tagline, locale) : details.tagline,
+		// The admin's in this language (a Nepali page takes their English), else TMDB's.
+		tagline: (tagline ? localizedValue(tagline, locale).trim() : "") || details.tagline,
 		runtime: details.media === "movie" ? details.runtime : null,
 		seasons: details.seasons,
 		certification: details.certification,
@@ -149,22 +150,43 @@ async function billboard(
 	return [...chosen, ...slides.filter((slide): slide is BillboardSlide => slide !== null)];
 }
 
-/** A curated collection's titles in the admin's order, minus any that can't be shown here (the service decides). */
+/** How many of a collection's titles are read at once: TMDB allows about 40 calls a second (PLAN 12.4). */
+const CURATED_BATCH = 10;
+
+/**
+ * A curated collection's titles in the admin's order, at most `limit`, minus any that can't be shown
+ * here (the service decides). One TMDB can't answer is left out; with none to show, its failure stands.
+ */
 export async function curatedTitles(
 	services: CatalogServices,
 	scope: CatalogScope,
 	collection: CuratedCollection,
+	limit = collection.items.length,
 ): Promise<TitleDetails[]> {
-	const found = await Promise.all(collection.items.map((item) => shownDetails(services, scope, item.media, item.id)));
-	return found.filter((title): title is TitleDetails => title !== null);
+	const shown: TitleDetails[] = [];
+	let failure: unknown;
+	for (let at = 0; at < collection.items.length && shown.length < limit; at += CURATED_BATCH) {
+		const batch = await Promise.all(
+			collection.items.slice(at, at + CURATED_BATCH).map(async (item) => {
+				try {
+					return await shownDetails(services, scope, item.media, item.id);
+				} catch (error) {
+					if (!isAppError(error) || error.code !== "UPSTREAM_UNAVAILABLE") throw error;
+					failure = error;
+					return null;
+				}
+			}),
+		);
+		shown.push(...batch.filter((title): title is TitleDetails => title !== null));
+	}
+	if (shown.length === 0 && failure !== undefined) throw failure;
+	return shown.slice(0, limit);
 }
 
 /** The titles of a rail on a page: TMDB's list, or a curated collection's first. */
 const titlesOf = (services: CatalogServices, scope: CatalogScope, rail: PageRail, context: RailContext) =>
 	rail.collection
-		? degrade(rail.key, async () =>
-				(await curatedTitles(services, scope, rail.collection)).slice(0, RAIL_SIZE).map(toHubTitle),
-			)
+		? degrade(rail.key, async () => (await curatedTitles(services, scope, rail.collection, RAIL_SIZE)).map(toHubTitle))
 		: railTitles(services, scope, rail.spec, context).then((titles) => titles?.map(toHubTitle) ?? null);
 
 /** Discover's filters for a rail, when Discover can show the same titles. */

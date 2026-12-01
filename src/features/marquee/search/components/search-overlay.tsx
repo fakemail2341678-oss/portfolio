@@ -16,6 +16,7 @@ import { marqueeLinks } from "../../links";
 import { marqueeRailQueryOptions } from "../../queries";
 import { QUERY_MAX } from "../../search";
 import { departmentLabel } from "../../title/labels";
+import { useMemoryOwner } from "../hooks/use-remember-viewed";
 import {
 	clearRecentlyViewed,
 	clearRecentSearches,
@@ -93,9 +94,10 @@ export default function SearchOverlay({
 	const trending = useQuery({ ...marqueeRailQueryOptions(locale, "home", "trending"), enabled: open && !searching });
 	const [memory, setMemory] = useState<{ searches: string[]; viewed: RecentlyViewed[] }>({ searches: [], viewed: [] });
 	// This browser's memory is read each time the overlay opens: a page may have added to it.
+	const owner = useMemoryOwner();
 	useEffect(() => {
-		if (open) setMemory({ searches: recentSearches(), viewed: recentlyViewed() });
-	}, [open]);
+		if (open && owner !== null) setMemory({ searches: recentSearches(owner), viewed: recentlyViewed(owner) });
+	}, [open, owner]);
 
 	const close = () => {
 		onOpenChange(false);
@@ -106,7 +108,7 @@ export default function SearchOverlay({
 		void navigate(link);
 	};
 	const searchFor = (query: string) => {
-		rememberSearch(query);
+		if (owner !== null) rememberSearch(owner, query);
 		go(marqueeLinks.search(query));
 	};
 
@@ -155,7 +157,10 @@ export default function SearchOverlay({
 								{limited ? (
 									<output className="block px-3 py-4 text-pd-muted text-sm">{m.marquee_search_limited()}</output>
 								) : null}
-								{searching && suggest.data && hits.length === 0 && !limited ? (
+								{searching && suggest.isError && !limited ? (
+									<output className="block px-3 py-4 text-pd-muted text-sm">{m.marquee_search_unavailable()}</output>
+								) : null}
+								{searching && suggest.data && hits.length === 0 && !suggest.isError ? (
 									<output className="block px-3 py-4 text-pd-muted text-sm">{m.marquee_search_no_match()}</output>
 								) : null}
 								{titles.length ? (
@@ -201,7 +206,7 @@ export default function SearchOverlay({
 										<CommandItem
 											value="clear-searches"
 											onSelect={() => {
-												clearRecentSearches();
+												if (owner !== null) clearRecentSearches(owner);
 												setMemory((current) => ({ ...current, searches: [] }));
 											}}
 											className="text-pd-muted"
@@ -229,7 +234,7 @@ export default function SearchOverlay({
 										<CommandItem
 											value="clear-viewed"
 											onSelect={() => {
-												clearRecentlyViewed();
+												if (owner !== null) clearRecentlyViewed(owner);
 												setMemory((current) => ({ ...current, viewed: [] }));
 											}}
 											className="text-pd-muted"

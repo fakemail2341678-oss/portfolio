@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withinCap } from "@/features/marquee/lib/kids";
-import { CONTINUE_MAX_AGE_MS } from "@/features/marquee/library/lib/progress";
+import { CONTINUE_MAX_AGE_MS, firstEpisodes } from "@/features/marquee/library/lib/progress";
 import { isAppError } from "@/lib/errors";
 import { todayInZone } from "@/lib/i18n/date-only";
 import {
@@ -20,7 +20,7 @@ import { errorFields, log } from "@/server/log";
 import { type MarqueeControls, titleKey } from "../controls";
 import type { Tmdb } from "../tmdb/client";
 import { dateOf, parse } from "../tmdb/mappers";
-import { isDue, isEnded, type NewEpisodes, newEpisodes, paced } from "./rules";
+import { isDue, isEnded, type NewEpisodes, newEpisodes, paced, seenAfter } from "./rules";
 
 /**
  * The daily new-episode check (PLAN Task 68, decision 0241). Every series some profile
@@ -57,6 +57,7 @@ const airingSchema = z.object({
 	status: z.string().nullish(),
 	last_episode_to_air: episodeSchema,
 	next_episode_to_air: episodeSchema,
+	seasons: z.array(z.object({ season_number: z.number(), episode_count: z.number().nullish() })).nullish(),
 });
 
 type Airing = {
@@ -64,7 +65,8 @@ type Airing = {
 	poster: string | null;
 	backdrop: string | null;
 	ended: boolean;
-	latest: { season: number; episode: number; name: string; airDate: string | null } | null;
+	/** `first`: its season's first number, where TMDB numbers the series through (`firstEpisodes`). */
+	latest: { season: number; episode: number; name: string; airDate: string | null; first?: number | undefined } | null;
 	nextAirDate: string | null;
 };
 
@@ -72,6 +74,10 @@ type Airing = {
 async function airing(tmdb: Tmdb, id: number): Promise<Airing> {
 	const raw = parse(airingSchema, await tmdb.get(`tv/${id}`, { language: "en-US" }), "airing");
 	const last = raw.last_episode_to_air;
+	const firsts = firstEpisodes(
+		(raw.seasons ?? []).map((season) => ({ number: season.season_number, episodes: season.episode_count ?? 0 })),
+		last ? { season: last.season_number, episode: last.episode_number } : null,
+	);
 	return {
 		title: raw.name ?? "",
 		poster: raw.poster_path ?? null,
@@ -83,6 +89,7 @@ async function airing(tmdb: Tmdb, id: number): Promise<Airing> {
 					episode: last.episode_number,
 					name: last.name ?? "",
 					airDate: dateOf(last.air_date),
+					first: firsts.get(last.season_number),
 				}
 			: null,
 		nextAirDate: dateOf(raw.next_episode_to_air?.air_date),
@@ -180,10 +187,11 @@ export async function checkNewEpisodes(
 			// The first check (no state) only records where the series is.
 			const range = state ? newEpisodes(seen ?? { season: 0, episode: 0 }, series.latest, today) : null;
 			const latest = series.latest;
+			const reached = seenAfter(seen, latest);
 			const next = {
-				lastSeason: latest?.season ?? state?.lastSeason ?? null,
-				lastEpisode: latest?.episode ?? state?.lastEpisode ?? null,
-				lastAirDate: latest?.airDate ?? state?.lastAirDate ?? null,
+				lastSeason: reached?.season ?? null,
+				lastEpisode: reached?.episode ?? null,
+				lastAirDate: (reached === latest ? latest?.airDate : null) ?? state?.lastAirDate ?? null,
 				nextAirDate: series.nextAirDate,
 				ended: series.ended,
 				checkedAt: now,

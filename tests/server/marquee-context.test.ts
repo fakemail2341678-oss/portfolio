@@ -102,14 +102,35 @@ describe("marqueeCatalog", () => {
 		expect(refused).toMatchObject({ code: "RATE_LIMITED" });
 		await expect(context.marqueeCatalog(member)).resolves.not.toBeNull();
 	});
+
+	it("limits a guest's calls as a visitor's, each on its own: anyone can start one", async () => {
+		env.path = "/_serverFn/abc";
+		const guest = { ...member, user: { ...member.user, id: "g1" }, isAnonymous: true as const };
+		let refused: unknown;
+		for (let call = 0; call < 301 && !refused; call += 1) {
+			refused = await context.marqueeCatalog(guest).then(
+				() => undefined,
+				(error: unknown) => error,
+			);
+		}
+		expect(refused).toMatchObject({ code: "RATE_LIMITED" });
+		await expect(context.marqueeCatalog({ ...guest, user: { ...guest.user, id: "g2" } })).resolves.not.toBeNull();
+	});
 });
 
-describe("searches without a session", () => {
-	it("go ahead until the limit, then are turned away without an error; a member's always go", async () => {
-		let allowed = 0;
-		while (await context.withinSearchLimit(null)) allowed += 1;
-		expect(allowed).toBe(150);
-		expect(await context.withinSearchLimit(member)).toBe(true);
+describe("searches", () => {
+	it("go ahead until the caller's limit, then are turned away without an error", async () => {
+		const until = async (session: Session | null) => {
+			let allowed = 0;
+			while (allowed < 400 && (await context.withinSearchLimit(session))) allowed += 1;
+			return allowed;
+		};
+		expect(await until(null)).toBe(150);
+		// A session's are its own, and limited too: it's the app's one TMDB token.
+		expect(await until(member)).toBe(150);
+		expect(await context.withinSearchLimit({ ...member, user: { ...member.user, id: "u2" } })).toBe(true);
+		// Counting a search for the statistics is limited apart.
+		await expect(context.limitSearchNote(member)).resolves.toBeUndefined();
 	});
 });
 

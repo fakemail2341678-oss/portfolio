@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { searchParam } from "@/lib/list/params";
 import { SLUG_MAX, SLUG_PATTERN } from "@/lib/slug";
 import { parseTitleParam } from "./lib/slug";
 
@@ -79,7 +80,8 @@ const pageNumber = z.coerce.number().int().min(1).max(TMDB_MAX_PAGE).default(1).
 
 /** `/app/marquee/search?q=dune&tab=movies&page=2` (decision 0239). */
 export const searchPageSchema = z.object({
-	q: z.string().trim().max(QUERY_MAX).default("").catch(""),
+	// As the lists' `q`: a link's or a form's "1917" arrives as a number.
+	q: searchParam(QUERY_MAX),
 	tab: z.enum(SEARCH_TABS).default("all").catch("all"),
 	page: pageNumber,
 });
@@ -91,6 +93,9 @@ export const DISCOVER_STATUSES = ["returning", "production", "ended", "canceled"
 
 const optional = <T extends z.ZodType>(schema: T) =>
 	z.preprocess((value) => (value === "" ? undefined : value), schema.optional()).catch(undefined);
+/** As many genres as TMDB is asked for at once. */
+const MAX_GENRES = 5;
+
 const year = optional(z.coerce.number().int().min(1874).max(2100));
 
 /**
@@ -103,8 +108,13 @@ export const discoverSearchSchema = z.object({
 	type: z.enum(["movie", "series"]).default("movie").catch("movie"),
 	genres: z
 		.preprocess(
-			(value) => (value === undefined || value === "" ? [] : Array.isArray(value) ? value : [value]),
-			z.array(z.coerce.number().int().positive().max(99_999)).max(5),
+			// The first five that are ids: one too many, or one bad value, never clears the rest.
+			(value) =>
+				(value === undefined || value === "" ? [] : Array.isArray(value) ? value : [value])
+					.map(Number)
+					.filter((genre) => Number.isInteger(genre) && genre > 0 && genre <= 99_999)
+					.slice(0, MAX_GENRES),
+			z.array(z.number()).max(MAX_GENRES),
 		)
 		.default(() => [])
 		.catch(() => []),

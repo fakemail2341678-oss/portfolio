@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
+import { errorMessage } from "@/components/errors/error-page";
 import { authErrorMessage } from "@/features/auth/lib/errors";
 import { useSession } from "@/hooks/use-session";
 import { setGuestScope } from "@/lib/guests";
@@ -18,6 +19,9 @@ import { marqueeLibraryMutations } from "../queries";
  * starts a guest first, scoped to Marquee (`guest_scope`), and the browser's progress is
  * brought in once a session exists, however it started.
  */
+
+/** The longest position or length the server takes (a day). */
+const MAX_SECONDS = 86_400;
 
 /**
  * Brings the browser's progress into the session's profile, once, then forgets it: through
@@ -35,8 +39,9 @@ function useImportLocal() {
 					media: entry.media,
 					id: entry.id,
 					...(entry.media === "tv" ? { season: entry.season ?? 1, episode: entry.episode ?? 1 } : {}),
-					watched: entry.watched,
-					duration: entry.duration,
+					// What a browser kept is checked as the server will: one odd entry must not refuse them all.
+					watched: Math.min(MAX_SECONDS, Math.max(0, entry.watched)),
+					duration: entry.duration !== null && entry.duration > 0 ? Math.min(MAX_SECONDS, entry.duration) : null,
 					updatedAt: Math.round(entry.updatedAt),
 				})),
 			});
@@ -57,13 +62,17 @@ export function useImportLocalProgress() {
 		running.current = true;
 		importLocal()
 			.then(() => refreshLibrary(queryClient))
-			// Kept for the next page: nothing is lost by trying again.
-			.catch(() => {})
-			.finally(() => {
+			.then(() => {
 				running.current = false;
-			});
+			})
+			// Kept for the next visit, and not tried again in this one: the same entries would be refused again,
+			// and this effect runs with every render of the write.
+			.catch(() => {});
 	}, [signedIn, queryClient, importLocal]);
 }
+
+/** A guest being started, whichever button asked first: two quick presses start one. */
+let startingGuest: Promise<boolean> | null = null;
 
 /**
  * Returns a function that makes sure there's a session before a library write: true
@@ -75,23 +84,36 @@ export function useEnsureViewer({ playerMounted = false }: { playerMounted?: boo
 	const router = useRouter();
 	const session = useSession();
 	const importLocal = useImportLocal();
-	return async (): Promise<boolean> => {
-		if (session) return true;
-		const { authClient } = await import("@/lib/auth-client");
-		setGuestScope("marquee");
-		const { error } = await authClient.signIn.anonymous();
-		if (error) {
-			toast.error(error.status === 429 ? m.marquee_guest_rate_limited() : authErrorMessage(error));
+	const start = async (): Promise<boolean> => {
+		try {
+			const { authClient } = await import("@/lib/auth-client");
+			setGuestScope("marquee");
+			const { error } = await authClient.signIn.anonymous();
+			if (error) {
+				toast.error(error.status === 429 ? m.marquee_guest_rate_limited() : authErrorMessage(error));
+				return false;
+			}
+		} catch (error) {
+			// The chunk or the call itself failed (offline).
+			toast.error(errorMessage(error));
 			return false;
 		}
 		try {
 			await importLocal();
 		} catch {
-			// The frame's hook tries again on the next page.
+			// The frame's hook tries again on the next visit.
 		}
 		await refreshAuth(queryClient);
-		if (!playerMounted) await router.invalidate();
 		return true;
+	};
+	return async (): Promise<boolean> => {
+		if (session) return true;
+		startingGuest ??= start().finally(() => {
+			startingGuest = null;
+		});
+		const started = await startingGuest;
+		if (started && !playerMounted) await router.invalidate();
+		return started;
 	};
 }
 

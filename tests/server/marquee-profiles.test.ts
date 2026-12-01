@@ -141,8 +141,15 @@ describe("PIN locks", () => {
 		expect(cookie.startsWith(`${asha.viewer.profile.id}.`)).toBe(true);
 		expect((await viewer("asha", cookie)).viewer.profile.id).toBe(asha.viewer.profile.id);
 
-		// Five tries in 15 minutes, right or wrong.
-		for (let at = 0; at < 3; at += 1) {
+		// The right PIN gives the tries back, however often it's entered, and no PIN is no try.
+		for (let at = 0; at < 6; at += 1) {
+			await expect(profiles.switchProfile(asKid, asha.viewer.profile.id, "2468")).resolves.toContain(".");
+			await expect(profiles.switchProfile(asKid, asha.viewer.profile.id, undefined)).rejects.toMatchObject({
+				code: "BAD_REQUEST",
+			});
+		}
+		// Five wrong ones in 15 minutes, and then not even the right one.
+		for (let at = 0; at < 5; at += 1) {
 			await expect(profiles.switchProfile(asKid, asha.viewer.profile.id, "1111")).rejects.toMatchObject({
 				code: "BAD_REQUEST",
 			});

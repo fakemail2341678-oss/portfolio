@@ -14,7 +14,7 @@ import { EpisodeCard, PersonCard } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
 import { tmdbImage } from "../../kit/lib/image";
 import { MarkButton } from "../../library/components/title-progress-button";
-import type { SeriesShape } from "../../library/lib/progress";
+import { airedEpisodes, hasAired, type SeriesShape } from "../../library/lib/progress";
 import type { EpisodeProgress } from "../../library/types";
 import { marqueeLinks } from "../../links";
 import { marqueeSeasonQueryOptions } from "../../queries";
@@ -237,11 +237,14 @@ function EpisodeList({
 	data,
 	title,
 	progress,
+	shape,
 	playable,
 }: {
 	data: Extract<SeasonData, { configured: true }>;
 	title: TitleRef;
 	progress: ReadonlyMap<string, EpisodeProgress>;
+	/** How far the series got: an episode with no date yet is upcoming after it. */
+	shape?: SeriesShape | undefined;
 	playable: boolean;
 }) {
 	const search = route.useSearch();
@@ -257,7 +260,10 @@ function EpisodeList({
 		<>
 			<ol className={cn(INSET, "flex flex-col gap-4")} data-testid="episode-list">
 				{data.episodes.map((episode) => {
-					const upcoming = episode.airDate !== null && episode.airDate > data.today;
+					const upcoming =
+						episode.airDate === null
+							? shape !== undefined && !hasAired(shape, { season: data.number, episode: episode.number })
+							: episode.airDate > data.today;
 					const own = progress.get(`${data.number}:${episode.number}`);
 					return (
 						<li key={episode.number} className="flex flex-col gap-1">
@@ -347,7 +353,9 @@ export function Episodes({
 	const byEpisode = new Map(progress.map((each) => [`${each.season}:${each.episode}`, each]));
 	const watched = new Map<number, number>();
 	for (const each of progress) if (each.finished) watched.set(each.season, (watched.get(each.season) ?? 0) + 1);
-	const seasonDone = data.total > 0 && (watched.get(data.number) ?? 0) >= data.total;
+	// What a mark marks: the episodes that have aired, so a season still airing can be unmarked.
+	const aired = shape ? airedEpisodes(shape, data.number).length : data.total;
+	const seasonDone = aired > 0 && (watched.get(data.number) ?? 0) >= aired;
 	return (
 		<section
 			id="episodes"
@@ -389,7 +397,7 @@ export function Episodes({
 					/>
 				</span>
 			</div>
-			<EpisodeList data={data} title={title} progress={byEpisode} playable={playable} />
+			<EpisodeList data={data} title={title} progress={byEpisode} shape={shape} playable={playable} />
 		</section>
 	);
 }

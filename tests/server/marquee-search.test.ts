@@ -94,6 +94,15 @@ describe("the search page", () => {
 		expect(fixtureFetcher.mock.calls.some(([url]) => String(url).includes("/search/"))).toBe(false);
 	});
 
+	it("suggests trending titles when a cap hides every hit, and counts only what it can", async () => {
+		const page = await searchPage(services(), { ...EN, cap: "G" }, search({ q: found, tab: "movies" }));
+		expect(page.hits).toEqual([]);
+		expect(page.suggestions).not.toBeNull();
+		// TMDB's count holds what the cap hides.
+		expect(page.total).toBe(page.pageCount > 1 ? null : 0);
+		expect((await searchPage(services(), EN, search({ q: found, tab: "movies" }))).total).toBeGreaterThan(0);
+	});
+
 	it("degrades to null when TMDB fails, without suggestions", async () => {
 		failing = true;
 		const page = await searchPage(services(), EN, search({ q: found }));
@@ -115,6 +124,11 @@ describe("the search page", () => {
 		expect(after.hits?.some((hit) => hit.media === title.media && hit.id === title.id)).toBe(false);
 		const suggest = await searchSuggest(services(), EN, found);
 		expect(suggest.hits.some((hit) => hit.media === title.media && hit.id === title.id)).toBe(false);
+	});
+
+	it("reads a film named by a number as it was typed (a form without JavaScript sends one)", () => {
+		expect(search({ q: 1917 }).q).toBe("1917");
+		expect(search({ q: true }).q).toBe("true");
 	});
 
 	it("caps the page in the URL at TMDB's 500 and corrects nonsense", () => {

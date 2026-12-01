@@ -9,6 +9,7 @@ import {
 	isEnded,
 	newEpisodes,
 	paced,
+	seenAfter,
 } from "@/server/marquee/notify/rules";
 
 /** Task 68's pure rules (decision 0241): what counts as new, when a series is due, pacing, the schedule's days. */
@@ -49,6 +50,28 @@ describe("newEpisodes", () => {
 			lastEpisode: 4,
 		});
 		expect(newEpisodes({ season: 1, episode: 3 }, at(1, 4, "2026-10-21"), TODAY)).toBeNull();
+	});
+});
+
+describe("specials and series numbered through", () => {
+	it("count a new season from its own first number", () => {
+		expect(newEpisodes({ season: 22, episode: 1155 }, { ...at(23, 1157), first: 1156 }, TODAY)).toEqual({
+			season: 23,
+			episode: 1156,
+			lastEpisode: 1157,
+		});
+	});
+
+	it("never move the state off the season it got to, so the next episode is one episode", () => {
+		const seen = { season: 2, episode: 5 };
+		expect(seenAfter(seen, { season: 0, episode: 3 })).toBe(seen);
+		expect(seenAfter(seen, { season: 2, episode: 6 })).toEqual({ season: 2, episode: 6 });
+		expect(seenAfter(seen, null)).toBe(seen);
+		expect(seenAfter(null, { season: 0, episode: 3 })).toEqual({ season: 0, episode: 3 });
+		// Only a special was ever seen: nothing says what was missed.
+		expect(newEpisodes({ season: 0, episode: 3 }, at(2, 6), TODAY)).toEqual({ season: 2, episode: 6, lastEpisode: 6 });
+		// A series that hadn't started begins at its first.
+		expect(newEpisodes({ season: 0, episode: 0 }, at(1, 2), TODAY)).toEqual({ season: 1, episode: 1, lastEpisode: 2 });
 	});
 });
 

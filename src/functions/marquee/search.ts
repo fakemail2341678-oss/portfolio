@@ -11,8 +11,8 @@ import { recordSearch, searchFor, suggestFor } from "@/server/marquee/catalog/se
 
 /**
  * Marquee's search and Discover (Task 66, decision 0239): open to everyone, each starting
- * with `withMarqueePublic`, so takedowns apply in catalog/service.ts. A search without a
- * session also counts against its own per-IP limit (`limitAnonymousSearch`).
+ * with `withMarqueePublic`, so takedowns apply in catalog/service.ts. A search also counts
+ * against its caller's own limit (`limitSearch`).
  */
 
 const locale = z.enum(locales);
@@ -39,8 +39,8 @@ export const getMarqueeSuggest = createServerFn({ method: "GET" })
 
 /**
  * Counts a search the search page showed (its first page, all kinds), for Task 69's overview.
- * It reads the answer the page just cached, so it doesn't count against the search limit
- * (an anonymous call over HTTP still does against the catalogue's).
+ * It reads the answer the page just cached, so it doesn't count against the search limit but
+ * against its own.
  */
 export const recordMarqueeSearch = createServerFn({ method: "POST" })
 	.middleware([withMarqueePublic])

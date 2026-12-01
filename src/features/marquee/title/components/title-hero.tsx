@@ -91,7 +91,8 @@ export function TitleHero({
 	videos: ReadonlyArray<TitleVideo>;
 }) {
 	const ref = { media: title.media, id: title.id, slug: title.slug };
-	const watchedAll = progress.cta?.kind === "rewatch";
+	// Caught up is watched too: the mark takes it back.
+	const watchedAll = progress.cta?.kind === "rewatch" || progress.cta?.kind === "caughtUp";
 	const length = lengthOf(title);
 	const trailer = trailerOf(videos);
 	const genres = title.genres.flatMap((genre) => (GENRE_LABELS[genre] ? [GENRE_LABELS[genre]()] : []));

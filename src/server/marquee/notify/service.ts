@@ -66,7 +66,8 @@ export async function inbox(ctx: MarqueeServices, locale: Locale): Promise<Inbox
 			createdAt: row.createdAt.toISOString(),
 			read: row.readAt !== null,
 		}));
-	return { imageBase: imageBaseOf(ctx), items, unread: await repo.unreadCount(ctx.db, profileId) };
+	// Counted over what it lists: an alert the bell can't show could never be marked read.
+	return { imageBase: imageBaseOf(ctx), items, unread: items.filter((item) => !item.read).length };
 }
 
 /** Marks alerts read: those the bell showed (`ids`), or all of the profile's. */
@@ -108,8 +109,9 @@ const unavailable = (error: unknown) =>
 /**
  * The profile's half of the schedule: the episodes of followed series airing from `today`
  * (the viewer's) for 14 days. A series' next episode comes with its details; the rest of
- * that season's dates come from the season (both cached). A series TMDB can't answer, or
- * the profile can't open, is left out.
+ * that season's dates come from the season (both cached). A next episode already past (the
+ * details are a day old) still leads to the season's later ones. A series TMDB can't answer,
+ * or the profile can't open, is left out.
  */
 export async function followingSchedule(
 	ctx: MarqueeServices,
@@ -133,7 +135,7 @@ export async function followingSchedule(
 			try {
 				const details = await titleDetails(catalog.services, scope, "tv", id);
 				const next = details.next;
-				if (!next || !within(next.airDate)) return [];
+				if (!next?.airDate || next.airDate > last) return [];
 				const base = {
 					id,
 					slug: details.slug,
@@ -141,18 +143,14 @@ export async function followingSchedule(
 					poster: details.poster,
 					kind: "following" as const,
 				};
-				const first: ScheduleEntry = {
-					...base,
-					season: next.season,
-					episode: next.episode,
-					name: next.name,
-					airDate: next.airDate,
-				};
+				const first: ScheduleEntry[] = within(next.airDate)
+					? [{ ...base, season: next.season, episode: next.episode, name: next.name, airDate: next.airDate }]
+					: [];
 				try {
 					const season = await titleSeason(catalog.services, scope, id, next.season);
 					const later = season.episodes.filter((episode) => episode.number > next.episode && within(episode.airDate));
 					return [
-						first,
+						...first,
 						...later.map((episode) => ({
 							...base,
 							season: next.season,
@@ -163,7 +161,7 @@ export async function followingSchedule(
 					];
 				} catch (error) {
 					if (!unavailable(error)) throw error;
-					return [first];
+					return first;
 				}
 			} catch (error) {
 				if (!unavailable(error)) throw error;

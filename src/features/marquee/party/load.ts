@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { loadDetailOr404 } from "@/lib/crud/route";
 import { m } from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
+import { forgetEarlierVisit } from "../player/load";
 import { episodeCode } from "../title/components/title-hero";
 import { marqueePartyQueryOptions } from "./queries";
 
@@ -11,7 +12,10 @@ export async function loadPartyPage(
 	locale: Locale,
 	code: string,
 ): Promise<{ title: string } | undefined> {
-	const data = await loadDetailOr404(queryClient, marqueePartyQueryOptions(locale, code));
+	const options = marqueePartyQueryOptions(locale, code);
+	// The room's state moves on from what an earlier visit read.
+	forgetEarlierVisit(queryClient, options.queryKey);
+	const data = await loadDetailOr404(queryClient, options);
 	if (!data.configured) return undefined;
 	const { title, episode } = data.watch;
 	return {

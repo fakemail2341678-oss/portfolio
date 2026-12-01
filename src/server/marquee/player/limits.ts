@@ -20,8 +20,8 @@ const LIMITS = {
 	fail: { max: 10, windowSeconds: 3_600 },
 } as const satisfies Record<string, RateLimitRule>;
 
-/** Who's calling, as the rate limiter knows them: the user, or the hashed IP. */
-const clientKey = (session: Session | null) =>
+/** Who's calling, as Marquee's rate limits know them: the user, or the hashed IP. */
+export const clientKey = (session: Session | null) =>
 	session ? `u:${session.user.id}` : `ip:${clientIpHash(trustedClientIp(getRequest())) ?? "unknown"}`;
 
 export async function limitPlayback(session: Session | null, action: "play" | "report"): Promise<void> {

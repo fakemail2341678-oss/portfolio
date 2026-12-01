@@ -26,7 +26,7 @@ export const marqueeSuggestQueryOptions = (locale: Locale, q: string) =>
 		queryKey: marqueeKeys.suggest(locale, q),
 		queryFn: () => getMarqueeSuggest({ data: { q, locale } }),
 		staleTime: SEARCH_STALE,
-		// A refusal (the per-IP limit) is shown, not retried.
+		// A refusal (the caller's search limit) is shown, not retried.
 		retry: false,
 	});
 

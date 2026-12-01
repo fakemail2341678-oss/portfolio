@@ -143,7 +143,7 @@ Decision 0240. `/app/marquee/library/{list,favourites,continue,history}` and `/a
 | --- | --- |
 | `src/server/db/schema/marquee/saved.ts` | `pd_list_item` (My List is `watchlist`, ♥ is `favourite`), `pd_favourite_person`, `pd_rating` (`like`, `dislike`), `pd_account` (the email digest) |
 | `src/server/marquee/library/saved.ts`, `saved/repository.ts` | Saving (a title is read through the catalogue, then its snapshot written to `pd_title`), the lists a page at a time, History, the personal rails, the guest claim's merge |
-| `src/server/marquee/profiles/` | Profiles: the rules between fields, PIN locks (scrypt, five tries per 15 minutes), the cookie's proof, the fallback profile, the digest |
+| `src/server/marquee/profiles/` | Profiles: the rules between fields, PIN locks (scrypt, five wrong tries per 15 minutes; a right one gives them back, 0361), their number and locks changed under a lock of the owner's rows, the cookie's proof, the fallback profile, the digest |
 | `src/functions/marquee/library.ts`, `profiles.ts` | `requireMarqueeUser` → `withMarqueeServices`, each with its row in `tests/server/marquee-access.test.ts` |
 | `src/features/marquee/library/components/save-button.tsx` | + My List, ♥ and Like: on cards (`PosterCard`'s `action`), the hero, a person's page and the player's bar |
 | `src/features/marquee/library/components/library-page.tsx`, `components/for-you-rail.tsx` | The library's tabs; "Because you liked …" and "New from people you love" on the home |
@@ -213,11 +213,13 @@ Decision 0239. Both read TMDB through `catalog/service.ts` (`searchCatalog`, `li
 | `src/features/marquee/search/` | `components/search-button.tsx` (the top mask's Search and the shortcuts), `components/search-overlay.tsx` (lazy), `components/search-page.tsx`, `components/hit-grid.tsx`, `lib/recent.ts`, `load.ts`, `queries.ts` |
 | `src/features/marquee/discover/components/discover-page.tsx` | Discover: `FilterBar`, chips, the grid |
 
-- **The overlay:** Search, Ctrl/⌘ K or `/`. Empty: recent searches, recently viewed (both this browser's only) and trending. Typed (two letters, a 250 ms pause): "See all results" first, so Enter opens the page, then titles and people.
+- **The overlay:** Search, Ctrl/⌘ K or `/`. Empty: recent searches, recently viewed (both this browser's and profile's only) and trending. Typed (two letters, a 250 ms pause): "See all results" first, so Enter opens the page, then titles and people.
 - **The search page** searches on submit (a GET form), in four tabs. Nothing found: tips, Discover and trending. Noindex.
 - **Statistics:** only the page counts a search, and only one really shown: page 1, all kinds, not a preload. Per UTC day and normalized query; no user or IP.
 - **Discover** is indexable, canonical without filters. The server drops filters that don't apply to the type. Sorting by score or date has a vote floor; newest stops at today.
-- **Limits:** a search without a session has its own per-IP limit (150 per 5 minutes, page loads included). Over it the page and the overlay say so; nothing fails.
+- **Limits:** a search counts against its caller's own limit (150 per 5 minutes, per IP without a session and per user with one, page loads included; 0361). Over it the page and the overlay say so; nothing fails. Counting a search for the statistics has its own, as large.
+- **The count** is of what the page can show: under a kids' cap TMDB's total is left out on more than one page, and a page whose hits are all hidden says so and keeps its pages (0361).
+- **The overlay's memory is each profile's** (`useMemoryOwner`, 0361): a kids' profile never sees what another searched or opened.
 - **Adding a Discover filter:** the param in `discoverSearchSchema`, its TMDB parameter in `discoverRequest`, its control and chip in `components/discover-page.tsx`, a case in `tests/unit/marquee-discover.test.ts`.
 
 ## Catalogue
@@ -314,7 +316,7 @@ score = availability × (0.4 × quality + 0.4 × smoothness + 0.2 × speed) − 
 
 - **`pd_settings`** (one row): `region` (TMDB has no NP data), `languages` (the `{lang}` players get: the page's when listed, else the first, `playerLanguage`), `kids_cap`, `banner` (under the top mask on every page, read by the `_marquee` layout's loader; empty English hides it), `playback_enabled` (the kill switch: no player loads anywhere), `ads_enabled` (the ads' switch, 0347), `cache_epoch` (bumping it purges the catalogue cache), `source_order` (`auto` or `manual`, the switch on the sources page; see "Ranking").
 - **A source's templates** are checked on save (`sourceFieldProblems`) and refused on their own field. A new source starts disabled: try it in the lab, then enable it. A sandbox warns that most players refuse one.
-- **Versions:** the forms save from the row's integer `version` (`saveVersioned` in `server/marquee/admin/context.ts`); enable, pin, the kill switch and the purge leave it alone.
+- **Versions:** the forms save from the row's integer `version` (`saveVersioned` in `server/marquee/admin/context.ts`); the kill switch and the purge leave it alone; enabling and pinning a server move it, since its form holds the same switches (0361). A layout's save carries the layout it was made from (`was`) and is stale over another.
 - **`pd_blocked_title`:** one per title (`pd_blocked_title_unique`). The title is a 404 and leaves every list from every entry point (`catalog/service.ts`) and the sitemap. Deleting a source keeps its plays and reports, with no source.
 
 ## Curation and the overview
@@ -334,7 +336,7 @@ Decision 0242. `/admin/marquee`, `/billboard`, `/collections`, `/layout`. Readin
 - **Collections** have a name and description in both languages, a slug, up to 50 ordered titles, and a published switch. Published (it needs a title), the page `/app/marquee/c/{slug}` is indexable and in the sitemap, and it can be placed as a rail. Takedowns and caps apply through `titleDetails`, so a blocked title drops out by itself; a collection with nothing left to show is a 404.
 - **Titles are read once when chosen:** saving reads each title `pd_title` doesn't know through the catalogue, so a blocked or unknown one is refused on its field, and keeps its snapshot, so admin lists name it without TMDB.
 - **The layout:** `pd_rail` holds a page's rails by id (`c-{collection}` for a collection). A page with no rows is the config's order, and a rail added in code later joins at the end, so nothing is seeded. A collection is off until placed. Continue watching and the personal rails aren't in it. The first two visible rails come with the page; a collection placed first reads its titles' details before the page is sent.
-- **The overview:** finished days from `pd_daily_stat`, today live from `pd_play`, and top titles, searches and failures by server read from the range's rows. Days are UTC, as `pd_search_stat`'s. Nothing here reads TMDB.
+- **The overview:** finished days from `pd_daily_stat`, the latest stored one and those after it live from `pd_play` (it was rolled up while it ran, 0361), and top titles, searches and failures by server read from the range's rows. Days are UTC, as `pd_search_stat`'s. Nothing here reads TMDB.
 - **Unique viewers:** `pd_play.viewer_key` is a keyed hash of the user (or the hashed IP) and the UTC day, so a day's viewers can be counted and nobody can be followed across days. The overview says "a day": the period's figure is an average, because different days' keys can't be compared.
 - **The rollup** (`player/daily.ts` on the core's `rollupDays`, 0312) runs in `GET /api/cron/marquee`: every day since the last one stored, so a missed run fills in. `pd_play` and `pd_search_stat` are deleted after 90 days; `pd_daily_stat` is kept.
 
@@ -409,6 +411,12 @@ Marquee is the only part of the app with ads: Monetag's MultiTag, which runs the
 
 - **Seven links overflowed the top mask at 768 px:** About and the language show there only from `lg` (the footer has both).
 - **A takedown in the billboard test needed a title nobody recorded:** the sixth title fills in, and a Nepali answer can lack a backdrop the English one has, so the recorder keeps two spare billboard titles.
+- **TMDB numbers some long series through** (0361): One Piece's season 23 holds episodes 1156 to 1180, so an episode's number is not its place in the season. A season carries `first` then (`firstEpisodes` in `library/lib/progress.ts`); walk a season with `episodeNumbers`, never from 1 to its size.
+- **`last_episode_to_air` can be a special** (season 0), which sorts before everything: read how far a series got through `seriesShapeOf`, which falls back to the next episode, and keep a follow's state through `seenAfter`.
+- **The watch page resumes once, on mount,** and the loaders' `ensureQuery` never refetches: a page that resumes calls `forgetEarlierVisit` in its loader, or reopening within a minute starts (and saves) the old place (0361).
+- **A route's component stays mounted when only its params change:** a page whose state belongs to its subject (a title, a hub, a party) takes a `key`, or a visitor's *Resume* follows them to the next title.
+- **An iframe that only changes `src`** keeps the old player's window: its last messages count as the new one's, and Back goes to the old server. `PlayerFrame` is keyed by its URL.
+- **What anyone's browser reports is summed with a ceiling** (`watchedSeconds`): a few made-up plays overflowed the overview's and the rollup's integers.
 - **The review loads each page twice:** with the statistics' note also counted, the search limit tripped during the review; the note no longer counts against it.
 
 - **Exploration on a fresh install** would start every play on a random server, because no source has data: it waits until one source has 20 plays.

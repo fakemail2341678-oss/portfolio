@@ -13,7 +13,7 @@ const STATUS_CODES = { returning: 0, production: 2, ended: 3, canceled: 4 } as c
 /** Runtime bands in minutes: a movie's length, or a series' episode. */
 const RUNTIMES = {
 	movie: { short: [undefined, 89], medium: [90, 150], long: [151, undefined] },
-	series: { short: [undefined, 30], medium: [31, 60], long: [61, undefined] },
+	series: { short: [undefined, 29], medium: [30, 60], long: [61, undefined] },
 } as const;
 
 /** Enough votes that a sort by score or by date isn't led by titles nobody has seen. */
@@ -54,10 +54,12 @@ export function discoverRequest(search: DiscoverSearch, today: string): RailRequ
 		oldest: `${date}.asc`,
 		title: movie ? "title.asc" : "name.asc",
 	}[filters.sort];
-	if (filters.sort === "newest") params[`${date}.lte`] = today;
 	if (filters.genres.length) params.with_genres = filters.genres.join(",");
 	if (filters.from !== undefined) params[`${date}.gte`] = `${filters.from}-01-01`;
-	if (filters.to !== undefined) params[`${date}.lte`] = `${filters.to}-12-31`;
+	// ISO dates compare as text: "newest" stops at today, whatever year the filter reaches.
+	const until = filters.to === undefined ? undefined : `${filters.to}-12-31`;
+	const last = filters.sort === "newest" && (until === undefined || until > today) ? today : until;
+	if (last !== undefined) params[`${date}.lte`] = last;
 	// A minimum score means little over a handful of votes.
 	const votes = Math.max(floor, filters.rating === undefined ? 0 : 50);
 	if (filters.rating !== undefined) params["vote_average.gte"] = filters.rating;

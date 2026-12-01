@@ -54,7 +54,7 @@ export type SourceInput = z.output<typeof sourceInputSchema>;
 export type SourceFormValues = z.input<typeof sourceInputSchema>;
 export const sourceUpdateInputSchema = sourceInputSchema.extend({ id: z.uuid(), updatedAt: version() });
 
-/** Enabling or pinning from the list: last write wins, and an open form stays current. */
+/** Enabling or pinning from the list: last write wins, and a form opened before it is stale (0361). */
 export const sourceStateInputSchema = z.strictObject({
 	id: z.uuid(),
 	enabled: z.boolean().optional(),
@@ -259,7 +259,7 @@ const dateField = () => z.iso.date().or(z.literal(""));
 const billboardFields = z.strictObject({
 	page: z.enum(MARQUEE_PAGES),
 	title: titleRef(),
-	/** Empty English keeps TMDB's tagline. */
+	/** Where it's empty, TMDB's tagline stays. */
 	tagline: localizedText({ max: 120, optional: true }),
 	startsOn: dateField(),
 	endsOn: dateField(),
@@ -345,12 +345,17 @@ export type AdminLayoutRail = {
 
 export type AdminLayout = { page: MarqueePage; saved: boolean; rails: AdminLayoutRail[] };
 
-export const layoutInputSchema = z.strictObject({
-	page: z.enum(MARQUEE_PAGES),
-	rails: z
+const layoutRails = () =>
+	z
 		.array(z.strictObject({ key: z.string().regex(/^[a-z0-9-]{1,40}$/), visible: z.boolean() }))
 		.min(1)
-		.max(200),
+		.max(200);
+
+export const layoutInputSchema = z.strictObject({
+	page: z.enum(MARQUEE_PAGES),
+	rails: layoutRails(),
+	/** The layout it was made from, as read: another admin's save since then makes this one stale. */
+	was: layoutRails().optional(),
 });
 export type LayoutInput = z.output<typeof layoutInputSchema>;
 

@@ -59,9 +59,15 @@ async function connectAbly(
 			() => {},
 		);
 	};
-	await channel.subscribe((message) => handlers.onMessage(message.clientId, message.data));
-	await channel.presence.subscribe(readPresence);
-	await channel.presence.enter(presence);
+	try {
+		await channel.subscribe((message) => handlers.onMessage(message.clientId, message.data));
+		await channel.presence.subscribe(readPresence);
+		await channel.presence.enter(presence);
+	} catch (error) {
+		// Not in the room: a client left open would go on reconnecting behind the "couldn't join" line.
+		client.close();
+		throw error;
+	}
 	readPresence();
 	return {
 		publish: (message) => void channel.publish("party", message).catch(() => {}),

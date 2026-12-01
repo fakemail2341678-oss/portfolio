@@ -5,6 +5,7 @@ import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { CatalogUnconfigured } from "../../home/components/catalog-unconfigured-panel";
 import { useTitleProgress } from "../../library/hooks/use-title-progress";
+import { seriesShapeOf } from "../../library/lib/progress";
 import { marqueeLinks } from "../../links";
 import { marqueeTitleQueryOptions } from "../../queries";
 import { titleRouteParams } from "../../search";
@@ -39,12 +40,7 @@ function TitleContent({ data }: { data: Extract<TitlePageData, { configured: tru
 		imageBase,
 	});
 	const shape =
-		title.media === "tv"
-			? {
-					seasons: data.seasons.map((season) => ({ number: season.number, episodes: season.episodes })),
-					latest: title.latest ? { season: title.latest.season, episode: title.latest.episode } : null,
-				}
-			: undefined;
+		title.media === "tv" ? seriesShapeOf({ seasons: data.seasons, latest: title.latest, next: title.next }) : undefined;
 	const progress = useTitleProgress({ media: title.media, id: title.id, slug: title.slug }, shape);
 	return (
 		<>
@@ -123,7 +119,8 @@ export function MarqueeTitlePage() {
 	return (
 		<main {...MAIN_CONTENT} className="flex flex-1 flex-col outline-none" data-testid="marquee-title">
 			{data.configured ? (
-				<TitleContent data={data} />
+				// A new title is a new page: the browser's progress and the gallery start over.
+				<TitleContent key={`${data.title.media}:${data.title.id}`} data={data} />
 			) : (
 				<>
 					<h1 className="sr-only">{m.marquee_catalog_unconfigured()}</h1>

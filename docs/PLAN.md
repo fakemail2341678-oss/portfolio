@@ -4531,7 +4531,7 @@ As 10.1 (with 14.1's differences), and:
 | 126a | Code review: the apps, the portfolio, `scripts/` and the tests' shared code (split from 126) | xhigh | none | Done (decision 0358) |
 | 126b | Code review: Taskline, its admin included (split from 126) | xhigh | none | Done (decision 0359) |
 | 126c | Code review: Kharcha, its admin included (split from 126) | xhigh | none | Done (decision 0360) |
-| 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Planned |
+| 126d | Code review: Marquee, its admin included (split from 126) | xhigh | none | Done (decision 0361) |
 | 126e | Code review: Chaal, its admin included (split from 126) | xhigh | none | Planned |
 | 127 | Wrap-up: full suites, the matrix, the scorecard | high | impeccable | Planned |
 
@@ -5613,7 +5613,24 @@ One task per product, after its standard task. The design flow of 15.7. Each sta
 - **Deviations:** S3's locks have no test (PGlite has one connection); most UI fixes have none of their own (Task 127's e2e and Storybook run them).
 - **Left for the owner:** nothing to run: no migration, no new setting.
 
-### Tasks 126d–126e: Code review of the other layers
+### Task 126d: Code review: Marquee (done)
+
+**Done** (2026-12-01, decision 0361). The `code-review` skill at high effort in five passes (the catalogue, TMDB and the functions; the server's other modules with the admin's services and the Nitro routes; the player, the party, the library, the profiles, the schedule and the ads; the title's pages, the home, the kit, search, Discover, the shell and the routes; the admin), and a reading of the same code beside them. Every finding was checked against the code first.
+
+- **What changed:**
+  - **Series:** one TMDB numbers through (One Piece) plays its latest episodes, which were 404s from every alert, and is marked, continued and paged by its own numbers; a special as the last one aired no longer stops Continue watching, nor announces a whole season; an announced episode with no date isn't offered.
+  - **Kids and takedowns:** a movie's strictest US certificate counts; a collection with nothing to show is a 404; My List shows what a kids' profile just added and counts what it shows; the overlay's memory is each profile's; no ads until a session's profile is known; what an admin chooses can't be taken down, and what already holds such a title can still be edited.
+  - **Playing:** a page reopened within a minute resumes where the viewer is now; a visitor's finished episode starts over; a server's own frame (late messages, Back); the offer to switch works whenever it's pressed; Up next waits while paused and leaves on a rewind; a short isn't finished at its first second; seldom-reporting players count what was watched.
+  - **Parties:** a server changed in the lobby loads nobody's player; Ready pressed while connecting counts; the film can be played again after its end; a newcomer counts down with the rest; never explores; an ended one stays ended; one person in two tabs is one member.
+  - **Sessions and profiles:** two presses start one guest; a refused import isn't retried forever; profiles' number and locks change under a lock, also on a guest's claim; the right PIN gives its tries back; picking a profile keeps the language.
+  - **Catalogue:** searches limited per user too, guests' calls as visitors'; a curated page shows what TMDB can answer; Nepali pages take English names over TMDB's placeholders; "newest" stops at today; a series' key crew is every season's.
+  - **Admin:** the overview's latest stored day is counted as it stands and made-up plays can't break it; a server's switch makes an open form stale; layouts are saved over what was read; the settings form keeps what's typed; Nepali-only text is kept; audit names.
+- **Numbers:** 84 findings: 80 fixed, 2 in part (Discover's network and studio without JavaScript; pages a kids' cap empties), 2 kept with their reasons (Continue watching reads the latest 40 titles; a viewer whose every profile is locked). 47 new tests and 3 extended, in 19 files (two new: `watch-player.test.tsx`, `viewer-session.test.tsx`); 5 changed with the behaviour they held (the PIN's tries, the source's switch, the search limit, six genres, the series' runtimes). Every new test that holds a fix was run against the old code and failed there (one, the refused import, never stopped).
+- **Gates:** typecheck, Biome on the changed files, `pnpm standard` (no new deviation), `i18n:check`, and the touched and affected test files: server 21 files, 430 tests; unit 20 files, 354 tests (the standard's, Learn's and the strip markers' among them); components 4 files, 18 tests. Deferred to Task 127 by the owner's rule: Storybook, e2e, the builds, knip, the bundle and the full suites.
+- **Deviations:** the locks (S8, A3's advisory lock) have no test of their race (PGlite has one connection); the party hook's two fixes (P3, P4) and most page fixes have none of their own (Task 127's e2e and Storybook run them). `strip-demo`'s list of Kharcha's tests lacked 126c's `kharcha-card.test.ts` (its test failed on `main`): added.
+- **Left for the owner:** nothing to run: no migration, no new setting.
+
+### Task 126e: Code review of the last layer
 
 - **By layer** (the core, the admin, the apps, each product, the portfolio, scripts and tests), with the `code-review` skill at high effort. The owner can also run `/code-review ultra`, which is theirs to start.
 - **Looks for:** wrong behaviour, races, missing error paths, dead code, copies, needless complexity, weak types (no `as unknown as` left, every `biome-ignore` justified), effects that should be derived state, names.
