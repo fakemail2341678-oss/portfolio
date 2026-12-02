@@ -423,10 +423,9 @@ export async function copyLastWeek({ db, user }: TasklineServices, ws: string, w
 		const access = await resolveWorkspace(tx, user, ws);
 		const member = memberOf(access);
 		const first = startOfWeek(week, access.settings.weekStart);
-		const [source, here] = await Promise.all([
-			repo.sumsByCellAndBillable(tx, member.id, addDays(first, -7), addDays(first, -1)),
-			repo.sumsByCell(tx, member.id, first, addDays(first, 6)),
-		]);
+		// One after another: a transaction's one connection runs one query at a time (pg 9 refuses more).
+		const source = await repo.sumsByCellAndBillable(tx, member.id, addDays(first, -7), addDays(first, -1));
+		const here = await repo.sumsByCell(tx, member.id, first, addDays(first, 6));
 		const busy = new Set(here.flatMap((row) => (row.taskId ? [row.taskId] : [])));
 		const context = await rowContext(
 			tx,

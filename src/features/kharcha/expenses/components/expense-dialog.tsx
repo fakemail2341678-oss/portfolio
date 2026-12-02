@@ -435,8 +435,9 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 				stale={stale ? () => refreshKharcha(queryClient, userId).then(onClose) : undefined}
 				className={cn(
 					"sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0",
-					// The split step stands in for the dialog while it is open.
-					splitting && "invisible",
+					// The split step stands in for the dialog while it is open: made transparent by kharcha.css
+					// once the step is in the page, so Edit split keeps the focus to be given back to.
+					"kh-under-split",
 				)}
 				data-testid="kharcha-expense-dialog"
 			>

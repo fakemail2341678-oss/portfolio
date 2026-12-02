@@ -106,12 +106,22 @@ export async function reviewPage(
 	const overflow = await page.evaluate(() => {
 		const width = document.documentElement.clientWidth;
 		if (document.documentElement.scrollWidth <= width) return [];
-		return [...document.querySelectorAll("body *")]
-			.filter((element) => element.getBoundingClientRect().right > width + 1)
-			.slice(0, 5)
-			.map(
-				(element) => `${element.tagName.toLowerCase()}.${String(element.className).split(/\s+/).slice(0, 3).join(".")}`,
-			);
+		const name = (element: Element) =>
+			`${element.tagName.toLowerCase()}.${String(element.className).split(/\s+/).slice(0, 3).join(".")}`;
+		const wide = [...document.querySelectorAll("body *")].filter(
+			(element) => element.getBoundingClientRect().right > width + 1,
+		);
+		// Named first: what can widen the page. An element inside a box that clips or scrolls sideways
+		// can't, and naming the cells of a table in its own scroll box hid the one that did (CI, after
+		// Task 127). The page still fails when only those are found.
+		const clipped = (element: Element) => {
+			for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+				if (getComputedStyle(box).overflowX !== "visible") return true;
+			}
+			return false;
+		};
+		const culprits = wide.filter((element) => !clipped(element));
+		return [...culprits, ...wide.filter((element) => !culprits.includes(element))].slice(0, 5).map(name);
 	});
 	expect.soft(overflow, "elements wider than the viewport (horizontal scroll)").toEqual([]);
 

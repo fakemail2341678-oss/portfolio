@@ -4,7 +4,7 @@ How the app is put together and how a request flows through it. The file-by-file
 
 ## The shape
 
-- **One TanStack Start app**: React 19, file routes, server functions. Nitro builds it for Vercel.
+- **One TanStack Start app**: React 19, file routes, server functions. Nitro builds it as a Node server, run in production as a Docker image on Coolify (0344); a Vercel build still works.
 - **Every page renders on the server**, in English (`/…`) or Nepali (`/ne/…`), and hydrates without refetching. Public pages work without JavaScript.
 - **The server is the authority:** each server function checks the caller's permission and validates its input with the same Zod schema the form uses.
 - **Data:** Postgres (Neon) through Drizzle. Repositories take an injected `Db`, so tests run them on PGlite with the real migrations.
@@ -12,7 +12,7 @@ How the app is put together and how a request flows through it. The file-by-file
 
 ## Stack
 
-- **App:** TanStack Start 1.169 + Router 1.170 (file routes, server functions), Nitro 3 RC (h3 2.0.8), deployed to Vercel; React 19.3, TypeScript 6 strict (`pnpm typecheck` runs TypeScript 7's native compiler, installed beside it as `typescript7`; the tools that read TypeScript keep 6, 0296).
+- **App:** TanStack Start 1.169 + Router 1.170 (file routes, server functions), Nitro 3 RC (h3 2.0.8), deployed as a Docker image on a VPS with Coolify (0344; Vercel still builds); React 19.3, TypeScript 6 strict (`pnpm typecheck` runs TypeScript 7's native compiler, installed beside it as `typescript7`; the tools that read TypeScript keep 6, 0296).
 - **TanStack libraries:** Query 5, DB 0.5 (the last line before the 1.0 release candidate, 0299), Form 1.33, Store 0.11, Pacer 0.24 (debounce, throttle, queues), Hotkeys 0.26 (shortcuts).
 - **UI:** Tailwind 4.3 + shadcn/ui (Radix), lucide icons; TanStack Table 9, Recharts 3 (lazy), dnd-kit (`@dnd-kit/react`).
 - **Validation, i18n, env:** Zod 4.6 (aliased, jitless), Paraglide 3.2, T3 Env.

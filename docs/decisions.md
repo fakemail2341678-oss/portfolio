@@ -3,14 +3,14 @@
 Record every non-obvious choice here: **What**, **Why**, **Alternatives considered**. Newest entries at the bottom.
 
 <details>
-<summary>Index (309 entries)</summary>
+<summary>Index (364 entries)</summary>
 
 - [0001](#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
 - [0003](#0003-scaffold-with-the-official-tanstack-cli-biome-vercel-shadcn-add-ons): Scaffold with the official TanStack CLI (Biome, Vercel, shadcn add-ons)
 - [0004](#0004-nitro-is-the-server-build-the-vercel-preset-is-auto-detected): Nitro is the server build; the Vercel preset is auto-detected
 - [0005](#0005-only-use-client-warnings-from-dependencies-are-filtered-in-the-nitro-build): Only "use client" warnings from dependencies are filtered in the Nitro build
-- [0006](#0006-import-alias-is-not-the-starters): Import alias is `@/`, not the starter's `#/`
+- [0006](#0006-import-alias-is--not-the-starters-): Import alias is `@/`, not the starter's `#/`
 - [0007](#0007-self-hosted-fonts-with-preloads-and-metric-matched-fallbacks): Self-hosted fonts with preloads and metric-matched fallbacks
 - [0008](#0008-next-themes-removed-from-the-shadcn-sonner-component): `next-themes` removed from the shadcn Sonner component
 - [0009](#0009-tanstack-router-cli-removed-the-route-tree-is-committed): TanStack router CLI removed; the route tree is committed
@@ -75,7 +75,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0068](#0068-the-admin-list-is-url-driven-query-owns-ssr-and-a-db-collection-owns-optimism): The admin list is URL-driven; Query owns SSR and a DB collection owns optimism
 - [0069](#0069-server-functions-use-validator-and-report-field-errors-the-form-can-show): Server functions use `.validator()` and report field errors the form can show
 - [0070](#0070-testing-data-access-against-pglite-and-how-admin-only-access-is-verified): Testing data access against PGlite, and how admin-only access is verified
-- [0071](#0071-seo-tags-come-from-one-helper-and-a-required-vitesiteurl): SEO tags come from one helper and a required `VITE_SITE_URL`
+- [0071](#0071-seo-tags-come-from-one-helper-and-a-required-vite_site_url): SEO tags come from one helper and a required `VITE_SITE_URL`
 - [0072](#0072-public-reads-are-a-separate-published-only-path): Public reads are a separate, published-only path
 - [0073](#0073-sentry-via-sentrytanstackstart-react-1140-beta-pinned-off-without-a-dsn): Sentry via `@sentry/tanstackstart-react` 11.4.0 (beta, pinned), off without a DSN
 - [0074](#0074-posthog-is-opt-in-consent-is-a-cookie-and-posthog-js-loads-only-after-yes): PostHog is opt-in; consent is a cookie, and posthog-js loads only after "yes"
@@ -87,7 +87,6 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0080](#0080-server-function-logic-lives-in-plain-functions-coverage-is-reported-per-area): Server-function logic lives in plain functions; coverage is reported per area
 - [0081](#0081-security-headers-static-headers-via-nitro-a-per-request-csp-nonce-via-start-middleware): Security headers: static headers via Nitro, a per-request CSP nonce via Start middleware
 - [0082](#0082-final-review-fixes-accessibility-responsiveness-layout-stability): Final review fixes (accessibility, responsiveness, layout stability)
-
 - [0083](#0083-breadcrumbs-come-from-route-staticdata-labels-resolved-at-render-time): Breadcrumbs come from route `staticData`, labels resolved at render time
 - [0084](#0084-one-list-contract-shared-by-url-server-function-and-repository): One list contract, shared by URL, server function and repository
 - [0085](#0085-reusable-page-building-blocks-feature-code-is-columns-filters-and-actions): Reusable page building blocks; feature code is columns, filters and actions
@@ -109,11 +108,11 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0101](#0101-the-sitemap-robotstxt-and-manifest-are-built-from-the-same-data-as-the-pages-the-manifest-is-a-nitro-route): The sitemap, robots.txt and manifest are built from the same data as the pages; the manifest is a Nitro route
 - [0102](#0102-json-ld-is-typed-with-schema-dts-and-emitted-through-route-heads-items-are-products): JSON-LD is typed with schema-dts and emitted through route heads; items are Products
 - [0103](#0103-module-examples-are-dev-only-routes-over-in-memory-data-guarded-by-one-layout): Module examples are dev-only routes over in-memory data, guarded by one layout
-- [0104](#0104-forms-handled-in-javascript-use-methodpost): Forms handled in JavaScript use `method="post"`
-- [0105](#0105-sections-can-opt-out-of-the-app-header-with-staticdatachrome): Sections can opt out of the app header with `staticData.chrome`
-- [0106](#0106-portfolio-content-sits-behind-a-portfoliosource-port-the-demo-adapter-lazy-loads-fixtures): Portfolio content sits behind a `PortfolioSource` port; the demo adapter lazy-loads fixtures
-- [0107](#0107-portfolio-content-is-localized-in-the-data--en-ne--ui-chrome-in-paraglide): Portfolio content is localized in the data (`{ en, ne }`), UI chrome in Paraglide
-- [0108](#0108-the-portfolios-design-system-is-scoped-under-portfolio-generated-art-fonts-pinned-to-an-optical-size): The portfolio's design system is scoped under `.portfolio`; generated art; fonts pinned to an optical size
+- [0104](#0104-forms-handled-in-javascript-use-methodpost): Forms handled in JavaScript use method="post"
+- [0105](#0105-sections-can-opt-out-of-the-app-header-with-staticdatachrome): Sections can opt out of the app header with staticData.chrome
+- [0106](#0106-portfolio-content-sits-behind-a-portfoliosource-port-the-demo-adapter-lazy-loads-fixtures): Portfolio content sits behind a PortfolioSource port; the demo adapter lazy-loads fixtures
+- [0107](#0107-portfolio-content-is-localized-in-the-data--en-ne--ui-chrome-in-paraglide): Portfolio content is localized in the data ({ en, ne }), UI chrome in Paraglide
+- [0108](#0108-the-portfolios-design-system-is-scoped-under-portfolio-generated-art-fonts-pinned-to-an-optical-size): The portfolio's design system is scoped under .portfolio; generated art; fonts pinned to an optical size
 - [0109](#0109-portfolio-motion-is-css-only-scroll-driven-animations-clip-path-reveals-and-view-transitions): Portfolio motion is CSS only: scroll-driven animations, clip-path reveals and View Transitions
 - [0110](#0110-the-portfolio-is-dressed-as-dhaka-cloth-anek-type-generated-weaves-no-house-style-defaults): The portfolio is dressed as Dhaka cloth: Anek type, generated weaves, no house-style defaults
 - [0111](#0111-loaders-read-through-ensurequery-not-the-deprecated-ensurequerydata): Loaders read through ensureQuery(), not the deprecated ensureQueryData
@@ -123,7 +122,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0115](#0115-the-last-admin-guard-locks-the-admin-rows-inside-the-changes-transaction): The last-admin guard locks the admin rows inside the change's transaction
 - [0116](#0116-list-pages-share-uselistpage-and-tablelistinput): List pages share useListPage() and tableListInput()
 - [0117](#0117-every-server-function-file-is-declared-in-the-guard-test-demo-data-is-a-seeded-script): Every server function file is declared in the guard test; demo data is a seeded script
-- [0118](#0118-knip-guards-against-dead-code-cn-date-fns-and-dbpush-removed): Knip guards against dead code; `cn`, `date-fns` and `db:push` removed
+- [0118](#0118-knip-guards-against-dead-code-cn-date-fns-and-dbpush-removed): Knip guards against dead code; cn, date-fns and db:push removed
 - [0119](#0119-version-pinning-caret-by-default-exact-only-with-a-reason): Version pinning: caret by default, exact only with a reason
 - [0120](#0120-ci-on-github-actions-git-hooks-with-lefthook-dependabot-for-updates): CI on GitHub Actions, git hooks with lefthook, Dependabot for updates
 - [0121](#0121-the-browser-review-is-a-playwright-suite-against-a-harnessed-production-server): The browser review is a Playwright suite against a harnessed production server
@@ -368,6 +367,9 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0361](#0361-marquees-code-review-84-findings-80-fixed-2-fixed-in-part-2-kept-with-their-reasons): Marquee's code review: 84 findings, 80 fixed, 2 fixed in part, 2 kept with their reasons
 - [0362](#0362-chaals-code-review-162-findings-160-fixed-1-fixed-in-part-1-kept-with-its-reason): Chaal's code review: 162 findings, 160 fixed, 1 fixed in part, 1 kept with its reason
 - [0363](#0363-every-suite-in-full-and-the-template-matrix-19-findings-fixed-and-the-standards-ratchet-removed-task-127): Every suite in full and the template matrix: 19 findings fixed, and the standard's ratchet removed (Task 127)
+- [0364](#0364-cis-failures-after-task-127-what-a-real-postgres-and-linux-chrome-showed): CI's failures after Task 127: what a real Postgres and Linux Chrome showed
+- [0365](#0365-part-9-measured-again-against-task-98-the-docs-swept-the-decisions-index-generated-and-the-scorecard-task-127a): Part 9 measured again against Task 98, the docs swept, the decisions index generated, and the scorecard (Task 127a)
+
 </details>
 
 ---
@@ -6302,3 +6304,63 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
 - **Numbers (the final runs; the machine idle and unlocked, 6 GB free):** typecheck 15 s (incremental), Biome 7 s, knip 7 s, i18n 6 s; `pnpm test` 312 files and 3,619 tests (3 min 14 s with coverage and its floors for 3,618); Storybook 81 files, 423 tests a pass, twice, in 1 min 55 s; build 2 min 13 s, the bundle check 2 s, `build-storybook` 30 s; e2e 4,379 tests (the flows and the review of every page in en/ne × light/dark × 390/768/1280) in twelve shards of 8 to 12.5 min, 121 min in all, each shard starting its own server. The 9 e2e failures fixed above each ran green again, and shard 1 ran whole again after the fixes (365, 11.1 min). The template matrix, each row in its own worktree with its own install: 1,258 tests (all layers stripped), 1,420 (apps), 1,374 (portfolio), 1,711 (Taskline), 1,813 (Marquee), 1,961 (Chaal), 1,723 (Kharcha), with typecheck, Biome, knip, the generator's runs and the migration check green in each, 3 to 4 min a row. Task 127a compares these with Task 98's.
 - **Why the ratchet goes:** it let 687 deviations shrink task by task without blocking work (0297). Empty, it only adds a file and two commands, and an exception list invites new entries. A deviation now fails like a type error.
 - **Trade-off:** a rule that later meets a real exception needs a decision and a code change, not a line in a file.
+
+## 0364: CI's failures after Task 127: what a real Postgres and Linux Chrome showed
+
+- **Date:** 2026-12-02. Part 9 Task 127a, before its measures. Guides: `docs/guides/testing.md` ("A failure only CI has", and three pitfalls beside it), `database.md` ("A transaction's queries go one after another"), `kharcha.md` (the split step's pitfall).
+- **What:** the first pushes of Part 9 (`init`, Task 127, "2 images") failed CI three ways: `pnpm audit --prod` (the Security workflow), the coverage floor of `src/middleware`, and e2e in four of five shards. Task 127 ran every suite whole, but locally: PGlite and Windows' Chrome, with the developer's `.env`. CI runs the e2e harness on a real Postgres 17 and Linux Chrome, and has no `.env`. Each failure was reproduced here before it was fixed: Postgres in Docker for the database, and Playwright's Linux image as a remote browser for Chrome (testing.md says how).
+- **The findings, each fixed:**
+
+  | # | Failure on CI | Cause | Fix |
+  | --- | --- | --- | --- |
+  | 1 | `pnpm audit --prod`: cross-spawn (critical), engine.io and ws (high) | Old copies through `@vercel/functions` → `execa`, and `react-email` → `socket.io` | Overrides in `pnpm-workspace.yaml` (`execa>cross-spawn`, `socket.io>engine.io`, `engine.io>ws`, `socket.io-adapter>ws`), as 0355's; a line goes once nothing asks for the old version |
+  | 2 | `src/middleware/**` at 86.97% lines and 83.87% branches, under 88 and 86 | Three files had no test (`robots.ts`, `sentry.ts`, `short-links.ts`), and the CSP's configured origins (Cloudinary, Turnstile, Lichess) were covered only by the laptop's `.env`: 88.54% here, on the floor | Tests for the three, and for each origin with its setting on and off, set in the test (`tests/server/middleware.test.ts`) |
+  | 3 | The review: `/account`, Taskline's and Marquee's account pages asked for `listMySessions` and `getAccountSecurity` on the first load | Their reads were `staleTime: 0`: on a slow runner, hydration came more than a second after the server's read, so Query asked again | `FRESH.page`, as every page's read (0306); a session's end and the sign-in methods' changes already invalidate them |
+  | 4 | Kharcha by keyboard: after the split step, the focus wasn't back on Edit split | The expense dialog took `invisible` when the step was asked for. The step is lazy: while its chunk loaded (120 ms there), the focused Edit split was hidden, Chrome moved the focus to `<body>`, and the step recorded `<body>` as where to give it back. A keyboard user lost their place on any slow first open | The dialog hides once the step is in the page (`body:has([data-kh-split-step]) .kh-under-split`), by opacity since 0365 |
+  | 5 | Marquee's curation flow: no rail on the home after the layout's save, then the next flow's first rail wasn't the one it expected | The flow left the page when Save was disabled, which it also is while the write is sent; on Postgres the commit came after the home rendered. Its retry then found the slug taken. Its delete also took the table's first row, which on CI was the review's `e2e-review-picks` | The flow waits for the save's answer, and deletes the row with its own address |
+  | 6 | The review: the hint's contrast on Chaal's puzzles (flaky) | The hint turns on 600 ms after the page opens (the opponent's move), and axe met it half faded in | The puzzle's actions switch without a fade (`*:transition-none`) |
+  | 7 | The review: `/admin/roles/permissions` scrolled sideways on Linux, its report naming only the matrix's cells | The report listed the first five wide elements, the cells of a table inside its own scroll box, which can't widen the page | The report names the elements outside a clipping box first, and still fails when only clipped ones are found. It passes on Linux Chrome here; the next CI run names the element if it fails there again |
+  | 8 | Server log on Postgres: "Calling client.query() when the client is already executing a query is deprecated" | `Promise.all` over a transaction: one connection, queued by node-postgres, refused by pg 9. PGlite says nothing | One query after another in `loadCuration` (a layout's save reads it in its transaction), Taskline's project export, the sandbox's seed and Copy last week |
+  | 9 | Not on CI: the measured run of 127a logged three calls to Resend's real API from `kharcha-plan.test.ts` | `tests/setup/env.ts` turned off the analytics, ads, Marquee and Chaal keys, but not the rest of a developer's `.env`: Resend, Google, Turnstile, Cloudinary, the breached-password check (a call to an outside API), the cron secret, the admin's seed. On a laptop the tests sent email through the developer's account (to `example.com`, refused), and the CSP's configured origins were covered there only, which is how row 2 passed here and failed on CI | Every one of them off in the tests, as on CI; a test that needs one sets it |
+- **Also:** CI's flaky tests (Chaal's replay, the conflict flow, Kharcha's receipt, Taskline's blocked task, CLS on two Taskline pages and Marquee's reports) passed in the Linux and Postgres run here; 127a's full measured run watches them.
+- **Why reproduce instead of retrying CI:** each push costs CI about 20 minutes and shows one failure per shard. With the database and the browser CI uses, one session found the cause of each, and two (4 and 8) were bugs a user or the next pg would meet, not test noise.
+- **Alternatives considered:** running the whole e2e suite inside a Linux container (the Windows install's `node_modules` can't run there, and a second install is minutes and gigabytes); a guard that fails a test on concurrent queries in a transaction (PGlite has one connection and queues them silently, so the guard would need its own wrapper around every `tx`; the database guide's pitfall and the CI run are the check for now).
+
+## 0365: Part 9 measured again against Task 98, the docs swept, the decisions index generated, and the scorecard (Task 127a)
+
+- **Date:** 2026-12-02. Part 9 Task 127a, the Part's last. Records: `docs/history/part9-after/` (the same scripts as Task 98's, in the same files), `docs/history/part9-scorecard.md`. Guides: `docs/guides/testing.md` (the timing table, a column for 127a), `architecture.md`, `kharcha.md`, the README, `docs/learn.md`, CLAUDE.md.
+- **What:** every gate ran whole once more, on the same laptop with `scripts/audit/measure.ts`, and the audits of Task 98 ran again; the numbers are below, and the scorecard sets each of Part 9's claims beside the test or number that proves it.
+
+  | Measure | Task 98 | Task 127a |
+  | --- | ---: | ---: |
+  | `pnpm typecheck`, no cache / nothing changed | 1 min 45 s / 58 s | 25 s / 3 s |
+  | `pnpm check`, `knip`, `i18n:check` | 15 s, 7 s, 6 s | 3 s, 6 s, 6 s |
+  | `pnpm test` | 3 min 26 s, 207 files, 2,534 tests | 2 min 13 s, 313 files, 3,627 tests |
+  | `pnpm test:coverage` | 5 min 28 s | 2 min 50 s |
+  | `pnpm test:storybook`, both passes | 1 min 48 s, 39 MB left free | 3 min 10 s, 1,272 MB left free; 2 × 423 tests |
+  | `pnpm build` / `build-storybook` | 1 min 34 s / 1 min 16 s | 2 min 19 s / 39 s |
+  | `pnpm test:e2e`, two workers | 73 min 26 s, 3,832 tests | 64 min 35 s, 4,379 tests (3,816 review checks, 563 flows), 2 flaky |
+  | Coverage, lines / branches / functions | 57.5% / 46.2% / 42.2% | 62.1% / 50.5% / 46.6% |
+  | Entry JavaScript (budget 300 kB) | 297.1 kB | 298.5 kB |
+  | Routes adding over 300 kB / 100 to 200 kB | 8 / 50 of 227 | 6 / 103 of 234 |
+  | Lighthouse: `/`, Taskline, Marquee, Chaal, Kharcha | 95, 100, 78, 99, 99 | 99, 100, 76, 98, 99 |
+  | Queries of 318 pages' server renders, summed (Task 124 first) | 2,943 | 2,907 |
+  | Pages calling a server function while loading | 79 of 302 | 0 (the review fails one) |
+  | Raw `useMutation` / the write hook | 151 / 71 | 0 / 282 |
+  | `useQuery` without `enabled` or a reason | 135 | 0 |
+  | Functions with the standard guard chain | 559 of 582 | 588 of 588 |
+  | Bare `Error`s thrown in server code | 63 | 0 |
+  | `pnpm standard` | 687 known deviations | 0, any deviation fails |
+
+- **What the measuring found, each fixed:**
+  - **Kharcha's split step gave the focus back to nothing, again** (`kharcha.spec.ts`, "splits a bill by exact amounts", flaky in the run, then 2 in 3 and 1 in 4 on their own). 0364 hid the expense dialog with `visibility: hidden` once the step was in the page. Coming back, the Button's `transition-all` transitions its inherited `visibility`, which is still `hidden` at the transition's first instant: the step's `focus()` on Edit split did nothing, and the focus stayed on `<body>` (a probe of `focus()` showed the button hidden while the dialog was visible). The dialog is now made transparent (`opacity: 0`): Edit split keeps the focus while the step is open, and nothing has to be put back. The step's overlay and its `aria-hidden` on the rest keep the dialog out of reach. 16 runs in a row passed, with no retries.
+  - **Kharcha's receipt flow** (flaky in Task 127 and again here): Escape went to the expense's panel when it came before the receipt viewer held the focus, the viewer being the top layer only from then; the panel closed, and the reload showed Spend. The flow presses Escape once the focus is inside the viewer, then checks that only the viewer closed.
+  - **The tests read the developer's `.env`** (0364, row 9).
+  - **The middleware's coverage floor** is raised to its new measure (99, 92, 99; it was 88, 86, 85).
+  - **`pnpm check`** failed in the measured run only on the new records' JSON, which Biome formats.
+- **The docs:** the architecture guide and the README said the app deploys to Vercel (Coolify since 0344); the README's commands lacked `pnpm standard`, `pnpm docs:index`, `pnpm db:lint`, the coverage floors and Task 123a's tests, and its CI line the security workflow; the Kharcha guide named three moved folders; the Learn page says to run `pnpm docs:index`. The docs audit (`scripts/audit/docs.ts`) finds no missing path or command among 905 (683 at Task 98).
+- **The decisions index** is written by `pnpm docs:index` (`scripts/docs-index.ts`, `scripts/lib/decisions-index.ts`) from the headings, with GitHub's anchors, and `tests/unit/decisions-index.test.ts` fails when the file's index isn't the one it would write. It had said "309 entries" by hand and listed fewer; Task 98 had found the same (section 16), so an index kept by hand doesn't stay true.
+- **Held in part, said in the scorecard:** `pnpm build` is slower (more routes, brotli copies since 0353); Storybook's two passes take longer on one page when memory is short, which is what stopped them running the machine out of memory; twice as many routes add 100 to 200 kB, as the write engine brought TanStack DB to the products' pages; Marquee's home scores 76, its largest paint the billboard's first picture (4.6 to 5.3 s simulated, 3.5 s at Task 124), though its blocking time fell (372 to 284 ms). Effects (118 to 134) and reasoned suppressions (67 to 91) grew with the write engine, the feeds and the keys.
+- **How it was measured:** as Task 98, with the machine idle at the start of each gate except e2e (31% busy as it began: the build before it). e2e ran as one run, not in ten shards. Claude Code ended the shell that ran the script once memory ran short during e2e; the measured command went on and finished, and wrote its record. Lighthouse, the bundle report and the query pass ran after, each on its own.
+- **Why the scorecard names a test for each claim:** a claim that only a measurement holds up goes stale the day after; one held by a check that runs on every change stays true or fails. Where only a measurement holds one (Lighthouse, the gates' times), the scorecard says so.
+- **Alternatives considered:** keeping `visibility` and taking it out of the Button's transitions (one more rule against the kit, and any control inside the dialog with a transition would meet it); giving the focus back from the expense dialog itself (tried first: the same `focus()` met the same hidden button); an index kept by hand with a test that only counts (it still drifts in titles).

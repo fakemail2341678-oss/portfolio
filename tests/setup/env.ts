@@ -22,6 +22,32 @@ for (const [key, value] of Object.entries(defaults)) process.env[key] = value;
  * turn it on with vi.stubEnv.
  */
 const OFF = [
+	// The developer's own accounts and settings, which CI never has: with them, a Kharcha digest
+	// test sent its email through Resend's real API, and the CSP's Cloudinary and Turnstile
+	// origins were covered on a laptop only (decision 0364).
+	"EMAIL_PROVIDER",
+	"RESEND_API_KEY",
+	"GOOGLE_CLIENT_ID",
+	"GOOGLE_CLIENT_SECRET",
+	"AUTH_REQUIRE_ADMIN_2FA",
+	"AUTH_BREACHED_PASSWORD_CHECK",
+	"TURNSTILE_SITE_KEY",
+	"TURNSTILE_SECRET_KEY",
+	"CLOUDINARY_CLOUD_NAME",
+	"CLOUDINARY_API_KEY",
+	"CLOUDINARY_API_SECRET",
+	"CLOUDINARY_FOLDER",
+	"CLOUDINARY_API_BASE",
+	"CLOUDINARY_DELIVERY_BASE",
+	"CRON_SECRET",
+	"SENTRY_AUTH_TOKEN",
+	"SENTRY_ORG",
+	"SENTRY_PROJECT",
+	"ADMIN_EMAIL",
+	"ADMIN_PASSWORD",
+	"ADMIN_NAME",
+	"DEMO_PASSWORD",
+	"DATABASE_URL_UNPOOLED",
 	"VITE_POSTHOG_KEY",
 	"VITE_MONETAG_TAG_URL",
 	"VITE_MONETAG_ZONE",

@@ -243,4 +243,156 @@ describe("security headers middleware", () => {
 		expect(html.reportingEndpoints).toBe('csp="https://app.example/api/csp-report"');
 		expect(html.csp).toContain("report-uri https://app.example/api/csp-report; report-to csp");
 	});
+
+	/*
+	 * The origins that come from configuration, set here rather than read from the machine's .env:
+	 * CI has none of them, so without these the branches ran on a laptop and nowhere else (CI's
+	 * coverage of src/middleware fell under its floor, after Task 127).
+	 */
+	const cspOf = async (path: string) => {
+		const { securityHeadersMiddleware } = await import("@/middleware/security-headers");
+		const result = (await stepOf(
+			securityHeadersMiddleware,
+			"server",
+		)({
+			request: new Request(`https://app.example${path}`),
+			next: async () => ({ response: new Response("<html></html>", { headers: { "content-type": "text/html" } }) }),
+		})) as { response: Response };
+		return result.response.headers.get("content-security-policy") ?? "";
+	};
+
+	it("adds Cloudinary's and Turnstile's origins only when they are configured", async () => {
+		vi.stubEnv("PROD", true);
+		vi.doMock("@/server/attachments/store", () => ({
+			imageStore: {
+				config: {
+					apiBase: "https://api.cloudinary.example/v1_1/demo",
+					deliveryBase: "https://res.cloudinary.example/demo",
+				},
+			},
+		}));
+		vi.resetModules();
+		const { serverEnv: env } = await import("@/server/env");
+		const settable = env as { TURNSTILE_SITE_KEY?: string };
+		const before = settable.TURNSTILE_SITE_KEY;
+		settable.TURNSTILE_SITE_KEY = "site-key";
+		try {
+			const configured = await cspOf("/");
+			expect(configured).toContain("https://api.cloudinary.example");
+			expect(configured).toContain("https://res.cloudinary.example");
+			expect(configured).toContain("https://challenges.cloudflare.com");
+
+			vi.doMock("@/server/attachments/store", () => ({ imageStore: null }));
+			vi.resetModules();
+			const fresh = (await import("@/server/env")).serverEnv as { TURNSTILE_SITE_KEY?: string };
+			const freshBefore = fresh.TURNSTILE_SITE_KEY;
+			fresh.TURNSTILE_SITE_KEY = undefined;
+			try {
+				const bare = await cspOf("/");
+				expect(bare).not.toContain("cloudinary");
+				expect(bare).not.toContain("challenges.cloudflare.com");
+			} finally {
+				fresh.TURNSTILE_SITE_KEY = freshBefore;
+			}
+		} finally {
+			settable.TURNSTILE_SITE_KEY = before;
+			vi.doUnmock("@/server/attachments/store");
+			vi.resetModules();
+		}
+	});
+
+	// chaal:start
+	it("lets Chaal's pages start a worker from this origin and read Lichess, and no other page", async () => {
+		vi.stubEnv("PROD", true);
+		vi.resetModules();
+		const { serverEnv: env } = await import("@/server/env");
+		const lichess = new URL(env.LICHESS_API_BASE).origin;
+		const chaal = await cspOf("/ne/app/chaal/tv");
+		expect(chaal).toContain("worker-src 'self'");
+		expect(chaal).toMatch(new RegExp(`connect-src [^;]*${lichess.replace(/[.]/g, "[.]")}`));
+		const other = await cspOf("/apps");
+		expect(other).not.toContain("worker-src");
+		expect(other).not.toContain(lichess);
+	});
+	// chaal:end
 });
+
+describe("noindex header middleware", () => {
+	it("says noindex, nofollow in the response's headers", async () => {
+		const { noindexHeaderMiddleware } = await import("@/middleware/robots");
+		const result = (await stepOf(
+			noindexHeaderMiddleware,
+			"server",
+		)({ next: async () => ({ response: new Response("ok") }) })) as { response: Response };
+		expect(result.response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+	});
+});
+
+describe("Sentry request middleware", () => {
+	it("passes results through, and reports an escaping error as unhandled before rethrowing it", async () => {
+		const captureException = vi.fn();
+		vi.doMock("@sentry/tanstackstart-react", () => ({ captureException }));
+		try {
+			const { sentryRequestMiddleware } = await import("@/middleware/sentry");
+			const step = stepOf(sentryRequestMiddleware, "server");
+			expect(await step({ next: async () => "ok" })).toBe("ok");
+			expect(captureException).not.toHaveBeenCalled();
+			const boom = new Error("boom");
+			await expect(
+				Promise.resolve(
+					step({
+						next: async () => {
+							throw boom;
+						},
+					}),
+				),
+			).rejects.toBe(boom);
+			expect(captureException).toHaveBeenCalledWith(boom, {
+				mechanism: { type: "auto.middleware.tanstackstart.request", handled: false },
+			});
+		} finally {
+			vi.doUnmock("@sentry/tanstackstart-react");
+		}
+	});
+});
+
+// apps:start
+describe("short-link middleware (decision 0191)", () => {
+	it("hands the link's answer for the path's decoded slug to the route, and a malformed or missing slug as none", async () => {
+		const shortLinkResponse = vi.fn(async (_db: unknown, slug: string) =>
+			slug ? new Response(null, { status: 302, headers: { location: `https://target.example/${slug}` } }) : null,
+		);
+		vi.doMock("@/server/apps/links/redirect", () => ({ shortLinkResponse }));
+		vi.doMock("@/server/auth/client-ip", () => ({
+			trustedClientIp: () => "203.0.113.9",
+			clientIpHash: (ip: string) => `hash:${ip}`,
+		}));
+		try {
+			const { shortLinkMiddleware } = await import("@/middleware/short-links");
+			const step = stepOf(shortLinkMiddleware, "server");
+			const answer = async (path: string) => {
+				const next = vi.fn(async (options: { context: { shortLink: Response | null } }) => options.context.shortLink);
+				return (await step({ request: new Request(`https://app.example${path}`), next })) as Response | null;
+			};
+			expect((await answer("/ne/l/caf%C3%A9/"))?.headers.get("location")).toBe("https://target.example/café");
+			expect(shortLinkResponse).toHaveBeenLastCalledWith(
+				expect.anything(),
+				"café",
+				expect.any(Request),
+				"hash:203.0.113.9",
+			);
+			expect(await answer("/l/%E0")).toBeNull();
+			expect(await answer("/l/")).toBeNull();
+			expect(shortLinkResponse).toHaveBeenLastCalledWith(
+				expect.anything(),
+				"",
+				expect.any(Request),
+				"hash:203.0.113.9",
+			);
+		} finally {
+			vi.doUnmock("@/server/apps/links/redirect");
+			vi.doUnmock("@/server/auth/client-ip");
+		}
+	});
+});
+// apps:end

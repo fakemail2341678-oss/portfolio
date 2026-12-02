@@ -215,11 +215,15 @@ function PuzzleFacts({ puzzle }: { puzzle: ChaalPuzzle }) {
 	);
 }
 
-/** The panel's foot: the actions under a heavy rule, level with the board's foot from `lg`. */
+/**
+ * The panel's foot: the actions under a heavy rule, level with the board's foot from `lg`. They turn
+ * on and off with the trainer's beats (the opponent's move 600 ms after the page opens, each reply),
+ * so they switch at once: a label caught half faded in is a label without its contrast.
+ */
 function PuzzleActions({ children }: { children: ReactNode }) {
 	return (
 		<div
-			className="flex flex-wrap items-center gap-2 border-ch-ink border-t-2 pt-3 *:max-sm:flex-1"
+			className="flex flex-wrap items-center gap-2 border-ch-ink border-t-2 pt-3 *:transition-none *:max-sm:flex-1"
 			data-testid="chaal-puzzle-actions"
 		>
 			{children}

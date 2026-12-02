@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { getAccountSecurity, getAuthFeatures, getSession, listMySessions, stopImpersonating } from "@/functions/auth";
+import { FRESH } from "@/lib/query";
 import { SESSION_STALE_MS } from "@/lib/session";
 import { authKeys } from "./keys";
 
@@ -17,12 +18,16 @@ export const sessionQueryOptions = () =>
 export const authFeaturesQueryOptions = () =>
 	queryOptions({ queryKey: authKeys.features, queryFn: () => getAuthFeatures(), staleTime: Number.POSITIVE_INFINITY });
 
+/**
+ * The account page's sessions: fresh as a page's data, so hydration on a slow machine does not ask
+ * again (decision 0306); ending a session invalidates it.
+ */
 export const accountSessionsQueryOptions = () =>
-	queryOptions({ queryKey: authKeys.sessions, queryFn: () => listMySessions(), staleTime: 0 });
+	queryOptions({ queryKey: authKeys.sessions, queryFn: () => listMySessions(), staleTime: FRESH.page });
 
 /** Password, Google and two-factor state for the account page's security sections. */
 export const accountSecurityQueryOptions = () =>
-	queryOptions({ queryKey: authKeys.security, queryFn: () => getAccountSecurity(), staleTime: 0 });
+	queryOptions({ queryKey: authKeys.security, queryFn: () => getAccountSecurity(), staleTime: FRESH.page });
 
 /** The auth feature's writes that go through the write hook (the rest are Better Auth's client). */
 export const authMutations = {

@@ -1,0 +1,218 @@
+[
+	{
+		"label": "typecheck-cold",
+		"command": "pnpm typecheck",
+		"startedAt": "2026-12-02T12:14:30.579Z",
+		"wallMs": 25081,
+		"exitCode": 0,
+		"peakTreeMb": 3871,
+		"peakProcesses": 7,
+		"leastFreeMb": 1658,
+		"busyBeforePercent": 4,
+		"samples": 16,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "typecheck-warm",
+		"command": "pnpm typecheck",
+		"startedAt": "2026-12-02T12:14:56.784Z",
+		"wallMs": 2719,
+		"exitCode": 0,
+		"peakTreeMb": 1002,
+		"peakProcesses": 5,
+		"leastFreeMb": 4445,
+		"busyBeforePercent": 36,
+		"samples": 2,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "knip",
+		"command": "pnpm knip",
+		"startedAt": "2026-12-02T12:15:13.762Z",
+		"wallMs": 6182,
+		"exitCode": 0,
+		"peakTreeMb": 647,
+		"peakProcesses": 4,
+		"leastFreeMb": 4684,
+		"busyBeforePercent": 33,
+		"samples": 4,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "i18n-check",
+		"command": "pnpm i18n:check",
+		"startedAt": "2026-12-02T12:15:21.054Z",
+		"wallMs": 6450,
+		"exitCode": 0,
+		"peakTreeMb": 707,
+		"peakProcesses": 4,
+		"leastFreeMb": 4814,
+		"busyBeforePercent": 6,
+		"samples": 4,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "test",
+		"command": "pnpm exec vitest run --project unit --project components --project server --reporter=default --reporter=json --outputFile.json=.data/audit/vitest-after.json",
+		"startedAt": "2026-12-02T12:15:28.621Z",
+		"wallMs": 133069,
+		"exitCode": 0,
+		"peakTreeMb": 3938,
+		"peakProcesses": 6,
+		"leastFreeMb": 1599,
+		"busyBeforePercent": 17,
+		"samples": 83,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "test-coverage",
+		"command": "pnpm test:coverage",
+		"startedAt": "2026-12-02T12:17:42.823Z",
+		"wallMs": 170288,
+		"exitCode": 0,
+		"peakTreeMb": 4059,
+		"peakProcesses": 7,
+		"leastFreeMb": 1155,
+		"busyBeforePercent": 13,
+		"samples": 107,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "storybook",
+		"command": "pnpm test:storybook",
+		"startedAt": "2026-12-02T12:20:34.235Z",
+		"wallMs": 189795,
+		"exitCode": 0,
+		"peakTreeMb": 4131,
+		"peakProcesses": 16,
+		"leastFreeMb": 1272,
+		"busyBeforePercent": 15,
+		"samples": 118,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "build",
+		"command": "pnpm build",
+		"startedAt": "2026-12-02T12:23:45.168Z",
+		"wallMs": 138769,
+		"exitCode": 0,
+		"peakTreeMb": 4713,
+		"peakProcesses": 4,
+		"leastFreeMb": 796,
+		"busyBeforePercent": 11,
+		"samples": 88,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "bundle",
+		"command": "node scripts/check-bundle.ts",
+		"startedAt": "2026-12-02T12:26:05.755Z",
+		"wallMs": 2886,
+		"exitCode": 0,
+		"peakTreeMb": 77,
+		"peakProcesses": 2,
+		"leastFreeMb": 5490,
+		"busyBeforePercent": 7,
+		"samples": 1,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "build-storybook",
+		"command": "pnpm build-storybook",
+		"startedAt": "2026-12-02T12:26:09.780Z",
+		"wallMs": 38614,
+		"exitCode": 0,
+		"peakTreeMb": 2158,
+		"peakProcesses": 7,
+		"leastFreeMb": 3374,
+		"busyBeforePercent": 6,
+		"samples": 24,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "e2e",
+		"command": "pnpm exec playwright test --reporter=list,json",
+		"startedAt": "2026-12-02T12:26:49.510Z",
+		"wallMs": 3875946,
+		"exitCode": 0,
+		"peakTreeMb": 4117,
+		"peakProcesses": 30,
+		"leastFreeMb": 1558,
+		"busyBeforePercent": 31,
+		"samples": 2398,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	},
+	{
+		"label": "check",
+		"command": "pnpm check",
+		"startedAt": "2026-12-02T14:06:26.541Z",
+		"wallMs": 2950,
+		"exitCode": 0,
+		"peakTreeMb": 506,
+		"peakProcesses": 5,
+		"leastFreeMb": 4804,
+		"busyBeforePercent": 6,
+		"samples": 2,
+		"machine": {
+			"platform": "win32 10.0.26300",
+			"node": "v24.11.0",
+			"threads": 12,
+			"memoryMb": 12012
+		}
+	}
+]

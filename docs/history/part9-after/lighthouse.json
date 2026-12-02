@@ -1,0 +1,547 @@
+{
+	"generated": "node scripts/audit/lighthouse.ts",
+	"setup": "Lighthouse 13, mobile, simulated throttling, through a local HTTP/2 proxy with brotli, on the e2e harness's production build",
+	"runsPerPage": 3,
+	"results": [
+		{
+			"page": "/",
+			"runs": [
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1114,
+					"lcp": 1114,
+					"tbt": 94,
+					"cls": 0
+				},
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1105,
+					"lcp": 1105,
+					"tbt": 93,
+					"cls": 0
+				},
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1115,
+					"lcp": 1115,
+					"tbt": 96,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 99,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1114,
+				"lcp": 1114,
+				"tbt": 94,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/ne",
+			"runs": [
+				{
+					"performance": 98,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1099,
+					"lcp": 1099,
+					"tbt": 175,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1096,
+					"lcp": 1096,
+					"tbt": 88,
+					"cls": 0
+				},
+				{
+					"performance": 98,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1093,
+					"lcp": 1093,
+					"tbt": 159,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 98,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1096,
+				"lcp": 1096,
+				"tbt": 159,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/work",
+			"runs": [
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1111,
+					"lcp": 1111,
+					"tbt": 98,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1098,
+					"lcp": 1098,
+					"tbt": 81,
+					"cls": 0
+				},
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1093,
+					"lcp": 1093,
+					"tbt": 99,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 99,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1098,
+				"lcp": 1098,
+				"tbt": 98,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/work/taskline",
+			"runs": [
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1102,
+					"lcp": 1102,
+					"tbt": 118,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1109,
+					"lcp": 1109,
+					"tbt": 71,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1102,
+					"lcp": 1102,
+					"tbt": 85,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 100,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1102,
+				"lcp": 1102,
+				"tbt": 85,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/about",
+			"runs": [
+				{
+					"performance": 93,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1085,
+					"lcp": 3185,
+					"tbt": 62,
+					"cls": 0
+				},
+				{
+					"performance": 93,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1091,
+					"lcp": 3191,
+					"tbt": 79,
+					"cls": 0
+				},
+				{
+					"performance": 93,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1091,
+					"lcp": 3191,
+					"tbt": 67,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 93,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1091,
+				"lcp": 3191,
+				"tbt": 67,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/journal",
+			"runs": [
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1088,
+					"lcp": 1088,
+					"tbt": 58,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1098,
+					"lcp": 1098,
+					"tbt": 67,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1087,
+					"lcp": 1087,
+					"tbt": 57,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 100,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1088,
+				"lcp": 1088,
+				"tbt": 58,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/contact",
+			"runs": [
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1108,
+					"lcp": 1108,
+					"tbt": 62,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1100,
+					"lcp": 1100,
+					"tbt": 55,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1115,
+					"lcp": 1115,
+					"tbt": 51,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 100,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1108,
+				"lcp": 1108,
+				"tbt": 55,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/apps",
+			"runs": [
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1131,
+					"lcp": 1131,
+					"tbt": 44,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1119,
+					"lcp": 1119,
+					"tbt": 46,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1129,
+					"lcp": 1129,
+					"tbt": 49,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 100,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1129,
+				"lcp": 1129,
+				"tbt": 46,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/app/taskline",
+			"runs": [
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1094,
+					"lcp": 1094,
+					"tbt": 68,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1098,
+					"lcp": 1098,
+					"tbt": 69,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1093,
+					"lcp": 1093,
+					"tbt": 68,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 100,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1094,
+				"lcp": 1094,
+				"tbt": 68,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/app/marquee",
+			"runs": [
+				{
+					"performance": 79,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1320,
+					"lcp": 4736,
+					"tbt": 226,
+					"cls": 0
+				},
+				{
+					"performance": 74,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1297,
+					"lcp": 5347,
+					"tbt": 294,
+					"cls": 0
+				},
+				{
+					"performance": 76,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1305,
+					"lcp": 5289,
+					"tbt": 252,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 76,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1305,
+				"lcp": 5289,
+				"tbt": 252,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/app/chaal",
+			"runs": [
+				{
+					"performance": 98,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1137,
+					"lcp": 1137,
+					"tbt": 140,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1144,
+					"lcp": 1144,
+					"tbt": 90,
+					"cls": 0
+				},
+				{
+					"performance": 98,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1135,
+					"lcp": 1135,
+					"tbt": 148,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 98,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1137,
+				"lcp": 1137,
+				"tbt": 140,
+				"cls": 0
+			}
+		},
+		{
+			"page": "/app/kharcha",
+			"runs": [
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1150,
+					"lcp": 1150,
+					"tbt": 118,
+					"cls": 0
+				},
+				{
+					"performance": 99,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1141,
+					"lcp": 1141,
+					"tbt": 93,
+					"cls": 0
+				},
+				{
+					"performance": 100,
+					"accessibility": 100,
+					"bestPractices": 100,
+					"seo": 100,
+					"fcp": 1125,
+					"lcp": 1125,
+					"tbt": 69,
+					"cls": 0
+				}
+			],
+			"median": {
+				"performance": 99,
+				"accessibility": 100,
+				"bestPractices": 100,
+				"seo": 100,
+				"fcp": 1141,
+				"lcp": 1141,
+				"tbt": 93,
+				"cls": 0
+			}
+		}
+	]
+}

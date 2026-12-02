@@ -44,6 +44,7 @@
 		"portfolio:screens": "node scripts/portfolio-screens.ts",
 		"portfolio:og": "node scripts/portfolio-screens.ts --og",
 		"standard": "node scripts/standard.ts",
+		"docs:index": "node scripts/docs-index.ts",
 		"gates": "node scripts/gates.ts",
 		"gates:clean": "node scripts/gates.ts --clean",
 		"test:coverage": "vitest run --project unit --project components --project server --coverage && node scripts/coverage-report.ts",

@@ -811,7 +811,13 @@ test.describe("Marquee's curation", () => {
 		const count = await page.getByTestId("marquee-layout-rail").count();
 		for (let step = 0; step < count; step += 1) await page.keyboard.press("Alt+ArrowUp");
 		await expect(page.getByTestId("marquee-layout-rail").first()).toContainText("Flow picks");
+		// The save's answer, not only its button: disabled while it is sent too, and leaving then cut
+		// it off before it committed on a real Postgres (CI, after Task 127).
+		const saved = page.waitForResponse(
+			(response) => response.url().includes("/_serverFn/") && response.request().method() === "POST",
+		);
 		await page.getByTestId("marquee-layout-save").click();
+		expect((await saved).ok()).toBe(true);
 		await expect(page.getByTestId("marquee-layout-save")).toBeDisabled();
 
 		await page.goto("/app/marquee");
@@ -823,10 +829,12 @@ test.describe("Marquee's curation", () => {
 		// Deleting it takes the page and the rail.
 		await page.goto("/admin/marquee/collections");
 		await page.waitForLoadState("networkidle");
+		// Its own row: the table lists the oldest first, and other flows may have made one before it.
 		await page
 			.getByTestId("marquee-collections-table")
+			.getByRole("row")
+			.filter({ hasText: "/c/flow-picks" })
 			.getByRole("button", { name: /actions/i })
-			.first()
 			.click();
 		await page.getByRole("menuitem", { name: "Delete" }).click();
 		await page.getByRole("button", { name: "Delete" }).last().click();

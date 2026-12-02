@@ -116,7 +116,7 @@ A service test runs against a real Postgres (PGlite, `createTestDb`); components
 
 - **Stories** sit beside the component (`test-crud.stories.tsx`) and run in Chrome twice, en/light and ne/dark, with axe.
 - **Messages:** every string in both `messages/en.json` and `messages/ne.json`, named `<feature>_<part>_<name>`, called at render time as `m.key()`. Never in a module-level constant: on the server it would freeze the first request's language.
-- **Docs:** the area's guide moves in the same commit, and a non-obvious choice gets a numbered entry in `docs/decisions.md`.
+- **Docs:** the area's guide moves in the same commit, and a non-obvious choice gets a numbered entry in `docs/decisions.md`, and `pnpm docs:index` rewrites its index (a test fails when it is behind).
 
 ## Tables and filters
 

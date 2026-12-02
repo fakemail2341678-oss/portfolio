@@ -55,31 +55,32 @@ One command for every gate, cheapest first: typecheck, check, knip, i18n, test, 
 
 ### How long the gates take
 
-Every suite whole, on the owner's machine (12 threads, 11.7 GB, about 5.3 GB free with an editor open), 2026-11-15, measured with `scripts/audit/measure.ts` as the baseline was (0295, 0296). "Least free" is the machine's free memory at its lowest.
+Every suite whole, on the owner's machine (12 threads, 11.7 GB), measured with `scripts/audit/measure.ts` as the baseline was: Task 98's baseline (0295), after Task 99's fast gates (2026-11-15, 0296), and at the end of Part 9 (2026-12-02, Task 127a, 0365; its records are in `docs/history/part9-after/`). "Least free" is the machine's free memory at its lowest in the last run.
 
-| Gate | Before (Task 98) | Now | Least free | What ran |
-| --- | ---: | ---: | ---: | --- |
-| `pnpm typecheck`, no cache | 1 min 45 s | 1 min 13 s | 1,535 MB | Compiling the messages is 55 s of it, `tsc` 14 s |
-| `pnpm typecheck`, nothing changed | 58 s | 2 s | 4,555 MB | |
-| `pnpm check` | 15 s | 8 s | | Not changed |
-| `pnpm knip` | 7 s | 5 s | | Not changed |
-| `pnpm i18n:check` | 6 s | 6 s | | Not changed |
-| `pnpm test` | 3 min 26 s | 1 min 44 s | 1,653 MB | 208 files, 2,538 tests (207 and 2,534 before, plus the workers' own) |
-| `pnpm test:storybook`, both passes | 1 min 48 s, 39 MB free | 2 min 49 s at one page, 1 min 49 s at two | 1,650 MB | 2 × 77 files, 2 × 394 stories, as before |
-| `pnpm build` | 1 min 34 s | 1 min 46 s | 957 MB | Not changed |
-| the bundle budget | 2 s | 2 s | | 227 routes |
-| `pnpm build-storybook` | 1 min 16 s | 1 min 18 s | 2,839 MB | Not changed |
-| the e2e server (build, database, start) | 1 min 8 s | 1 min 19 s; 8 s when the build is cached | | |
-| `pnpm test:e2e`, two workers, ten shards | 73 min 26 s | 61 min 31 s | 1,938 MB | 3,832 tests as before (3,624 review checks, 208 flows); none failed, none flaky |
+| Gate | Task 98 | Task 99 | Task 127a | Least free | What ran last |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `pnpm typecheck`, no cache | 1 min 45 s | 1 min 13 s | 25 s | 1,658 MB | The messages compiled and `tsc` 7 |
+| `pnpm typecheck`, nothing changed | 58 s | 2 s | 3 s | 4,445 MB | |
+| `pnpm check` | 15 s | 8 s | 3 s | 4,804 MB | |
+| `pnpm knip` | 7 s | 5 s | 6 s | | |
+| `pnpm i18n:check` | 6 s | 6 s | 6 s | | 7,458 messages |
+| `pnpm test` | 3 min 26 s | 1 min 44 s | 2 min 13 s | 1,599 MB | 313 files, 3,627 tests (207 and 2,534 in Task 98) |
+| `pnpm test:coverage` | 5 min 28 s | | 2 min 50 s | 1,155 MB | the same, with its floors |
+| `pnpm test:storybook`, both passes | 1 min 48 s, 39 MB free | 2 min 49 s at one page, 1 min 49 s at two | 3 min 10 s | 1,272 MB | 2 × 81 files, 2 × 423 tests (2 × 394 stories in Task 98) |
+| `pnpm build` | 1 min 34 s | 1 min 46 s | 2 min 19 s | 796 MB | brotli copies of every asset since 0353 |
+| the bundle budget | 2 s | 2 s | 3 s | | 234 routes |
+| `pnpm build-storybook` | 1 min 16 s | 1 min 18 s | 39 s | 3,374 MB | |
+| the e2e server (build, database, start) | 1 min 8 s | 1 min 19 s; 8 s when the build is cached | | | |
+| `pnpm test:e2e`, two workers | 73 min 26 s (ten shards) | 61 min 31 s (ten shards) | 64 min 35 s (one run) | 1,558 MB | 4,379 tests (3,816 review checks, 563 flows); 2 flaky, fixed (0365) |
 
-Everything but e2e: 9 min 13 s (11 min 17 s before). The full set: 72 minutes (86 before).
+Everything but e2e: 9 min 4 s at Task 127a (9 min 13 s at Task 99, 11 min 17 s at Task 98). The full set: 74 minutes (72 at Task 99, 86 at Task 98), for 4,379 e2e tests where there were 3,832.
 
 **Where the remaining time goes:**
 
 - **typecheck:** `tsc` 7 checks 5,886 files in 14 s with two checker threads (3.5 GB; four threads took 4.5 GB for 2 s less). The rest of a cold run is Paraglide compiling 7,227 messages, which now happens only when a message changed.
 - **test:** 101 s inside Vitest: half running tests, 30% importing, 9% building jsdom. The `server` project is 60 s of it at six workers, each file opening its own PGlite from the shared data directory. `kharcha-access`, 173 s of the old run, takes 7 s.
 - **test:storybook is bound by memory, not time.** A pass takes 84 s on one page, 50 s on two and 48 s on three, and holds 3.6, 4.5 and 5.4 GB: a page keeps what its story files loaded until Chrome collects it. With 5.3 GB free, the two-page run left 0.5 GB, so the rule gives one page there and two from 5.5 GB up. Before, four pages ran with 39 MB left, and runs were killed for it.
-- **test:e2e is its count.** 3,624 review checks at 1.83 s each (2.2 s before) on two workers are 55 of the 61 minutes; the flows are 6. A check is two page loads back to back (0.26 s to warm the fonts, 0.4 s measured), Playwright's 0.5 s wait for the network to go idle, axe (0.4 s; 0.8 s before), and 0.17 s for a new context with its sign-in. None of these can go without weakening a check. Half an hour would need a check under 0.9 s, or four workers (6.6 GB free).
+- **test:e2e is its count.** At Task 99, 3,624 review checks at 1.83 s each (2.2 s before) on two workers are 55 of the 61 minutes; the flows are 6. A check is two page loads back to back (0.26 s to warm the fonts, 0.4 s measured), Playwright's 0.5 s wait for the network to go idle, axe (0.4 s; 0.8 s before), and 0.17 s for a new context with its sign-in. None of these can go without weakening a check. Half an hour would need a check under 0.9 s, or four workers (6.6 GB free). At Task 127a, 3,816 checks at 1.71 s are 109 minutes of test time and the 563 flows 16.
 
 ## Patterns
 
@@ -156,7 +157,7 @@ One command, locally and in CI. Playwright runs `node e2e/harness/server.ts` (it
 
 | Command | Use |
 | --- | --- |
-| `pnpm test:e2e` | Everything (62 minutes with 2 workers on the owner's machine, 0296; CI splits it into 5 shards) |
+| `pnpm test:e2e` | Everything (65 minutes with 2 workers on the owner's machine, 0365; CI splits it into 5 shards) |
 | `pnpm test:e2e e2e/flows` / `--project=review -g "/admin"` | A folder, or tests whose title matches |
 | `node e2e/harness/server.ts` in another terminal | Keeps a server up: `pnpm test:e2e` reuses it locally (restart it after changing app code; `pnpm gates` does that itself, from the build hash the harness reports at `/e2e/run`) |
 | `E2E_SKIP_BUILD=1` | Reuse whatever `.output` holds, without the hash check |
@@ -248,7 +249,7 @@ Part 9's baseline (0295, `docs/history/part9-audit.md`) was taken with these, an
 Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don't reintroduce them.
 
 - **Radix menus in tests:** they open on pointer events. Use real clicks (Testing Library `userEvent`, puppeteer `page.click`), not `element.click()`.
-- **A developer's .env changed test results:** Vitest loads `.env`, and a PostHog key there failed the "without a key" tests locally (CI has no `.env`). `tests/setup/env.ts` sets the required values and removes the optional services' keys (PostHog, Sentry); a test that needs one uses `vi.stubEnv`.
+- **A developer's .env changed test results:** Vitest loads `.env`, and a PostHog key there failed the "without a key" tests locally (CI has no `.env`). `tests/setup/env.ts` sets the required values and removes the optional services' keys (PostHog, Sentry); a test that needs one uses `vi.stubEnv`. Since 0364 every outside service's key is off there (Resend, Google, Turnstile, Cloudinary, the breached-password check, the cron secret, the admin's seed): with Resend's, a Kharcha test sent real email through the developer's account. A new optional service adds its keys to `OFF`.
 - **Server functions run only inside the Start runtime.** Keep them as thin wrappers and test the plain functions in `src/server/**` they call.
 - **Browser scripts against dev:** a devtools SSE stream stays open (wait for `load`, not network idle), clicks must wait for hydration, and layout-shift numbers aren't meaningful (no font preloads in dev). Measure CLS on a production build.
 - **Component tests that load a route whose queries call server functions** (the portfolio's `_site` layout) `vi.mock` that functions module: function files import server code statically, which only Start's compiler strips from browser code (`tests/components/layout/section-headers.test.tsx`).
@@ -262,3 +263,8 @@ Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don'
 - **`--grep "/admin"` in Git Bash matches nothing:** it rewrites an argument that starts with `/` into a Windows path. Write `--grep "[/]admin"`, or use PowerShell.
 - **A test that quotes a strip marker is stripped too:** `pnpm strip-demo` acts on a layer's HTML-comment marker inside a string as on any other. Build the marker at run time (`tests/unit/learn.test.ts`, 0363).
 - **A shared file left with a layer that still used it:** `src/server/db/quota.ts` was shared by the apps, Taskline and Kharcha, then the portfolio and Marquee's admin came to import it, and a project that kept only the portfolio failed to build. `strip-markers.test.ts` now checks that every layer importing a shared file is on its list (0363).
+
+- **A failure only CI has** (0364): CI's e2e runs on a real Postgres and Linux Chrome, the harness locally on PGlite and Windows' Chrome. Reproduce both from Windows. Postgres: `docker run -d --name e2e-pg -e POSTGRES_USER=e2e -e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=e2e -p 5433:5432 postgres:17`, then `E2E_DATABASE_URL=postgresql://e2e:e2e@localhost:5433/e2e` before `pnpm exec playwright test` (the harness empties that database first). Linux Chrome: Playwright's image as a browser server (`MSYS_NO_PATHCONV=1 docker run -d --name pw -p 3555:3555 --init --ipc=host mcr.microsoft.com/playwright:v<version>-noble /bin/sh -c "npx -y playwright@<version> install chrome && npx -y playwright@<version> run-server --port 3555 --host 0.0.0.0"`, the version `@playwright/test`'s), then `PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3555/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>'`: the tests run here, the browser there, and it reaches the harness on this machine's localhost.
+- **A disabled Save is not a saved one:** a button disabled while its write is sent looks the same as one disabled after it. A flow that leaves the page next waits for the write's answer (`page.waitForResponse` on the `/_serverFn/` POST), or a real Postgres is still committing when the next page renders (Marquee's curation, 0364).
+- **A flow picks its own row, not the first:** the review seeds rows too (`e2e-review-picks`), and a CI shard runs the files in another order than a local run. Filter the table's rows by the text the flow wrote.
+- **The review's overflow names what widens the page** (0364): elements inside a box that clips or scrolls sideways come after the rest, so a table in its own scroll box no longer hides the element that made the page scroll.

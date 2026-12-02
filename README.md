@@ -119,7 +119,7 @@ A request goes through the server entry (Sentry, locale), request middleware (he
 | [Testing](docs/guides/testing.md) | Vitest, PGlite, Storybook, Playwright e2e and browser review |
 | [Observability](docs/guides/observability.md) | Logs, Sentry, PostHog, feature flags |
 | [Security](docs/guides/security.md) | Headers, CSP, CSRF, authorization, sanitizing |
-| [Deployment](docs/guides/deployment.md) | Vercel + Neon, migrations, cron |
+| [Deployment](docs/guides/deployment.md) | Coolify (Docker) or Vercel, Neon or Postgres, migrations, cron |
 | [Recipes](docs/guides/recipes.md) | Optional features: jobs, caching, rate limits, contact form, CSV, orgs, billing |
 | [New project](docs/guides/new-project.md) | `pnpm strip-demo`, renaming, first admin, your first feature |
 | [Portfolio](docs/guides/portfolio.md) | The portfolio at `/`: content, admin, media, the "Himal" design system <!-- @portfolio --> |
@@ -133,9 +133,9 @@ A request goes through the server entry (Sentry, locale), request middleware (he
 
 Security headers on every response, a nonce-based CSP on pages, CSRF checks on server functions, permission checks and input validation in every server function, server-side sanitizing of rich text, and verified image uploads. See [docs/guides/security.md](docs/guides/security.md).
 
-## Deployment (Vercel)
+## Deployment (Coolify or Vercel)
 
-Create a Neon database, set the variables above in Vercel (including `VITE_SITE_URL`, `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`), run `pnpm db:migrate` and `pnpm db:seed admin` against it, and deploy. Steps, cron and release checks: [docs/guides/deployment.md](docs/guides/deployment.md).
+Production runs as a Docker image (`Dockerfile`) on a VPS with Coolify (decision 0344); `pnpm build` still produces Vercel's output on Vercel. Create a Neon (or any Postgres) database, set the variables above in the host's environment (including `VITE_SITE_URL`, `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`), run `pnpm db:migrate` and `pnpm db:seed admin` against it, and deploy. Steps, cron and release checks: [docs/guides/deployment.md](docs/guides/deployment.md).
 
 ## Scripts
 
@@ -152,15 +152,21 @@ Create a Neon database, set the variables above in Vercel (including `VITE_SITE_
 | `pnpm typecheck` | TypeScript in strict mode, no emit (the native TypeScript 7 compiler, incremental). |
 | `pnpm check` | Biome lint + format check. Warnings fail the run. |
 | `pnpm check:fix` | Apply Biome fixes and formatting. |
+| `pnpm standard` | The standard's rules (folders, names, the one way for each thing) on the whole tree in two seconds; any deviation fails. `<file>` checks one file. |
+| `pnpm docs:index` | Rewrite the index of `docs/decisions.md` from its headings (a test fails when it is behind). |
 | `pnpm knip` | Report unused files, exports, types and dependencies (`knip.json`). |
 | `pnpm test` | Run the unit, component and server tests once (Vitest projects `unit`, `components` and `server`). |
 | `pnpm test:watch` | Run the same three projects in watch mode. |
-| `pnpm test:coverage` | The same run with v8 coverage (`coverage/`, HTML included), then a per-area table. |
+| `pnpm test:coverage` | The same run with v8 coverage (`coverage/`, HTML included), then a per-area table; fails under a floor of `vitest.config.ts`. |
+| `pnpm test:mutation` | Stryker on the money code, the list contract and access (`--mutate <glob>` narrows; not in CI). |
+| `pnpm test:load` | The hottest public endpoints against their p95 budgets, on a running harness server. |
+| `pnpm test:visual` | Visual snapshots of the kit and the portfolio (images per platform; kept off CI). |
 | `pnpm test:storybook` | Render every story in headless Chrome, twice (English/light, then Nepali/dark), run play functions and fail on any a11y violation. Uses the installed Chrome. |
 | `pnpm test:e2e` | Build and start a production server (in-memory PGlite, emails captured by a fake Resend API), then run the flows (sign-up, sign-in code, password reset, Test CRUD, permissions, no-JS lists) and the browser review of every page in en/ne × light/dark × 390/768/1280. Uses the installed Chrome. |
 | `pnpm db:generate` | Generate a SQL migration in `drizzle/` from schema changes. |
 | `pnpm db:migrate` | Apply pending migrations (uses `DATABASE_URL_UNPOOLED` if set). |
 | `pnpm db:check` | Check the migrations in `drizzle/` for consistency. |
+| `pnpm db:lint` | Lint new migrations' SQL and say if a shipped one changed; `--ship` records new ones. |
 | `pnpm db:studio` | Open Drizzle Studio. |
 | `pnpm db:seed <name|all>` | The one entry for every seed (`--help` lists them; `--reset`, `--volume`; `docs/guides/database.md`, "Seeds"). The ones below are its names. |
 | `pnpm db:seed admin` | Create the first admin user (flags or `ADMIN_*` env vars), or make an existing account one. |
@@ -184,7 +190,7 @@ Create a Neon database, set the variables above in Vercel (including `VITE_SITE_
 
 ## CI and git hooks
 
-GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, check, knip, a schema-vs-migrations check, test, test:storybook, test:e2e (5 shards, on Postgres), build and build-storybook on every pull request and push to `main`. `pnpm install` installs git hooks (`lefthook.yml`): Biome on staged files before a commit, typecheck and unused-dependency checks before a push. Dependabot opens grouped update PRs weekly. Version pinning rules: decision 0119.
+GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, check, knip, a schema-vs-migrations check, test, test:storybook, test:e2e (5 shards, on Postgres), build and build-storybook on every pull request and push to `main`; `.github/workflows/security.yml` runs `pnpm audit`, gitleaks and CodeQL. `pnpm install` installs git hooks (`lefthook.yml`): Biome on staged files before a commit, typecheck and unused-dependency checks before a push. Dependabot opens grouped update PRs weekly. Version pinning rules: decision 0119.
 
 ## Testing
 

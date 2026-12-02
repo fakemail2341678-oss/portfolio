@@ -293,6 +293,17 @@ html[data-section="kharcha"] ::selection {
 	background: transparent;
 }
 
+/*
+ * Out of sight only once the step is in the page, and by opacity, never visibility (0364, 0365):
+ * hidden as the step was asked for, the focused Edit split blurred while the lazy step loaded;
+ * and coming back from visibility: hidden, a button with transition-all is still hidden at the
+ * first instant of its inherited visibility's transition, so the step's focus() on it did nothing.
+ * Kept transparent, it keeps the focus; the step's overlay and its aria-hidden cover the rest.
+ */
+body:has([data-kh-split-step]) .kh-under-split {
+	opacity: 0;
+}
+
 /* The motion rule: transform, opacity and colour only, one ease, nothing under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
 	html[data-section="kharcha"] .kh-ease {

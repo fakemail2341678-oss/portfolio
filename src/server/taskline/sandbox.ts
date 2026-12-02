@@ -595,11 +595,10 @@ async function seedConversation(
 			createdAt: new Date(now - comment.minutes * 60_000),
 		});
 	}
-	const [secondTask, firstTask, project] = await Promise.all([
-		tasks.getById(tx, projectId, second),
-		tasks.getById(tx, projectId, first),
-		tx.select().from(tlProject).where(eq(tlProject.id, projectId)),
-	]);
+	// One after another: a transaction's one connection runs one query at a time (pg 9 refuses more).
+	const secondTask = await tasks.getById(tx, projectId, second);
+	const firstTask = await tasks.getById(tx, projectId, first);
+	const project = await tx.select().from(tlProject).where(eq(tlProject.id, projectId));
 	const key = project[0]?.key ?? SAMPLE_KEY;
 	const name = project[0]?.name ?? "";
 	await tx.insert(tlNotification).values([

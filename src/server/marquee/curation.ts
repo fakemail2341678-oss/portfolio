@@ -34,13 +34,16 @@ export type Curation = {
 	rails: ReadonlyArray<RailRow>;
 };
 
+/**
+ * Every curated row. One query after another: a layout's save reads them inside its transaction,
+ * whose one connection can't run two at once (pg queues them, deprecated for pg 9; CI's Postgres
+ * warned of it, after Task 127). Outside one, the cached read (`controls.curation`) runs it every 30 s.
+ */
 export async function loadCuration(db: Db): Promise<Curation> {
-	const [billboards, collections, items, rails] = await Promise.all([
-		db.select().from(pdBillboard).orderBy(asc(pdBillboard.position), asc(pdBillboard.createdAt)),
-		db.select().from(pdCollection).orderBy(asc(pdCollection.createdAt)),
-		db.select().from(pdCollectionItem).orderBy(asc(pdCollectionItem.position)),
-		db.select().from(pdRail).orderBy(asc(pdRail.position)),
-	]);
+	const billboards = await db.select().from(pdBillboard).orderBy(asc(pdBillboard.position), asc(pdBillboard.createdAt));
+	const collections = await db.select().from(pdCollection).orderBy(asc(pdCollection.createdAt));
+	const items = await db.select().from(pdCollectionItem).orderBy(asc(pdCollectionItem.position));
+	const rails = await db.select().from(pdRail).orderBy(asc(pdRail.position));
 	return {
 		billboards,
 		rails,

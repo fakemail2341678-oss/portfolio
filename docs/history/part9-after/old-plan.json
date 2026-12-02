@@ -1,0 +1,297 @@
+{
+	"generated": "node scripts/audit/old-plan.ts",
+	"rows": [
+		{
+			"part": "1",
+			"task": "1",
+			"name": "Scaffold and tooling",
+			"files": 81,
+			"lines": 10531,
+			"coverage": null,
+			"counts": {},
+			"closes": "99, 100, 103"
+		},
+		{
+			"part": "1",
+			"task": "2",
+			"name": "Environment validation",
+			"files": 4,
+			"lines": 412,
+			"coverage": null,
+			"counts": {},
+			"closes": "103"
+		},
+		{
+			"part": "1",
+			"task": "3",
+			"name": "Database",
+			"files": 64,
+			"lines": 5305,
+			"coverage": null,
+			"counts": {
+				"files with timers": 3
+			},
+			"closes": "104"
+		},
+		{
+			"part": "1",
+			"task": "4",
+			"name": "Internationalisation",
+			"files": 6,
+			"lines": 760,
+			"coverage": null,
+			"counts": {},
+			"closes": "100, 110"
+		},
+		{
+			"part": "1",
+			"task": "5",
+			"name": "Router, SSR and server functions",
+			"files": 30,
+			"lines": 1644,
+			"coverage": null,
+			"counts": {
+				"routes reading with no loader": 1,
+				"silent catches": 1
+			},
+			"closes": "103, 106"
+		},
+		{
+			"part": "1",
+			"task": "6",
+			"name": "Email",
+			"files": 13,
+			"lines": 1245,
+			"coverage": null,
+			"counts": {},
+			"closes": "103, 110"
+		},
+		{
+			"part": "1",
+			"task": "7",
+			"name": "Authentication",
+			"files": 57,
+			"lines": 4013,
+			"coverage": null,
+			"counts": {
+				"POST without a validator": 1,
+				"effects": 2
+			},
+			"closes": "103, 110"
+		},
+		{
+			"part": "1",
+			"task": "8–9",
+			"name": "Form system",
+			"files": 33,
+			"lines": 4155,
+			"coverage": null,
+			"counts": {
+				"effects": 8,
+				"double casts": 1,
+				"files with key handlers": 3
+			},
+			"closes": "107"
+		},
+		{
+			"part": "1",
+			"task": "10",
+			"name": "State and reactive data",
+			"files": 25,
+			"lines": 1818,
+			"coverage": null,
+			"counts": {
+				"effects": 1,
+				"double casts": 2,
+				"files with timers": 1
+			},
+			"closes": "105, 106"
+		},
+		{
+			"part": "1",
+			"task": "11–12",
+			"name": "Test CRUD",
+			"files": 29,
+			"lines": 1917,
+			"coverage": null,
+			"counts": {},
+			"closes": "110"
+		},
+		{
+			"part": "1",
+			"task": "13",
+			"name": "Observability",
+			"files": 12,
+			"lines": 816,
+			"coverage": null,
+			"counts": {
+				"silent catches": 2
+			},
+			"closes": "103"
+		},
+		{
+			"part": "1",
+			"task": "14–15",
+			"name": "Storybook and tests",
+			"files": 120,
+			"lines": 7049,
+			"coverage": null,
+			"counts": {},
+			"closes": "99, 123"
+		},
+		{
+			"part": "2",
+			"task": "18",
+			"name": "Page building blocks",
+			"files": 57,
+			"lines": 4036,
+			"coverage": null,
+			"counts": {
+				"effects": 8,
+				"files with timers": 2
+			},
+			"closes": "107"
+		},
+		{
+			"part": "2",
+			"task": "19",
+			"name": "Filters, search params, tables",
+			"files": 13,
+			"lines": 1871,
+			"coverage": null,
+			"counts": {
+				"effects": 3,
+				"files with key handlers": 2
+			},
+			"closes": "106"
+		},
+		{
+			"part": "2",
+			"task": "20",
+			"name": "RBAC",
+			"files": 23,
+			"lines": 2080,
+			"coverage": null,
+			"counts": {},
+			"closes": "110"
+		},
+		{
+			"part": "2",
+			"task": "21",
+			"name": "Attachments",
+			"files": 12,
+			"lines": 1250,
+			"coverage": null,
+			"counts": {
+				"effects": 2
+			},
+			"closes": "110"
+		},
+		{
+			"part": "2",
+			"task": "22",
+			"name": "SEO",
+			"files": 8,
+			"lines": 433,
+			"coverage": null,
+			"counts": {
+				"double casts": 1
+			},
+			"closes": "106, 110"
+		},
+		{
+			"part": "2",
+			"task": "23",
+			"name": "Module examples and /dev",
+			"files": 60,
+			"lines": 4773,
+			"coverage": null,
+			"counts": {
+				"POST without a validator": 4,
+				"writes to make optimistic": 7,
+				"effects": 1,
+				"files with timers": 2
+			},
+			"closes": "109"
+		},
+		{
+			"part": "3",
+			"task": "28",
+			"name": "Server routes, health, request tracing",
+			"files": 35,
+			"lines": 2367,
+			"coverage": null,
+			"counts": {
+				"silent catches": 10,
+				"files with timers": 2
+			},
+			"closes": "103"
+		},
+		{
+			"part": "3",
+			"task": "29–30",
+			"name": "Account, audit log, admin users",
+			"files": 31,
+			"lines": 2666,
+			"coverage": null,
+			"counts": {
+				"effects": 2
+			},
+			"closes": "110"
+		},
+		{
+			"part": "4",
+			"task": "36–37",
+			"name": "Shells and the admin kit",
+			"files": 4,
+			"lines": 277,
+			"coverage": null,
+			"counts": {},
+			"closes": "107"
+		},
+		{
+			"part": "4",
+			"task": "38",
+			"name": "The CRUD standard",
+			"files": 8,
+			"lines": 1097,
+			"coverage": null,
+			"counts": {
+				"effects": 5,
+				"files with timers": 1
+			},
+			"closes": "100, 105"
+		},
+		{
+			"part": "4",
+			"task": "39–40",
+			"name": "Portfolio and media",
+			"files": 175,
+			"lines": 13032,
+			"coverage": null,
+			"counts": {
+				"writes to make optimistic": 3,
+				"routes reading with no loader": 2,
+				"effects": 2,
+				"files with timers": 1,
+				"files with key handlers": 1
+			},
+			"closes": "120–122"
+		},
+		{
+			"part": "4",
+			"task": "41–44",
+			"name": "Apps platform, Notes, Links, Habits, Forms",
+			"files": 108,
+			"lines": 9508,
+			"coverage": null,
+			"counts": {
+				"POST without a validator": 2,
+				"writes to make optimistic": 6,
+				"silent catches": 1,
+				"files with key handlers": 1
+			},
+			"closes": "111"
+		}
+	]
+}

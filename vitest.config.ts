@@ -91,7 +91,7 @@ export default defineConfig({
 				"src/server/*.ts": { lines: 94, branches: 85, functions: 99 },
 				"src/lib/**": { lines: 90, branches: 85, functions: 86 },
 				"src/hooks/**": { lines: 89, branches: 89, functions: 87 },
-				"src/middleware/**": { lines: 88, branches: 86, functions: 85 },
+				"src/middleware/**": { lines: 99, branches: 92, functions: 99 },
 				"src/components/**": { lines: 62, branches: 45, functions: 58 },
 				"src/features/!(taskline|marquee|chaal|kharcha|portfolio|apps|dev)/**": {
 					lines: 32,

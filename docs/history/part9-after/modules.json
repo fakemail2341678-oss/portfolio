@@ -1,0 +1,817 @@
+{
+	"generated": "node scripts/audit/modules.ts",
+	"modules": [
+		{
+			"file": "src/server/chaal/lichess/schemas.ts",
+			"lines": 2047,
+			"exports": 53,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/server/chaal/lichess/client.ts",
+			"lines": 366,
+			"exports": 6,
+			"importedBy": 0,
+			"timers": 1
+		},
+		{
+			"file": "src/lib/i18n/intl.ts",
+			"lines": 305,
+			"exports": 16,
+			"importedBy": 322,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/outbound.ts",
+			"lines": 287,
+			"exports": 3,
+			"importedBy": 4,
+			"timers": 3
+		},
+		{
+			"file": "src/server/env.ts",
+			"lines": 282,
+			"exports": 4,
+			"importedBy": 20,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/validation.ts",
+			"lines": 281,
+			"exports": 27,
+			"importedBy": 64,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/api-route.ts",
+			"lines": 277,
+			"exports": 4,
+			"importedBy": 6,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/stores/preferences.ts",
+			"lines": 248,
+			"exports": 13,
+			"importedBy": 12,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/errors.ts",
+			"lines": 230,
+			"exports": 7,
+			"importedBy": 1,
+			"timers": 1
+		},
+		{
+			"file": "src/lib/crud/write.ts",
+			"lines": 227,
+			"exports": 9,
+			"importedBy": 24,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/csp-report.ts",
+			"lines": 222,
+			"exports": 5,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/request-scope.ts",
+			"lines": 215,
+			"exports": 13,
+			"importedBy": 6,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/errors.ts",
+			"lines": 203,
+			"exports": 12,
+			"importedBy": 178,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-shortcuts.ts",
+			"lines": 195,
+			"exports": 8,
+			"importedBy": 31,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/seo.ts",
+			"lines": 165,
+			"exports": 10,
+			"importedBy": 108,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/query.ts",
+			"lines": 164,
+			"exports": 6,
+			"importedBy": 123,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/i18n/date-only.ts",
+			"lines": 159,
+			"exports": 14,
+			"importedBy": 122,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/collection.ts",
+			"lines": 149,
+			"exports": 5,
+			"importedBy": 114,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/cron.ts",
+			"lines": 148,
+			"exports": 4,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/csv.ts",
+			"lines": 147,
+			"exports": 8,
+			"importedBy": 16,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/security-headers.ts",
+			"lines": 147,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/list/params.ts",
+			"lines": 132,
+			"exports": 12,
+			"importedBy": 42,
+			"timers": 0
+		},
+		{
+			"file": "src/server/log.ts",
+			"lines": 122,
+			"exports": 3,
+			"importedBy": 44,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/observability/scrub.ts",
+			"lines": 119,
+			"exports": 5,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/filters.ts",
+			"lines": 112,
+			"exports": 8,
+			"importedBy": 20,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/observability/analytics.ts",
+			"lines": 110,
+			"exports": 9,
+			"importedBy": 5,
+			"timers": 0
+		},
+		{
+			"file": "src/server/cache/lru.ts",
+			"lines": 108,
+			"exports": 1,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/schema.ts",
+			"lines": 107,
+			"exports": 5,
+			"importedBy": 34,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/http/csp.ts",
+			"lines": 103,
+			"exports": 7,
+			"importedBy": 5,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/i18n/currency.ts",
+			"lines": 102,
+			"exports": 10,
+			"importedBy": 34,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/route.ts",
+			"lines": 99,
+			"exports": 4,
+			"importedBy": 85,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/session.ts",
+			"lines": 98,
+			"exports": 8,
+			"importedBy": 47,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/i18n/intl-ne.ts",
+			"lines": 97,
+			"exports": 7,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/observability/sentry-client.ts",
+			"lines": 95,
+			"exports": 4,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/auth.ts",
+			"lines": 95,
+			"exports": 5,
+			"importedBy": 41,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/i18n/localized.ts",
+			"lines": 94,
+			"exports": 5,
+			"importedBy": 56,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/rate-limit.ts",
+			"lines": 90,
+			"exports": 4,
+			"importedBy": 17,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/ads/monetag.ts",
+			"lines": 88,
+			"exports": 7,
+			"importedBy": 5,
+			"timers": 1
+		},
+		{
+			"file": "src/lib/breadcrumbs.ts",
+			"lines": 87,
+			"exports": 5,
+			"importedBy": 138,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/list/url.ts",
+			"lines": 85,
+			"exports": 3,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/server/chaal/lichess/counters.ts",
+			"lines": 82,
+			"exports": 2,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/server/chaal/lichess/cache.ts",
+			"lines": 81,
+			"exports": 3,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/fractional-index.ts",
+			"lines": 80,
+			"exports": 6,
+			"importedBy": 18,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/write-marks.ts",
+			"lines": 78,
+			"exports": 5,
+			"importedBy": 8,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/env/client-schema.ts",
+			"lines": 78,
+			"exports": 5,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/static-pages.ts",
+			"lines": 78,
+			"exports": 1,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/list/feed.ts",
+			"lines": 71,
+			"exports": 2,
+			"importedBy": 5,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-list-page.ts",
+			"lines": 70,
+			"exports": 1,
+			"importedBy": 17,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/stores/use-stores.ts",
+			"lines": 70,
+			"exports": 6,
+			"importedBy": 13,
+			"timers": 0
+		},
+		{
+			"file": "src/server/chaal/lichess/cooldown.ts",
+			"lines": 67,
+			"exports": 1,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/list/paging.ts",
+			"lines": 65,
+			"exports": 7,
+			"importedBy": 37,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/marquee.ts",
+			"lines": 64,
+			"exports": 3,
+			"importedBy": 8,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/shortcuts.ts",
+			"lines": 61,
+			"exports": 2,
+			"importedBy": 5,
+			"timers": 0
+		},
+		{
+			"file": "src/server/chaal/lichess/lanes.ts",
+			"lines": 56,
+			"exports": 5,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/chaal.ts",
+			"lines": 53,
+			"exports": 3,
+			"importedBy": 20,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/section-brand.ts",
+			"lines": 50,
+			"exports": 2,
+			"importedBy": 6,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/turnstile.ts",
+			"lines": 50,
+			"exports": 2,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-feed.ts",
+			"lines": 48,
+			"exports": 1,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/observability/client-errors.ts",
+			"lines": 48,
+			"exports": 2,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/observability/sentry.ts",
+			"lines": 48,
+			"exports": 4,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/session-expiry.ts",
+			"lines": 48,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/write-endings.ts",
+			"lines": 47,
+			"exports": 4,
+			"importedBy": 30,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/env/shared.ts",
+			"lines": 47,
+			"exports": 4,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/http/redirect.ts",
+			"lines": 47,
+			"exports": 3,
+			"importedBy": 13,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/observability/web-vitals.ts",
+			"lines": 47,
+			"exports": 3,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/server/services.ts",
+			"lines": 47,
+			"exports": 2,
+			"importedBy": 32,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-minute-clock.ts",
+			"lines": 46,
+			"exports": 1,
+			"importedBy": 9,
+			"timers": 1
+		},
+		{
+			"file": "src/lib/tanstack-db.ts",
+			"lines": 45,
+			"exports": 3,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/logging.ts",
+			"lines": 45,
+			"exports": 1,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/taskline.ts",
+			"lines": 45,
+			"exports": 2,
+			"importedBy": 15,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/client-errors.ts",
+			"lines": 45,
+			"exports": 2,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/kharcha.ts",
+			"lines": 44,
+			"exports": 2,
+			"importedBy": 15,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/fonts.ts",
+			"lines": 42,
+			"exports": 1,
+			"importedBy": 8,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/apps.ts",
+			"lines": 40,
+			"exports": 2,
+			"importedBy": 4,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-return-focus.ts",
+			"lines": 38,
+			"exports": 1,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/job-queue.ts",
+			"lines": 36,
+			"exports": 1,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-can.ts",
+			"lines": 35,
+			"exports": 3,
+			"importedBy": 41,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/short-links.ts",
+			"lines": 32,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/services.ts",
+			"lines": 30,
+			"exports": 2,
+			"importedBy": 47,
+			"timers": 0
+		},
+		{
+			"file": "src/server/cache/cached-read.ts",
+			"lines": 30,
+			"exports": 1,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/guests.ts",
+			"lines": 29,
+			"exports": 4,
+			"importedBy": 18,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/error-status.ts",
+			"lines": 29,
+			"exports": 2,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/errors.ts",
+			"lines": 28,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/crud/keys.ts",
+			"lines": 27,
+			"exports": 1,
+			"importedBy": 7,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-paced-refresh.ts",
+			"lines": 25,
+			"exports": 2,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-rev-refresh.ts",
+			"lines": 25,
+			"exports": 1,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-sign-out.ts",
+			"lines": 25,
+			"exports": 1,
+			"importedBy": 12,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/start/page-request.ts",
+			"lines": 25,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-media-query.ts",
+			"lines": 23,
+			"exports": 1,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-session.ts",
+			"lines": 23,
+			"exports": 1,
+			"importedBy": 50,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/structured-data.ts",
+			"lines": 23,
+			"exports": 1,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/auth-client.ts",
+			"lines": 22,
+			"exports": 1,
+			"importedBy": 21,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/session-scope.ts",
+			"lines": 22,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/zod.ts",
+			"lines": 22,
+			"exports": 2,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/sentry.ts",
+			"lines": 22,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/concurrency.ts",
+			"lines": 21,
+			"exports": 3,
+			"importedBy": 13,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-list-query.ts",
+			"lines": 20,
+			"exports": 1,
+			"importedBy": 7,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/changed-fields.ts",
+			"lines": 18,
+			"exports": 1,
+			"importedBy": 2,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/phone.ts",
+			"lines": 18,
+			"exports": 1,
+			"importedBy": 4,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/utils.ts",
+			"lines": 18,
+			"exports": 1,
+			"importedBy": 144,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/slug.ts",
+			"lines": 17,
+			"exports": 3,
+			"importedBy": 8,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/start/http-status.ts",
+			"lines": 17,
+			"exports": 1,
+			"importedBy": 12,
+			"timers": 0
+		},
+		{
+			"file": "src/server/http/leading-slashes.ts",
+			"lines": 17,
+			"exports": 1,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/hooks/use-section-brand.ts",
+			"lines": 15,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/dev.ts",
+			"lines": 15,
+			"exports": 2,
+			"importedBy": 5,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/http/cache-control.ts",
+			"lines": 14,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/locale.ts",
+			"lines": 14,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/robots.ts",
+			"lines": 14,
+			"exports": 1,
+			"importedBy": 3,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/start/read-preferences.ts",
+			"lines": 13,
+			"exports": 1,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/middleware/csrf.ts",
+			"lines": 11,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/dev-routes.ts",
+			"lines": 10,
+			"exports": 1,
+			"importedBy": 4,
+			"timers": 0
+		},
+		{
+			"file": "src/server/server-options.ts",
+			"lines": 10,
+			"exports": 0,
+			"importedBy": 0,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/safe-html.ts",
+			"lines": 8,
+			"exports": 0,
+			"importedBy": 13,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/http/body-limit.ts",
+			"lines": 7,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/env/client.ts",
+			"lines": 5,
+			"exports": 1,
+			"importedBy": 11,
+			"timers": 0
+		},
+		{
+			"file": "src/lib/i18n/locale-header.ts",
+			"lines": 3,
+			"exports": 1,
+			"importedBy": 1,
+			"timers": 0
+		}
+	]
+}

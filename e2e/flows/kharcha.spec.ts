@@ -100,8 +100,15 @@ test.describe("Kharcha", () => {
 		await expect(panel).toContainText("Groceries");
 		await expect(panel).toContainText("You added it");
 		await panel.getByRole("button", { name: "Open receipt 1" }).click();
-		await expect(page.getByTestId("kharcha-receipt-viewer")).toBeVisible();
+		const viewer = page.getByTestId("kharcha-receipt-viewer");
+		await expect(viewer).toBeVisible();
+		// Escape once the viewer holds the focus: it is the top layer only from then, and an Escape
+		// before it went to the panel under it, which closed and left the address on Spend (127a).
+		await expect.poll(() => viewer.evaluate((element) => element.contains(document.activeElement))).toBe(true);
 		await page.keyboard.press("Escape");
+		await expect(viewer).toBeHidden();
+		await expect(panel).toBeVisible();
+		await expect(page).toHaveURL(/\/app\/kharcha\/e\/[0-9a-f-]{36}$/);
 
 		// A reload gives the page itself.
 		await page.reload({ waitUntil: "networkidle" });

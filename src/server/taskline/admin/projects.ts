@@ -356,30 +356,29 @@ export async function exportProject(
 		const { workspace } = await team(tx);
 		const project = await teamProject(tx, workspace.id, id);
 		const view = await detail(tx, workspace.slug, project);
-		const [taskRows, labelRows, memberRows, milestoneRows, dependencyRows, fieldRows, automationRows, updateRows] =
-			await Promise.all([
-				tx
-					.select()
-					.from(tlTask)
-					.where(and(eq(tlTask.projectId, project.id), isNull(tlTask.deletedAt)))
-					.orderBy(asc(tlTask.number)),
-				tx
-					.select({ taskId: tlTaskLabel.taskId, name: tlLabel.name })
-					.from(tlTaskLabel)
-					.innerJoin(tlLabel, eq(tlLabel.id, tlTaskLabel.labelId))
-					.innerJoin(tlTask, eq(tlTask.id, tlTaskLabel.taskId))
-					.where(eq(tlTask.projectId, project.id)),
-				members.listMembers(tx, workspace.id, { deactivated: true }),
-				timeline.listMilestones(tx, project.id),
-				timeline.projectDependencies(tx, project.id),
-				fieldRepo.listFields(tx, workspace.id, project.id),
-				automationRepo.listScope(tx, { workspaceId: workspace.id, projectId: project.id }),
-				tx
-					.select()
-					.from(tlProjectUpdate)
-					.where(eq(tlProjectUpdate.projectId, project.id))
-					.orderBy(asc(tlProjectUpdate.createdAt)),
-			]);
+		// One after another: a transaction's one connection runs one query at a time (pg queues the
+		// rest, deprecated for pg 9; CI's Postgres warned of it, after Task 127).
+		const taskRows = await tx
+			.select()
+			.from(tlTask)
+			.where(and(eq(tlTask.projectId, project.id), isNull(tlTask.deletedAt)))
+			.orderBy(asc(tlTask.number));
+		const labelRows = await tx
+			.select({ taskId: tlTaskLabel.taskId, name: tlLabel.name })
+			.from(tlTaskLabel)
+			.innerJoin(tlLabel, eq(tlLabel.id, tlTaskLabel.labelId))
+			.innerJoin(tlTask, eq(tlTask.id, tlTaskLabel.taskId))
+			.where(eq(tlTask.projectId, project.id));
+		const memberRows = await members.listMembers(tx, workspace.id, { deactivated: true });
+		const milestoneRows = await timeline.listMilestones(tx, project.id);
+		const dependencyRows = await timeline.projectDependencies(tx, project.id);
+		const fieldRows = await fieldRepo.listFields(tx, workspace.id, project.id);
+		const automationRows = await automationRepo.listScope(tx, { workspaceId: workspace.id, projectId: project.id });
+		const updateRows = await tx
+			.select()
+			.from(tlProjectUpdate)
+			.where(eq(tlProjectUpdate.projectId, project.id))
+			.orderBy(asc(tlProjectUpdate.createdAt));
 		// Task 55: every field's value as words (archived fields too: their values are the project's).
 		const fieldDefs = fieldRows.map(fieldRepo.fieldDto);
 		const people = memberRows.map((member) => ({ id: member.id, name: member.displayName }));
