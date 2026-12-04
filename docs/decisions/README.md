@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (369 entries)</summary>
+<summary>Index (371 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -383,5 +383,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0368](10-after-the-plan.md#0368-the-finished-plan-and-part-9s-audit-leave-the-repository-the-decisions-are-one-file-per-part): The finished plan and Part 9's audit leave the repository; the decisions are one file per Part
 - [0369](10-after-the-plan.md#0369-node-24-everywhere-and-an-alpine-runtime-image): Node 24 everywhere, and an Alpine runtime image
 - [0370](10-after-the-plan.md#0370-sentry-1123-posthog-js-1457-and-the-inlang-cli-39): Sentry 11.23, posthog-js 1.457 and the inlang CLI 3.9
+- [0371](10-after-the-plan.md#0371-posthog-node-6-and-a-flag-request-is-never-retried): posthog-node 6, and a flag request is never retried
+- [0372](10-after-the-plan.md#0372-pglite-06-postgres-19-and-jest-dom-8-babel-stays-7): PGlite 0.6 (Postgres 19) and jest-dom 8; Babel stays 7
 
 </details>

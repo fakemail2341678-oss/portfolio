@@ -16,7 +16,7 @@ How the app reads and writes Postgres, and how the schema changes: the client, r
   ```
 
   `pnpm diagnose` warns while the pooled database has no statement timeout. Migrations use the direct connection, and a long backfill can raise its own limit with `set local statement_timeout = '5min';` at its top.
-- **Tests and dev:local** run PGlite (`tests/utils/test-db.ts`, `scripts/lib/local-db.ts`). PGlite ignores the startup limits, so nothing there times out.
+- **Tests and dev:local** run PGlite (`tests/utils/test-db.ts`, `scripts/lib/local-db.ts`). PGlite ignores the startup limits, so nothing there times out. PGlite 0.6 is Postgres 19; Coolify's database (PostgreSQL 17, deployment.md) and CI's e2e (`postgres:17`) are older, so a query that only 19 accepts passes the server tests and fails in CI's e2e.
 
 ## Repositories and services
 
@@ -127,5 +127,6 @@ One entry, `pnpm db:seed <name|all>` (`scripts/db-seed.ts`), over the seeds in `
 - **A `db.transaction` that loses a race** reached the caller as a CONFLICT with reason `retry`; `inTransaction` runs it again on the server first.
 - **Counting queries:** the test database's Drizzle logger records only while `countQueries` runs, and only what goes through `db`; `testDb.client` (raw SQL) is not counted.
 - **PGlite has one connection:** inside a transaction, read through `tx`, never `testDb.client`, or the call waits for the transaction that waits for it.
+- **A PGlite on a new Postgres major can't open an older data directory** (0372): it says only "PGlite failed to initialize properly". The test snapshot's name carries PGlite's version, so an upgrade builds a new one; `pnpm dev:local` names the major that wrote `.data/pglite` and asks to move it and `.data/pglite.seeded` aside, then makes a new one.
 
 - **A transaction's queries go one after another** (0364): `Promise.all` over a `tx` sends them on one connection, which node-postgres queues with a deprecation warning ("Calling client.query() when the client is already executing a query"; pg 9 will refuse it). PGlite says nothing, so only the e2e run on CI's Postgres showed it. A helper that may get a `tx` (`loadCuration`) reads one query after another too.

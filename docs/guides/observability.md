@@ -30,6 +30,7 @@ All optional except the logs. Without their variables, Sentry and PostHog are of
 - **Before consent:** `posthog-js` isn't downloaded, `track()` is a no-op, and the server sends no events. Consent withdrawn while it downloads: it never starts, and nothing queued is sent (0357).
 - **After consent:** pageviews on navigation, `identify` on login and `reset` on logout, plus feature events: `test_crud_created`, `test_crud_updated` and `test_crud_deleted` (server) and `test_crud_viewed` (browser).
 - **In features:** call `track("event", props)` freely; it does nothing without consent.
+- **Server events** (`src/server/analytics/posthog.ts`, posthog-node 6, 0371): `captureServerEvent` sends at once over PostHog's capture v1 (`/i/v1/analytics/events`, the project key in `Authorization`), and never throws. A failed delivery, an event PostHog dropped and a failed flag request reach the client's `error` event and are logged as `analytics failed`; the SDK prints nothing itself. A `VITE_POSTHOG_HOST` that is your own proxy must forward that path and pass `Authorization` through.
 - **CSP:** `connect-src` gets the host and, since posthog-js 1.451 fetches its remote config there, its assets host (`https://us-assets.i.posthog.com` for `https://us.i.posthog.com`; a proxy's own host), only when a key is configured (`analyticsAssetsHostOf`, 0370).
 - **Web Vitals (0138):** after consent, `src/lib/observability/web-vitals.ts` sends a `web_vital` event per CLS, LCP and INP measurement (`metric`, `value`, `rating`, `navigation_type`, `path`). Watch the production CLS rule with a trend insight on `web_vital` filtered to `metric = CLS`, aggregated as the 75th percentile of `value`, broken down by `path`: it should stay at or below 0.01 (and LCP under 2,500 ms, INP under 200 ms). Values cover a whole document visit, client-side navigations included.
 
@@ -43,7 +44,7 @@ All optional except the logs. Without their variables, Sentry and PostHog are of
 ## Feature flags
 
 - **Evaluated on the server** in a loader (`src/functions/feature-flags.ts`) and SSR'd through the Query cache, so the server and browser render the same thing and the browser makes no flag request.
-- **Never slow (0154):** with `POSTHOG_SECRET_KEY` (a Project Secret or Personal API key) flags are evaluated in memory from definitions polled every 30 s. Without it a flag request gives up after 300 ms (the flag is off) and answers are cached for 30 s per flag and visitor.
+- **Never slow (0154):** with `POSTHOG_SECRET_KEY` (a Project Secret or Personal API key) flags are evaluated in memory from definitions polled every 30 s. Without it a flag request gives up after 300 ms and is not tried again (the flag is off; 0371), and answers are cached for 30 s per flag and visitor.
 - **Unknown or unconfigured flags are off.** Before consent, flags are evaluated with a shared anonymous id and never record `$feature_flag_called`.
 - **Example:** create a boolean flag `home-items-cta` in PostHog to show a call to action on the demo home (`/dev`).
 

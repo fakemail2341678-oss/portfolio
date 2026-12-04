@@ -16,12 +16,12 @@ Effort: S (an hour or two), M (a day), L (several days).
 | --- | --- | --- | --- | --- |
 | 2.1 | **Done** (0370). Pinned minors: `@sentry/tanstackstart-react`, `posthog-js`, `@inlang/cli`, `@dnd-kit/*` | 11.12, 1.450, 3.6, 0.5.3 | 11.23, newer, 3.9, newer | S |
 | 2.2 | `nitro` | 3.0.261103-rc | v3 RC since 2026-10-22 with a stable API; take stable when it ships | S |
-| 2.3 | `posthog-node` | 5.74 | 6.x: `captureException` takes an options object, `CaptureError` replaces `CaptureV1Error`; 5.x gets security fixes for a year | S |
+| 2.3 | **Done** (0371). `posthog-node` | 5.74 | 6.x: `captureException` takes an options object, `CaptureError` replaces `CaptureV1Error`; 5.x gets security fixes for a year | S |
 | 2.4 | `@tanstack/react-db` | 0.5.12 | 1.0 RC is npm's `latest`: writes wait on `transaction.when("settled")` (was `isPersisted.promise`), `markError` is `fail`, write handlers return nothing, grouping and includes are opt-in imports. The write engine (`src/lib/crud/write.ts`) sits on it: do it with the full gates | L |
 | 2.5 | `drizzle-orm`, `drizzle-kit` | 0.45 | v1 at rc.5: relational queries v2 (`defineRelations`), undefined filters refused. Wait for stable (0016) | L |
 | 2.6 | `storybook` | 10.6 | 11 only in alpha (CSF Factories by default). Wait | M |
 | 2.7 | TypeScript 6 → 7 everywhere | tsc on 7, tools on 6 | 7.0 stable since 2026-07-08. Drop `typescript7` and TypeScript 6 once knip, Storybook's docgen and drizzle-kit run on 7 | M |
-| 2.8 | `@electric-sql/pglite`, `@babel/core`, `@testing-library/jest-dom` | 0.5, 7, 7 | 0.6, 8, 8: tests and the compiler's build only; read each changelog first | S each |
+| 2.8 | **Done** (0372) for `@electric-sql/pglite` and `@testing-library/jest-dom`. `@babel/core` stays 7 until `babel-plugin-react-compiler` declares Babel 8 | 0.5, 7, 7 | 0.6 (Postgres 19), 8 (vitest 5 only), 8 | S each |
 
 ## 3. Features
 

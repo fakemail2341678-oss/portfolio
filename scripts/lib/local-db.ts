@@ -7,7 +7,8 @@
  * apply new migrations (and write the portfolio's content while there is none).
  * Delete .data/pglite to start over.
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { hashPassword } from "better-auth/crypto"; // @taskline
 import { E2E } from "../../e2e/harness/config.ts";
@@ -25,11 +26,31 @@ const SEEDED_MARK = ".data/pglite.seeded";
 /** Signs in on a freshly seeded local database (the e2e harness's users). */
 export const LOCAL_ADMIN = { email: E2E.users.admin.email, password: E2E.password };
 
+/**
+ * What to do when PGlite won't open .data/pglite. It says only "PGlite failed to initialize properly",
+ * and the usual cause is a PGlite on a new Postgres major (0.6 is Postgres 19): a data directory opens
+ * only in the major that wrote it, which its PG_VERSION file names.
+ */
+const openFailure = () => {
+	const versionFile = join(LOCAL_DB_DIR, "PG_VERSION");
+	const made = existsSync(versionFile) ? ` was made by Postgres ${readFileSync(versionFile, "utf8").trim()} and` : "";
+	// PGlite's `exports` leave package.json out, so it is read from disk.
+	const { version } = JSON.parse(readFileSync("node_modules/@electric-sql/pglite/package.json", "utf8"));
+	return (
+		`${LOCAL_DB_DIR}${made} could not be opened by PGlite ${version}. ` +
+		`If PGlite was upgraded, move ${LOCAL_DB_DIR} and ${SEEDED_MARK} aside (or delete them) ` +
+		"and run pnpm dev:local again: it creates, migrates and seeds a new database."
+	);
+};
+
 /** Starts `dev:local`'s PGlite database behind a Postgres socket on `port`: migrated, and seeded the first time. */
 export async function startLocalDatabase({ port = Number(process.env.LOCAL_DB_PORT ?? 54320) } = {}) {
 	const fresh = !existsSync(LOCAL_DB_DIR) || !existsSync(SEEDED_MARK);
 	mkdirSync(".data", { recursive: true });
 	const db = new PGlite(LOCAL_DB_DIR);
+	await db.waitReady.catch((error: unknown) => {
+		throw new Error(openFailure(), { cause: error });
+	});
 	const served = await servePglite(db, { port });
 	const url = `postgresql://postgres:postgres@127.0.0.1:${served.port}/postgres`;
 	const database = await prepareDatabase(url, { reset: false, seed: fresh });

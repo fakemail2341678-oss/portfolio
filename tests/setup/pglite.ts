@@ -12,7 +12,7 @@ import type { TestProject } from "vitest/node";
  *
  * Starting PGlite runs Postgres' initdb (about 1.5 s); loading a ready data
  * directory takes about 0.4 s, and no file has to migrate. The snapshot is kept in
- * node_modules/.cache and rebuilt only when drizzle/ changes.
+ * node_modules/.cache and rebuilt only when drizzle/ or PGlite's version changes.
  */
 declare module "vitest" {
 	interface ProvidedContext {
@@ -23,9 +23,16 @@ declare module "vitest" {
 
 const MIGRATIONS = "./drizzle";
 const CACHE_DIR = "node_modules/.cache/vitest-pglite";
+/** Its `exports` leave package.json out, so it is read from disk. */
+const PGLITE_PACKAGE = "node_modules/@electric-sql/pglite/package.json";
 
-const migrationsHash = () => {
+/**
+ * The migrations and the PGlite version: a data directory opens only in the Postgres major
+ * that wrote it (PGlite 0.6 is Postgres 19 and fails to start on 0.5's Postgres 18 snapshot).
+ */
+const snapshotHash = () => {
 	const hash = createHash("sha256");
+	hash.update(`pglite ${JSON.parse(readFileSync(PGLITE_PACKAGE, "utf8")).version}\n`);
 	const walk = (dir: string) => {
 		for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
 			const path = join(dir, entry.name);
@@ -38,7 +45,7 @@ const migrationsHash = () => {
 };
 
 export default async function setup(project: TestProject) {
-	const snapshot = join(CACHE_DIR, `migrated-${migrationsHash()}.tar.gz`);
+	const snapshot = join(CACHE_DIR, `migrated-${snapshotHash()}.tar.gz`);
 	if (!existsSync(snapshot)) {
 		const client = new PGlite();
 		await migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS });

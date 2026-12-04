@@ -8,18 +8,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const cookies = vi.hoisted(() => new Map<string, string>());
 vi.mock("@tanstack/react-start/server", () => ({ getCookie: (name: string) => cookies.get(name) }));
 
+type FlagResult = { key: string; enabled: boolean; variant: string | undefined; payload: undefined };
+const flag = (enabled: boolean, variant?: string): FlagResult => ({ key: "f", enabled, variant, payload: undefined });
+
 const posthog = vi.hoisted(() => ({
 	instances: 0,
+	options: undefined as Record<string, unknown> | undefined,
 	captureImmediate: vi.fn(async () => {}),
-	getFeatureFlag: vi.fn(async (): Promise<boolean | string | undefined> => true),
+	getFeatureFlagResult: vi.fn(async (): Promise<FlagResult | undefined> => undefined),
+	/** The client's "error" listeners, by the module under test. */
+	onError: [] as Array<(error: unknown) => void>,
 }));
 vi.mock("posthog-node", () => ({
 	PostHog: class {
-		constructor() {
+		constructor(_key: string, options: Record<string, unknown>) {
 			posthog.instances += 1;
+			posthog.options = options;
 		}
 		captureImmediate = posthog.captureImmediate;
-		getFeatureFlag = posthog.getFeatureFlag;
+		getFeatureFlagResult = posthog.getFeatureFlagResult;
+		on(event: string, listener: (error: unknown) => void) {
+			if (event === "error") posthog.onError.push(listener);
+			return () => {};
+		}
 	},
 }));
 
@@ -33,7 +44,8 @@ beforeEach(() => {
 	cookies.clear();
 	posthog.instances = 0;
 	posthog.captureImmediate.mockClear();
-	posthog.getFeatureFlag.mockReset().mockResolvedValue(true);
+	posthog.getFeatureFlagResult.mockReset().mockResolvedValue(flag(true));
+	posthog.onError.length = 0;
 });
 afterEach(() => {
 	vi.unstubAllEnvs();
@@ -47,7 +59,7 @@ describe("without VITE_POSTHOG_KEY", () => {
 		expect(await analytics.isFlagEnabled("home-items-cta")).toBe(false);
 		expect(posthog.instances).toBe(0);
 		expect(posthog.captureImmediate).not.toHaveBeenCalled();
-		expect(posthog.getFeatureFlag).not.toHaveBeenCalled();
+		expect(posthog.getFeatureFlagResult).not.toHaveBeenCalled();
 	});
 });
 
@@ -73,47 +85,58 @@ describe("with VITE_POSTHOG_KEY", () => {
 		const analytics = await load("phc_test");
 		cookies.set("ph_phc_test_posthog", JSON.stringify({ distinct_id: "visitor-42" }));
 		expect(await analytics.isFlagEnabled("home-items-cta")).toBe(true);
-		expect(posthog.getFeatureFlag).toHaveBeenLastCalledWith("home-items-cta", "anonymous", {
+		expect(posthog.getFeatureFlagResult).toHaveBeenLastCalledWith("home-items-cta", "anonymous", {
 			sendFeatureFlagEvents: false,
 			disableGeoip: true,
 		});
 
 		cookies.set("analytics-consent", "granted");
 		await analytics.isFlagEnabled("home-items-cta");
-		expect(posthog.getFeatureFlag).toHaveBeenLastCalledWith("home-items-cta", "visitor-42", expect.anything());
+		expect(posthog.getFeatureFlagResult).toHaveBeenLastCalledWith("home-items-cta", "visitor-42", expect.anything());
 
 		// A tampered PostHog cookie falls back to the anonymous id (another flag: answers are cached).
 		cookies.set("ph_phc_test_posthog", "{not json");
 		await analytics.isFlagEnabled("other-flag");
-		expect(posthog.getFeatureFlag).toHaveBeenLastCalledWith("other-flag", "anonymous", expect.anything());
+		expect(posthog.getFeatureFlagResult).toHaveBeenLastCalledWith("other-flag", "anonymous", expect.anything());
+
+		// So does an id PostHog would drop: over 200 UTF-8 bytes, though only 101 characters.
+		cookies.set("ph_phc_test_posthog", JSON.stringify({ distinct_id: "é".repeat(101) }));
+		await analytics.isFlagEnabled("third-flag");
+		expect(posthog.getFeatureFlagResult).toHaveBeenLastCalledWith("third-flag", "anonymous", expect.anything());
 	});
 
 	it("treats off, missing, 'control' and failures as off", async () => {
 		const analytics = await load("phc_test");
 		// One flag key per case: answers are cached per flag and visitor.
-		posthog.getFeatureFlag.mockResolvedValueOnce(false);
+		posthog.getFeatureFlagResult.mockResolvedValueOnce(flag(false));
 		expect(await analytics.isFlagEnabled("f1")).toBe(false);
-		posthog.getFeatureFlag.mockResolvedValueOnce(undefined);
+		posthog.getFeatureFlagResult.mockResolvedValueOnce(undefined);
 		expect(await analytics.isFlagEnabled("f2")).toBe(false);
-		posthog.getFeatureFlag.mockResolvedValueOnce("control");
+		posthog.getFeatureFlagResult.mockResolvedValueOnce(flag(true, "control"));
 		expect(await analytics.isFlagEnabled("f3")).toBe(false);
-		posthog.getFeatureFlag.mockResolvedValueOnce("variant-b");
+		posthog.getFeatureFlagResult.mockResolvedValueOnce(flag(true, "variant-b"));
 		expect(await analytics.isFlagEnabled("f4")).toBe(true);
-		posthog.getFeatureFlag.mockRejectedValueOnce(new Error("timeout"));
+		posthog.getFeatureFlagResult.mockRejectedValueOnce(new Error("timeout"));
 		expect(await analytics.isFlagEnabled("f5")).toBe(false);
+	});
+
+	it("gives a remote flag one 300 ms try, with no retry after a 3 s wait", async () => {
+		const analytics = await load("phc_test");
+		await analytics.isFlagEnabled("home-items-cta");
+		expect(posthog.options).toMatchObject({ featureFlagsRequestTimeoutMs: 300, featureFlagsRequestMaxRetries: 0 });
 	});
 
 	it("caches a remote answer for 30 seconds per flag and visitor", async () => {
 		vi.useFakeTimers();
 		try {
 			const analytics = await load("phc_test");
-			posthog.getFeatureFlag.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+			posthog.getFeatureFlagResult.mockResolvedValueOnce(flag(true)).mockResolvedValueOnce(flag(false));
 			expect(await analytics.isFlagEnabled("cached")).toBe(true);
 			expect(await analytics.isFlagEnabled("cached")).toBe(true);
-			expect(posthog.getFeatureFlag).toHaveBeenCalledTimes(1);
+			expect(posthog.getFeatureFlagResult).toHaveBeenCalledTimes(1);
 			vi.advanceTimersByTime(30_001);
 			expect(await analytics.isFlagEnabled("cached")).toBe(false);
-			expect(posthog.getFeatureFlag).toHaveBeenCalledTimes(2);
+			expect(posthog.getFeatureFlagResult).toHaveBeenCalledTimes(2);
 		} finally {
 			vi.useRealTimers();
 		}
@@ -130,6 +153,20 @@ describe("with VITE_POSTHOG_KEY", () => {
 			level: "warn",
 			msg: "analytics capture failed",
 			error: "network down",
+		});
+	});
+
+	it("logs the failures the SDK reports on its error event", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const analytics = await load("phc_test");
+		cookies.set("analytics-consent", "granted");
+		await analytics.captureServerEvent("e", "u");
+		expect(posthog.onError).toHaveLength(1);
+		posthog.onError[0]?.(new Error("1 event(s) were not delivered to /i/v1/analytics/events: 1 failed with HTTP 400"));
+		expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+			level: "warn",
+			msg: "analytics failed",
+			error: "1 event(s) were not delivered to /i/v1/analytics/events: 1 failed with HTTP 400",
 		});
 	});
 });
