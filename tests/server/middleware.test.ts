@@ -317,17 +317,6 @@ describe("security headers middleware", () => {
 	// chaal:end
 });
 
-describe("noindex header middleware", () => {
-	it("says noindex, nofollow in the response's headers", async () => {
-		const { noindexHeaderMiddleware } = await import("@/middleware/robots");
-		const result = (await stepOf(
-			noindexHeaderMiddleware,
-			"server",
-		)({ next: async () => ({ response: new Response("ok") }) })) as { response: Response };
-		expect(result.response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-	});
-});
-
 describe("Sentry request middleware", () => {
 	it("passes results through, and reports an escaping error as unhandled before rethrowing it", async () => {
 		const captureException = vi.fn();
@@ -357,6 +346,17 @@ describe("Sentry request middleware", () => {
 });
 
 // apps:start
+describe("noindex header middleware", () => {
+	it("says noindex, nofollow in the response's headers", async () => {
+		const { noindexHeaderMiddleware } = await import("@/middleware/robots");
+		const result = (await stepOf(
+			noindexHeaderMiddleware,
+			"server",
+		)({ next: async () => ({ response: new Response("ok") }) })) as { response: Response };
+		expect(result.response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+	});
+});
+
 describe("short-link middleware (decision 0191)", () => {
 	it("hands the link's answer for the path's decoded slug to the route, and a malformed or missing slug as none", async () => {
 		const shortLinkResponse = vi.fn(async (_db: unknown, slug: string) =>

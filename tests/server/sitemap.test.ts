@@ -3,6 +3,7 @@ import { overwriteGetLocale } from "@/paraglide/runtime";
 import { productManifest, webManifest } from "@/server/seo/manifest";
 import { robotsTxt } from "@/server/seo/robots";
 import { sitemapEntries, sitemapXml } from "@/server/seo/sitemap";
+import { projects as ownerProjects } from "../../scripts/lib/portfolio-data/projects/index.ts"; // @portfolio
 import { PORTFOLIO_FIXTURES } from "../../scripts/lib/portfolio-fixtures.ts"; // @portfolio
 import { seedPortfolio } from "../../scripts/seed/portfolio.ts"; // @portfolio
 import { createTestDb } from "../utils/test-db";
@@ -50,7 +51,7 @@ describe("sitemap", () => {
 		expect(paths.slice(0, expected.length)).toEqual(expected);
 		// portfolio:start
 		// Published rows only, in display order, each with its last change.
-		expect(projects).toHaveLength(4);
+		expect(projects).toHaveLength(ownerProjects.length);
 		expect(projects[0]).toBe("/work/taskline");
 		expect(posts).toHaveLength(4);
 		expect((await entries()).find((entry) => entry.path === "/work/taskline")?.lastmod).toBeInstanceOf(Date);

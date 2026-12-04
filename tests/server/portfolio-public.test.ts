@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/server/db/schema";
 import * as portfolio from "@/server/portfolio/public";
+import { projects as ownerProjects } from "../../scripts/lib/portfolio-data/projects/index.ts";
 import { PORTFOLIO_FIXTURES } from "../../scripts/lib/portfolio-fixtures.ts";
 import { seedPortfolio } from "../../scripts/seed/portfolio.ts";
 import { createTestDb } from "../utils/test-db";
@@ -39,7 +40,8 @@ describe("public portfolio reads", () => {
 	it("the home page in one read: four featured projects in display order, the newest three posts", async () => {
 		const home = await portfolio.getHome(services(), { locale: "en" });
 		expect(home.featured).toHaveLength(4);
-		expect(home.projectCount).toBe(4);
+		// The four products, then the small apps (decision 0366).
+		expect(home.projectCount).toBe(ownerProjects.length);
 		expect(home.posts.map((post) => post.slug)).toEqual([
 			"fixture-article-one",
 			"fixture-article-two",
@@ -54,7 +56,12 @@ describe("public portfolio reads", () => {
 
 	it("a case study with its place and the next one; a draft only in a preview", async () => {
 		const detail = await portfolio.getProject(services(), "taskline", { locale: "en" });
-		expect(detail).toMatchObject({ index: 1, total: 4, draft: false, project: { title: "Taskline" } });
+		expect(detail).toMatchObject({
+			index: 1,
+			total: ownerProjects.length,
+			draft: false,
+			project: { title: "Taskline" },
+		});
 		expect(detail?.project.body[0]).toMatchObject({ id: "block-1", type: "chapter" });
 		expect(detail?.project.cover).toMatchObject({ seed: "taskline", image: null });
 
@@ -64,7 +71,7 @@ describe("public portfolio reads", () => {
 			.where(eq(schema.portfolioProject.slug, "marquee"));
 		expect(await portfolio.getProject(services(), "marquee", { locale: "en" })).toBeNull();
 		const preview = await portfolio.getProject(services(), "marquee", { locale: "en", drafts: true });
-		expect(preview).toMatchObject({ draft: true, total: 4 });
+		expect(preview).toMatchObject({ draft: true, total: ownerProjects.length });
 		expect((await portfolio.listProjects(services(), { locale: "en" })).map((project) => project.slug)).not.toContain(
 			"marquee",
 		);

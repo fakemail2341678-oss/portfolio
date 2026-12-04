@@ -19,9 +19,10 @@ import { resolvePath } from "../support/resolve-path.ts";
 
 /**
  * Where each screen is: a reviewed page's shape, so resolvePath finds seeded ids, and the text of
- * a row to click once it has loaded (`open`).
+ * a row to click once it has loaded (`open`). `guest`: taken by a new guest per language, who
+ * pressed "Try it" on the page and got the app's sample rows in that language (decision 0186).
  */
-type Shot = ReviewedPage & { open?: string };
+type Shot = ReviewedPage & { open?: string; guest?: boolean };
 
 const SHOTS: Partial<Record<PortfolioScreen, Shot>> = {
 	// taskline:start
@@ -55,6 +56,13 @@ const SHOTS: Partial<Record<PortfolioScreen, Shot>> = {
 	"marquee-title": { route: "/app/marquee/$type/$id", params: { from: "marquee", page: "movie" } },
 	"marquee-search": { route: "/app/marquee/search", path: "/app/marquee/search?q=star" },
 	// marquee:end
+	// apps:start
+	// The small apps with a guest's sample rows; Forms' builder as the member, whose form has every kind of question.
+	"notes-list": { route: "/apps/notes", guest: true },
+	"links-list": { route: "/apps/links", guest: true },
+	"habits-overview": { route: "/apps/habits", guest: true },
+	"forms-builder": { route: "/apps/forms/$formId", as: "member", params: { from: "form-id" } },
+	// apps:end
 };
 
 const OUT = path.resolve("public");
@@ -82,6 +90,16 @@ async function settle(page: Page, url: string) {
 	await page.mouse.move(0, 0);
 	// timer: the products' own fades (a toast, a skeleton's swap) have no event to wait for.
 	await page.waitForTimeout(800);
+}
+
+/** A new guest on the app's landing, who pressed "Try it": the landing re-renders as the app with its samples. */
+async function startGuest(page: Page, harness: Harness, url: string, theme: string) {
+	await page.context().clearCookies();
+	await page.context().addCookies([{ name: "theme", value: theme, url: E2E.baseURL }]);
+	await harness.resetRateLimits();
+	await page.goto(url, { waitUntil: "networkidle" });
+	await page.getByTestId("try-app").click();
+	await page.getByTestId("try-app").waitFor({ state: "detached" });
 }
 
 /** A PNG as WebP files, one per width, encoded by the browser on a blank page (no CSP there). */
@@ -118,6 +136,7 @@ async function take(page: Page, harness: Harness, screen: PortfolioScreen, shot:
 		await page.context().addCookies([{ name: "theme", value: theme, url: E2E.baseURL }]);
 		await page.emulateMedia({ colorScheme: theme });
 		for (const locale of ["en", "ne"] as const) {
+			if (shot.guest) await startGuest(page, harness, localizedPath(target, locale), theme);
 			await settle(page, localizedPath(target, locale));
 			if (shot.open) {
 				await page.getByText(shot.open, { exact: true }).first().click();

@@ -460,6 +460,11 @@ const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/components/navigation/segment-nav.tsx"], layers: ["marquee", "chaal", "kharcha"] },
 	// The keyboard-only flows' helpers (Task 123a).
 	{ paths: ["e2e/support/keyboard.ts"], layers: ["taskline", "marquee"] },
+	// A case study's "Try it with demo data": the portfolio's, used only by the apps', Taskline's and Kharcha's links.
+	{
+		paths: ["src/features/portfolio/components/case-study/try-demo-button.tsx"],
+		layers: ["apps", "taskline", "kharcha"],
+	},
 ];
 
 /** Written when the portfolio goes: the home page becomes a neutral landing page. */

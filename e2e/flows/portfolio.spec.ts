@@ -4,8 +4,12 @@
  * contact form reaches the admin inbox and the owner's email, before its script runs too.
  */
 import type { Page } from "@playwright/test";
+import { profile } from "../../scripts/lib/portfolio-data/profile.ts";
 import { E2E } from "../harness/config.ts";
 import { expect, RESOURCE_STATUS, signedIn, signInState, test } from "../support/fixtures.ts";
+
+/** Where the contact form's messages go: the owner's address, as the harness seeds it. */
+const OWNER = profile.email;
 
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
 /** A request without anyone's session. */
@@ -85,7 +89,7 @@ test("the contact form reaches the inbox and the owner's email", async ({ page, 
 	await harness.resetRateLimits();
 	const name = `Visitor ${Date.now()}`;
 	// The fake Resend keeps every email for the server's life: wait for the one after these.
-	const sent = (await harness.emails("hello@example.com")).filter((email) => email.tag === "contact-message");
+	const sent = (await harness.emails(OWNER)).filter((email) => email.tag === "contact-message");
 	await open(page, "/contact");
 	await page.getByLabel("Your name").fill(name);
 	await page.getByLabel("Your email").fill("visitor@example.com");
@@ -93,7 +97,7 @@ test("the contact form reaches the inbox and the owner's email", async ({ page, 
 	await page.getByRole("button", { name: "Send message" }).click();
 	await expect(page.getByText("Thank you. Your message is in")).toBeVisible();
 
-	const email = await harness.nextEmail("hello@example.com", "contact-message", sent.length);
+	const email = await harness.nextEmail(OWNER, "contact-message", sent.length);
 	expect(email.subject).toContain(name);
 
 	const admin = await browser.newContext({ storageState: await signInState("admin") });
@@ -102,6 +106,32 @@ test("the contact form reaches the inbox and the owner's email", async ({ page, 
 	await expect(inbox.getByTestId("messages-table")).toContainText(name);
 	await admin.close();
 });
+
+// taskline:start
+test("a case study's demo opens Taskline's sandbox with its sample project", async ({ page, harness }) => {
+	await harness.resetRateLimits();
+	await open(page, "/work/taskline");
+	await page.getByTestId("case-demo-taskline").click();
+	await expect(page).toHaveURL(/\/app\/taskline\/sandbox\/projects$/);
+	await expect(page.getByTestId("guest-banner")).toBeVisible();
+	await expect(page.getByText("Website relaunch").first()).toBeVisible();
+});
+
+// kharcha:start
+test("a guest from Kharcha's demo, who has no sandbox, gets one from Taskline's", async ({ page, harness }) => {
+	await harness.resetRateLimits();
+	await open(page, "/work/kharcha");
+	await page.getByTestId("case-demo-kharcha").click();
+	await expect(page).toHaveURL(/\/app\/kharcha\/home$/);
+	await expect(page.getByTestId("guest-banner")).toBeVisible();
+	// The same guest: a guest scoped to Kharcha gets none of Taskline's samples (decision 0236), so the demo starts the sandbox.
+	await open(page, "/work/taskline");
+	await page.getByTestId("case-demo-taskline").click();
+	await expect(page).toHaveURL(/\/app\/taskline\/sandbox\/projects$/);
+	await expect(page.getByText("Website relaunch").first()).toBeVisible();
+});
+// kharcha:end
+// taskline:end
 
 test.describe("before the page's script runs", () => {
 	test.use({ javaScriptEnabled: false });
@@ -117,14 +147,14 @@ test.describe("before the page's script runs", () => {
 		await expect(page.getByRole("alert")).toContainText("इमेल ठेगाना");
 
 		const name = `No script ${Date.now()}`;
-		const sent = (await harness.emails("hello@example.com")).filter((email) => email.tag === "contact-message");
+		const sent = (await harness.emails(OWNER)).filter((email) => email.tag === "contact-message");
 		await page.getByLabel("तपाईंको नाम").fill(name);
 		await page.getByLabel("तपाईंको इमेल").fill("visitor@example.com");
 		await page.locator("textarea").fill("Sent before the page's script ran.");
 		await page.getByRole("button", { name: "सन्देश पठाउनुहोस्" }).click();
 		await expect(page).toHaveURL(/\/ne\/contact\?sent=1$/);
 		await expect(page.getByText("धन्यवाद। तपाईंको सन्देश आइपुग्यो")).toBeVisible();
-		const email = await harness.nextEmail("hello@example.com", "contact-message", sent.length);
+		const email = await harness.nextEmail(OWNER, "contact-message", sent.length);
 		expect(email.subject).toContain(name);
 	});
 });

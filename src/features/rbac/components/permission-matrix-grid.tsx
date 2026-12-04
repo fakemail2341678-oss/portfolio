@@ -65,17 +65,24 @@ export function PermissionMatrix({
 		if (grant.length + revoke.length > 0) mutation.mutate({ roleId: role.id, grant, revoke });
 	};
 
+	/*
+	 * `relative`: Radix's checkbox server-renders a hidden, absolutely positioned input beside each box
+	 * (it can't know there is no <form> until it hydrates); positioned here, they scroll with the table
+	 * instead of widening the page. `table-fixed` with the header's widths: the streamed HTML paints
+	 * before its last rows arrive, and an auto layout widened the first column when they did, so every
+	 * row above wrapped again (a layout shift).
+	 */
 	return (
-		<div className="overflow-x-auto rounded-md border" data-testid="permission-matrix">
-			<table className="w-full border-collapse text-sm">
+		<div className="relative overflow-x-auto rounded-md border" data-testid="permission-matrix">
+			<table className="w-full table-fixed border-collapse text-sm">
 				<caption className="sr-only">{m.matrix_title()}</caption>
 				<thead>
 					<tr className="border-b bg-muted/40">
-						<th scope="col" className="sticky start-0 z-10 bg-muted px-3 py-2 text-start font-medium">
+						<th scope="col" className="sticky start-0 z-10 w-48 bg-muted px-3 py-2 text-start font-medium">
 							{m.matrix_permission()}
 						</th>
 						{roles.map((role) => (
-							<th key={role.id} scope="col" className="min-w-28 px-3 py-2 text-center font-medium">
+							<th key={role.id} scope="col" className="w-28 px-3 py-2 text-center font-medium">
 								{roleLabel(role)}
 							</th>
 						))}

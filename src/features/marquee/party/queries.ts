@@ -7,6 +7,7 @@ import {
 	stopMarqueeParty,
 } from "@/functions/marquee/party";
 import { getMarqueeParty } from "@/functions/marquee/watch";
+import { FRESH } from "@/lib/query";
 import type { Locale } from "@/paraglide/runtime";
 import { marqueeLibraryKeys } from "../keys";
 
@@ -15,7 +16,9 @@ export const marqueePartyQueryOptions = (locale: Locale, code: string) =>
 	queryOptions({
 		queryKey: marqueeLibraryKeys.party(locale, code),
 		queryFn: () => getMarqueeParty({ data: { code, locale } }),
-		staleTime: 0,
+		// Fresh as any page's read (0306): `staleTime: 0` made the hydrated answer stale at once, so a hydration more
+		// than a second after the server's read asked again. A later visit's loader forgets this one (`forgetEarlierVisit`).
+		staleTime: FRESH.page,
 		gcTime: 60_000,
 	});
 

@@ -12,6 +12,7 @@ import * as posts from "@/server/portfolio/posts/service";
 import * as profile from "@/server/portfolio/profile/service";
 import * as projects from "@/server/portfolio/projects/service";
 import * as sections from "@/server/portfolio/sections/service";
+import { profile as owner } from "../../scripts/lib/portfolio-data/profile.ts";
 import { seedPortfolio } from "../../scripts/seed/portfolio.ts";
 import { createFakeCloudinary } from "../utils/fake-cloudinary";
 import { createTestDb } from "../utils/test-db";
@@ -354,7 +355,7 @@ describe("the contact form and the inbox", () => {
 		});
 		expect(send).toHaveBeenCalledTimes(3);
 		expect(send).toHaveBeenCalledWith(
-			expect.objectContaining({ to: "hello@example.com", template: "contact-message", locale: "en" }),
+			expect.objectContaining({ to: owner.email, template: "contact-message", locale: "en" }),
 		);
 		const page = await messages.list(services(), { q: "", state: "inbox", sort: "-received", page: 1, pageSize: 20 });
 		expect(page.total).toBe(3);

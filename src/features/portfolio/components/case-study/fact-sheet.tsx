@@ -19,10 +19,13 @@ type FactSheetProps = {
 	project: Pick<Project, "role" | "client" | "year" | "duration" | "disciplines" | "stack" | "links">;
 };
 
-/** The project at a glance, on the section's own ground (no panel); pinned beside the story on wide screens. */
+/**
+ * The project at a glance, on the section's own ground (no panel). The case study pins its column
+ * (these facts and the ways into the product) beside the story on wide screens.
+ */
 export function FactSheet({ project }: FactSheetProps) {
 	return (
-		<aside aria-labelledby="facts-title" className="md:sticky md:top-8">
+		<aside aria-labelledby="facts-title">
 			<h2 id="facts-title" className="sr-only">
 				{m.portfolio_case_facts()}
 			</h2>

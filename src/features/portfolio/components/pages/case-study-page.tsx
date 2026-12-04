@@ -11,6 +11,7 @@ import { KharchaLink } from "../case-study/kharcha-link"; // @kharcha
 import { MarqueeLink } from "../case-study/marquee-link"; // @marquee
 import { NextProject } from "../case-study/next-project-link";
 import { TasklineLink } from "../case-study/taskline-link"; // @taskline
+import { TryDemoButton } from "../case-study/try-demo-button"; // @apps
 import { DraftNotice } from "../chrome/draft-banner";
 import { FigureLines } from "../primitives/figure-lines-icon";
 import { ButtonLink } from "../primitives/text-link"; // @apps
@@ -32,13 +33,18 @@ export function CaseStudyPage() {
 			<CaseStudyHero project={project} />
 
 			<div className="hm-container hm-grid gap-y-16 py-[clamp(4rem,9vw,8rem)]">
-				<div className="col-span-4 flex flex-col gap-10 md:col-span-4 lg:col-span-4">
+				{/* Pinned as one column: the facts alone used to be, and "Try the live app" below them slid over them on scroll. */}
+				<div className="col-span-4 flex flex-col gap-10 md:sticky md:top-8 md:col-span-4 md:self-start lg:col-span-4">
 					<FactSheet project={project} />
 					{/* apps:start */}
 					{isAppSlug(project.appSlug) ? (
 						<ButtonLink to={appPath(project.appSlug)} className="self-start">
 							{m.portfolio_case_try_app()}
 						</ButtonLink>
+					) : null}
+					{/* A new guest gets every small app's samples (decision 0186); the app then opens on them. */}
+					{isAppSlug(project.appSlug) ? (
+						<TryDemoButton to={{ to: appPath(project.appSlug) }} data-testid="case-demo-app" />
 					) : null}
 					{/* apps:end */}
 					{/* taskline:start */}

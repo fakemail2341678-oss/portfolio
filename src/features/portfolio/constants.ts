@@ -35,6 +35,10 @@ export const PORTFOLIO_SCREENS = [
 	"marquee-home",
 	"marquee-title",
 	"marquee-search",
+	"notes-list",
+	"links-list",
+	"habits-overview",
+	"forms-builder",
 ] as const;
 export type PortfolioScreen = (typeof PORTFOLIO_SCREENS)[number];
 
@@ -46,7 +50,16 @@ export const PORTFOLIO_OG_PAGES = ["home", "work", "about", "journal", "contact"
 export type PortfolioOgPage = (typeof PORTFOLIO_OG_PAGES)[number];
 
 /** The case studies with a card of their own (og/work/<slug>/): the owner's projects (scripts/lib/portfolio-data). */
-export const PORTFOLIO_OG_PROJECTS = ["taskline", "kharcha", "chaal", "marquee"] as const;
+export const PORTFOLIO_OG_PROJECTS = [
+	"taskline",
+	"kharcha",
+	"chaal",
+	"marquee",
+	"notes",
+	"links",
+	"habits",
+	"forms",
+] as const;
 
 export const AVAILABILITY_STATUSES = ["open", "limited", "closed"] as const;
 export type AvailabilityStatus = (typeof AVAILABILITY_STATUSES)[number];

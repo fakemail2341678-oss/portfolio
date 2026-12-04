@@ -3,7 +3,7 @@
 Record every non-obvious choice here: **What**, **Why**, **Alternatives considered**. Newest entries at the bottom.
 
 <details>
-<summary>Index (364 entries)</summary>
+<summary>Index (365 entries)</summary>
 
 - [0001](#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -369,6 +369,7 @@ Record every non-obvious choice here: **What**, **Why**, **Alternatives consider
 - [0363](#0363-every-suite-in-full-and-the-template-matrix-19-findings-fixed-and-the-standards-ratchet-removed-task-127): Every suite in full and the template matrix: 19 findings fixed, and the standard's ratchet removed (Task 127)
 - [0364](#0364-cis-failures-after-task-127-what-a-real-postgres-and-linux-chrome-showed): CI's failures after Task 127: what a real Postgres and Linux Chrome showed
 - [0365](#0365-part-9-measured-again-against-task-98-the-docs-swept-the-decisions-index-generated-and-the-scorecard-task-127a): Part 9 measured again against Task 98, the docs swept, the decisions index generated, and the scorecard (Task 127a)
+- [0366](#0366-cis-failures-after-task-127a-the-owners-résumé-as-content-and-try-it-with-demo-data): CI's failures after Task 127a, the owner's résumé as content, and "Try it with demo data"
 
 </details>
 
@@ -6364,3 +6365,22 @@ Measured on the owner's Windows machine (Node 24.11, 12 threads, 11.7 GB, about 
 - **How it was measured:** as Task 98, with the machine idle at the start of each gate except e2e (31% busy as it began: the build before it). e2e ran as one run, not in ten shards. Claude Code ended the shell that ran the script once memory ran short during e2e; the measured command went on and finished, and wrote its record. Lighthouse, the bundle report and the query pass ran after, each on its own.
 - **Why the scorecard names a test for each claim:** a claim that only a measurement holds up goes stale the day after; one held by a check that runs on every change stays true or fails. Where only a measurement holds one (Lighthouse, the gates' times), the scorecard says so.
 - **Alternatives considered:** keeping `visibility` and taking it out of the Button's transitions (one more rule against the kit, and any control inside the dialog with a transition would meet it); giving the focus back from the expense dialog itself (tried first: the same `focus()` met the same hidden button); an index kept by hand with a test that only counts (it still drifts in titles).
+
+## 0366: CI's failures after Task 127a, the owner's résumé as content, and "Try it with demo data"
+
+- **Date:** 2026-12-04. Records: `docs/guides/portfolio.md` ("Content and seeding", "Trying a product"), `scripts/lib/portfolio-data/`. Guide: `docs/guides/marquee.md` is unchanged (the party's read is now as any page's).
+- **CI, each reproduced before it was fixed:**
+
+  | # | Failure | Cause | Fix |
+  | --- | --- | --- | --- |
+  | 1 | Every template row but `--keep-apps`: `Cannot find module '@/middleware/robots'` in `tests/server/middleware.test.ts` | 0364's test of the robots middleware sat outside the file's `apps:start` block, and `src/middleware/robots.ts` is the apps layer's | The test moved inside the block. The seven rows (strip-demo, `new:feature`, typecheck, check, knip, test, the migration check) were run locally in worktrees with CI's environment |
+  | 2 | The review of `/admin/roles/permissions` at 390 and 768: horizontal overflow | Radix's checkbox server-renders a hidden, absolutely positioned input beside each box until it hydrates (it can't know there is no `<form>` before). The matrix's scroll box wasn't positioned, so the hundred inputs escaped it and widened the page; on a slow runner the review measured before hydration removed them | The scroll box is `relative`: the inputs scroll with the table. Reproduced locally with Chrome's CPU throttled eight times |
+  | 3 | The same page: CLS 0.026 at 768 | The streamed HTML paints the table before its last rows arrive; with an automatic layout a later row's longer word widened the first column (103 to 121 px) and every row above wrapped again | `table-fixed`, with the widths on the header's cells (`w-48`, `w-28`): the columns never depend on rows still arriving. The same 0.0263 reproduced under throttling, and 0 after |
+  | 4 | `/app/marquee/party/$code` signed out: `GET getMarqueeParty` on the first load | Its read was `staleTime: 0`, so a hydration more than a second (Query's minimum for a suspense read) after the server's read asked again: row 1 of 0364's table, for the account pages | `FRESH.page`. A later visit still reads it again: its loader forgets an earlier visit's answer (`forgetEarlierVisit`, 0361) |
+
+  Flaky only (passed on retry), not changed: `/app/chaal/puzzles training` at 390 (a layout shift of the board's rows once, not reproduced under throttling). The watch page's read has the same `staleTime: 0`; its first-load calls are allowed by `FIRST_LOAD_ASKS` for its playback write, so the review can't tell, and it is left as it was.
+- **The owner's content (0340 still holds: nothing invented):** the owner gave their résumé, so the profile (role, address, headline, intro, manifesto, three paragraphs of bio with the degree, principles, four honest numbers, the toolbox), both jobs, three skills cards and four process steps are theirs now. The internship's dates aren't in the résumé: it is set to the six months before the current job and says so in `experience.ts`. GitHub and LinkedIn stay placeholders until the owner gives the addresses. The owner asked for journal posts: three, each about work in this repository (Kharcha's money, the first load, row 2 and 3 above). No testimonial: a quote nobody said would be a fabricated review.
+- **The small apps as case studies:** Notes, Links, Habits and Forms follow the four products, each with four chapters from its guide, one screen (`notes-list`, `links-list` and `habits-overview` taken as a new guest per language, who got the app's samples: `guest: true` in the screens spec; `forms-builder` as the member) and a social card.
+- **"Try it with demo data" beside "Try the live app":** the live app opens the product as the visitor is: signed out, its landing; signed in, their own space, which can be empty. That was the owner's report: Taskline showed no sample project, because a guest started in another product (Kharcha, Marquee and Chaal scope their guests, 0236) has no sandbox. The demo button (`case-study/try-demo-button.tsx`) always ends on sample rows: signed out, a new guest (scoped to Kharcha for Kharcha); signed in, `prepare` (Taskline's `startTasklineSandbox`, which returns the sandbox there is). It opens Taskline's sandbox projects, Kharcha's Home or the small app. The portfolio reads no session (`session: "skip"`), so the button asks for it on the click. The file is shared by the apps, Taskline and Kharcha layers (`SHARED` in strip-demo).
+- **The case study's column is pinned as a whole:** the facts were `sticky` and the buttons below them weren't, so on a wide screen the buttons scrolled over Role and Client.
+- **Alternatives considered:** `useQuery` for the matrix's data with a client-only render (it would move the first paint, and the page must render on the server); hiding the checkboxes' inputs with CSS (they are Radix's, and its form behaviour needs them inside a form); a demo that signs out a guest of another product and starts a new one (it would drop what that guest made without asking).
