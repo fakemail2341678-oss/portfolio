@@ -1,7 +1,7 @@
 import type { Localized } from "@/lib/i18n/localized";
 
 /**
- * Chaal's curated home (PLAN Task 84, decision 0274): what the admin features, and the
+ * Chaal's curated home (decision 0274): what the admin features, and the
  * sections under the hero in the admin's order. Isomorphic: the home, the admin and the
  * server share these names.
  */

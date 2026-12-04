@@ -1,5 +1,5 @@
 /**
- * A payment in another currency (PLAN 14.5 "Across currencies", decision 0285): what an
+ * A payment in another currency (decision 0285): what an
  * amount comes to at the rate the payer typed. The debt is settled in its own currency;
  * this only says what was handed over, and the server checks it with the same function.
  *

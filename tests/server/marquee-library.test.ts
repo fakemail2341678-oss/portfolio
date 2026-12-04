@@ -19,7 +19,7 @@ import { fixtureName, readFixture } from "../../e2e/harness/tmdb";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Task 64 on PGlite and the recorded catalogue (PLAN 12.5, decision 0236): profiles,
+ * Task 64 on PGlite and the recorded catalogue (decision 0236): profiles,
  * the progress upsert and its throttle, Continue watching (next across seasons, marks,
  * *Rewatch*, *Remove*), the watch page's data, playbacks and reports, and the guest
  * claim merging profiles, with scoped seeding.

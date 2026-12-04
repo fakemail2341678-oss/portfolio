@@ -92,7 +92,7 @@ function PageContent({ data }: { data: Extract<HubPageData, { configured: true }
 }
 
 /**
- * The home and each hub (PLAN Task 62): the billboard and the rails. The billboard and
+ * The home and each hub: the billboard and the rails. The billboard and
  * the first two rails come with the page; the rest stream in behind skeletons of
  * their size, so nothing moves (CLS 0).
  */

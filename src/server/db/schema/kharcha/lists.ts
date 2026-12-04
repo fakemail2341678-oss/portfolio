@@ -17,7 +17,7 @@ import { khPerson } from "./person";
  * A person's own lists (docs/guides/kharcha.md "Lists", Task 89): categories, tags, payment
  * methods and merchant rules. Each belongs to one person and nobody else sees it; on a
  * shared expense every participant's share carries their own category and tags, and every
- * payer their own method (PLAN 14.5 "Access").
+ * payer their own method.
  */
 
 /**

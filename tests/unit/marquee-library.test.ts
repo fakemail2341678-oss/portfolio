@@ -33,7 +33,7 @@ import { fillTemplate, withStart } from "@/features/marquee/player/lib/templates
 import type { WatchSource } from "@/features/marquee/player/lib/watch-types";
 
 /**
- * Task 64's pure rules (PLAN 12.5, decision 0236): Continue watching, the watch page's
+ * Task 64's pure rules (decision 0236): Continue watching, the watch page's
  * choices, and the ad-blocker's store for each browser.
  */
 

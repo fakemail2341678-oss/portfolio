@@ -27,7 +27,7 @@ import type { MarqueeProfileRow } from "./repository";
 import * as repo from "./repository";
 
 /**
- * Who is watching (PLAN 12.5, "Middleware"; decisions 0236 and 0240): the session's user
+ * Who is watching (decisions 0236 and 0240): the session's user
  * and the active profile. The `pd_profile` cookie names it; a profile with a PIN counts
  * only when the cookie carries proof the PIN was entered (an HMAC of the profile and its
  * PIN hash, so changing the PIN ends it). Without a usable cookie it's the default
@@ -156,7 +156,7 @@ export async function guestDeletesAt(db: Db, userId: string): Promise<string | n
 	return new Date(row.createdAt.getTime() + GUEST_LIFETIME_DAYS * 86_400_000).toISOString();
 }
 
-// --- Managing profiles (PLAN Task 67) -----------------------------------------------
+// --- Managing profiles -----------------------------------------------
 
 const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
 

@@ -6,7 +6,7 @@ import type { MarqueeMedia } from "./catalog";
 import { pdSource } from "./playback";
 
 /**
- * Watch parties (PLAN 12.5, "Watch party"; decision 0243). The realtime channel is the
+ * Watch parties (decision 0243). The realtime channel is the
  * live truth: these rows are for late joiners, reloads and the rules only the server can
  * keep (who's in, who's host, when it ends). A party is reached by its unguessable code
  * and never listed.

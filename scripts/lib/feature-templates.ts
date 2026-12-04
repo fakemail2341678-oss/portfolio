@@ -80,7 +80,7 @@ export type ProductModuleHost = {
 };
 
 /**
- * The four products' differences, as data (PLAN Task 108a): one set of templates
+ * The four products' differences, as data: one set of templates
  * (scripts/templates/module) serves them all. Every product has `require<Product>User`,
  * `with<Product>Services`, `<product>Head` and `<product>Links.signIn`, so those are tokens.
  */
@@ -188,7 +188,7 @@ export function renderTemplates(
 /**
  * `source` with `icon` in its `lucide-react` import (unchanged when it is there), on a line of its
  * own: Biome then sorts it among the names. Put on the `import {` line, Biome glued it to the next
- * name's trailing `// @layer` comment, where it was commented out (PLAN Task 108c).
+ * name's trailing `// @layer` comment, where it was commented out.
  */
 export function withIcon(source: string, icon: string): string {
 	const iconImport = /import \{([^}]*)\} from "lucide-react";/;

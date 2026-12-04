@@ -4,7 +4,7 @@ import type { PartyConnection } from "@/features/marquee/party/types";
 import { serverEnv } from "@/server/env";
 
 /**
- * The party's channel token (PLAN 12.5, "Realtime"; decision 0243): an Ably JWT, signed here
+ * The party's channel token (decision 0243): an Ably JWT, signed here
  * with the key's secret, so the key stays on the server and no server SDK is needed. It can
  * only reach this party's channel, under the member's id, for half an hour; renewing it
  * goes through the server, which checks the party is still alive and the caller still in it.

@@ -280,7 +280,7 @@ describe("useCrudMutation", () => {
 	});
 
 	it("a waiting write's refusal goes to onFailure, not a toast, and its options' onSuccess runs once it lands", async () => {
-		// The impersonation banner's and the contact example's shape (PLAN Task 110): no change on
+		// The impersonation banner's and the contact example's shape: no change on
 		// screen, a refusal shown where the user is, and what success does in the options.
 		const { wrapper } = await setup();
 		const refused = new AppError("FORBIDDEN", "Not yours");

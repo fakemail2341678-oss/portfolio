@@ -1,4 +1,4 @@
-// Per-area coverage report (docs/PLAN.md, Phase 11b). Reads Vitest's
+// Per-area coverage report (docs/guides/testing.md). Reads Vitest's
 // json-summary output and prints line / branch / function coverage for each
 // area of the codebase, plus the overall total.
 //
@@ -42,7 +42,7 @@ const AREAS: ReadonlyArray<{ name: string; patterns: RegExp[] }> = [
 	{ name: "Email", patterns: [/^src\/server\/email\//] },
 	{ name: "i18n", patterns: [/^src\/lib\/i18n\//, /^src\/lib\/seo\.ts$/] },
 	{ name: "Env", patterns: [/^src\/server\/env\.ts$/, /^src\/lib\/env\//] },
-	// Part 2 areas (docs/PLAN.md section 7).
+	// Part 2 areas.
 	{
 		name: "Lists & filters",
 		patterns: [

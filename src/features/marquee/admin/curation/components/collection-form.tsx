@@ -35,7 +35,7 @@ const collectionFormOptions = (item?: AdminCollection) =>
 	});
 
 /**
- * A collection (PLAN Task 69): its name and address in both languages, its titles in
+ * A collection: its name and address in both languages, its titles in
  * order, and whether viewers can see it. /admin/marquee/layout places it on a page as a rail.
  */
 function CollectionForm({ item }: { item?: AdminCollection }) {

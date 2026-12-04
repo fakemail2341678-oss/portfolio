@@ -17,7 +17,7 @@ import { cooldownKey, createLanes, playLane, userLane } from "@/server/chaal/lic
 import { accountAnswer, dailyPuzzleAnswer, mapStreamEvent, tokenAnswer } from "@/server/chaal/lichess/schemas";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
-/** Chaal's Lichess client (PLAN 13.5, decision 0255): lanes, timeouts, retries, cooldowns, lean answers, ndjson. */
+/** Chaal's Lichess client (decision 0255): lanes, timeouts, retries, cooldowns, lean answers, ndjson. */
 
 const CONFIG = {
 	apiBase: "https://lichess.test",

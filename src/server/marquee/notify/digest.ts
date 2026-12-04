@@ -12,7 +12,7 @@ import { errorFields, log } from "@/server/log";
 import { titleKey } from "../controls";
 
 /**
- * The new-episode digest (PLAN Task 68, decision 0241): after the daily check has
+ * The new-episode digest (decision 0241): after the daily check has
  * committed its alerts, one email per account that chose it (`pd_account.digest`), with
  * the unread alerts of all its profiles from the last week, as Taskline's digest does it
  * (decision 0214): a row is claimed (`emailed_at`) before the send, so a second run never

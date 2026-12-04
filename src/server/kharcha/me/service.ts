@@ -48,7 +48,7 @@ export async function getMe({ db, user }: KharchaServices): Promise<KharchaMe> {
 /** The caller's `rev`; 0 before their first use. */
 export const getRev = ({ db, user }: KharchaServices): Promise<number> => revOf(db, user.id);
 
-/** What open pages poll (PLAN 14.5 "Freshness"): the `rev` and the bell's count (Task 92), two indexed reads, no writes. */
+/** What open pages poll: the `rev` and the bell's count (Task 92), two indexed reads, no writes. */
 export async function getPulse({ db, user }: KharchaServices): Promise<KharchaPulse> {
 	const [rev, unread] = await Promise.all([getRev({ db, user }), unreadCount(db, user.id)]);
 	return { rev, unread };

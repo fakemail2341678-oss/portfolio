@@ -15,7 +15,7 @@ import { defineConfig } from "@inlang/paraglide-js";
  *
  * URL strategy: English (base locale) is unprefixed, Nepali lives under /ne.
  * Paraglide matches `localized` entries in order, so the prefixed pattern comes first.
- * See docs/decisions.md for why cookie/Accept-Language are not page strategies.
+ * See docs/decisions/ for why cookie/Accept-Language are not page strategies.
  *
  * Server function RPCs (/_serverFn/...) carry no locale prefix, so they read the
  * page locale from a header set by src/middleware/locale.ts instead.

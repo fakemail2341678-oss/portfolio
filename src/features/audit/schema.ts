@@ -3,7 +3,7 @@ import { isoDateTime } from "@/lib/crud/schema";
 import type { Paged } from "@/lib/list/paging";
 
 /**
- * The audit log (docs/decisions.md 0132): what is recorded, and what the list
+ * The audit log (decision 0132): what is recorded, and what the list
  * shows (its URL contract is ./search.ts). Rows are written by the services
  * (src/server/audit/record.ts); this file is shared with the browser.
  */

@@ -183,7 +183,7 @@ function Membership({ page }: { page: TeamPageData }) {
 
 function JoinTeam({ team }: { team: ChaalTeam }) {
 	const field = useId();
-	// Waits for Lichess (PLAN 15.6); the page reads the team again after.
+	// Waits for Lichess; the page reads the team again after.
 	const join = useCrudMutation(chaalTeamsMutations.join(), {
 		invalidate: [teamQueryOptions(team.id).queryKey, chaalKeys.myTeams()],
 	});
@@ -226,7 +226,7 @@ function JoinTeam({ team }: { team: ChaalTeam }) {
 }
 
 function Leave({ id }: { id: string }) {
-	// Waits for Lichess (PLAN 15.6); the page reads the team again after.
+	// Waits for Lichess; the page reads the team again after.
 	const leave = useCrudMutation(chaalTeamsMutations.leave(), {
 		invalidate: [teamQueryOptions(id).queryKey, chaalKeys.myTeams()],
 	});

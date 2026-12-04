@@ -1,7 +1,7 @@
 import type { HubSlide, HubTitle } from "../home/types";
 
 /**
- * What a title's pages receive (PLAN Task 63, decision 0235). Lean, like the hubs':
+ * What a title's pages receive (decision 0235). Lean, like the hubs':
  * pictures are TMDB paths with one `imageBase` per answer, lists are cut to what the
  * page shows, and names of countries and languages are already in the page's language.
  */

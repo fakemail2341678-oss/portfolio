@@ -29,7 +29,7 @@ export const CREATE_ITEMS: Record<CreateAction, { icon: LucideIcon; label: () =>
 };
 
 /**
- * The + menu (PLAN 14.5 "UX"): what can be started from anywhere, with what exists so far.
+ * The + menu: what can be started from anywhere, with what exists so far.
  * `children` is the
  * trigger: Home's button on a laptop, the floating + on a phone.
  */

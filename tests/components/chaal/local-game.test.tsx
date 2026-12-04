@@ -12,7 +12,7 @@ import type { LocalGame } from "@/features/chaal/local/types";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 /**
- * A local game in the browser (PLAN Task 76): the computer answers at its level and waits
+ * A local game in the browser: the computer answers at its level and waits
  * while fair play locks it, the clocks run from the first move and a flag ends the game, a
  * takeback puts the clocks back, a game opened again starts paused, and every change is
  * kept in this browser without a session.

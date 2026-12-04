@@ -21,7 +21,7 @@ import {
 } from "@/server/marquee/player/ranking";
 
 /**
- * Task 65a's score and orders (PLAN 12.5, "Source ranking"; decision 0238), pure: each
+ * Task 65a's score and orders (decision 0238), pure: each
  * factor and its floor, neutral values, the probe standing in under 20 plays, the seed
  * fallback, pins, the slow order, skips and exploration.
  */
@@ -132,7 +132,7 @@ describe("the data a score needs", () => {
 	});
 });
 
-describe("the measured table in PLAN 12.4", () => {
+describe("the measured table of the sources", () => {
 	// One run each on three titles, 10 viewer plays each, a few clicks per title.
 	const table: Record<string, SourceMeasures> = {
 		// 3.8–5.9 s, 1080p, no stalls, 0–1 popups per 3 clicks.

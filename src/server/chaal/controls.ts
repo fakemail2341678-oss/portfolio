@@ -12,7 +12,7 @@ import type { Db } from "@/server/db/types";
 
 /**
  * The rows every Chaal call depends on, read from Postgres at most every 5 s per process
- * (PLAN 13.5): the settings (switches, connecting rules, the cache epoch, the public lane's
+ *: the settings (switches, connecting rules, the cache epoch, the public lane's
  * cooldown), the blocks and the home's curation (Task 84). An admin's change reaches every server within 5 s.
  */
 const TTL_MS = 5_000;

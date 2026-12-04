@@ -14,7 +14,7 @@ import { toImageAsset } from "./images";
 import * as repo from "./repository";
 
 /**
- * The upload flow (docs/decisions.md 0098):
+ * The upload flow (decision 0098):
  *
  * 1. signUpload: the browser asks for a signature for one upload; the server
  *    picks the public_id (so the browser can only write that one slot) and

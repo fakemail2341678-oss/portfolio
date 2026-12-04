@@ -6,7 +6,7 @@ import { analysisSearch } from "@/features/chaal/search";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/analysis: the analysis board (PLAN Task 75, decision 0264). Indexable. The URL
+ * /app/chaal/analysis: the analysis board (decision 0264). Indexable. The URL
  * holds the position (`fen`, `moves`, `ply`, `orientation`), drawn on the server; `?id=`
  * opens one of the player's saved analyses, which the loader reads for a session. Only `id`
  * is a dependency: the URL follows the board, and a move must not run the loader again.

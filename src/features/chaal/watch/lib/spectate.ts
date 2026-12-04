@@ -3,7 +3,7 @@ import type { ChaalColor } from "../../live/lib/events";
 import type { ChaalReplay } from "../../players/schema";
 
 /**
- * Following a game being played (PLAN Task 82, decision 0272): `/api/stream/game/{id}`, read by
+ * Following a game being played (decision 0272): `/api/stream/game/{id}`, read by
  * the browser from Lichess. It sends the game's description, then every position so far
  * (the first without a move), then each new one, three moves behind (Lichess's rule for
  * spectators), and the description again when the game ends. The server's first paint comes

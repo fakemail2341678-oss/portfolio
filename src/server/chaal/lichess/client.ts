@@ -7,7 +7,7 @@ import { type Counters, createCounters } from "./counters";
 import { cooldownKey, createLanes, type LaneKey, type Lanes, type LichessHost, laneKind } from "./lanes";
 
 /**
- * Chaal's only way to Lichess (PLAN 13.5, decision 0255). Every call is logged with its
+ * Chaal's only way to Lichess (decision 0255). Every call is logged with its
  * endpoint class, status and time (never a token) and counted for the lab and the health
  * page. JSON calls run in their lane, one at a time; they time out after 8 s, a GET is
  * retried once on a 5xx, and the answer is mapped by a Zod schema to a lean shape. One that

@@ -24,7 +24,7 @@ import { playerLanguage, playerUrl } from "./sources";
 import { type SourceStanding, skippedSources } from "./stats";
 
 /**
- * The watch page (PLAN 12.5, decisions 0236 and 0238): the title, the episode, its
+ * The watch page (decisions 0236 and 0238): the title, the episode, its
  * neighbours, and every enabled source filled for it, in two orders: by the latest daily
  * scores (or the admin's order), adaptive sources first for slow connections, sources
  * failing on this title last.

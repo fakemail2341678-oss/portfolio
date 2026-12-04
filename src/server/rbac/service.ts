@@ -254,7 +254,7 @@ export async function inviteUser(
 }
 
 // ---------------------------------------------------------------------------
-// Impersonation (a recipe: decisions.md 0134)
+// Impersonation (a recipe: decision 0134)
 // ---------------------------------------------------------------------------
 
 /**

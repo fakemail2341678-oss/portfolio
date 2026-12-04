@@ -1,5 +1,5 @@
 /**
- * Chaal's feature switches and the Lichess scopes they need (PLAN 13.5, "Scopes by
+ * Chaal's feature switches and the Lichess scopes they need ("Scopes by
  * feature"; decision 0254). The switches live in `ch_settings.features` (on unless the
  * admin turns one off, so a feature added later needs no migration), each feature's
  * server check arrives with the feature, and their switches are on /admin/chaal/settings (Task 79).
@@ -26,7 +26,7 @@ export type ChaalFeature = (typeof CHAAL_FEATURES)[number];
 
 export type ChaalFeatureSwitches = Readonly<Partial<Record<ChaalFeature, boolean>>>;
 
-/** Every Lichess scope Chaal may ask for (PLAN 13.4). */
+/** Every Lichess scope Chaal may ask for. */
 export const LICHESS_SCOPES = [
 	"board:play",
 	"challenge:read",

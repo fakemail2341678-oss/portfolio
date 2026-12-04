@@ -9,7 +9,7 @@ import { activityPerDay, type DailyRow, noGames, storedDays } from "../daily";
 import { healthState } from "./health";
 
 /**
- * /admin/chaal (PLAN Task 84, decision 0274): the finished days from `ch_daily_stat`, today
+ * /admin/chaal (decision 0274): the finished days from `ch_daily_stat`, today
  * from `ch_activity` as it stands, players over 7 and 30 days from the activity itself
  * (a player is counted once however many days they came), and the API's last 24 hours.
  * Days are UTC.

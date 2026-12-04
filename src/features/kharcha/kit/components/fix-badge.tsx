@@ -10,7 +10,7 @@ const FIXES: Record<FixKind, { icon: LucideIcon; label: () => string }> = {
 };
 
 /**
- * What an expense still needs (PLAN 14.5): hatched in the owe colour, with an icon and
+ * What an expense still needs: hatched in the owe colour, with an icon and
  * words, so a problem never rides on colour alone.
  */
 export function FixBadge({ kind, className }: { kind: FixKind; className?: string }) {

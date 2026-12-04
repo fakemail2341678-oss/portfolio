@@ -24,7 +24,7 @@ const route = getRouteApi("/_taskline/app/taskline/_shell/$ws/p/$key/settings/me
 
 /**
  * Members: who is on the project and in which role; add a workspace member, change or remove
- * one. Access changes (PLAN 15.6): a new member and a new role show at once, marked
+ * one. Access changes: a new member and a new role show at once, marked
  * "Saving" until the server confirms (decision 0325); a removal waits behind its confirm,
  * since a row that has left can't be marked.
  */

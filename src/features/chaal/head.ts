@@ -3,7 +3,7 @@ import { getLocale } from "@/paraglide/runtime";
 import { CHAAL_NAME } from "./lib/brand";
 
 /**
- * An indexable Chaal page's head (PLAN 13.5, "SEO"): `seo()` with Chaal's name and the page
+ * An indexable Chaal page's head: `seo()` with Chaal's name and the page
  * as a WebApplication. A route option, so in every page's JavaScript: one helper for the
  * home, play, analysis and puzzles (Task 80 merged their four copies), kept small. A page's
  * search (a position, a training choice) shares the canonical address without it.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pnpm marquee:probe: Marquee's daily source probe (PLAN 12.5, "The daily probe"; decision
+ * pnpm marquee:probe: Marquee's daily source probe (decision
  * 0238). `.github/workflows/marquee-probe.yml` runs it once a day; it also runs by hand.
  *
  * It asks the app what to probe (`GET /api/marquee/probe`: each enabled source, filled for

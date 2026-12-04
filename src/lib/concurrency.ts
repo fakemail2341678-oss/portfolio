@@ -1,5 +1,5 @@
 /**
- * Optimistic concurrency (docs/decisions.md 0122): an edit sends the version it
+ * Optimistic concurrency (decision 0122): an edit sends the version it
  * started from, the row's `updatedAt` as the ISO string the client received.
  * The repository writes only while the row still has that version
  * (`sameVersion`, src/server/db/concurrency.ts) and otherwise throws

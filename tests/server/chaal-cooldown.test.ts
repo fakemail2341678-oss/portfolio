@@ -6,7 +6,7 @@ import * as schema from "@/server/db/schema";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Chaal's shared cooldowns (PLAN 13.5, "One request at a time"): what one instance starts after a
+ * Chaal's shared cooldowns: what one instance starts after a
  * 429, every instance reads from the database, the public lane's in `ch_settings` and a
  * connection's in its row, each read trusted for 5 s (Part 9 Task 123).
  */

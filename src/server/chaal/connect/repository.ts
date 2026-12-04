@@ -53,7 +53,7 @@ export async function markUsed(db: Db, userId: string, at: Date): Promise<void> 
 	await db.update(chConnection).set({ lastUsedAt: at }).where(eq(chConnection.userId, userId));
 }
 
-/** Hands a guest's connection to the account it became (the claim, PLAN 13.5 "Guests"). */
+/** Hands a guest's connection to the account it became (the claim). */
 export async function moveConnection(tx: Tx, fromUserId: string, toUserId: string): Promise<void> {
 	await tx.update(chConnection).set({ userId: toUserId }).where(eq(chConnection.userId, fromUserId));
 }

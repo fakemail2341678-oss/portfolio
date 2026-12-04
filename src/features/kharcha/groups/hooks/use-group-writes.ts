@@ -51,7 +51,7 @@ export function useGroupWrites(userId: string, onSaveFailure?: (error: Error, in
 }
 
 /**
- * A group's members' writes (decision 0329, PLAN 15.6's access changes). A friend added shows
+ * A group's members' writes (decision 0329; an access change). A friend added shows
  * at once in the members (`groupMemberRows`), marked "Saving" until the server confirms; sent
  * again after it landed, they are in the group and nothing more happens. Waiting, each with
  * its reason: someone new (the server makes the person, and an address merges into whoever has

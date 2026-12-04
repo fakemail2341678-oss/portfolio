@@ -83,7 +83,7 @@ const handedOver = (values: Pick<Values, "amount" | "currency" | "other" | "paid
 };
 
 /**
- * Settle up (Task 91, PLAN 14.5 "Money core"): a payment made elsewhere, recorded. A new one
+ * Settle up (Task 91): a payment made elsewhere, recorded. A new one
  * starts from the open debts (a group's suggestions, a friend's balances, or all of the
  * caller's); editing one (`paymentId`) changes its amount, currency, method, note and date,
  * or sends it to the trash. Lazy: loaded with the first one opened.

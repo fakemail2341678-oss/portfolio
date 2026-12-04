@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pnpm engine:copy: copies Chaal's engine into public/chaal/engine/ (PLAN 13.5, "The
+ * pnpm engine:copy: copies Chaal's engine into public/chaal/engine/ ("The
  * engine"; decisions 0257 and 0263). From the `stockfish` package (GPL-3.0) it takes the
  * lite single-threaded build only, `stockfish-19-lite-single.js` (28 KB) and its `.wasm`
  * (1.85 MB), unmodified, and the licence as COPYING.txt; the package's other builds (about

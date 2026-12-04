@@ -43,7 +43,7 @@ const route = getRouteApi("/_taskline/app/taskline/_shell/$ws/p/$key");
 const FACES = 5;
 
 /**
- * A project's frame (PLAN 11.5): its name, who is on it, and the view tabs (overview,
+ * A project's frame: its name, who is on it, and the view tabs (overview,
  * the backlog when sprints are on, board, list, calendar, timeline, milestones, time when tracked, reports, and the lead's
  * settings) around the view. It owns the page's <main>
  * and keeps the project fresh while it's open (rev polling, decision 0209).
@@ -55,7 +55,7 @@ export function ProjectLayout() {
 	const { data } = useSuspenseQuery(projectTasksQueryOptions(userId, ws, key));
 	const { data: people } = useSuspenseQuery(projectMembersQueryOptions(userId, ws, key));
 	const { data: workspace } = useSuspenseQuery(workspaceQueryOptions(userId, ws));
-	// Waits (PLAN 15.6, an access change): what the caller may do on the page (`project.can`) is the
+	// Waits (an access change): what the caller may do on the page (`project.can`) is the
 	// server's to work out from the new role, so nothing can show the join before it lands.
 	const join = useCrudMutation(tasklineMutations.joinProject(), { invalidate: [tasklineKeys.user(userId)] });
 	// The project as its settings change it, at once (decision 0325).

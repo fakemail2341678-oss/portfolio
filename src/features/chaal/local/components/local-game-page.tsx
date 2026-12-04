@@ -45,7 +45,7 @@ import type { LocalGame } from "../types";
 const route = getRouteApi("/_chaal/app/chaal/local/$id");
 
 /**
- * /app/chaal/local/$id (PLAN Task 76; noindex): a local game, to play on or look back at.
+ * /app/chaal/local/$id (noindex): a local game, to play on or look back at.
  * With a session the loader read it from the account, so it renders on the server; without
  * one it's in this browser, read after hydration (a board-sized placeholder holds its
  * place until then). An id that's neither says so, with the way back to the hub.
@@ -249,7 +249,7 @@ export function LocalGameBoard({
 				extra={
 					zen ? null : (
 						<>
-							{/* Typed moves for keyboards (PLAN 13.5); a phone's board is its input. */}
+							{/* Typed moves for keyboards; a phone's board is its input. */}
 							{over ? null : (
 								<div className="max-sm:hidden">
 									<MoveInput

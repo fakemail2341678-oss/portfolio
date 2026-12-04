@@ -5,7 +5,7 @@ import { type GameTree, mainline, nodeOf, type TreeNode } from "../../chess/lib/
 import { withKeys } from "../../lib/text";
 
 /**
- * The moves of a game (PLAN 13.5, `MoveList`; the comps): figurine SAN, the annotator's
+ * The moves of a game (`MoveList`; the comps): figurine SAN, the annotator's
  * symbols in vermilion beside a move, and the move shown underlined in vermilion.
  *
  * - `table`: the main line in numbered rows of two (play, archives).

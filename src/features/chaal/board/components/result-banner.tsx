@@ -22,7 +22,7 @@ const REASONS: Record<GameEndReason, () => string> = {
 const SCORES: Record<GameResult, string> = { "1-0": "1–0", "0-1": "0–1", "1/2-1/2": "½–½" };
 
 /**
- * How a game ended (PLAN 13.5, `ResultBanner`): the score as a scoresheet writes it, who
+ * How a game ended (`ResultBanner`): the score as a scoresheet writes it, who
  * won, and why. A status, so it's read out when it appears. Resignation, time, agreement
  * and claims arrived with the local games (Task 76); online play added Lichess's own (Task 77).
  */

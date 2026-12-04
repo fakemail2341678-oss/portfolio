@@ -144,7 +144,7 @@ export function CommentText({
 }
 
 /**
- * A thread's composer (Task 92, PLAN 14.5 "Conversations"): a comment, with "@" for the
+ * A thread's composer (Task 92): a comment, with "@" for the
  * people in it, and a + that adds an expense right there. Sent with the button or ⌘/Ctrl+Enter.
  */
 export function Composer({

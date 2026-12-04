@@ -8,7 +8,7 @@ export const KHARCHA_NAME = "Kharcha";
 /** Title template inside Kharcha: "Page · Kharcha". */
 export const kharchaTitle = (page?: string): string => (page ? `${page} · ${KHARCHA_NAME}` : KHARCHA_NAME);
 
-/** A private Kharcha page's head: its title and noindex (PLAN 14.5 "SEO": only the landing is indexable). */
+/** A private Kharcha page's head: its title and noindex (only the landing is indexable). */
 export const kharchaHead = (page?: string) => ({ meta: [{ title: kharchaTitle(page) }, NOINDEX] });
 
 /**

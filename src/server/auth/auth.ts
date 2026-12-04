@@ -5,7 +5,7 @@
  *   reset, change email, optional Google; admin plugin for roles.
  * - Two-factor authentication (TOTP + backup codes), breached-password checks,
  *   optional Turnstile captcha, and account deletion confirmed by email
- *   (decisions.md 0126–0129).
+ *   (decisions 0126–0129).
  * - Guest sessions for the showcase apps (the anonymous plugin, decisions 0185–0186).
  * - Every email goes through the Phase 6a email system in the user's language
  *   (see resolveEmailLocale).
@@ -172,7 +172,7 @@ export const auth = betterAuth({
 		resetPasswordTokenExpiresIn: AUTH_LIFETIMES.passwordResetSeconds,
 		revokeSessionsOnPasswordReset: true,
 		// Only the address's owner could open the reset link, so it's now verified. This is
-		// also how an invitation is accepted (src/server/auth/invite.ts, decisions.md 0133).
+		// also how an invitation is accepted (src/server/auth/invite.ts, decision 0133).
 		onPasswordReset: async ({ user }) => {
 			if (!user.emailVerified) {
 				await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));

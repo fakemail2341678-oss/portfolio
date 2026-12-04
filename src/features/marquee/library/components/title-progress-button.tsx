@@ -20,7 +20,7 @@ import { marqueeLibraryMutations } from "../queries";
 import type { EpisodeProgress, TitleCta, TitleProgressData } from "../types";
 
 /**
- * A title's progress on its page (PLAN Task 64, decision 0236): the main action
+ * A title's progress on its page (decision 0236): the main action
  * (*Resume · 23 min left*, *Next: S2 E6*, *Rewatch*), the bars and the marks. With a
  * session it's the profile's (the loader awaited it); without one, the browser's own,
  * read after the page mounts.

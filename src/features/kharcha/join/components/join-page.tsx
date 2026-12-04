@@ -38,7 +38,7 @@ export function JoinView({ token, invite }: { token: string; invite: JoinInvite 
 	const location = useLocation();
 	const navigate = useNavigate();
 	const userId = session?.user.id ?? "";
-	// Waits for the server (PLAN 15.6, decision 0329): joining merges the invited person into the
+	// Waits for the server (decision 0329): joining merges the invited person into the
 	// account, and the page it opens is the group or thread the server finds.
 	const accept = useCrudMutation(kharchaMutations.acceptInvite(), { invalidate: [kharchaKeys.user(userId)] });
 	const guest = session?.isAnonymous === true;

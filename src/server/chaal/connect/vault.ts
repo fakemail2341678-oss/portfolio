@@ -1,7 +1,7 @@
 import "@tanstack/react-start/server-only";
 
 /**
- * Seals Lichess tokens at rest, and the OAuth state cookie (PLAN 13.5, "Vault"; decision
+ * Seals Lichess tokens at rest, and the OAuth state cookie (decision
  * 0256): AES-256-GCM through WebCrypto with CHAAL_TOKEN_KEY. A sealed value is
  *
  *   v1.<key id>.<iv>.<ciphertext>          (base64url parts)

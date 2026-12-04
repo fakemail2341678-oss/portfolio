@@ -113,7 +113,7 @@ function TvRow() {
 }
 
 /**
- * /app/chaal (PLAN Tasks 73, 84 and 119; decision 0337): the comp's home. First, Play (the
+ * /app/chaal (decision 0337): the comp's home. First, Play (the
  * paces to seek on, the computer and the board) beside the puzzle of the day; then Lichess TV;
  * then the sections in the admin's order (Task 84, decision 0274): the announcement, the ways
  * into the rest of Chaal, and the featured broadcasts, tournaments, studies and themes.

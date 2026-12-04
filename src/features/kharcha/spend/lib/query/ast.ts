@@ -1,5 +1,5 @@
 /**
- * Spend's search language (PLAN Task 93, docs/guides/kharcha.md "Spend's search"): a
+ * Spend's search language (docs/guides/kharcha.md "Spend's search"): a
  * query is a list of terms, all of which must match. A term is a word or a quoted phrase
  * (searched in the title, merchant and notes), or a field with an operator and values
  * (`category:food`, `amount>500`, `date:this-month`); a leading `-` negates it and commas

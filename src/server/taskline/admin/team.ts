@@ -11,7 +11,7 @@ import type { TasklineServices, TasklineUser } from "../access";
 import * as members from "../workspace/repository";
 
 /**
- * What every admin service shares (PLAN 11.5, "Functions"): the team workspace, the
+ * What every admin service shares: the team workspace, the
  * admin as a Taskline caller, and the audit targets. The admin runs the team only;
  * sandboxes are their owners'.
  */

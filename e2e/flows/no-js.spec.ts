@@ -1,7 +1,7 @@
 /**
  * Without JavaScript. Lists work before (or without) it: search is a GET form and pagination is
  * plain links (the URL is the state). And every reviewed page's server HTML holds its content: its
- * heading and its rows, not skeletons or a pending screen (PLAN Task 106, decision 0306), and every
+ * heading and its rows, not skeletons or a pending screen (decision 0306), and every
  * search on it is a named field in a GET form, so it works before and without JavaScript (Task 106a,
  * decision 0307).
  */

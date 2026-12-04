@@ -17,7 +17,7 @@ import type { ChaalEvent, ChaalEventGame } from "./events";
 import { type KeepOptions, keepStreaming, type StreamStatus } from "./reader";
 
 /**
- * Following the player's Lichess events in the browser (PLAN 13.5, "Live play"; decision
+ * Following the player's Lichess events in the browser (decision
  * 0266). Lichess allows one event stream per token, so one tab holds it: the one holding the
  * Web Lock `chaal-events`. It applies each event to its store and passes it to the other
  * tabs over the `chaal-events` BroadcastChannel; a tab that opens later says hello and gets

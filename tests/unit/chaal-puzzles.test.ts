@@ -29,7 +29,7 @@ import {
 import { readLichessFixture } from "../../e2e/harness/lichess";
 
 /**
- * Puzzles (PLAN Task 80, decision 0269): Lichess's answers mapped (the PGN replayed to the
+ * Puzzles (decision 0269): Lichess's answers mapped (the PGN replayed to the
  * puzzle's position), the trainer's model, the progress panel's figures, the themes' names
  * and the admin's limits.
  */

@@ -7,7 +7,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/marquee/collections: lists of titles the admin puts together (PLAN Task 69). */
+/** /admin/marquee/collections: lists of titles the admin puts together. */
 export const Route = createFileRoute("/_admin/admin/marquee/collections/")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).

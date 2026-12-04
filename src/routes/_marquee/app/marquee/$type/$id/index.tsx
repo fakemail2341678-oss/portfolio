@@ -6,7 +6,7 @@ import { getLocale } from "@/paraglide/runtime";
 
 /**
  * /app/marquee/movie/550-fight-club, /app/marquee/series/1396-breaking-bad: a title's page
- * (PLAN Task 63, decision 0235). Indexable; a wrong slug is a 301 to the right one; a
+ * (decision 0235). Indexable; a wrong slug is a 301 to the right one; a
  * blocked or unknown title is Marquee's 404; TMDB failing is a 503. `?season` picks a
  * series' season, `?page` a page of its episodes, `?episode` opens one's sheet.
  */

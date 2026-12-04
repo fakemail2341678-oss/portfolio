@@ -4,7 +4,7 @@ import { ChaalPuzzlePage } from "@/features/chaal/puzzles/components/puzzles-pag
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/puzzles/$id (PLAN Task 80; noindex, PLAN 13.5): one puzzle by its Lichess id,
+ * /app/chaal/puzzles/$id (noindex): one puzzle by its Lichess id,
  * drawn on the server, then training. A puzzle Lichess doesn't have is said on the page.
  */
 export const Route = createFileRoute("/_chaal/app/chaal/puzzles/$id")({

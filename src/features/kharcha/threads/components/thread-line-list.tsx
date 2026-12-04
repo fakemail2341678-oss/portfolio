@@ -9,7 +9,7 @@ import type { ThreadItem, ThreadTalk } from "../../types";
 import { CommentLine } from "./comment-row";
 
 /**
- * A thread's page of the book (Task 90, PLAN 14.5 "Conversations"): its lines oldest
+ * A thread's page of the book (Task 90): its lines oldest
  * first, each day once in the margin: expense cards that open the expense, payment cards,
  * the app's own system lines and comments (Task 92). `expenseLink` makes an expense's link (the
  * panel over the thread, masked as its page); `onPayment` opens a payment to edit (Task 91);

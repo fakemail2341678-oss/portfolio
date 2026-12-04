@@ -18,7 +18,7 @@ related_targets: ["src/features/marquee"]
 **Proof:** the catalogue itself (TMDB's backdrops and posters), resume across devices, and a player that starts on the best source.
 
 **Constraints:**
-- Never imitate a real streaming service's look (PLAN 12.6).
+- Never imitate a real streaming service's look.
 - Nepal is quiet (owner, 2026-11-04): it shows in the name and the first-class Nepali type, not in motifs.
 - CLS ≤ 0.01, Lighthouse mobile ≥ 95, strict CSP, axe clean.
 - No video plays until the owner connects a provider (decision 0228).

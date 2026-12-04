@@ -20,7 +20,7 @@ export const marqueeOgImage = (): SeoImage => ({
 	alt: MARQUEE_NAME,
 });
 
-/** A private Marquee page's head: its title and noindex (watch, library, sign-in and the rest, PLAN 12.5 "SEO"). */
+/** A private Marquee page's head: its title and noindex (watch, library, sign-in and the rest). */
 export const marqueeHead = (page?: string) => ({ meta: [{ title: marqueeTitle(page) }, NOINDEX] });
 
 /**

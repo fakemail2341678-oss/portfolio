@@ -1,7 +1,7 @@
 import type { Score } from "../../chess/lib/eval";
 
 /**
- * Reading Stockfish's UCI lines (PLAN 13.5, "The engine"; decision 0263). Pure, so the
+ * Reading Stockfish's UCI lines (decision 0263). Pure, so the
  * engine client and its tests share it. Scores are turned to White's point of view (UCI
  * gives them from the side to move's), as every score in Chaal is (`Score`, PGN's
  * `[%eval]`, Lichess's cloud eval).

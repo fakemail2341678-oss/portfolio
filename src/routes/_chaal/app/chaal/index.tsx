@@ -6,7 +6,7 @@ import { CHAAL_PATHS } from "@/features/chaal/links";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal: Chaal's home (PLAN Tasks 73, 84 and 119). Indexable. The layout's loader read the
+ * /app/chaal: Chaal's home. Indexable. The layout's loader read the
  * status; this one the curated sections, the puzzle of the day and the TV's games.
  */
 export const Route = createFileRoute("/_chaal/app/chaal/")({

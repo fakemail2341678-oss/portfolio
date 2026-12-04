@@ -253,7 +253,7 @@ function JoinForm({
 }) {
 	const field = useId();
 	const [pairMeAsap, setPairMeAsap] = useState(false);
-	// Waits for Lichess (PLAN 15.6); the page reads the tournament again after.
+	// Waits for Lichess; the page reads the tournament again after.
 	const join = useCrudMutation(chaalEventsMutations.join(), { invalidate: [entryKey(kind, id)] });
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -327,7 +327,7 @@ function JoinForm({
 }
 
 function Withdraw({ kind, id, onDone }: { kind: TournamentKind; id: string; onDone?: () => void }) {
-	// Waits for Lichess (PLAN 15.6); the page reads the tournament again after.
+	// Waits for Lichess; the page reads the tournament again after.
 	const withdraw = useCrudMutation(chaalEventsMutations.withdraw(), { invalidate: [entryKey(kind, id)] });
 	return (
 		<Button

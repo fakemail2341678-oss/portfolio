@@ -8,7 +8,7 @@ import { auth, deliver, localizedUrl } from "./auth";
 export const INVITE_LIFETIME_DAYS = 3;
 
 /**
- * Emails an invited user a link to choose their password (decisions.md 0133).
+ * Emails an invited user a link to choose their password (decision 0133).
  * The token is a Better Auth password-reset token with a longer lifetime, so
  * /reset-password and Better Auth's reset endpoint handle it unchanged: the
  * reset creates the account's password, and `onPasswordReset` (auth.ts) marks

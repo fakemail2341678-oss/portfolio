@@ -69,7 +69,7 @@ function ShareButton({ title }: { title: string }) {
 }
 
 /**
- * The title's screen and lower mask (PLAN Task 63): the backdrop between the masks with
+ * The title's screen and lower mask: the backdrop between the masks with
  * the tagline as a subtitle, then the poster, the logo or title, the facts and the
  * actions. Play goes to the watch page, as the profile's progress says: *Resume*,
  * *Next* or *Rewatch* (Task 64); a movie's bar sits under the picture.

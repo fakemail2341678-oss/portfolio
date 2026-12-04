@@ -3,7 +3,7 @@ import type { AuditValues } from "@/features/audit/schema";
 import { user } from "./auth";
 
 /**
- * The audit log (docs/decisions.md 0132): one row per admin action, written by
+ * The audit log (decision 0132): one row per admin action, written by
  * the service in the same transaction as the change, so a change and its row
  * commit or roll back together.
  *

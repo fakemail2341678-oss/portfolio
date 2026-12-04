@@ -9,7 +9,7 @@ import { AUDIT_TABLE_ID } from "../search";
 
 const route = getRouteApi("/_admin/admin/audit/");
 
-/** /admin/audit: the log, read only, newest first, filtered from the URL (decisions.md 0132). */
+/** /admin/audit: the log, read only, newest first, filtered from the URL (decision 0132). */
 export function AuditList() {
 	const search = route.useSearch();
 	const list = useListPage({ tableId: AUDIT_TABLE_ID, search, query: auditListQueryOptions });

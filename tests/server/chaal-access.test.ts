@@ -25,7 +25,7 @@ import * as schema from "@/server/db/schema";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Chaal's access matrix (PLAN 13.5, "Guard test"; decision 0254): who may call each
+ * Chaal's access matrix (decision 0254): who may call each
  * function, and on whose data. The functions' middleware (withChaalPublic;
  * requireChaalUser then withChaalServices) is checked by
  * tests/server/functions-guards.test.ts; here are the rules behind it: no session, a

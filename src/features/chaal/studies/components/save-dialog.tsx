@@ -28,7 +28,7 @@ import { chaalStudiesMutations, myStudiesQueryOptions } from "../queries";
 import { STUDY_CHAPTER_NAME_MAX } from "../schema";
 
 /**
- * "Save to study" (PLAN Task 83, decision 0273): the analysis board's PGN as a new chapter of
+ * "Save to study" (decision 0273): the analysis board's PGN as a new chapter of
  * one of the player's studies on Lichess, with their token (`study:write`). Lichess makes
  * studies on its own site only, so a player without one is sent there; it refuses a study
  * the player can't write to, and the dialog says so.
@@ -50,7 +50,7 @@ export function SaveToStudyDialog({
 	const navigate = useNavigate();
 	const use = useLichessFor("studies");
 	const studies = useQuery({ ...myStudiesQueryOptions(), enabled: open && use === "ok" });
-	// Waits for Lichess (PLAN 15.6): the chapter is made there.
+	// Waits for Lichess: the chapter is made there.
 	// The study has a chapter more: its page reads it again (the server forgets its copy too).
 	const save = useCrudMutation(chaalStudiesMutations.copy(), {
 		invalidate: [[...chaalKeys.all, "community", "study"]],

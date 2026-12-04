@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 // biome-ignore lint/style/noRestrictedImports: a type only, erased at build: the standard allows it, the lint rule cannot tell
 import type { Permission } from "@/features/rbac/lib/permissions";
 
-/** Better Auth's admin flag ("admin" holds every permission; see decisions.md 0094). */
+/** Better Auth's admin flag ("admin" holds every permission; see decision 0094). */
 export type Role = "user" | "admin";
 
 /** The signed-in user as the app reads them from the session. */
@@ -25,11 +25,11 @@ export type Session = {
 	/**
 	 * Set when AUTH_REQUIRE_ADMIN_2FA is on and this user holds admin permissions
 	 * without two-factor turned on. `permissions` is then empty until they set it up
-	 * (decisions.md 0126).
+	 * (decision 0126).
 	 */
 	twoFactorRequired?: true;
 	/**
-	 * Set on a session an admin opened as this user (impersonation, decisions.md
+	 * Set on a session an admin opened as this user (impersonation, decision
 	 * 0134): the admin's user id. The app shows a banner with a way back.
 	 */
 	impersonatedBy?: string;

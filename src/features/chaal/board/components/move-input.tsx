@@ -7,7 +7,7 @@ import { moveSuggestions, readTypedMove, showSan } from "../../chess/lib/notatio
 import type { PlayedMove } from "../../chess/lib/rules";
 
 /**
- * Typing a move (PLAN 13.5, "Keyboard and screen readers"): "Nf3", "nf3", "e2e4", "O-O" or
+ * Typing a move: "Nf3", "nf3", "e2e4", "O-O" or
  * figurines, with the legal moves that fit what's typed offered as buttons. `/` focuses it
  * (when `hotkey`). A move that isn't legal, or fits two, says why under the field.
  */

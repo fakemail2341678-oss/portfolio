@@ -12,7 +12,7 @@ import { noteTitleFailure } from "./stats";
 import { type WatchRequest, watchPage } from "./watch";
 
 /**
- * The watch page's functions' services (PLAN 12.5, decision 0236): open to everyone, so each
+ * The watch page's functions' services (decision 0236): open to everyone, so each
  * takes `withMarqueePublic`'s context. Unconfigured, a page says so and a write does nothing.
  */
 

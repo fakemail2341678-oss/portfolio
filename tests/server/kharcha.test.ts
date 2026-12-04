@@ -12,7 +12,7 @@ import { caller, expectLedgerConsistent, insertUsers } from "./kharcha-helpers";
 
 /**
  * Kharcha's services on PGlite (docs/guides/kharcha.md): expenses, payments, groups and
- * friends, with the ledger's invariants checked after every kind of change (PLAN 14.5).
+ * friends, with the ledger's invariants checked after every kind of change.
  */
 let env: Awaited<ReturnType<typeof createTestDb>>;
 

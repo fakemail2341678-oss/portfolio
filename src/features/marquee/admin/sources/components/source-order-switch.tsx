@@ -15,7 +15,7 @@ const isMode = (value: string): value is (typeof SOURCE_ORDER_MODES)[number] =>
 	(SOURCE_ORDER_MODES as ReadonlyArray<string>).includes(value);
 
 /**
- * How plays pick their first source (PLAN 12.5, "Admin"; decision 0238): automatic, by
+ * How plays pick their first source (decision 0238): automatic, by
  * the daily scores, or the admin's own order. Pinned sources lead in either. Its own
  * write, like the kill switch; only `marquee:configure` can change it.
  */

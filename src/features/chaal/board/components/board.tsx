@@ -24,7 +24,7 @@ import { PromotionPicker } from "./promotion-picker";
 import { type Shape, Shapes, toggleShape } from "./shapes-overlay";
 
 /**
- * The board (PLAN 13.5, "The board"; decision 0262): Chaal's own, on the diagram plate.
+ * The board (decision 0262): Chaal's own, on the diagram plate.
  * Controlled: it shows `fen` and reports a legal move with `onMove` (already played, with
  * its SAN and the position after); the page puts the new FEN back within the same frame.
  *

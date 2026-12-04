@@ -3,7 +3,7 @@ import { and, desc, eq, gte, inArray, isNull, max } from "drizzle-orm";
 import { pdListItem, pdNotification, pdProgress } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 
-/** A profile's alerts and the series it follows (PLAN Task 68, decision 0241). */
+/** A profile's alerts and the series it follows (decision 0241). */
 
 export type NotificationRow = typeof pdNotification.$inferSelect;
 

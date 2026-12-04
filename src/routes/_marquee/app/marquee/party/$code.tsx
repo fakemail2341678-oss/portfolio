@@ -4,7 +4,7 @@ import { MarqueePartyPage } from "@/features/marquee/party/components/party-page
 import { getLocale } from "@/paraglide/runtime";
 
 /**
- * /app/marquee/party/{code}: a watch party (PLAN Task 69a, decision 0243). Private (noindex) and
+ * /app/marquee/party/{code}: a watch party (decision 0243). Private (noindex) and
  * never listed; the code is the invitation. Anyone holding it sees what's playing, and
  * joining starts a guest if needed. A wrong code, or a party that ended, is Marquee's 404.
  */

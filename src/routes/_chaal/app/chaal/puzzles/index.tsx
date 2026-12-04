@@ -6,7 +6,7 @@ import { puzzlesSearch } from "@/features/chaal/search";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/puzzles (PLAN Task 80, decision 0269): the daily puzzle (drawn on the server,
+ * /app/chaal/puzzles (decision 0269): the daily puzzle (drawn on the server,
  * indexable), training (`?mode=train`, a theme, a difficulty, a side), the streak and
  * replaying Lichess's misses. The loader reads what the first paint shows; a failed read is
  * the page's to say.

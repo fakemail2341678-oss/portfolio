@@ -21,7 +21,7 @@ The Himalaya seen from Kathmandu is the site's one picture: a range printed in f
 
 ## The finish review (Task 122a)
 
-Run in this session (the owner's prompt allowed no subagents, PLAN 15.1), against the contract, the cards and screenshots of the live build at 390 and 1280 in English and Nepali.
+Run in this session (the owner's prompt allowed no subagents), against the contract, the cards and screenshots of the live build at 390 and 1280 in English and Nepali.
 
 | Found | Done |
 | --- | --- |

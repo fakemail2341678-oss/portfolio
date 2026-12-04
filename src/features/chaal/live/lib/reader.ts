@@ -1,7 +1,7 @@
 import { ndjsonLines, parseLine } from "./ndjson";
 
 /**
- * Reading Chaal's streams in the browser (PLAN 13.5, "Live play"; decision 0266): one
+ * Reading Chaal's streams in the browser (decision 0266): one
  * response at a time (`readStream`), and a stream kept open across the server's windows,
  * Lichess's restarts and the network dropping (`keepStreaming`). Every stream restates its
  * state when it opens, so a reconnect loses nothing.

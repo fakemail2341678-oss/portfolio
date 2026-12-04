@@ -80,7 +80,7 @@ function initialState(search: AnalysisSearch, saved: ChaalAnalysis | null | unde
 }
 
 /**
- * The analysis board's state (PLAN Task 75): the game tree, the node shown, the board's
+ * The analysis board's state: the game tree, the node shown, the board's
  * side, the PGN tags, and whether it's a saved analysis with changes. The URL follows the
  * board (`replace`, so Back leaves the page); a saved analysis keeps only its `id` there.
  * A link to another position while the page is open starts that board.

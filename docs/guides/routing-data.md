@@ -97,7 +97,7 @@ One envelope (0300): `code`, `reason`, `message`, `fieldErrors`, `requestId`. A 
 | `INTERNAL` | 500 | a bug: the message is only "Internal error" |
 | `UPSTREAM_UNAVAILABLE`, `TIMEOUT` | 503, 504 | a service or the database failed (`reason: "maintenance"`: the site's switch is on); the work took too long |
 
-A status of 500 or more is an **unknown** outcome (the write may have happened), anything below it a **refusal** (`isRefusal(error)`, PLAN 15.6).
+A status of 500 or more is an **unknown** outcome (the write may have happened), anything below it a **refusal** (`isRefusal(error)`, state.md "Writes").
 
 - **Throw `AppError(code, devMessage, { fieldErrors })`** for expected failures. User-facing text is picked on the client by code (`errorMessage(error)`). `fieldErrors` hold localized messages for form fields; `ruleError(code, dev, user)` makes a whole-form message; `staleError(what)` is the `CONFLICT` for an edit that started from an older version (`reason: "stale"`, see [forms.md](forms.md)).
 - **A broken invariant** (an insert that returned no row) is `internalError(message)`: `INTERNAL` for the caller, its message and stack in the log. Never `throw new Error` in server code (the standard's `bare-error`).

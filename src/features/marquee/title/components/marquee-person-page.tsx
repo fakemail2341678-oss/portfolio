@@ -141,7 +141,7 @@ function PersonContent({ data }: { data: Extract<PersonPageData, { configured: t
 	);
 }
 
-/** A person (PLAN Task 63): the biography, what they're known for, the filmography by department and year, links. */
+/** A person: the biography, what they're known for, the filmography by department and year, links. */
 export function MarqueePersonPage() {
 	const { id } = route.useParams();
 	const { data } = useSuspenseQuery(marqueePersonQueryOptions(getLocale(), Number(id)));

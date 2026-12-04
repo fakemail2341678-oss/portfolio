@@ -5,7 +5,7 @@ import { ChaalWatchPage } from "@/features/chaal/watch/components/tv-page";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/watch (PLAN Task 82, decision 0272; indexable): Lichess TV, a diagram per
+ * /app/chaal/watch (decision 0272; indexable): Lichess TV, a diagram per
  * channel drawn on the server and then live from the browser; beside it what's broadcast now
  * and the streamers live. The loader reads the TV's games; a failed read is the page's to say.
  */

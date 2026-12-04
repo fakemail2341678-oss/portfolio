@@ -50,7 +50,7 @@ export function PuzzleModes({ current, streak }: { current: PuzzlePageMode; stre
 const ANY = "any";
 
 /**
- * Training's choices (PLAN Task 80: themes by difficulty and colour): each change is a new
+ * Training's choices (themes by difficulty and colour): each change is a new
  * URL, so a choice can be shared and the back button undoes it. The theme list is our own
  * names, grouped.
  */

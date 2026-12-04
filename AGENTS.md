@@ -15,7 +15,7 @@ For any coding agent that works in this repository. The rules are the same for e
    | [messages.md](.claude/rules/messages.md) | `messages/*.json`, `src/lib/i18n/**` |
    | [migrations.md](.claude/rules/migrations.md) | `drizzle/**`, `src/server/db/schema/**` |
 
-3. **Follow the recipe for a repeated job,** in `.claude/skills/<name>/SKILL.md`: [new-feature](.claude/skills/new-feature/SKILL.md), [server-function](.claude/skills/server-function/SKILL.md), [migration](.claude/skills/migration/SKILL.md), [gates](.claude/skills/gates/SKILL.md), [plan-task](.claude/skills/plan-task/SKILL.md).
+3. **Follow the recipe for a repeated job,** in `.claude/skills/<name>/SKILL.md`: [new-feature](.claude/skills/new-feature/SKILL.md), [server-function](.claude/skills/server-function/SKILL.md), [migration](.claude/skills/migration/SKILL.md), [gates](.claude/skills/gates/SKILL.md).
 4. **Read the guide** for the area in `docs/guides/` (CLAUDE.md lists them). [docs/learn.md](docs/learn.md) is the path through the repository in order (the page `/dev/learn` with `pnpm dev`, beside a reference of every shared export). The standard that every file follows is in [docs/guides/conventions.md](docs/guides/conventions.md), "The standard".
 
 ## After every edit
@@ -34,4 +34,4 @@ pnpm standard        # no new deviation from the standard (two seconds)
 pnpm gates           # every gate, narrowed to what changed
 ```
 
-Never skip a gate, or weaken a test or a rule of the standard (`pnpm standard`) to pass one; a rule changes only by a decision in `docs/decisions.md`.
+Never skip a gate, or weaken a test or a rule of the standard (`pnpm standard`) to pass one; a rule changes only by a decision in `docs/decisions/`.

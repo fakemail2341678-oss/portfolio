@@ -6,8 +6,8 @@ import { localizeHref } from "@/paraglide/runtime";
 import { authMutations } from "../queries";
 
 /**
- * Back to the admin's own session (decision 0134). Credentials, so it waits for the server (PLAN
- * 15.6); the session it ends is the one every query was read with, so the whole app is loaded again,
+ * Back to the admin's own session (decision 0134). Credentials, so it waits for the server; the
+ * session it ends is the one every query was read with, so the whole app is loaded again,
  * on the users page.
  */
 export function StopImpersonatingButton() {

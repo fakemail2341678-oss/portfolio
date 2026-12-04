@@ -30,7 +30,7 @@ import type { MarqueeViewer } from "../profiles/service";
 import * as repo from "./repository";
 
 /**
- * A profile's progress and Continue watching (PLAN 12.5, decision 0236). Every call acts
+ * A profile's progress and Continue watching (decision 0236). Every call acts
  * on the viewer's active profile only, which `requireMarqueeUser` resolved from the session.
  */
 
@@ -39,7 +39,7 @@ export type MarqueeServices = { db: Db; viewer: MarqueeViewer; catalog: MarqueeC
 type Locale = "en" | "ne";
 type TitleRef = { media: MarqueeMedia; id: number };
 
-/** A blocked title takes no progress and shows none (PLAN 12.5: takedowns everywhere). */
+/** A blocked title takes no progress and shows none (takedowns everywhere). */
 async function refuseBlocked(ctx: MarqueeServices, ref: TitleRef) {
 	if (!ctx.catalog) return;
 	if ((await ctx.catalog.services.controls.blocked()).has(titleKey(ref.media, ref.id))) {

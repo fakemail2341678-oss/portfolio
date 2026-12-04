@@ -27,7 +27,7 @@ import * as repo from "./saved/repository";
 import type { MarqueeServices } from "./service";
 
 /**
- * What a profile keeps (PLAN Task 67, decision 0240): My List, ♥ on titles and people,
+ * What a profile keeps (decision 0240): My List, ♥ on titles and people,
  * Like and Not for me, History, and the home's personal rails. Every call acts on the
  * viewer's active profile only; takedowns and a kids' cap apply through the catalogue.
  */

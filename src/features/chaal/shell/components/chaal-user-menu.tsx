@@ -36,7 +36,7 @@ const STATE_TEXT: Readonly<Record<ConnectionState, () => string>> = {
 };
 
 /**
- * The connection's dot (PLAN 13.6, "Instant": the state is a small dot): ink when Lichess is
+ * The connection's dot (the state is a small dot): ink when Lichess is
  * connected, an open ring when it isn't, a ring in the danger colour when it needs a reconnect.
  */
 export function ConnectionDot({ state, className }: { state: ConnectionState; className?: string }) {
@@ -56,7 +56,7 @@ export function ConnectionDot({ state, className }: { state: ConnectionState; cl
 }
 
 /**
- * The top bar's account control (PLAN Task 73): a dot for the Lichess connection and who is
+ * The top bar's account control: a dot for the Lichess connection and who is
  * here, and a menu with connecting or disconnecting Lichess, the settings, theme, language,
  * the admin area when they may enter it, and signing in or out. Signing out stays in Chaal.
  */

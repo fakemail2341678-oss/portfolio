@@ -31,7 +31,7 @@ import type { ProfileInput, ProfileSummary, ProfilesData } from "../types";
 import { AVATAR_ICONS } from "./profile-avatar";
 
 /**
- * A profile's form (PLAN Task 67, decision 0240), in a dialog on the profiles page: its
+ * A profile's form (decision 0240), in a dialog on the profiles page: its
  * name and picture, kids with a cap, the region and players' language (Automatic follows
  * the visitor's country and the page), autoplay, and its PIN lock.
  */
@@ -266,7 +266,7 @@ export function ProfileFormDialog({
 /** The PIN lock: four digits to open the profile from another one. */
 function PinSection({ profile }: { profile: Pick<ProfileSummary, "id" | "locked"> }) {
 	const [pin, setPin] = useState("");
-	// A credential: it waits for the server (PLAN 15.6), which also renews the active profile's cookie.
+	// A credential: it waits for the server, which also renews the active profile's cookie.
 	const setting = useCrudMutation(marqueeProfilesMutations.setPin(), { invalidate: [marqueeLibraryKeys.all] });
 	const pending = setting.isPending;
 	const valid = /^\d{4}$/.test(pin);

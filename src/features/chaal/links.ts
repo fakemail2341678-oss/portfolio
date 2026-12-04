@@ -16,14 +16,14 @@ import type {
 import type { TvChannel } from "./watch/lib/limits";
 
 /**
- * Where Chaal lives (PLAN 13.2): its base path is here and nowhere else, so a rename is
+ * Where Chaal lives: its base path is here and nowhere else, so a rename is
  * one edit (with a move of src/routes/_chaal/app/chaal).
  */
 export const CHAAL_BASE = "/app/chaal";
 
 /**
  * Every link into Chaal: pages link through these. A link arrives with its route
- * (PLAN 13.3), never before.
+ *, never before.
  */
 export const chaalLinks = {
 	home: () => linkOptions({ to: "/app/chaal" }),
@@ -98,7 +98,7 @@ export const CHAAL_PATHS = {
 	settings: `${CHAAL_BASE}/settings`,
 } as const;
 
-/** Chaal's indexable pages (PLAN 13.5, "SEO"): each joins with its route. */
+/** Chaal's indexable pages: each joins with its route. */
 export const CHAAL_SITEMAP: ReadonlyArray<string> = [
 	CHAAL_PATHS.home,
 	CHAAL_PATHS.play,

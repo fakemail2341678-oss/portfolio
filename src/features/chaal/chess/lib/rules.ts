@@ -1,7 +1,7 @@
 import { Chess, DEFAULT_POSITION, type PieceSymbol, type Square, validateFen } from "chess.js";
 
 /**
- * The rules of chess for Chaal (PLAN 13.5, "Rules and the board"; decision 0261): a thin
+ * The rules of chess for Chaal (decision 0261): a thin
  * wrapper over chess.js (BSD-2) that speaks in FENs, so the game tree, the board and the
  * server can hold plain strings and never a chess.js instance. Legality, SAN, FEN and the
  * draw rules all come from chess.js; this file adds what Chaal needs around them: a FEN

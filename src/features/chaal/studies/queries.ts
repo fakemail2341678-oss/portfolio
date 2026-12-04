@@ -32,7 +32,7 @@ export const studyChapterQueryOptions = (id: string, chapter: string) =>
 	});
 
 /**
- * Calls to Lichess for the player: each waits for Lichess's answer (PLAN 15.6), through
+ * Calls to Lichess for the player: each waits for Lichess's answer, through
  * the write hook (useCrudMutation, decision 0336).
  */
 export const chaalStudiesMutations = {

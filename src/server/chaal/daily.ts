@@ -7,7 +7,7 @@ import type { Db } from "@/server/db/types";
 import { ACTIVITY_DAYS } from "./activity";
 
 /**
- * The overview's rollup (PLAN Task 84, decision 0274): `ch_activity` and the puzzles played
+ * The overview's rollup (decision 0274): `ch_activity` and the puzzles played
  * and solved of `ch_puzzle_attempt` per UTC day into `ch_daily_stat`, which outlives the activity's 90
  * days. The daily job runs it before the prune.
  */

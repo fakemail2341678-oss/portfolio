@@ -21,7 +21,7 @@ import { code } from "../utils/outcome";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Taskline's admin (PLAN 11.5, Task 49; decision 0212): projects, members, invitations,
+ * Taskline's admin (Task 49; decision 0212): projects, members, invitations,
  * settings and workflows from /admin. Every change is audited; the app's rules still
  * apply (the admin is lead-equivalent through `taskline:manage`). The guards are
  * checked by guarded-functions.test.ts.

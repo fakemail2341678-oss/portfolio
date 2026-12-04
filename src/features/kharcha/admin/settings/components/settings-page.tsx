@@ -190,7 +190,7 @@ function SettingsForm({ data }: { data: KharchaAdminSettings }) {
 }
 
 /**
- * /admin/kharcha/settings (PLAN Task 96, decision 0290): the limits for people and guests,
+ * /admin/kharcha/settings (decision 0290): the limits for people and guests,
  * receipts, the currencies offered, invites and reminders, the digest's hour and the
  * categories everyone starts with. Saved from the version it opened at.
  */

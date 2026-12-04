@@ -1,7 +1,7 @@
 import { speedOf, type TimeControl } from "../../chess/lib/clock";
 
 /**
- * What online play may ask Lichess for (PLAN 13.4, "Board API"; decision 0266). The Board
+ * What online play may ask Lichess for (decision 0266). The Board
  * API plays rapid, classical and correspondence; direct challenges, the Lichess AI and
  * open challenges may also be blitz. Bullet never. A clock's start is one of Lichess's
  * values (0, ¼, ½, ¾, 1 and 1½ minutes, then whole minutes up to three hours) with an
@@ -44,7 +44,7 @@ export const ONLINE_CLOCKS: ReadonlyArray<TimeControl> = [
 	{ initial: 1800, increment: 20 },
 ];
 
-/** The days per move the setup offers (PLAN Task 78's tiles: 1, 3, 7 and 14). */
+/** The days per move the setup offers (Task 78's tiles: 1, 3, 7 and 14). */
 export const ONLINE_DAYS: ReadonlyArray<CorrespondenceDays> = [1, 3, 7, 14];
 
 /**
@@ -64,7 +64,7 @@ export function seekLegal({ initial, increment }: TimeControl): boolean {
 	return speed === "rapid" || speed === "classical";
 }
 
-/** The quick-pair tiles (PLAN Task 78): Rapid 10+0, 10+5, 15+10; Classical 30+0, 30+20; 1, 3, 7 or 14 days. */
+/** The quick-pair tiles: Rapid 10+0, 10+5, 15+10; Classical 30+0, 30+20; 1, 3, 7 or 14 days. */
 export const QUICK_PAIRS: ReadonlyArray<OnlinePace> = [
 	{ kind: "clock", clock: { initial: 600, increment: 0 } },
 	{ kind: "clock", clock: { initial: 600, increment: 5 } },

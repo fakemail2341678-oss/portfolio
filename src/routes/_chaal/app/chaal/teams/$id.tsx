@@ -4,7 +4,7 @@ import { ChaalTeamPage } from "@/features/chaal/teams/components/team-page";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/teams/$id (PLAN Task 83, decision 0273; noindex): a team, its members and
+ * /app/chaal/teams/$id (decision 0273; noindex): a team, its members and
  * tournaments, joining or leaving. One Lichess doesn't know is Chaal's 404.
  */
 export const Route = createFileRoute("/_chaal/app/chaal/teams/$id")({

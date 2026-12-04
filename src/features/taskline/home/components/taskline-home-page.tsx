@@ -245,7 +245,7 @@ function RecentProject({ project, several }: { project: NavProject; several: boo
 /** Starts the caller's sandbox (seeded in their language) and opens its projects. */
 function StartSandboxButton({ userId, variant = "default" }: { userId: string; variant?: "default" | "outline" }) {
 	const navigate = useNavigate();
-	// Waits (PLAN 15.6, a session's workspace): it opens the sandbox the server seeds.
+	// Waits (a session's workspace): it opens the sandbox the server seeds.
 	const start = useCrudMutation(tasklineMutations.startSandbox(), { invalidate: [tasklineKeys.user(userId)] });
 	return (
 		<Button

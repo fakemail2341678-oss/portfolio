@@ -1,11 +1,11 @@
 /**
- * The TMDB requests behind a title's pages (PLAN Task 63, decision 0235), shared by the
+ * The TMDB requests behind a title's pages (decision 0235), shared by the
  * catalogue service and `pnpm tmdb:record`, so the recorder asks for exactly what pages
  * read. Like `rails.ts`, it imports nothing at runtime.
  */
 
 /**
- * One details call holds a title page (PLAN 12.4). `credits` is a movie's,
+ * One details call holds a title page. `credits` is a movie's,
  * `aggregate_credits` a series' (every season's people, with episode counts; its `credits`
  * are the latest season's only). TMDB ignores what a type doesn't have: `release_dates` on a
  * series, `content_ratings` and `aggregate_credits` on a movie.

@@ -20,7 +20,7 @@ const external =
 	"inline-flex items-center gap-1 underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /**
- * /app/marquee/about, the notice page (PLAN 12.2, "Legal"): what Marquee is, where its
+ * /app/marquee/about, the notice page: what Marquee is, where its
  * information comes from (Marquee's catalogue, JustWatch's attribution; 0249), that no
  * video plays yet (decision 0228), that players bring their own ads and trackers, and
  * how to block them.

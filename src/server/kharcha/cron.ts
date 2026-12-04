@@ -15,7 +15,7 @@ import { EXPENSE_RECEIPTS } from "./receipts/service";
 import { makeDueRecurring } from "./recurring/service";
 
 /**
- * `GET /api/cron/kharcha` (PLAN 14.5, decision 0286), daily at 01:30 UTC (07:15 in
+ * `GET /api/cron/kharcha` (decision 0286), daily at 01:30 UTC (07:15 in
  * Kathmandu). Each step is idempotent and runs on its own: one failing doesn't stop the
  * others, and running the whole job twice changes nothing the second time.
  *

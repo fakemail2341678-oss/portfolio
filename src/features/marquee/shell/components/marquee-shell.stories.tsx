@@ -6,7 +6,7 @@ import { MarqueeAbout } from "../../about/components/marquee-about-page";
 import { CatalogUnconfigured } from "../../home/components/catalog-unconfigured-panel";
 import { MarqueeFrame } from "./marquee-frame";
 
-/** Marquee's frame (PLAN Task 61): the top mask, the footer with Marquee's wordmark, and the phone's tab bar. */
+/** Marquee's frame: the top mask, the footer with Marquee's wordmark, and the phone's tab bar. */
 const meta = {
 	title: "Marquee/Shell",
 	decorators: [withMarquee],

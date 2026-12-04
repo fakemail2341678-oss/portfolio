@@ -58,7 +58,7 @@ import { Comments, TaskFiles, WatchButton } from "./conversation-thread";
 import { LabelChip, StatusName } from "./task-badge";
 
 /**
- * A task, the same in the sheet over a view and on its own page (PLAN 11.5): the
+ * A task, the same in the sheet over a view and on its own page: the
  * fields (single-field, last-write-wins changes that show at once), the title and
  * description (saved against the version they started from: someone else's save in
  * between asks to reload), the subtasks, the checklist and the history.

@@ -8,7 +8,7 @@ import type { Db, Tx } from "@/server/db/types";
 import { serverEnv } from "@/server/env";
 
 /**
- * Email to people without an account (PLAN 14.5 "Notifications and email", decision 0286):
+ * Email to people without an account (decision 0286):
  * only an invite or a reminder, never more than one a day whatever its kind, and a
  * one-click unsubscribe (`List-Unsubscribe`, RFC 8058) that stops all of it. The address
  * is the person's (one per address), so the day and the stop are on `kh_person`.

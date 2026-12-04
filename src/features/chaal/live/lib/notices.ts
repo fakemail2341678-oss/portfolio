@@ -2,7 +2,7 @@ import { incomingChallenges, type LiveState } from "../store";
 import type { ChaalEventChallenge, ChaalEventGame } from "./events";
 
 /**
- * What's worth telling the player as it happens (PLAN Task 78, decision 0267): a challenge
+ * What's worth telling the player as it happens (decision 0267): a challenge
  * to them, their move in a correspondence game, a correspondence game that has started. Pure:
  * the frame compares the event store before and after each change and toasts what's new.
  *

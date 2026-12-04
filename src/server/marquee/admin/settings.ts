@@ -9,7 +9,7 @@ import type { Db, Tx } from "@/server/db/types";
 import type { MarqueeAdminServices } from "./context";
 
 /**
- * /admin/marquee/settings (PLAN Task 65, decision 0237): the one `pd_settings` row. The form
+ * /admin/marquee/settings (decision 0237): the one `pd_settings` row. The form
  * saves region, languages, the kids' cap and the banner from the version it opened at; the
  * kill switch and the purge are their own writes, so they never make an open form stale.
  */

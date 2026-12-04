@@ -7,7 +7,7 @@ import { chaalMutations } from "../../queries";
 
 /**
  * Disconnecting Lichess, after asking (the account menu, the settings page and the admin's
- * lab). It revokes the token, so it waits for the server (PLAN 15.6: credentials), through
+ * lab). It revokes the token, so it waits for the server (credentials), through
  * the write hook (decision 0336).
  */
 export function useDisconnectLichess() {

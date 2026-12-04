@@ -50,7 +50,7 @@ import * as members from "../workspace/repository";
 import { appServices, projectTarget, team, teamProject } from "./team";
 
 /**
- * /admin/taskline/projects (PLAN 11.5): every team project, whoever can see it. Writes
+ * /admin/taskline/projects: every team project, whoever can see it. Writes
  * go through the app's project services as a lead-equivalent admin (`taskline:manage`,
  * 0204), so the rules, the activity and `rev` are the app's own; each is also audited
  * (withAudit, the admin's log) in the same transaction.

@@ -14,7 +14,7 @@ import { AccountSection, type Status } from "./account-section";
 import { AuthField, FormMessage } from "./auth-field";
 
 /**
- * The ways into the account (decisions.md 0130): a password and Google. Someone who
+ * The ways into the account (decision 0130): a password and Google. Someone who
  * signed up with Google can add a password; Google can be linked, and unlinked
  * only while a password remains (Better Auth refuses to remove the last way in).
  */

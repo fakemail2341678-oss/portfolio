@@ -41,11 +41,11 @@ import { getSettings } from "../settings";
  * must prove the address is theirs (decision 0355): it has that address, verified, or the link
  * came to it by email (`emailedToken`, which the sender never sees). The link the sender copies
  * works for the address's own account only. Signing in with the address, verified, joins
- * without a link. Guests neither send nor take invites (PLAN 14.2).
+ * without a link. Guests neither send nor take invites.
  */
 
 export const INVITE_DAYS = 14;
-/** Invites one person sends: 20 a day (PLAN 14.5 "Rate limits"). */
+/** Invites one person sends: 20 a day. */
 export const INVITE_LIMIT = { max: 20, windowSeconds: 24 * 60 * 60 };
 /** Lookups of `/join/$token` per visitor, before anyone is signed in. */
 export const JOIN_LOOKUP_LIMIT = { max: 30, windowSeconds: 10 * 60 };
@@ -104,7 +104,7 @@ type Made = { result: InviteResult; email: InviteEmail | null };
  * transaction. Refused when invites are off, the caller is blocked from sending them, the
  * person has joined already or has no address. An older open invite of the caller's to
  * them stops working. `send` emails it, unless they unsubscribed or got an email from Kharcha
- * in the last day, an invite or a reminder (PLAN 14.5: "never more than one a day"); the link works either way.
+ * in the last day, an invite or a reminder ("never more than one a day"); the link works either way.
  */
 export async function makeInvite(
 	tx: Tx,
@@ -321,7 +321,7 @@ export async function acceptInvite(
 }
 
 /**
- * Joining on a verified sign-in (PLAN 14.5 "Joining"): a person somebody added with this
+ * Joining on a verified sign-in: a person somebody added with this
  * account's address becomes the account's. With no person of its own yet, `ensurePerson`
  * takes that one over; with one, the two are merged. Its open invites are marked taken.
  * Returns how many invites that took (0 when nobody was waiting).

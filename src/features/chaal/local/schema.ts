@@ -2,7 +2,7 @@ import { z } from "zod";
 import { LOCAL_END_REASONS, LOCAL_GAMES_MAX, type LocalGameRecord } from "./types";
 
 /**
- * A local game as it travels (PLAN Task 76, decision 0265): what saving and importing send,
+ * A local game as it travels (decision 0265): what saving and importing send,
  * and what reading returns. The shape is checked here; the PGN is read move by move on the
  * server (`fromRecord`) before it's stored.
  */

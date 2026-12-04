@@ -1,6 +1,6 @@
 /**
  * Chaal's sounds (decision 0258: our own, `pnpm chaal:sounds`). They load on first use and
- * stay silent until the visitor has interacted with the page (PLAN 13.5): the browser's
+ * stay silent until the visitor has interacted with the page: the browser's
  * `navigator.userActivation` says so, and a browser without it lets `play()` refuse.
  */
 export type ChaalSound = "move" | "capture" | "check" | "start" | "end" | "low-time" | "notify" | "correct" | "wrong";

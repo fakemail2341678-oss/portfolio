@@ -9,7 +9,7 @@ import { TmdbImage } from "./tmdb-image";
 const ITEM = "w-36 sm:w-44 lg:w-48";
 
 /**
- * Today's Top 10 (PLAN Task 62): posters in order, each with its rank in wide display
+ * Today's Top 10: posters in order, each with its rank in wide display
  * type in the lower mask under it, beside the title. The rank sits below the picture,
  * never over it or beside it, like every caption in Masking.
  */

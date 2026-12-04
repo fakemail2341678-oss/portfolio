@@ -77,7 +77,7 @@ function Api({ api }: { api: ChaalOverview["api"] }) {
 }
 
 /**
- * /admin/chaal (PLAN Task 84, decision 0274): how Chaal is used. Players connected and
+ * /admin/chaal (decision 0274): how Chaal is used. Players connected and
  * active, then the range's games, puzzles, analyses and connections, players and games a
  * day over 30 days, games by mode, and the Lichess API's last 24 hours.
  */

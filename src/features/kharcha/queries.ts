@@ -238,7 +238,7 @@ export const kharchaUploadsQueryOptions = () =>
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
-/** Every 15 s while the page is visible, and on focus (PLAN 14.5 "Freshness"); the shell compares it. The first tick waits (0306). */
+/** Every 15 s while the page is visible, and on focus; the shell compares it. The first tick waits (0306). */
 export const kharchaRevQueryOptions = (userId: string) =>
 	queryOptions({ queryKey: kharchaKeys.rev(userId), queryFn: () => getKharchaRev(), ...poll(15_000) });
 

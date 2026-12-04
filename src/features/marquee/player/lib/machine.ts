@@ -3,12 +3,12 @@ import type { StallSummary } from "./stall";
 import type { WatchSource } from "./watch-types";
 
 /**
- * The watch page's decisions (PLAN 12.5, "Server choice" and "Starting and failing";
+ * The watch page's decisions ("Server choice" and "Starting and failing";
  * decision 0236), pure so each rule is unit-tested: which source plays first, which one
  * a failure moves to, where a player starts, and when playback is stuttering.
  */
 
-/** Timecodes differ between sources (PLAN 12.4), so another source starts this much earlier. */
+/** Timecodes differ between sources, so another source starts this much earlier. */
 export const SWITCH_REWIND_S = 30;
 
 /** The sources to try, in order: the viewer's pick first (when it can play this), then the order for their connection. */
@@ -31,7 +31,7 @@ export const fallsBack = (source: Pick<WatchSource, "adapter" | "autoFallback">)
 	source.adapter !== "none" && source.autoFallback;
 
 /**
- * Where a failure goes (PLAN 12.5): the next untried source in another CDN group (rows
+ * Where a failure goes: the next untried source in another CDN group (rows
  * that fail together share one; null is a group of its own), then any untried one.
  */
 export function nextSource(
@@ -70,7 +70,7 @@ export const isBehind = (ours: number | null, reported: number) => ours !== null
 export const watchedBetween = (moved: number, elapsedMs: number): number =>
 	moved > 0 && moved <= (elapsedMs / 1000) * 2 + 2 ? moved : 0;
 
-/** Stuttering (PLAN 12.5): 2 stalls, or 6 s stalled, in the first 2 minutes. Marquee only offers to switch. */
+/** Stuttering: 2 stalls, or 6 s stalled, in the first 2 minutes. Marquee only offers to switch. */
 export const STUTTER = { withinS: 120, count: 2, ms: 6_000 } as const;
 export const isStuttering = (stalls: StallSummary, playedS: number) =>
 	playedS <= STUTTER.withinS && (stalls.count >= STUTTER.count || stalls.ms >= STUTTER.ms);

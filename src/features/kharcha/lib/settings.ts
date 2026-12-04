@@ -9,7 +9,7 @@ import { CATEGORY_ICONS, KHARCHA_COLORS } from "../types";
  * /admin/kharcha/settings (Task 96); a new setting adds its key here.
  */
 
-/** Limits per person (PLAN 14.5 "Quotas"), counted under `lockQuota`. */
+/** Limits per person, counted under `lockQuota`. */
 export const QUOTA_DEFAULTS = {
 	/** Expenses a person created, the trash included. */
 	expenses: 10_000,
@@ -81,7 +81,7 @@ export type DefaultCategory = z.infer<typeof defaultCategory>;
 export const DEFAULT_CATEGORY_LIMIT = 50;
 
 /**
- * The categories everyone starts with (PLAN 14.5 `kh_settings`), in this order: made with a
+ * The categories everyone starts with (`kh_settings`), in this order: made with a
  * person's first use, in their language then (src/server/kharcha/lists/service.ts).
  */
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
@@ -118,7 +118,7 @@ export const kharchaSettings = z.object({
 	reminders: z.boolean().default(true),
 	/** The built-in categories (Task 96 edits them); each person's are made from these on first use. */
 	categories: z.array(defaultCategory).max(DEFAULT_CATEGORY_LIMIT).default(DEFAULT_CATEGORIES),
-	/** Receipt uploads a person may start in an hour (PLAN 14.5 "Rate limits"); receipts per expense and drafts are quotas. */
+	/** Receipt uploads a person may start in an hour; receipts per expense and drafts are quotas. */
 	uploadsPerHour: z.number().int().min(1).max(1000).default(60),
 	/**
 	 * The hour (Kathmandu) the digest is meant for. The daily job runs once a day, so its

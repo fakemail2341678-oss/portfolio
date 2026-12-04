@@ -19,7 +19,7 @@ import * as library from "@/server/marquee/library/service";
 import { guestDeletesAt, profilesOf } from "@/server/marquee/profiles/service";
 
 /**
- * Marquee's library (PLAN 12.5, decisions 0236 and 0240): progress, Continue watching and
+ * Marquee's library (decisions 0236 and 0240): progress, Continue watching and
  * marks, My List, ♥, likes, History and the home's personal rails, for anyone with a
  * session (guests included). Each runs `requireMarqueeUser` (the session
  * and the active profile) then `withMarqueeServices`; every service call acts on that

@@ -1,6 +1,6 @@
 /**
  * Lichess streams ndjson: one JSON object per line, and an empty line every few seconds to
- * keep the connection alive (PLAN 13.4). This reads lines from a byte stream, on the server
+ * keep the connection alive. This reads lines from a byte stream, on the server
  * (Lichess's streams) and in the browser (ours, src/server/routes/chaal-stream.ts): a line
  * split across chunks is joined, `\r\n` is accepted, and an empty line comes out as "".
  */

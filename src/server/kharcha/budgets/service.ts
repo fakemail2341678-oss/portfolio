@@ -42,7 +42,7 @@ import { assertQuota, getSettings, quotasFor } from "../settings";
 /**
  * Budgets (Task 94, decision 0288; docs/guides/kharcha.md "Budgets"): limits on the
  * owner's own spending, which is their share of each expense outside the trash, a refund
- * counting against it (PLAN 14.5 "Money"), in one currency per period. Each is the owner's
+ * counting against it, in one currency per period. Each is the owner's
  * alone: another's is NOT_FOUND. The daily job sends the alerts (`sendBudgetAlerts`).
  */
 
@@ -280,7 +280,7 @@ export const deleteBudget = (services: KharchaServices, budgetId: string) =>
 	});
 
 /**
- * The daily job's budget alerts (PLAN 14.5): each budget at 80% or 100% of the period
+ * The daily job's budget alerts: each budget at 80% or 100% of the period
  * holding today in its owner's time zone gets one notification per threshold and period,
  * claimed in `kh_budget_alert` (`on conflict do nothing`), so a second run sends nothing.
  * A jump past both thresholds at once tells only "over" (both are marked).

@@ -13,7 +13,7 @@ What it holds, each a removable layer (`pnpm strip-demo`, [docs/guides/new-proje
 - **Chaal** at `/app/chaal`: chess on the Lichess API, with play, puzzles, analysis, watching and community ([guide](docs/guides/chaal.md)). <!-- @chaal -->
 - **Kharcha** at `/app/kharcha`: an expense tracker and bill splitter with groups, budgets, recurring expenses and insights ([guide](docs/guides/kharcha.md)). <!-- @kharcha -->
 
-The plan, phases and Definition of Done are in [docs/PLAN.md](docs/PLAN.md). Every non-obvious choice is recorded in [docs/decisions.md](docs/decisions.md). Start with [CLAUDE.md](CLAUDE.md) (stack, commands, golden rules, solved pitfalls), then the [guides](#guides). With `pnpm dev`, `/dev/learn` is the path through it all (its text is [docs/learn.md](docs/learn.md)) with a reference of every shared export built from the source, and `/dev/examples` has one working page per module.
+Every non-obvious choice is recorded in [docs/decisions/](docs/decisions/README.md). Start with [CLAUDE.md](CLAUDE.md) (stack, commands, golden rules, solved pitfalls), then the [guides](#guides). With `pnpm dev`, `/dev/learn` is the path through it all (its text is [docs/learn.md](docs/learn.md)) with a reference of every shared export built from the source, and `/dev/examples` has one working page per module.
 
 ## Requirements
 
@@ -76,7 +76,7 @@ Everything is validated at startup with T3 Env (`src/server/env.ts` and `src/lib
 | `CHAAL_TOKEN_KEY` | no | Seals Chaal's Lichess tokens at rest (32 random bytes, base64; comma-separated to rotate). Unset, connecting Lichess is off. <!-- @chaal --> |
 | `LICHESS_CLIENT_ID` | no | The OAuth client id Chaal shows Lichess (default `chaal`). <!-- @chaal --> |
 | `LICHESS_APP_TOKEN` | no | A Lichess personal token with no scopes, server only: the opening explorer refuses calls without one. <!-- @chaal --> |
-| `CRON_SECRET` | no | Bearer token for `/api/cron/*` (Vercel Cron, `vercel.json`); unset, the routes answer 404. |
+| `CRON_SECRET` | no | Bearer token for `/api/cron/*`: Coolify's scheduled tasks send it through `node cron.mjs <job>`, Vercel Cron through `vercel.json`; unset, the routes answer 404. |
 | `REQUEST_TIMEOUT_MS` | no | How long a server function or route may take before it answers `TIMEOUT` (default 30000; 0: no limit). Keep it under the host's function limit. |
 | `VITE_MONETAG_TAG_URL`, `VITE_MONETAG_ZONE` | no | Monetag's MultiTag (script URL and `data-zone`): ads in Marquee only, after consent, never for a kids' profile (0301). |
 | `MONETAG_PUSH_DOMAIN`, `MONETAG_PUSH_ZONE` | no | The push zone's `sw.js` options, served at `/sw.js` for Monetag's push notifications (0301). |
@@ -153,7 +153,7 @@ Production runs as a Docker image (`Dockerfile`) on a VPS with Coolify (decision
 | `pnpm check` | Biome lint + format check. Warnings fail the run. |
 | `pnpm check:fix` | Apply Biome fixes and formatting. |
 | `pnpm standard` | The standard's rules (folders, names, the one way for each thing) on the whole tree in two seconds; any deviation fails. `<file>` checks one file. |
-| `pnpm docs:index` | Rewrite the index of `docs/decisions.md` from its headings (a test fails when it is behind). |
+| `pnpm docs:index` | Rewrite the index of `docs/decisions/` from its headings (a test fails when it is behind). |
 | `pnpm knip` | Report unused files, exports, types and dependencies (`knip.json`). |
 | `pnpm test` | Run the unit, component and server tests once (Vitest projects `unit`, `components` and `server`). |
 | `pnpm test:watch` | Run the same three projects in watch mode. |
@@ -283,5 +283,3 @@ The shadcn CLI (4.21.0) currently writes `import { cn } from "cn"`. Replace it w
 ## License
 
 MIT. See [LICENSE](LICENSE).
-#   p o r t f o l i o  
- 

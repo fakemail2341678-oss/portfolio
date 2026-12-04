@@ -29,7 +29,7 @@ import { MarqueeNoticeBanner } from "./notice-banner";
 
 /**
  * Marquee's sections: the top mask's links on wide screens, the tab bar on phones.
- * A link arrives with its route (PLAN 12.3): Home and About (Task 61), the hubs (Task 62),
+ * A link arrives with its route: Home and About (Task 61), the hubs (Task 62),
  * Discover (Task 66), My List (Task 67). About isn't in the tab bar: the footer links it on
  * every page. My List is in the top mask from `lg` (the account menu has it below).
  */
@@ -176,7 +176,7 @@ function MarqueeFooter() {
 }
 
 /**
- * Marquee's frame on every page (PLAN Task 61): the top mask, the page, the footer,
+ * Marquee's frame on every page: the top mask, the page, the footer,
  * and on phones the tab bar, whose height the page keeps clear. The page renders its
  * own <main>. The key map's shell keys (decision 0311): the search button binds Mod+K and /.
  */

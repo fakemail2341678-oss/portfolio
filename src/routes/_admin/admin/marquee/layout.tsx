@@ -6,7 +6,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/marquee/layout: the rails of the home and each hub (PLAN Task 69). */
+/** /admin/marquee/layout: the rails of the home and each hub. */
 export const Route = createFileRoute("/_admin/admin/marquee/layout")({
 	validateSearch: marqueePageSearch,
 	loaderDeps: ({ search }) => ({ page: search.page }),

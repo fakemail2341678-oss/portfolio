@@ -16,7 +16,7 @@ import {
 } from "@/server/chaal/connect/oauth";
 import { createVault, sealedKeyId, VaultError } from "@/server/chaal/connect/vault";
 
-/** Connecting Lichess (PLAN 13.5, decision 0256): the vault, PKCE and the state cookie, return paths, scopes. */
+/** Connecting Lichess (decision 0256): the vault, PKCE and the state cookie, return paths, scopes. */
 
 const KEY_A = Buffer.alloc(32, 1).toString("base64");
 const KEY_B = Buffer.alloc(32, 2).toString("base64");

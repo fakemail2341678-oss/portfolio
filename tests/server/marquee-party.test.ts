@@ -20,7 +20,7 @@ import { fixtureName, readFixture } from "../../e2e/harness/tmdb";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Watch parties on PGlite (PLAN Task 69a, decision 0243): create, join, full, expired, a wrong
+ * Watch parties on PGlite (decision 0243): create, join, full, expired, a wrong
  * code, a blocked title, playback off, the host's rules and the daily clean-up. Each
  * party function's access is checked in tests/server/marquee-access.test.ts.
  */

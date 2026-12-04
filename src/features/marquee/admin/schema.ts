@@ -12,7 +12,7 @@ import type { MarqueePage } from "../search";
 import { MARQUEE_PAGES, type MarqueeOverviewRange } from "./search";
 
 /**
- * Marquee's admin (PLAN Task 65, decision 0237): one schema per write, shared by the form
+ * Marquee's admin (decision 0237): one schema per write, shared by the form
  * and the server function, and the DTOs its pages read. Versions travel as `updatedAt`,
  * the row's integer `version` as a string, as every admin form sends it.
  */
@@ -32,7 +32,7 @@ export const SOURCE_ADAPTIVE = ["probe", "yes", "no"] as const;
 /** The admin's top quality (picture height), or the probe's. */
 export const SOURCE_QUALITIES = ["probe", "2160", "1440", "1080", "720", "480", "360"] as const;
 
-/** Every field of a source but its place in the order (PLAN 12.5): new rows go last, the order is its own write. */
+/** Every field of a source but its place in the order: new rows go last, the order is its own write. */
 export const sourceInputSchema = z.strictObject({
 	name: localizedText({ max: 60 }),
 	movieTemplate: required({ max: 500 }),
@@ -89,7 +89,7 @@ export type AdminSource = SourceInput & {
 	/** Where an enabled source starts in today's order (an ordinary connection); null when disabled. */
 	rank: number | null;
 	updatedAt: string;
-	/** Reports still open about this source, and how many of them are about ads (PLAN 12.5). */
+	/** Reports still open about this source, and how many of them are about ads. */
 	openReports: number;
 	adsReports: number;
 	/** The quality and adaptive flag in use: the admin's, else the probe's. */
@@ -198,7 +198,7 @@ export type AdminReportPage = Paged<AdminReport>;
 // Settings
 // ---------------------------------------------------------------------------
 
-/** The certifications a kids' profile may be capped at (TMDB's US ladder: NP has none, PLAN 12.4). */
+/** The certifications a kids' profile may be capped at (TMDB's US ladder: NP has none). */
 
 export const settingsInputSchema = z.strictObject({
 	/** ISO 3166-1 alpha-2: TMDB's certifications and watch providers fall back to it. */
@@ -237,7 +237,7 @@ export const SOURCE_ORDER_MODES = ["auto", "manual"] as const;
 export const sourceOrderModeInputSchema = z.strictObject({ mode: z.enum(SOURCE_ORDER_MODES) });
 
 // ---------------------------------------------------------------------------
-// Curation (PLAN Task 69, decision 0242)
+// Curation (decision 0242)
 // ---------------------------------------------------------------------------
 
 /** A title as the picker holds it: "movie:550". */

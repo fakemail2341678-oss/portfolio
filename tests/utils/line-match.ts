@@ -2,7 +2,7 @@
  * The lines of `template` that `target` does not have, in order: what is left of `template`
  * after its longest common subsequence of lines with `target` (blank lines left out). Used
  * by tests/unit/standard/generator-test-crud.test.ts to keep the generator's output and
- * Test CRUD the same code (PLAN Task 110a).
+ * Test CRUD the same code.
  */
 export function unmatchedLines(template: string, target: string): string[] {
 	const a = template.replace(/\r\n/g, "\n").split("\n");

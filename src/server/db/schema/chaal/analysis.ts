@@ -3,7 +3,7 @@ import type { GameTree } from "@/features/chaal/chess/lib/tree";
 import { user } from "../auth";
 
 /**
- * "My analyses" (PLAN 13.5, `ch_analysis`; decision 0264): a saved analysis board, its
+ * "My analyses" (`ch_analysis`; decision 0264): a saved analysis board, its
  * game tree as jsonb (variations, comments, NAGs and arrows), checked move by move before
  * it's written (src/server/chaal/analysis/service.ts). Owned by a site user, guests
  * included; a guest's move to the account they sign up or in as

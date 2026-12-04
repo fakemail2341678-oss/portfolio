@@ -5,7 +5,7 @@ import "@tanstack/react-start/server-only";
  * Users, roles and bans are managed through src/functions/rbac.ts, whose service
  * enforces the rules (no self-escalation, always one active admin); calling these
  * directly would skip them. The plugin stays for its `role`/`banned` fields and
- * sign-in checks, and server code can still call `auth.api.*` (decisions.md 0112).
+ * sign-in checks, and server code can still call `auth.api.*` (decision 0112).
  * tests/server/auth-disabled-paths.test.ts fails if a Better Auth upgrade adds one.
  */
 export const DISABLED_ADMIN_PATHS = [

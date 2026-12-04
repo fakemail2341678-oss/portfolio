@@ -34,7 +34,7 @@ const GUARDED_FUNCTIONS: Record<string, ReadonlyArray<[name: string, permission:
 		["revokeUserSessions", "users:ban"],
 		["isUserEmailFree", "users:invite"],
 		["inviteUser", "users:invite"],
-		// Admins only on top: the service refuses everyone else (decisions.md 0134).
+		// Admins only on top: the service refuses everyone else (decision 0134).
 		["impersonateUser", "users:update"],
 	],
 	"audit.ts": [["listAuditEvents", "audit:read"]],
@@ -443,7 +443,7 @@ const TASKLINE_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 
 // marquee:start
 /**
- * Marquee's catalogue files (PLAN 12.5, decision 0234): open to everyone, signed in or
+ * Marquee's catalogue files (decision 0234): open to everyone, signed in or
  * not, so no permission; every function starts with `withMarqueePublic`, whose service
  * (src/server/marquee/catalog/service.ts) is the only way to TMDB and applies takedowns
  * and the cache epoch. Its admin files (marquee-admin/) are guarded by permission, in
@@ -519,7 +519,7 @@ const MARQUEE_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 
 // chaal:start
 /**
- * Chaal's public files (PLAN 13.5, decision 0254): open to everyone, signed in or not, so no
+ * Chaal's public files (decision 0254): open to everyone, signed in or not, so no
  * permission; every function starts with `withChaalPublic`, whose context holds the only
  * Lichess client (its lanes, cooldowns and cache). Its admin files (chaal-admin/) are guarded
  * by permission, in GUARDED_FUNCTIONS.
@@ -846,7 +846,7 @@ describe("guarded server functions", () => {
 
 	// The middleware itself is tested in auth-middleware.test.ts (anonymous -> UNAUTHORIZED,
 	// missing permission -> FORBIDDEN). This guards that no function skips it or checks
-	// the wrong permission. The live 403 replay is recorded in docs/decisions.md 0095.
+	// the wrong permission. The live 403 replay is recorded in decision 0095.
 	// `withServices` may follow it (decision 0173): it builds nothing for a refused call.
 	for (const [file, expected] of Object.entries(GUARDED_FUNCTIONS)) {
 		it(`every function in ${file} runs requirePermission with its permission first`, () => {

@@ -29,7 +29,7 @@ import type { WatchPageData, WatchSource } from "../lib/watch-types";
 import { useRedirectGuard } from "./use-redirect-guard";
 
 /**
- * The watch page's player (PLAN 12.5, decision 0236): picks the order for the viewer's
+ * The watch page's player (decision 0236): picks the order for the viewer's
  * connection on mount and only then loads a source; in Auto, moves on only when its
  * adapter says it failed (a slow start or buffering only offers a switch, 0247); keeps progress (the
  * profile's with a session, the browser's without) and the playback's measurements;
@@ -393,7 +393,7 @@ export function useWatchPlayer(data: Data, frameRef: RefObject<HTMLIFrameElement
 		// Once per page: a new title or episode is a new page.
 	}, []);
 
-	// The stall clock, and the stuttering toast (PLAN 12.5): Marquee offers, never switches on its own.
+	// The stall clock, and the stuttering toast: Marquee offers, never switches on its own.
 	// One timer for the page: positions render it several times a second, which would restart a timer
 	// with no dependencies before it ever fired. It reads the latest state through refs.
 	const offerLatest = useRef(offerSwitch);

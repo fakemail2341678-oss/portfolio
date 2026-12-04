@@ -13,7 +13,7 @@ const titleOf = (expense: ExpenseDetail | undefined) =>
 	expense ? expense.title || expense.merchant || m.kharcha_untitled() : m.kharcha_expense_loading();
 
 /**
- * The expense over a list (PLAN 14.5 "UX": the expense in a right-hand panel): `?expense=`
+ * The expense over a list (the expense in a right-hand panel): `?expense=`
  * on Spend or a thread, a masked route, so the address bar, a reload, a new tab and no
  * JavaScript give its page, /e/$expenseId. Loaded when it opens, with placeholder lines
  * meanwhile; on a phone it takes the whole screen. Closing goes back to the list.

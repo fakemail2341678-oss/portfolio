@@ -9,7 +9,7 @@ import { useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 
 /**
- * Community's pages' parts (PLAN Task 83, decision 0273): the heading with the three areas
+ * Community's pages' parts (decision 0273): the heading with the three areas
  * as tabs (tournaments, teams, studies), what a page says when its area is off, a list's
  * pager and waiting place, and what acting on Lichess needs (connecting, or reconnecting
  * for the area's scopes).

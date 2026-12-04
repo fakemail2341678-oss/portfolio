@@ -42,7 +42,7 @@ const TITLES: Readonly<Record<ChaalFeaturedSection, () => string>> = {
 /** A section of the home under the first screen: the page's full width, with its gutters (decision 0337). */
 export const HOME_SECTION = "w-full px-4 pb-12 sm:px-6 lg:px-8";
 
-/** A featured section of the home (PLAN Task 84): the admin's picks in their order, each a ruled row (no cards, decision 0337). */
+/** A featured section of the home: the admin's picks in their order, each a ruled row (no cards, decision 0337). */
 export function FeaturedSection({ section, items }: { section: ChaalFeaturedSection; items: ChaalFeaturedItem[] }) {
 	const id = `chaal-home-${section}`;
 	return (
@@ -75,7 +75,7 @@ export function FeaturedSection({ section, items }: { section: ChaalFeaturedSect
 	);
 }
 
-/** The admin's announcement (PLAN Task 84): a ruled note, in the reader's language when there's one. */
+/** The admin's announcement: a ruled note, in the reader's language when there's one. */
 export function Announcement({ text }: { text: Localized }) {
 	return (
 		<section aria-labelledby="chaal-home-announcement" className={HOME_SECTION} data-testid="chaal-home-announcement">

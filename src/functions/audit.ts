@@ -6,7 +6,7 @@ import { requirePermission } from "@/middleware/auth";
 import { withServices } from "@/middleware/services";
 import * as audit from "@/server/audit/service";
 
-/** The audit log (read only: rows are written by the services, decisions.md 0132). */
+/** The audit log (read only: rows are written by the services, decision 0132). */
 export const listAuditEvents = createServerFn({ method: "GET" })
 	.middleware([requirePermission("audit:read"), withServices])
 	.validator(zodInput(auditList.input))

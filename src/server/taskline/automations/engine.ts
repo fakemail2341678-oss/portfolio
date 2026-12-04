@@ -32,7 +32,7 @@ import { repeatOnClose } from "./recurrence";
 import * as repo from "./repository";
 
 /**
- * The automation engine (PLAN 11.5; decision 0221). A change hands it what happened
+ * The automation engine (decision 0221). A change hands it what happened
  * (`AutomationEvent`s) inside its own transaction, after its activity and
  * notifications. For each enabled rule of the workspace and the project whose trigger
  * fires, the task as it is now is checked against the conditions, and the actions run

@@ -2,7 +2,7 @@ import type { Square } from "../lib/fen";
 import { cellOf, type Orientation } from "../lib/geometry";
 
 /**
- * Arrows and circles on the board (PLAN 13.5): the engine's best moves and the player's
+ * Arrows and circles on the board: the engine's best moves and the player's
  * own (right-drag draws an arrow, a right-click a circle). Vermilion ("mark") for the
  * engine and the annotator, ink for the player's.
  */

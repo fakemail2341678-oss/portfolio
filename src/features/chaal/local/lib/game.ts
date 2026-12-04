@@ -13,7 +13,7 @@ import { addMove, createTree, type GameTree, mainline } from "../../chess/lib/tr
 import type { LocalEndReason, LocalGame, LocalGameRecord, LocalMove, LocalSetup } from "../types";
 
 /**
- * A game played in the browser (PLAN Task 76, decision 0265): against the computer
+ * A game played in the browser (decision 0265): against the computer
  * (Stockfish at a level 1–8) or over the board (two people at one screen). Pure and
  * isomorphic: the play page, the browser's store, the server's checks and the tests all
  * use it. Hold the game as data, never a chess.js instance; positions are computed.

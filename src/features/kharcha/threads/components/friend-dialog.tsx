@@ -142,7 +142,7 @@ function NicknameDialog({
 const emailSchema = z.object({ email: email(), invite: z.boolean() });
 
 function EmailDialog({ friend, userId, onClose }: { friend: FriendView; userId: string; onClose: () => void }) {
-	// Waits for the server (PLAN 15.6): the contact merges into whoever has the address, and an invite may be emailed.
+	// Waits for the server: the contact merges into whoever has the address, and an invite may be emailed.
 	const save = useCrudMutation(kharchaMutations.setFriendEmail(), {
 		invalidate: [kharchaKeys.user(userId)],
 		// The form shows a refusal on its fields.
@@ -200,7 +200,7 @@ export function InviteDialog({
 	userId: string;
 	onClose: () => void;
 }) {
-	// Waits for the server (PLAN 15.6): an invite leaves the app, and the link is the server's.
+	// Waits for the server: an invite leaves the app, and the link is the server's.
 	const invite = useCrudMutation(kharchaMutations.invite(), {
 		invalidate: [kharchaKeys.user(userId)],
 		// The form shows a refusal on its fields.

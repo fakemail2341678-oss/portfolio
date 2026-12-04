@@ -1,6 +1,6 @@
 import type { WatchPageData } from "../player/lib/watch-types";
 
-/** What the party's functions return (PLAN 12.5, "Watch party"; decision 0243). */
+/** What the party's functions return (decision 0243). */
 
 export type PartyState = "lobby" | "playing" | "paused" | "ended";
 

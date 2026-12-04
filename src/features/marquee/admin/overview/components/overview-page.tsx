@@ -123,7 +123,7 @@ function SearchList({
 }
 
 /**
- * /admin/marquee (PLAN Task 69, decision 0242): how Marquee is being watched. Plays in each
+ * /admin/marquee (decision 0242): how Marquee is being watched. Plays in each
  * window, then the chosen range's viewers, watch time and failures, the plays of the last
  * 30 days by kind of viewer, top titles and searches, and how often each server failed.
  */

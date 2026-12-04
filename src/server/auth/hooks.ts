@@ -20,7 +20,7 @@ const isEmailCodePath = (path: string) => path === "/sign-in/email-otp" || path.
  * Better Auth's second factor only guards password sign-in. An emailed code would
  * get around it, so a session that any email-code endpoint starts for an account
  * with two-factor on is undone and refused: the session is deleted and the cookie
- * cleared (decisions.md 0126, 0354). It runs after the code was checked, so only
+ * cleared (decisions 0126, 0354). It runs after the code was checked, so only
  * someone holding a valid code learns that the account uses two-factor.
  */
 export async function refuseEmailCodeWithTwoFactor(ctx: AfterHookContext): Promise<void> {
@@ -106,7 +106,7 @@ export function hideSessionToken(ctx: AfterHookContext) {
 
 /**
  * Refuses account changes (password, email, two-factor, linked accounts, other
- * sessions, deletion) from an impersonated session (decisions.md 0134). Only
+ * sessions, deletion) from an impersonated session (decision 0134). Only
  * those paths look the session up, so other requests pay nothing.
  */
 export async function refuseOwnerOnlyWhileImpersonating(ctx: BeforeHookContext): Promise<void> {

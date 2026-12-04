@@ -18,7 +18,7 @@ import type { MarqueeMedia } from "./catalog";
 import { pdSource } from "./playback";
 
 /**
- * Source ranking (PLAN 12.5, "Source ranking"; decision 0238). The daily job rolls the
+ * Source ranking (decision 0238). The daily job rolls the
  * last 7 days of `pd_play` up per source and connection band, adds the probe's numbers
  * and stores each source's score; the watch page orders sources from the latest day.
  */
@@ -101,7 +101,7 @@ export const pdSourceProbe = pgTable(
 );
 
 /**
- * Recent failures of a source on one title (PLAN 12.5, "At click"): the second failed
+ * Recent failures of a source on one title: the second failed
  * playback within 24 h skips the source for that title for 24 h. One row per source and
  * title, counted from the first failure of the current 24 h.
  */

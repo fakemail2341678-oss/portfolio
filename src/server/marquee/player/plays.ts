@@ -10,7 +10,7 @@ import type { MarqueeControls } from "../controls";
 import { titleKey } from "../controls";
 
 /**
- * Playbacks and reports (PLAN 12.5, "pd_play"; decision 0236). A playback's row is
+ * Playbacks and reports (decision 0236). A playback's row is
  * written when its player first moves, failed or was left, and updated as it goes: the
  * page makes its id. Counters only grow, so a late or repeated report can't undo one.
  * A playback that has just failed is reported back, so it can count against its source

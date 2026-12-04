@@ -16,7 +16,7 @@ export const ownedByProfile = (profileId: string) => eq(pdProgress.profileId, pr
 
 const title = (media: MarqueeMedia, id: number) => and(eq(pdProgress.media, media), eq(pdProgress.tmdbId, id));
 
-/** A report reaches the row at most this often; finishing, or another source, always does (PLAN 12.5). */
+/** A report reaches the row at most this often; finishing, or another source, always does. */
 export const SAVE_THROTTLE_SECONDS = 10;
 
 export type ProgressWrite = {

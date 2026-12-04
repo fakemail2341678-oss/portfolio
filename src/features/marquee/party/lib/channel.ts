@@ -2,7 +2,7 @@ import type { PartyConnection } from "../types";
 import type { PartyMessage } from "./sync";
 
 /**
- * The party's channel (PLAN 12.5, "Realtime"; decision 0243), and the only provider code. The
+ * The party's channel (decision 0243), and the only provider code. The
  * hook imports this module on the party's page only, so the SDK reaches no other page. With
  * `relayUrl` it talks to the e2e suite's stand-in instead (e2e/harness/marquee-relay.ts): CI
  * never calls the real service.

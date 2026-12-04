@@ -7,7 +7,7 @@ import { user } from "../auth";
 export type PuzzleSync = "pending" | "sent";
 
 /**
- * Puzzle attempts (PLAN 13.5, `ch_puzzle_attempt`; decision 0269): one row per puzzle a
+ * Puzzle attempts (`ch_puzzle_attempt`; decision 0269): one row per puzzle a
  * player finished, for the progress panel and the streak's best, and, for a player connected
  * with the puzzle scopes, posted to Lichess in batches (`lichess`). The id comes from the
  * browser, so importing a visitor's attempts into a new session is idempotent. A guest's

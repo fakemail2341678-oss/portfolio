@@ -63,7 +63,7 @@ export const setMyPassword = createServerFn({ method: "POST" })
 	.handler(async ({ data }): Promise<void> => (await import("@/server/auth/account")).setPassword(data.newPassword));
 
 /**
- * Ends an impersonated session and restores the admin's own (decisions.md 0134).
+ * Ends an impersonated session and restores the admin's own (decision 0134).
  * Any signed-in user may call it; it refuses sessions that aren't impersonated.
  */
 export const stopImpersonating = createServerFn({ method: "POST" })

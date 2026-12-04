@@ -19,7 +19,7 @@ import { fixtureName, readFixture } from "../../e2e/harness/tmdb";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Task 65a on PGlite (PLAN 12.5, "Source ranking"; decision 0238): the daily rollup and
+ * Task 65a on PGlite (decision 0238): the daily rollup and
  * its scores, the per-title skip and its 24 h, the watch page's orders (automatic,
  * manual, pinned, slow, exploration, deadlines), the probe route, and the admin's view.
  */

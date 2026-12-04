@@ -46,7 +46,7 @@ export const titleSearch = {
 } as const;
 
 /**
- * A collection's titles (PLAN Task 69): found with the picker, ordered by drag or the
+ * A collection's titles: found with the picker, ordered by drag or the
  * keyboard, taken off with their button. Stores their refs ("movie:550") in order.
  */
 export function TitleListField({

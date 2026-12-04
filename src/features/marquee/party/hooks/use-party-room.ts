@@ -33,7 +33,7 @@ import { marqueePartyMutations } from "../queries";
 import type { PartyPageData } from "../types";
 
 /**
- * A watch party's room (PLAN 12.5, "Watch party"; decision 0243): takes a seat, keeps the
+ * A watch party's room (decision 0243): takes a seat, keeps the
  * channel, and carries out what the pure sync in `sync.ts` decides. Each member's own
  * progress and playback are recorded as usual, the playback marked as a party's, so
  * ranking leaves it out.

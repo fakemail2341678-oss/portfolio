@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PUZZLE_ANGLES } from "./lib/angles";
 
 /**
- * Puzzles (PLAN Task 80, decision 0269): what the functions return and take. Route files
+ * Puzzles (decision 0269): what the functions return and take. Route files
  * import the URL contract from ../search.ts, never this file.
  */
 

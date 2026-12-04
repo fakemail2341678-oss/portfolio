@@ -55,7 +55,7 @@ One command for every gate, cheapest first: typecheck, check, knip, i18n, test, 
 
 ### How long the gates take
 
-Every suite whole, on the owner's machine (12 threads, 11.7 GB), measured with `scripts/audit/measure.ts` as the baseline was: Task 98's baseline (0295), after Task 99's fast gates (2026-11-15, 0296), and at the end of Part 9 (2026-12-02, Task 127a, 0365; its records are in `docs/history/part9-after/`). "Least free" is the machine's free memory at its lowest in the last run.
+Every suite whole, on the owner's machine (12 threads, 11.7 GB), measured at Task 98's baseline (0295), after Task 99's fast gates (2026-11-15, 0296), and at the end of Part 9 (2026-12-02, Task 127a, 0365). "Least free" is the machine's free memory at its lowest in the last run.
 
 | Gate | Task 98 | Task 99 | Task 127a | Least free | What ran last |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -120,7 +120,7 @@ Everything but e2e: 9 min 4 s at Task 127a (9 min 13 s at Task 99, 11 min 17 s a
 - **What a floor is:** what was measured when it was set, less at least half a point, rounded down. When an area gains tests, raise its floor by hand in the same commit; never lower one to get green.
 - **The globs:** the core's `src/server` and `src/features` leave out the layers' folders (`!(taskline|…)`); each layer's server and features have their own lines, marked for `strip-demo`. There is no floor on the whole: removing a layer changes the mix.
 - **"Covered fully"** means every server service, every access rule, every shared helper in `src/lib` and `src/hooks` and every write's failure kinds have tests. What unit coverage deliberately leaves to other suites or to nothing: pages, routes and components (Storybook and e2e run them), browser-only code (`src/lib/observability`, `src/client.tsx`, `src/router.tsx`), Better Auth's configuration (`src/server/auth/auth.ts`, its flows in e2e), the server routes' and crons' one-line wrappers (`routes.test.ts`, e2e), the `/dev` examples, and the tables' relation callbacks in `src/server/db/schema`.
-- **The numbers by area:** `node scripts/audit/coverage.ts` after a coverage run (it writes the audit's record file: don't commit that change).
+- **The numbers by area:** `pnpm test:coverage` prints them (`scripts/coverage-report.ts`).
 
 ## Mutation, load and visual tests
 
@@ -226,23 +226,6 @@ The standard ([conventions.md](conventions.md), "The standard"; decision 0297) i
 - **`pnpm standard`** is the same check without Vitest, in two seconds: `pnpm standard <file>` for one file, `--list <rule>` for a rule's deviations with their lines, `--summary` for the counts.
 - **A test fails:** the code deviates. Fix the code. Each line names the file, the line and what to do.
 - **A new rule** is a function from a tree to deviations in `scripts/standard/rules/`, with its deviation and its clean case in `fixture.ts`.
-
-## Measuring the gates and auditing the source (`scripts/audit`)
-
-Part 9's baseline (0295, `docs/history/part9-audit.md`) was taken with these, and every later "faster" or "fewer" is measured the same way.
-
-| Command | Gives |
-| --- | --- |
-| `node scripts/audit/measure.ts <label> -- <command>` | The command's wall time, the peak memory of every process it started and the machine's least free memory, added to `docs/history/part9-audit/gates.json`. Its output goes to `.data/audit/logs/<label>.log` |
-| `node scripts/audit/times.ts` | Where the suites spend their time: the slowest test files, stories, reviewed pages and flows, from the reporters' JSON (the commands are in the file's header) |
-| `node scripts/audit/all.ts` | The ten audits that only read the source: folders and names, server functions, writes, reads, errors, effects and casts, docs, shared modules, the old plan |
-| `node scripts/audit/coverage.ts` | Coverage per layer and per kind of code, after `pnpm test:coverage` |
-| `node scripts/audit/ux.ts` | Every reviewed page's use of the width, its anatomy and what its first load asks the server for, after an audit run of the review (`AUDIT_DIR`, `AUDIT_WIDTHS`; the command is in the file) |
-| `deprecated.ts`, `libraries.ts`, `copies.ts`, `lighthouse.ts` | Deprecated APIs in use, versions behind, copied code, Lighthouse through an HTTP/2 proxy with brotli. Each file's header says what it needs |
-
-- **Check the machine first.** Close what else is running, keep the session unlocked and the laptop cool. `measure.ts` warns when the processors are more than 15% busy before it starts; it cannot see a processor that is throttled. On 2026-11-14 a locked, overheating laptop ran the same loop in 1.7 s, then 4.8 s, and headless Chrome drew no frames: the review's `page.evaluate` timed out and the runner printed nothing until it was killed.
-- **The audits never import app code.** They read files as text and as TypeScript syntax trees (`scripts/audit/lib.ts`), so `node` runs them as they are.
-- **Their data files are not formatted** (`biome.json` leaves `docs/history/part9-audit` out): each run writes them again.
 
 ## Pitfalls already solved
 

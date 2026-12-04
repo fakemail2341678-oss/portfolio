@@ -3,7 +3,7 @@ import { localGameRecordSchema } from "../schema";
 import { LOCAL_GAMES_MAX, type LocalGameRecord } from "../types";
 
 /**
- * Local games in this browser, without a session (PLAN Task 76, decision 0265): one key per
+ * Local games in this browser, without a session (decision 0265): one key per
  * game under `chaal:game:`, so "Delete this device's data" finds them with the rest. Read
  * through the same schema as the server's, so a hand-edited or stale entry is skipped, not
  * a crash. Every access is wrapped: storage can be full, off or refused. A session imports

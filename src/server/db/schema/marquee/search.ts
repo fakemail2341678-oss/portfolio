@@ -1,7 +1,7 @@
 import { boolean, date, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
- * What viewers search for (PLAN 12.5, "Data model"; decision 0239): one row per UTC day
+ * What viewers search for (decision 0239): one row per UTC day
  * and normalized query, counted by the search page only (never the overlay's
  * suggestions), with no user, IP or profile. Task 69's overview reads it for the top and
  * zero-result searches.

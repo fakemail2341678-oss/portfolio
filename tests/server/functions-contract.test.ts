@@ -9,7 +9,7 @@ import { errorNormalizationMiddleware } from "@/middleware/errors";
 import { runInRequestScope } from "@/server/http/request-scope";
 
 /**
- * The contract of every server function (PLAN Task 103, decision 0300), checked by calling
+ * The contract of every server function (decision 0300), checked by calling
  * it: its real middleware chain runs (the guards, the validator, the error middleware of
  * src/start.ts) inside Start's request storage. The handler itself never runs: without
  * Start's compiler a function has no server body here, so nothing is written.

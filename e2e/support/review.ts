@@ -91,7 +91,7 @@ export async function reviewPage(
 	const response = await page.goto(url, { waitUntil: live ? "load" : "networkidle" });
 	if (live) await page.waitForTimeout(LIVE_SETTLE_MS);
 	expect(response?.status(), `HTTP status of ${url}`).toBe(status);
-	// The first load asks for nothing (PLAN 15.2, decision 0306): the server rendered the page with its
+	// The first load asks for nothing (decision 0306): the server rendered the page with its
 	// data, so nothing more is asked between the navigation and idle. A page that must says why (`asks`).
 	if (!asks) expect.soft(calls, "server functions called by the first load").toEqual([]);
 	// Its server render stays within its query budget: a loader that reads row by row fails here.

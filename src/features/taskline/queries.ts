@@ -227,7 +227,7 @@ export const inboxFeedQueryOptions = (userId: string, search: InboxSearch) =>
 		read: (data) => listTasklineInbox({ data }),
 	});
 
-/** The sidebar's unread count: polled every minute while the tab is visible (PLAN 11.5); the first tick waits (0306). */
+/** The sidebar's unread count: polled every minute while the tab is visible; the first tick waits (0306). */
 export const unreadQueryOptions = (userId: string) =>
 	queryOptions({ queryKey: tasklineKeys.unread(userId), queryFn: () => getTasklineUnread(), ...poll(60_000) });
 

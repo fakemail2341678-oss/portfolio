@@ -13,7 +13,7 @@ import { embedOrigins, playerLanguage } from "@/server/marquee/player/sources";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Task 65 on PGlite (PLAN 12.5, decision 0237): the sources (templates checked on their
+ * Task 65 on PGlite (decision 0237): the sources (templates checked on their
  * fields, versions, state, order, deleting keeps plays), takedowns, the reports queue and
  * the settings, each write audited and clearing the controls' cache.
  */

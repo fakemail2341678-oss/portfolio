@@ -42,7 +42,7 @@ import {
 import { canUse, fallsBack } from "../viewer";
 
 /**
- * Players and games (PLAN Task 81, decision 0271). Everything here is public on Lichess and
+ * Players and games (decision 0271). Everything here is public on Lichess and
  * read through the public lane and the cache (the `players` switch): leaderboards for an
  * hour, a profile and its status, a page of games and the crosstable for a minute, a
  * rating's history, details and the activity for ten minutes, a finished game for a day

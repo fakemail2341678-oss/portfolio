@@ -20,7 +20,7 @@ type Step =
 	| { name: "codes"; backupCodes: string[] };
 
 /**
- * Two-factor authentication on the account page (decisions.md 0126): turn it on
+ * Two-factor authentication on the account page (decision 0126): turn it on
  * with an authenticator app (scan, confirm a code, save the backup codes), get new
  * backup codes, or turn it off. Turning it on or off asks for the password when
  * the account has one.

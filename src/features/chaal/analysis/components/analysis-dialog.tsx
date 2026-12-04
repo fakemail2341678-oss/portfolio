@@ -52,7 +52,7 @@ function importError(
 }
 
 /**
- * "Import" (PLAN Task 75): PGN (pasted or from a file), a FEN, or a Lichess game's address
+ * "Import": PGN (pasted or from a file), a FEN, or a Lichess game's address
  * or id (a finished game only: fair play). PGN and Lichess games open at their last move.
  */
 export function ImportDialog({
@@ -194,7 +194,7 @@ export function ImportDialog({
 	);
 }
 
-/** "Export" (PLAN Task 75): the PGN (copy or download), the FEN shown, and a link to this board. */
+/** "Export": the PGN (copy or download), the FEN shown, and a link to this board. */
 export function ExportDialog({
 	open,
 	onOpenChange,
@@ -276,7 +276,7 @@ export function ExportDialog({
 	);
 }
 
-/** "Save" the first time (PLAN Task 75): a title, then it's in "My analyses". */
+/** "Save" the first time: a title, then it's in "My analyses". */
 export function SaveDialog({
 	open,
 	onOpenChange,

@@ -11,7 +11,7 @@ import { lineMoves } from "../lib/lines";
 export type ShownLine = { score: Score; moves: string[] };
 
 /**
- * The engine's block (PLAN Task 75; the comps): a switch for Stockfish, where the lines come
+ * The engine's block (the comps): a switch for Stockfish, where the lines come
  * from (Lichess's cloud, or this device at a depth), the best score large, and the lines
  * below it, best first, in figurine notation. A move in a line plays the line up to it.
  * While it downloads, a bar; when fair play holds it, a reason instead of lines.

@@ -114,7 +114,7 @@ export default defineConfig(async ({ command, mode }) => {
 						// note names the React Compiler and Tailwind on every build: nothing to act on.
 						checks: { ineffectiveDynamicImport: false, pluginTimings: false },
 						output: {
-							// React changes rarely: a separate chunk stays cached across deploys. See docs/decisions.md.
+							// React changes rarely: a separate chunk stays cached across deploys. See docs/decisions/.
 							codeSplitting: {
 								groups: [
 									{
@@ -253,15 +253,6 @@ export default defineConfig(async ({ command, mode }) => {
 					),
 					"/work/parda": { redirect: { to: "/work/marquee", status: 301 } },
 					"/ne/work/parda": { redirect: { to: "/ne/work/marquee", status: 301 } },
-					// For now the deployment is Marquee alone: its home redirects there (decision 0252).
-					// Vercel sets VERCEL=1 at build time, the Dockerfile DEPLOY_TARGET=docker (decision 0344);
-					// local builds, dev and e2e keep the portfolio at /.
-					...(process.env.VERCEL || process.env.DEPLOY_TARGET === "docker"
-						? {
-								"/": { redirect: { to: "/app/marquee", status: 307 } },
-								"/ne": { redirect: { to: "/ne/app/marquee", status: 307 } },
-							}
-						: {}),
 					// marquee:end
 				},
 				rolldownConfig: {

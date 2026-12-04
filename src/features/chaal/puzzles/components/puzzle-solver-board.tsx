@@ -274,7 +274,7 @@ export function PuzzlePlace({
 }
 
 /**
- * One puzzle on the board and its panel (PLAN Task 80; decision 0269; the comp's page, Task
+ * One puzzle on the board and its panel (decision 0269; the comp's page, Task
  * 119a). Render it with `key={puzzle.id}`: each puzzle starts afresh. `heading` is the page's
  * h1 and what sits by it (the streak's count); `next` is the button or link after the puzzle;
  * `extra` follows the panel (the modes, the choices, the progress).
@@ -333,7 +333,7 @@ export function PuzzleSolver({
 				<PuzzleStrip trainer={trainer} notation={preferences.notation} />
 				{done ? <PuzzleFacts puzzle={puzzle} /> : null}
 				<div className="flex flex-col gap-3 pt-2 lg:mt-auto">
-					{/* Typed moves for keyboards (PLAN 13.5); a phone's board is its input. */}
+					{/* Typed moves for keyboards; a phone's board is its input. */}
 					{done ? null : (
 						<div className="max-sm:hidden">
 							<MoveInput fen={trainer.fen} onMove={move} disabled={!playing} notation={preferences.notation} />

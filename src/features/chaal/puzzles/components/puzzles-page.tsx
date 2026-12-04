@@ -274,7 +274,7 @@ function Training({ shell, choice, theme }: { shell: Shell; choice: QueueChoice;
 }
 
 /**
- * The streak (our own, PLAN Task 80): puzzles one after another, harder every STREAK_TIER
+ * The streak (our own): puzzles one after another, harder every STREAK_TIER
  * solved; one miss ends it. No hints. The next difficulty's puzzles are read two puzzles
  * before they're needed. The best streak is the player's (the account's or this browser's).
  */
@@ -471,7 +471,7 @@ function PuzzlesOff({ shell }: { shell: Shell }) {
 }
 
 /**
- * /app/chaal/puzzles (PLAN Task 80, decision 0269): the daily puzzle (drawn on the server),
+ * /app/chaal/puzzles (decision 0269): the daily puzzle (drawn on the server),
  * training by theme, difficulty and side, the streak, and replaying Lichess's misses. The
  * board first, the panel beside it (under it on a phone), then the modes, the choices and
  * the progress panel.

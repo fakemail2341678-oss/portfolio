@@ -7,7 +7,7 @@ import type { Db } from "@/server/db/types";
 import { currentRequestId } from "@/server/http/request-scope";
 
 /**
- * Writes audit rows (docs/decisions.md 0132). Services report them through
+ * Writes audit rows (decision 0132). Services report them through
  * `withAudit` (src/server/db/crud.ts), which runs the change and writes its rows
  * in the same transaction, so both commit or neither does.
  */

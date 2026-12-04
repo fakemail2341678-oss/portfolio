@@ -8,7 +8,7 @@ import { createLiveStore, IDLE } from "@/features/chaal/live/store";
 import { SEEK_STREAM, useSeek } from "@/features/chaal/play/hooks/use-seek";
 
 /**
- * Quick pairing in the page (PLAN Task 78, decision 0267): a seek on a clock is held open
+ * Quick pairing in the page (decision 0267): a seek on a clock is held open
  * by its stream and the new game opens when the event store has it; cancelling stops the
  * stream; a correspondence seek is a call; a refusal is said.
  */

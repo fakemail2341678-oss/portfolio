@@ -14,7 +14,7 @@ import { TryDemoButton } from "./try-demo-button";
  * taskline layer (strip-demo removes it with Taskline).
  */
 export function TasklineLink() {
-	// Waits (PLAN 15.6, a session's workspace): the page it opens is the one the server seeds. A second start returns the first.
+	// Waits (a session's workspace): the page it opens is the one the server seeds. A second start returns the first.
 	const sandbox = useCrudMutation(
 		mutationOptions({
 			// On demand: Taskline's functions stay out of the case study's JavaScript (0194).

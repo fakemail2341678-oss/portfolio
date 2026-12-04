@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import type { ChaalLaneKind } from "@/server/db/schema";
 
 /**
- * This instance's Lichess calls, per endpoint class (PLAN 13.5, "Logging"): calls, errors,
+ * This instance's Lichess calls, per endpoint class: calls, errors,
  * 429s and time. The lab shows the running totals (`snapshot`); the health page reads what
  * every instance added to `ch_api_stat` and `ch_api_error` (Task 79, decision 0268): each
  * call is also kept in a pending batch that `drain` hands to the flush (../stats.ts), which

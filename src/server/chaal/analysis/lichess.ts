@@ -24,10 +24,10 @@ import { cloudEvalAnswer, explorerAnswer, gameExportAnswer, tablebaseAnswer } fr
 import { fallsBack } from "../viewer";
 
 /**
- * Lichess's analysis data for the analysis board (PLAN Task 75, decision 0264): cloud
+ * Lichess's analysis data for the analysis board (decision 0264): cloud
  * eval, the opening explorer (masters, Lichess, a player), the tablebase and importing a
  * game. Public: every call goes through the client's lanes and the cache, with the TTLs
- * of PLAN 13.5 (masters 7 d, Lichess 1 h, the tablebase 30 d, cloud eval 1 d). The data
+ * of Chaal's plan (masters 7 d, Lichess 1 h, the tablebase 30 d, cloud eval 1 d). The data
  * isn't personal, so the cache is shared even when a user's token made the call.
  */
 
@@ -279,7 +279,7 @@ export function exportedGame(
 
 /**
  * A finished standard game from Lichess as PGN, for analysis. A game still being played
- * isn't opened (fair play: PLAN 13.5; Lichess delays an ongoing game's moves anyway), and
+ * isn't opened (fair play; Lichess delays an ongoing game's moves anyway), and
  * a variant isn't standard chess.
  */
 export async function importGame(chaal: ChaalPublic, id: string): Promise<ChaalImportedGame> {

@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { type KharchaSettings, kharchaSettings } from "../lib/settings";
 
 /**
- * /admin/kharcha (PLAN Task 96, decision 0290): what its functions send and take. Counts
+ * /admin/kharcha (decision 0290): what its functions send and take. Counts
  * only, never anyone's amounts or what they spent on (0186); the senders' list names the
  * account, as the admin's users page does, so a suspension has someone to apply to.
  */

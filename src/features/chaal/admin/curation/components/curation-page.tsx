@@ -318,7 +318,7 @@ function AnnouncementForm({ announcement }: { announcement: ChaalAdminCuration["
 }
 
 /**
- * /admin/chaal/curation (PLAN Task 84, decision 0274): what Chaal's home features, a tab per
+ * /admin/chaal/curation (decision 0274): what Chaal's home features, a tab per
  * section, and the home's own tab with the sections' order and the announcement.
  */
 export function ChaalCuration({ tab }: { tab: ChaalCurationTab }) {

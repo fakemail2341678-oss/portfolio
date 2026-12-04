@@ -14,7 +14,7 @@ import type { Db } from "@/server/db/types";
 import { RANKING, type SourceMeasures, scoreSource } from "./ranking";
 
 /**
- * Source ranking's data (PLAN 12.5, decision 0238): the daily rollup of `pd_play` and
+ * Source ranking's data (decision 0238): the daily rollup of `pd_play` and
  * `pd_source_probe` into `pd_source_stat` with each source's score, the latest standings
  * the watch page and the admin read, and the per-title failures that skip a source.
  */
@@ -187,7 +187,7 @@ export async function latestStandings(db: Db): Promise<Map<string, SourceStandin
 export type TitleFailure = { sourceId: string; media: MarqueeMedia; tmdbId: number };
 
 /**
- * A failed playback of a title (PLAN 12.5, "At click"). A failure from someone other than
+ * A failed playback of a title. A failure from someone other than
  * the first reporter within 24 h skips the source for that title for 24 h; the same client
  * failing again changes nothing, so one client can't hide a source.
  */

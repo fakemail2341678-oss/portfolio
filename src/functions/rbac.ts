@@ -96,7 +96,7 @@ export const inviteUser = createServerFn({ method: "POST" })
 	);
 
 /**
- * Opens a session as another user (impersonation, decisions.md 0134). Admins only:
+ * Opens a session as another user (impersonation, decision 0134). Admins only:
  * the service refuses everyone else, whatever their permissions. The browser then
  * reloads into the user's view; the banner's "Stop" calls stopImpersonating (functions/auth.ts).
  */

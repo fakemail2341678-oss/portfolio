@@ -32,7 +32,7 @@ import { ContinueGrid } from "./continue-rail";
 import { CardListToggle } from "./save-button";
 
 /**
- * The library (PLAN Task 67, decision 0240): My List, ♥ (titles and people), Continue
+ * The library (decision 0240): My List, ♥ (titles and people), Continue
  * watching and History, one tab each at /app/marquee/library/$tab. Noindex. The tabs and
  * the list's filters are links, so the page works without JavaScript.
  */

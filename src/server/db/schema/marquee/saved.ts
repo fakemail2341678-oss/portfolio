@@ -16,7 +16,7 @@ import type { MarqueeMedia } from "./catalog";
 import { pdProfile } from "./library";
 
 /**
- * What a profile keeps (PLAN Task 67, decision 0240): My List and favourite titles, favourite
+ * What a profile keeps (decision 0240): My List and favourite titles, favourite
  * people, and likes. Every row belongs to a profile (cascade), so deleting a profile or a
  * guest deletes them. Titles are named from `pd_title`, which an add fills in.
  */

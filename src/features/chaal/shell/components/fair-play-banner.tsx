@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { useFairPlay } from "../../live/hooks/use-fair-play";
 
 /**
- * Fair play's banner (PLAN 13.5; decision 0264): while the player has a real-time game in
+ * Fair play's banner (decision 0264): while the player has a real-time game in
  * progress, the engine, cloud eval and the explorer are off everywhere in Chaal, and every
  * page says why, under the top bar. The live game (Task 77) sets the lock; on the server
  * nothing is locked, so the banner appears only in the browser.

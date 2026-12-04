@@ -4,7 +4,7 @@ import { ChaalLocalGamePage } from "@/features/chaal/local/components/local-game
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/local/$id: a local game (PLAN Task 76; noindex, a player's own). The loader
+ * /app/chaal/local/$id: a local game (noindex, a player's own). The loader
  * reads a session's game, so it renders on the server; without a session the game is in
  * the browser and the page reads it after hydration.
  */

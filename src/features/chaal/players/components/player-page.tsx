@@ -241,7 +241,7 @@ function PlayerHeader({ player, viewer }: { player: ChaalPlayer; viewer: PlayerV
 
 /**
  * Follow or unfollow on Lichess: a call to Lichess for the player, so it waits for the answer
- * (PLAN 15.6, decision 0336), and the button changes once Lichess has it.
+ * (decision 0336), and the button changes once Lichess has it.
  */
 function FollowButton({ username, following }: { username: string; following: boolean }) {
 	const queryClient = useQueryClient();

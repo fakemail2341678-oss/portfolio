@@ -1,5 +1,5 @@
 /**
- * The schedule's and the alerts' answers (PLAN Task 68, decision 0241): lean, because
+ * The schedule's and the alerts' answers (decision 0241): lean, because
  * the dehydrated state is in the page. Pictures are TMDB paths plus one `imageBase`.
  */
 

@@ -35,7 +35,7 @@ import { cappedRequest } from "./kids-requests";
 import { creditsPath, DETAILS_PARAMS, PERSON_PARAMS, seasonPath } from "./requests";
 
 /**
- * Every catalogue read goes through here (PLAN 12.6): the one place that applies
+ * Every catalogue read goes through here: the one place that applies
  * takedowns, the kids' cap (decision 0240) and the cache epoch, so no page can show a
  * blocked title, or a kids' profile one over its cap.
  */

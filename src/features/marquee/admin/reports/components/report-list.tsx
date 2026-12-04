@@ -115,7 +115,7 @@ export function MarqueeReportsPending() {
 }
 
 /**
- * /admin/marquee/reports (PLAN Task 65, decision 0237): what viewers reported, open ones
+ * /admin/marquee/reports (decision 0237): what viewers reported, open ones
  * first. Resolve, dismiss or reopen one, or resolve and dismiss the selected ones at once.
  */
 export function MarqueeReportsPage() {

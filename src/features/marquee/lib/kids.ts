@@ -1,5 +1,5 @@
 /**
- * The kids' cap (PLAN 12.5, "Kids"; decision 0240): a certification on TMDB's US ladder,
+ * The kids' cap (decision 0240): a certification on TMDB's US ladder,
  * the admin's default (`pd_settings.kids_cap`) or a profile's own. Pure, so the server's
  * catalogue, the recorder and the profile form share it.
  *

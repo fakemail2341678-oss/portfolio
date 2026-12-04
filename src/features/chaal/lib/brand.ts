@@ -4,7 +4,7 @@ import { localizeHref } from "@/paraglide/runtime";
 
 /**
  * The product's name in both languages: a brand, not a message (like Taskline's and
- * Marquee's, decision 0208). "Chaal" (चाल) is "a move"; it's a working name (PLAN 13.2).
+ * Marquee's, decision 0208). "Chaal" (चाल) is "a move"; it's a working name.
  * The wordmark adds the Devanagari beside it.
  */
 export const CHAAL_NAME = "Chaal";
@@ -13,7 +13,7 @@ export const CHAAL_NAME_NE = "चाल";
 /** Title template inside Chaal: "Page · Chaal". */
 export const chaalTitle = (page?: string): string => (page ? `${page} · ${CHAAL_NAME}` : CHAAL_NAME);
 
-/** A private Chaal page's head: its title and noindex (settings, sign-in and the rest, PLAN 13.5 "SEO"). */
+/** A private Chaal page's head: its title and noindex (settings, sign-in and the rest). */
 export const chaalHead = (page?: string) => ({ meta: [{ title: chaalTitle(page) }, NOINDEX] });
 
 /**

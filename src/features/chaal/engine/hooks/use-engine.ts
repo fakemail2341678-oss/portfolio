@@ -6,7 +6,7 @@ import type { EngineLimits } from "../lib/limits";
 import type { EngineInfo } from "../lib/uci";
 
 /**
- * The engine on a page (PLAN 13.5, "Lifecycle"; decision 0263): one per page, started on
+ * The engine on a page (decision 0263): one per page, started on
  * demand (the first `start()` downloads it, with progress), analysing the position shown
  * while it's on, paused while the tab is hidden, and ended when the page goes. The client
  * is a lazy import, so a page that never starts it never loads it.

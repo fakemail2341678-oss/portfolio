@@ -1,7 +1,7 @@
 import { checkFen } from "../../chess/lib/rules";
 
 /**
- * What a player pasted into "Import" (PLAN Task 75): a Lichess game (its address or id),
+ * What a player pasted into "Import": a Lichess game (its address or id),
  * a FEN, or PGN. Read in that order: an id is eight letters and digits, a FEN has its
  * slashes, and anything else is tried as PGN.
  */

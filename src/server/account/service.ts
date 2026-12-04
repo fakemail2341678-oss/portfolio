@@ -5,7 +5,7 @@ import { getAuthSubject, lockActiveAdmins } from "@/server/rbac/repository";
 import * as repo from "./repository";
 
 /**
- * Account lifecycle rules (decisions.md 0129): what deleting an account may do and
+ * Account lifecycle rules (decision 0129): what deleting an account may do and
  * clean up, and what a user's data export contains.
  */
 

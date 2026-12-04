@@ -1,7 +1,7 @@
 import { m } from "@/paraglide/messages";
 
 /**
- * What a catalogue page shows without TMDB_READ_TOKEN (PLAN 12.5): an unlit screen
+ * What a catalogue page shows without TMDB_READ_TOKEN: an unlit screen
  * between the masks with one line of subtitle, and the owner's next step under it.
  */
 export function CatalogUnconfigured() {

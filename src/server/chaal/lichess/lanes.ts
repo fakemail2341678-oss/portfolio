@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import { createJobQueue, type JobQueue } from "@/lib/job-queue";
 
 /**
- * "Only make one request at a time" (Lichess's API rules, PLAN 13.4). Each lane runs its
+ * "Only make one request at a time" (Lichess's API rules). Each lane runs its
  * calls one after another, in order, on this server instance: `public` for everything
  * without a token, and two per connection: `user:<id>` for reads and writes, `play:<id>`
  * for moves, so a move never waits behind a slow read. Streams don't take a lane: they stay

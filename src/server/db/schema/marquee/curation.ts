@@ -16,7 +16,7 @@ import { localizedText } from "../columns";
 import type { MarqueeMedia } from "./catalog";
 
 /**
- * What the admin curates, and the overview's rollup (PLAN Task 69, decision 0242). All of
+ * What the admin curates, and the overview's rollup (decision 0242). All of
  * it is read through the controls' 30 s cache, except the rollup (only the admin reads it).
  */
 

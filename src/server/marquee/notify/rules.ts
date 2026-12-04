@@ -1,5 +1,5 @@
 /**
- * The new-episode check's rules (PLAN Task 68, decision 0241), pure so they're unit-tested
+ * The new-episode check's rules (decision 0241), pure so they're unit-tested
  * case by case (tests/unit/marquee-alerts.test.ts).
  */
 
@@ -57,7 +57,7 @@ export function isDue(state: { checkedAt: Date; ended: boolean } | undefined, no
 export const isEnded = (status: string | null) => status === "Ended" || status === "Canceled";
 
 /**
- * Runs `work` over `items` at most `perSecond` a second (TMDB allows about 40, PLAN 12.4),
+ * Runs `work` over `items` at most `perSecond` a second (TMDB allows about 40),
  * `concurrency` at a time: each batch takes at least `concurrency / perSecond` seconds.
  * Stops early when `stop()` says so (TMDB down), leaving the rest for the next run.
  */

@@ -8,7 +8,7 @@ import { animeAiringRequest } from "./requests";
 import { listTitles, titleDetails } from "./service";
 
 /**
- * Anime airing this week (PLAN Task 68, decision 0241), the schedule's half for
+ * Anime airing this week (decision 0241), the schedule's half for
  * everyone: TMDB's discover list of anime with an episode in the 7 days from `today`, then
  * each title's details (cached a day) for the day: the episode that aired today, or the
  * next one. Takedowns and a kids' cap apply through the catalogue service.

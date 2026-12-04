@@ -2,8 +2,8 @@ import { m } from "@/paraglide/messages";
 import type { ChaalOpening } from "../../schema";
 
 /**
- * The opening (PLAN 13.5's kit, `OpeningName`; Task 75): its ECO code and name as Lichess's
- * explorer gives them. Names stay in English in both languages (PLAN 13.6: "opening names
+ * The opening (`OpeningName`; Task 75): its ECO code and name as Lichess's
+ * explorer gives them. Names stay in English in both languages ("opening names
  * stay as Lichess gives them"), marked so a screen reader reads them as English. One line,
  * always there, so nothing moves when a name arrives; `null` says the position isn't a
  * named opening.

@@ -20,7 +20,7 @@ import { latestStandings, type SourceStanding } from "../player/stats";
 import type { MarqueeAdminServices } from "./context";
 
 /**
- * /admin/marquee/sources (PLAN Task 65, decision 0237): add, edit, delete, enable, pin and
+ * /admin/marquee/sources (decision 0237): add, edit, delete, enable, pin and
  * reorder the rows the watch page plays from. A template is checked against its row's
  * origins when it's saved, and a problem comes back on its field. Every write is audited
  * and clears the controls' cache, so the watch page and the CSP follow at once. The list

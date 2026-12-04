@@ -28,7 +28,7 @@ import { AUTH_PAGES, useReturnTo } from "../hooks/use-return-to";
 
 /**
  * The top mask's account control: "Sign in" for visitors (they browse and watch
- * without one, PLAN 12.2); for a session, a menu with the account (a guest is offered
+ * without one); for a session, a menu with the account (a guest is offered
  * Marquee's sign-up instead), the admin area when they may enter it, and sign out,
  * which stays in Marquee. With a profile (decision 0240) the button shows its picture, and
  * the menu leads to My List and to switching or managing profiles.

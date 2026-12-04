@@ -1,7 +1,7 @@
 import { linkOptions } from "@tanstack/react-router";
 
 /**
- * Every link into Taskline (PLAN 11.5, "Base path"): pages link through these, so
+ * Every link into Taskline: pages link through these, so
  * renaming the app is a move of `src/routes/_taskline/app/taskline` and this file.
  */
 export const tasklineLinks = {

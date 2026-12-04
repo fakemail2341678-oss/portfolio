@@ -4,7 +4,7 @@ import type { PartySnapshot } from "../types";
 import type { PartyMode } from "./source";
 
 /**
- * A watch party's sync (PLAN 12.5, "Watch party"; decision 0243), pure so each rule is
+ * A watch party's sync (decision 0243), pure so each rule is
  * unit-tested. The hook feeds it events (the channel's messages, the player's reports, the
  * viewer's controls, the clock) and carries out what it returns: commands to the player,
  * messages to the channel, a reload. Every time here is server time.

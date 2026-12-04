@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from "react";
 const GUARD_MS = 5_000;
 
 /**
- * The redirect guard (PLAN 12.5): a window `blur` while the iframe has focus means a click
+ * The redirect guard: a window `blur` while the iframe has focus means a click
  * inside the player. For the next 5 s `beforeunload` is armed, so a redirect from that click
  * asks before leaving. At any other time, closing the tab doesn't prompt.
  */

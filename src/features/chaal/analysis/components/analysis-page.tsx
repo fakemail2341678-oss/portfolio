@@ -86,7 +86,7 @@ const pieceCount = (fen: string) => (fen.split(" ")[0]?.match(/[prnbqk]/gi) ?? [
 type Tab = "moves" | "explorer" | "tablebase";
 
 /**
- * /app/chaal/analysis (PLAN Task 75; the comps): the board first, with the evaluation beside
+ * /app/chaal/analysis (the comps): the board first, with the evaluation beside
  * it (above it on a phone), Stockfish's lines (Lichess's cloud first when it has the
  * position), the moves as a tree to annotate, the opening explorer and the tablebase.
  * Import, export, saving and "My analyses" are in the board's menu.

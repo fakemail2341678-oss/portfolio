@@ -16,7 +16,7 @@ import type { Localized } from "@/lib/i18n/localized";
 import { pdProfile } from "./library";
 
 /**
- * New-episode alerts (PLAN Task 68, decision 0241). A series is followed by a profile that
+ * New-episode alerts (decision 0241). A series is followed by a profile that
  * has it in My List or ♥, or played or marked it in the last six months; the daily job
  * checks each followed series once, here, and tells every profile following it.
  */

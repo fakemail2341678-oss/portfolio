@@ -358,7 +358,7 @@ function AddMemberDialog({
 		}),
 		onSubmit: async ({ value, formApi }) => {
 			if (value.personId !== NEW) {
-				// Shows in the members at once, marked "Saving"; the toast is the server's confirmation (PLAN 15.6).
+				// Shows in the members at once, marked "Saving"; the toast is the server's confirmation.
 				writes.add.mutate(
 					{ groupId: group.id, personId: value.personId },
 					{ onSuccess: () => toast.success(m.kharcha_member_added()) },
@@ -430,7 +430,7 @@ function Leaving({ group, userId }: { group: GroupView; userId: string }) {
 	const confirm = useConfirm();
 	// Archiving shows at once with Undo, in place of a confirm; bringing it back at once (decision 0329).
 	const { archive, unarchive } = useGroupWrites(userId);
-	// Leaving waits behind its confirm (PLAN 15.6: an access change; the server checks the balance).
+	// Leaving waits behind its confirm (an access change; the server checks the balance).
 	const { leave } = useMemberWrites(userId, group.id, []);
 	if (group.left) return null;
 	const toggleArchive = () =>

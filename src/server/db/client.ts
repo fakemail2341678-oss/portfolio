@@ -1,6 +1,6 @@
 /**
  * Server-only Drizzle client over node-postgres (TCP), per Neon's guidance for
- * Vercel Fluid compute and long-running Node servers. See docs/decisions.md.
+ * Vercel Fluid compute and long-running Node servers. See docs/decisions/.
  */
 import "@tanstack/react-start/server-only";
 import { attachDatabasePool } from "@vercel/functions";

@@ -51,7 +51,7 @@ import {
 /**
  * /admin/taskline's inputs (strict, checked again on the server) and what its
  * functions return. The admin runs the team workspace only: sandboxes are their
- * owners', and the admin sees them as counts (PLAN 11.5).
+ * owners', and the admin sees them as counts.
  */
 
 const id = z.uuid();

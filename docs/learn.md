@@ -116,7 +116,7 @@ A service test runs against a real Postgres (PGlite, `createTestDb`); components
 
 - **Stories** sit beside the component (`test-crud.stories.tsx`) and run in Chrome twice, en/light and ne/dark, with axe.
 - **Messages:** every string in both `messages/en.json` and `messages/ne.json`, named `<feature>_<part>_<name>`, called at render time as `m.key()`. Never in a module-level constant: on the server it would freeze the first request's language.
-- **Docs:** the area's guide moves in the same commit, and a non-obvious choice gets a numbered entry in `docs/decisions.md`, and `pnpm docs:index` rewrites its index (a test fails when it is behind).
+- **Docs:** the area's guide moves in the same commit, and a non-obvious choice gets a numbered entry in `docs/decisions/`, and `pnpm docs:index` rewrites its index (a test fails when it is behind).
 
 ## Tables and filters
 
@@ -128,7 +128,7 @@ A service test runs against a real Postgres (PGlite, `createTestDb`); components
 
 ## Writes
 
-One write hook: `useCrudMutation` over the feature's collection, or `useCrudForm` for a form. Writes are optimistic where it is safe (PLAN 15.6): a create sends an id made on the client (`newId()`) and its repository inserts once, so sending it twice makes one row; a refusal rolls back and says why; an unknown failure keeps the change, marks it saving and retries; a delete offers Undo. Credentials, purges and what leaves the app wait for the server. Read `docs/guides/state.md`, "Writes"; `/dev/examples/optimistic` shows it.
+One write hook: `useCrudMutation` over the feature's collection, or `useCrudForm` for a form. Writes are optimistic where it is safe (state.md, "Which writes are optimistic"): a create sends an id made on the client (`newId()`) and its repository inserts once, so sending it twice makes one row; a refusal rolls back and says why; an unknown failure keeps the change, marks it saving and retries; a delete offers Undo. Credentials, purges and what leaves the app wait for the server. Read `docs/guides/state.md`, "Writes"; `/dev/examples/optimistic` shows it.
 
 ## State
 
@@ -210,7 +210,7 @@ Layers sit on the core, each in its own folders. A product has a prefix for its 
 ## Rules for AI sessions
 
 - Read `CLAUDE.md` first, then the rules of the area (`.claude/rules/`), then the guide. `AGENTS.md` says the same for other tools.
-- Follow the recipe for a repeated job in `.claude/skills/`: `new-feature`, `server-function`, `migration`, `gates`, `plan-task`.
+- Follow the recipe for a repeated job in `.claude/skills/`: `new-feature`, `server-function`, `migration`, `gates`.
 - Fix what the editor hook reports (Biome, then `pnpm standard` for the file) before going on.
 - Never skip a gate, or weaken a test or a rule of the standard to pass one.
-- Docs move with the code, and records keep their words: done sections of the plan, old decisions and `docs/history` are not rewritten.
+- Docs move with the code, and records keep their words: old decisions are not rewritten.

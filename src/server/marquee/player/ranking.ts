@@ -3,7 +3,7 @@ import type { MarqueeSourceAdapter } from "@/features/marquee/player/adapters/ty
 import type { MarqueeSourceOrder } from "@/server/db/schema";
 
 /**
- * Source ranking (PLAN 12.5, "Source ranking"; decision 0238), pure so every rule is
+ * Source ranking (decision 0238), pure so every rule is
  * unit-tested: each source's factors and score from the last 7 days, and the orders the
  * watch page starts from. The daily job scores; the watch page orders at each play from
  * the stored scores and the rows as they are now, so a pin or the mode applies at once.
@@ -182,7 +182,7 @@ export function skipLast(order: ReadonlyArray<string>, skipped: ReadonlySet<stri
 }
 
 /**
- * Exploration (PLAN 12.5, "Data needed"): in automatic order, with no pinned row, 5% of
+ * Exploration: in automatic order, with no pinned row, 5% of
  * plays start on an eligible source short of data, so a new source earns a score. Only
  * once some source has data: with none, every play keeps the seed order. Parties never call this.
  */
@@ -199,7 +199,7 @@ export const toFront = (order: ReadonlyArray<string>, id: string | null): string
 	id === null || !order.includes(id) ? [...order] : [id, ...order.filter((each) => each !== id)];
 
 /**
- * The two orders one play starts from (PLAN 12.5, "At click"): the mode's `ok` order and
+ * The two orders one play starts from: the mode's `ok` order and
  * its `slow` twin, this title's failing sources last, and now and then a source short of
  * data first (automatic order only, never past a pin).
  */
@@ -228,7 +228,7 @@ export function watchOrders(
 	};
 }
 
-/** The admin's word wins over the probe's (PLAN Task 65a); with neither, a stream isn't adaptive. */
+/** The admin's word wins over the probe's; with neither, a stream isn't adaptive. */
 export const effectiveAdaptive = (admin: boolean | null, probe: boolean | null | undefined): boolean =>
 	admin ?? probe ?? false;
 export const effectiveHeight = (admin: number | null, probe: number | null | undefined): number | null =>

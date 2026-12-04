@@ -16,7 +16,7 @@ import { marqueeLibraryMutations } from "../queries";
 import type { LibraryMedia } from "../types";
 
 /**
- * My List, ♥ and Like (PLAN Task 67, decisions 0240 and 0333): the buttons on cards, the
+ * My List, ♥ and Like (decisions 0240 and 0333): the buttons on cards, the
  * title page, a person's page and the player. Each reads what the profile saved (the layout
  * loaded it for a session) and writes through the write hook over the saved collection: the
  * change shows at once, a refusal takes it back with a toast, a lost answer is sent again.

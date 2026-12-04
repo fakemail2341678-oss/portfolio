@@ -81,7 +81,7 @@ type CardExpense = Pick<
 >;
 
 /**
- * An expense on a page (PLAN 14.5, "Conversations"): its category, title and who paid on
+ * An expense on a page: its category, title and who paid on
  * the left; on the right, what it means for the caller, in colour and in words ("you
  * lent", "you owe Asha", "not involved"). Fix badges say what it still needs.
  */

@@ -38,7 +38,7 @@ type Data = Extract<WatchPageData, { configured: true }>;
 type Episode = { season: number; episode: number };
 
 /**
- * Up next (PLAN 12.5): near the end, the next episode with a 10 s countdown when the
+ * Up next: near the end, the next episode with a 10 s countdown when the
  * profile autoplays (Cancel stops it, and it waits while the player is paused), or a button when
  * it doesn't.
  */
@@ -183,7 +183,7 @@ const REPORT_LABELS: Readonly<Record<MarqueeReportKind, () => string>> = {
 	other: m.marquee_report_other,
 };
 
-/** *Report a problem* (PLAN 12.5): its kind (ads among them), a note, the source that was playing. Rate limited. */
+/** *Report a problem*: its kind (ads among them), a note, the source that was playing. Rate limited. */
 export function ReportDialog({
 	data,
 	sourceId,
@@ -196,7 +196,7 @@ export function ReportDialog({
 	const [open, setOpen] = useState(false);
 	const [kind, setKind] = useState<MarqueeReportKind>("not-playing");
 	const [note, setNote] = useState("");
-	// Waits (decision 0333): it leaves the app for the admin's queue (PLAN 15.6).
+	// Waits (decision 0333): it leaves the app for the admin's queue.
 	const reporting = useCrudMutation(marqueePlayerMutations.report(), { invalidate: [] });
 	const pending = reporting.isPending;
 	const submit = () =>
@@ -263,7 +263,7 @@ export function ReportDialog({
 }
 
 /**
- * *Install uBlock Origin Lite* (PLAN 12.5), one button in the watch page's lower mask
+ * *Install uBlock Origin Lite*, one button in the watch page's lower mask
  * (decision 0334): a link styled as a button, its note ("Players can show ads…") its
  * description and its tooltip. The server renders it pointing at the notice page's list of
  * stores; on mount it points at this browser's store, in a new tab, where it has one, with

@@ -10,7 +10,7 @@ import { marqueeAdminKeys } from "../../keys";
 import { marqueeAdminMutations, marqueeSettingsQueryOptions } from "../../queries";
 
 /**
- * The kill switch (PLAN 12.2, "Legal"; decision 0237): off, no player loads anywhere in
+ * The kill switch (decision 0237): off, no player loads anywhere in
  * Marquee, within 30 s on every server. Turning it off asks first. On the sources page and
  * the settings page; only `marquee:configure` can flip it, everyone else sees its state.
  */

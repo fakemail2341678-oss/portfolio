@@ -12,7 +12,7 @@ import { fixtureName, readFixture } from "../../e2e/harness/tmdb";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * A title's pages on PGlite and the recorded catalogue (PLAN Task 63, decision 0235):
+ * A title's pages on PGlite and the recorded catalogue (decision 0235):
  * the title page's sections, a season a page at a time, the credits, a person, a
  * collection, "Surprise me" and the sitemap, with takedowns from each.
  */

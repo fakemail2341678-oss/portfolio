@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Static check for the boundary rule in docs/PLAN.md:
+ * Static check for the boundary rule (CLAUDE.md, NEVER 2):
  * code outside `src/server/`, `src/functions/` and `src/middleware/` must never import `src/server/`.
  * (Server functions may import it; the Start compiler strips their handlers from
  * the client bundle.) Checking direct imports is enough: any client-reachable file
@@ -16,7 +16,7 @@ export type Violation = { file: string; specifier: string };
 
 // `[^'";]`: an import's names never hold a semicolon, so a search that starts at a declaration
 // (`export const x: …;`) stops at its end instead of backtracking through the rest of the file,
-// which took 10 s over Paraglide's generated declarations (4.8 MB; PLAN Task 110).
+// which took 10 s over Paraglide's generated declarations (4.8 MB).
 const IMPORT_RE =
 	/(?:import|export)\s[^'";]*?from\s*["']([^"']+)["']|import\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
 

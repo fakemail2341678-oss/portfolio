@@ -22,7 +22,7 @@ const inviteFormOptions = () =>
 const emailSchema = email();
 
 /**
- * Invite someone by email (decisions.md 0133). Their account is created at once
+ * Invite someone by email (decision 0133). Their account is created at once
  * (the baseline role); the email, in the language picked here, links to choosing
  * a password. Roles are given afterwards, from the list. A taken address shows
  * while typing (and the save refuses it again).

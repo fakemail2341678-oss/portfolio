@@ -4,7 +4,7 @@ import { marqueePageHead } from "@/features/marquee/home/head";
 import { isMarqueeHub } from "@/features/marquee/search";
 import { getLocale } from "@/paraglide/runtime";
 
-/** /app/marquee/movies, /series and /anime: a hub's billboard and rails (PLAN Task 62). Anything else is Marquee's 404. */
+/** /app/marquee/movies, /series and /anime: a hub's billboard and rails. Anything else is Marquee's 404. */
 export const Route = createFileRoute("/_marquee/app/marquee/$hub")({
 	loader: async ({ context, params }) => {
 		if (!isMarqueeHub(params.hub)) throw notFound();

@@ -28,7 +28,7 @@ import { loadPeople } from "../people";
 /**
  * Insights (Task 94, decision 0288; docs/guides/kharcha.md "Insights"): sums of the
  * caller's spending, which is their share of each expense outside the trash, a refund
- * counting against it (PLAN 14.5 "Money"). Each total is one currency's; nothing is
+ * counting against it. Each total is one currency's; nothing is
  * converted. Days are calendar days (`spent_on`), months in the caller's time zone's today.
  */
 

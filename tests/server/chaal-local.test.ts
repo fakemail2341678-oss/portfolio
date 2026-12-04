@@ -9,7 +9,7 @@ import * as schema from "@/server/db/schema";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Local games on the server (PLAN Task 76, decision 0265): saving as a game goes on, a
+ * Local games on the server (decision 0265): saving as a game goes on, a
  * finished game staying as it ended, another player's id, the PGN checked move by move,
  * the cap, importing a browser's games, the feature's switch, and the guest claim.
  */

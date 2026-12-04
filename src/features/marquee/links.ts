@@ -12,9 +12,9 @@ import {
 } from "./search";
 
 /**
- * Every link into Marquee (PLAN 12.5, "Paths"): pages link through these, so moving the
+ * Every link into Marquee: pages link through these, so moving the
  * product is a move of `src/routes/_marquee/app/marquee` and this file. Links arrive with
- * their routes (PLAN 12.3).
+ * their routes.
  */
 
 type Media = "movie" | "tv";
@@ -81,7 +81,7 @@ export const MARQUEE_PATHS = {
 	curated: (slug: string) => `/app/marquee/c/${slug}`,
 } as const;
 
-/** Marquee's indexable pages without parameters (PLAN 12.5, "SEO"); titles come from `pd_title` (sitemap.ts). */
+/** Marquee's indexable pages without parameters; titles come from `pd_title` (sitemap.ts). */
 export const MARQUEE_SITEMAP: ReadonlyArray<string> = [
 	MARQUEE_PATHS.home,
 	...MARQUEE_HUBS.map(MARQUEE_PATHS.hub),

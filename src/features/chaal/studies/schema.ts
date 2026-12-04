@@ -4,7 +4,7 @@ import { LICHESS_USERNAME } from "../community/lib/limits";
 import type { ChaalColor } from "../live/lib/events";
 
 /**
- * Studies (PLAN Task 83, decision 0273): what the functions take and give. Lichess sends a
+ * Studies (decision 0273): what the functions take and give. Lichess sends a
  * study as one PGN with a game per chapter; the server keeps the whole and sends a page its
  * chapters' list and the chapter shown. Comments and names are shown as text.
  */

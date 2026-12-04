@@ -10,7 +10,7 @@ import { claimParties } from "./party/repository";
 import { defaultProfile, lockProfiles, profilesOf } from "./profiles/repository";
 
 /**
- * Marquee's guests (PLAN 12.5, "Guests"; decision 0236). A guest starts with nothing: its
+ * Marquee's guests (decision 0236). A guest starts with nothing: its
  * default profile is made on its first save. The claim merges the guest's default
  * profile into the account's (the later progress wins, as `claimSandbox` merges labels;
  * My List, ♥ and likes join the account's, decision 0240) and hands any other profile

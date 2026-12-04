@@ -3,7 +3,7 @@ import { AppError } from "@/lib/errors";
 import { withSession } from "./auth";
 
 /**
- * Chaal's public gate (PLAN 13.5, decision 0254): open to everyone, signed in or not.
+ * Chaal's public gate (decision 0254): open to everyone, signed in or not.
  * Adds `context.chaal`: the Lichess client, its cache, the controls and the settings.
  * Anonymous calls over HTTP are limited per IP. Every public function in src/functions/chaal
  * starts with it (tests/server/functions-guards.test.ts):
@@ -22,7 +22,7 @@ export const withChaalPublic = createMiddleware({ type: "function" })
 	});
 
 /**
- * Chaal's personal gate (PLAN 13.5): anyone with a session, guests included (a guest can
+ * Chaal's personal gate: anyone with a session, guests included (a guest can
  * connect Lichess too). Rejects anonymous calls with UNAUTHORIZED and blocked users
  * (`ch_block`) with FORBIDDEN; adds `context.chaalUser`.
  */

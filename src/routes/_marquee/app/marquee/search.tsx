@@ -6,7 +6,7 @@ import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
 /**
- * /app/marquee/search?q=: TMDB's search in tabs (PLAN Task 66). Noindex. A search shown
+ * /app/marquee/search?q=: TMDB's search in tabs. Noindex. A search shown
  * (not a preload) is counted in `pd_search_stat`.
  */
 export const Route = createFileRoute("/_marquee/app/marquee/search")({

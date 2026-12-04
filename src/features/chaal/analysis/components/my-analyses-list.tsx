@@ -14,7 +14,7 @@ import { chaalAnalysisRows } from "../collection";
 import { analysesQueryOptions, chaalAnalysisMutations } from "../queries";
 
 /**
- * "My analyses" (PLAN Task 75, `ch_analysis`): the saved boards, newest first, to open or
+ * "My analyses" (`ch_analysis`): the saved boards, newest first, to open or
  * delete. A visitor sees how to start (save one); nothing is asked of the server without
  * a session.
  */

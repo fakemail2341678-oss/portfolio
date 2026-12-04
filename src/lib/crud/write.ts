@@ -7,7 +7,7 @@ import { markKey } from "./write-marks";
 
 /**
  * The write engine (docs/guides/state.md, "Writes", decision 0304), with no React: what
- * useCrudMutation runs around every write. PLAN 15.6 is the position it implements:
+ * useCrudMutation runs around every write. It implements state.md, "Which writes are optimistic":
  *
  * - **A change shows at once** in a TanStack DB transaction that stays open until the
  *   server has answered (`openChange`): the server's rows replace it, or DB puts the
@@ -25,7 +25,7 @@ import { markKey } from "./write-marks";
 export type WriteFailure = "refused" | "unknown";
 
 /**
- * How a failed write ends (PLAN 15.6). An AppError under 500 is a refusal, except a lost
+ * How a failed write ends. An AppError under 500 is a refusal, except a lost
  * race inside the database (reason "retry"), which wrote nothing and may be sent again.
  * Anything else (fetch failed, a timeout, a 5xx) is unknown.
  */

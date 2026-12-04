@@ -4,7 +4,7 @@ import { ChaalChannelPage } from "@/features/chaal/watch/components/channel-page
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/watch/$channel (PLAN Task 82, decision 0272; noindex: other people's games): one
+ * /app/chaal/watch/$channel (decision 0272; noindex: other people's games): one
  * TV channel on the big board, live. A channel Chaal doesn't show is its 404.
  */
 export const Route = createFileRoute("/_chaal/app/chaal/watch/$channel")({

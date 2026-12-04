@@ -9,9 +9,9 @@ import { firstSeason, isPlayable } from "./playable";
 import { type CatalogScope, type CatalogServices, titleCredits, titleDetails, titleSeason } from "./service";
 
 /**
- * A title's pages (PLAN Task 63, decision 0235): the title page, a page of a season's
+ * A title's pages (decision 0235): the title page, a page of a season's
  * episodes, and the full credits. A blocked or unknown title is NOT_FOUND; TMDB failing
- * is UPSTREAM_UNAVAILABLE, and the page answers 503 (PLAN 12.5: only a title page
+ * is UPSTREAM_UNAVAILABLE, and the page answers 503 (only a title page
  * throws). A season TMDB can't answer degrades to "couldn't load" in its own block.
  */
 

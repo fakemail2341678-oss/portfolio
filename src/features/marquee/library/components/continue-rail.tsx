@@ -23,7 +23,7 @@ import { marqueeContinueQueryOptions, marqueeLibraryMutations } from "../queries
 import type { ContinueItem } from "../types";
 
 /**
- * Continue watching (PLAN 12.5, decision 0236): the profile's titles in progress or with
+ * Continue watching (decision 0236): the profile's titles in progress or with
  * a next episode, latest first, each with its bar, its action and *Remove*. With a
  * session the loader awaited it; without one it's the browser's own, and a cookie tells
  * the server to keep its space while the browser fills it in, so nothing moves.

@@ -32,7 +32,7 @@ function ContactExample() {
 	const { turnstileSiteKey } = Route.useLoaderData();
 	const captcha = useTurnstile(turnstileSiteKey);
 	const [formError, setFormError] = useState<string>();
-	// Sends an email, so it waits for the server (PLAN 15.6); a refusal shows on the form.
+	// Sends an email, so it waits for the server; a refusal shows on the form.
 	const send = useCrudMutation(exampleMutations.sendContact(), {
 		invalidate: [],
 		onFailure: (error) => setFormError(errorMessage(error)),

@@ -5,7 +5,7 @@ import type { Db } from "@/server/db/types";
 import { errorFields, log } from "@/server/log";
 
 /**
- * Chaal's activity (PLAN 13.5, `ch_activity`; decision 0266): what players did, counted for
+ * Chaal's activity (`ch_activity`; decision 0266): what players did, counted for
  * the admin's overview (Task 84). Writing it never fails what the player did: a write that
  * fails is logged and dropped. So it runs after the player's own transaction, never in it: a
  * statement that fails there takes the whole transaction with it. A row with a `ref` (a game's or an analysis's id) is written

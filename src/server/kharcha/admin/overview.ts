@@ -7,7 +7,7 @@ import type { Db } from "@/server/db/types";
 import { countsPerDay, emptyDay, KHARCHA_DAY_COUNTS, storedDays } from "./daily";
 
 /**
- * /admin/kharcha (PLAN Task 96, decision 0290): the finished days from `kh_daily_stat`,
+ * /admin/kharcha (decision 0290): the finished days from `kh_daily_stat`,
  * today from the rows as they stand, and people over 7 and 30 days from `kh_activity`
  * itself (a person is counted once however many days they came). Days are UTC. Counts
  * only: nothing here reads an amount, a title or a name (0186).

@@ -3,7 +3,7 @@ import { MarqueeHome } from "@/features/marquee/home/components/marquee-page";
 import { marqueePageHead } from "@/features/marquee/home/head";
 import { getLocale } from "@/paraglide/runtime";
 
-/** /app/marquee: Marquee's home, its billboard and rails (PLAN Task 62). Indexable. */
+/** /app/marquee: Marquee's home, its billboard and rails. Indexable. */
 export const Route = createFileRoute("/_marquee/app/marquee/")({
 	loader: async ({ context }) => {
 		const { loadMarqueePage } = await import("@/features/marquee/home/load");

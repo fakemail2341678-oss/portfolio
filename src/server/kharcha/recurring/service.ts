@@ -293,7 +293,7 @@ export function problemOf(error: unknown): RecurringProblem | null {
 export type RecurringRun = { made: number; paused: number; failed: number; instant: string[] };
 
 /**
- * The daily job's step (PLAN 14.5): every recurring expense due by today in its owner's
+ * The daily job's step: every recurring expense due by today in its owner's
  * time zone makes each occurrence it missed (at most `CATCH_UP_MAX` a run), as its owner,
  * through the same checks as adding an expense. One recurring expense is one transaction,
  * its row locked: a second run finds `next_n` moved on and makes nothing. One that can't be

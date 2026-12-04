@@ -4,7 +4,7 @@ import { parseQuery } from "./parse";
 import { printQuery } from "./print";
 
 /**
- * Changes to a query made by the bar (PLAN Task 93, "chips and FilterBar, both ways"): a
+ * Changes to a query made by the bar: a
  * chip's ✕ drops its term, and a filter control sets its field in `q`, so the text, the
  * chips and the controls always say the same thing.
  */

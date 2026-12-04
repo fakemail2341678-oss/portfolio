@@ -2,7 +2,7 @@ import { m } from "@/paraglide/messages";
 import type { SavedSearch } from "../../types";
 
 /**
- * Spend's built-in saved searches (PLAN Task 93): always there, before the caller's own,
+ * Spend's built-in saved searches: always there, before the caller's own,
  * and not theirs to rename or delete. Each is a query in the search language.
  */
 export const BUILT_IN_SEARCHES = [

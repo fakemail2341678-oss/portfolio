@@ -23,7 +23,7 @@ const revokeWithStore: Revoke = async (sealed, userId) => {
 };
 
 /**
- * Chaal's guests (PLAN 13.5, "Guests"; decision 0254). A guest starts with nothing: it
+ * Chaal's guests (decision 0254). A guest starts with nothing: it
  * connects Lichess, plays and saves on its own. The claim moves the guest's connection to
  * the account, unless the account already has one that works (0362): then the account's stays, and the
  * guest's token is revoked at Lichess outside the claim's transaction, not awaited (a

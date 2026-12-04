@@ -6,7 +6,7 @@ import { playersSearch } from "@/features/chaal/search";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/players (PLAN Task 81, decision 0271; indexable): Lichess's leaderboards by
+ * /app/chaal/players (decision 0271; indexable): Lichess's leaderboards by
  * rating (`?perf=`), and the players a connected viewer follows. The loader reads what the
  * first paint shows; a failed read is the page's to say.
  */

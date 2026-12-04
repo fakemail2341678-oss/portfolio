@@ -13,7 +13,7 @@ import { requireFeature } from "../connect/service";
 import type { ChaalControls } from "../controls";
 
 /**
- * Local games (PLAN Task 76, `ch_local_game`; decision 0265): saved as they're played,
+ * Local games (`ch_local_game`; decision 0265): saved as they're played,
  * listed on the play hub, imported from the browser when a session starts. Each call acts
  * on the caller's own rows; another player's id is NOT_FOUND, and a game id taken by
  * someone else is never overwritten. Every write's PGN is read move by move first

@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee (मार्की in Nepali; named Parda before decision 0345) is a movie and series product at `/app/marquee`, run from `/admin/marquee`, built as a removable layer (`pnpm strip-demo`; decision 0228). The plan is [PLAN.md](../PLAN.md), section 12.
+Marquee (मार्की in Nepali; named Parda before decision 0345) is a movie and series product at `/app/marquee`, run from `/admin/marquee`, built as a removable layer (`pnpm strip-demo`; decision 0228).
 
 **Part 6 is complete (Tasks 59 to 70)**: it has a home and three hubs (movies, series, anime) of rails from TMDB, title, credits, person and collection pages, "Surprise me", search (an overlay and a page) and Discover, the watch page with progress and Continue watching, the library (My List, ♥, History) and profiles (kids' profiles under a cap, PIN locks), the schedule and new-episode alerts (the bell, New episodes, the email digest), watch parties, the notice page, sign-in, sign-up and the 404, the admin's pages (the overview, billboard slots, collections, the home layout, sources, takedowns, reports, settings, the player lab), curated collections at `/app/marquee/c/{slug}`, and **no real video plays**. The servers are a placeholder until a licensed provider is connected (see "Connecting the real provider").
 
@@ -159,7 +159,7 @@ Decision 0240. `/app/marquee/library/{list,favourites,continue,history}` and `/a
 
 ### Writes and what shows at once
 
-Decision 0333 (PLAN 15.6). Every write of Marquee's pages goes through the write hook (`useCrudMutation`), over collections of the queries the pages already load. `<DbScope>` is in Marquee's frame (`MarqueeFrame`), so TanStack DB is in every Marquee page's JavaScript.
+Decision 0333 (state.md, "Writes"). Every write of Marquee's pages goes through the write hook (`useCrudMutation`), over collections of the queries the pages already load. `<DbScope>` is in Marquee's frame (`MarqueeFrame`), so TanStack DB is in every Marquee page's JavaScript.
 
 | Collection | Over | Writes, shown at once |
 | --- | --- | --- |
@@ -300,7 +300,7 @@ score = availability × (0.4 × quality + 0.4 × smoothness + 0.2 × speed) − 
 
 `/admin/marquee/player-lab` (`marquee:configure`) loads any row, enabled or not, for any title, logs each message, shows stalls, and sends commands where the adapter has them. It's what you use to judge a new provider. Run it by hand in normal Chrome: automation changes how players behave.
 
-**Findings so far:** Servers 1 to 4 report `ready`, `position`, `play`, `pause`, `seeked` and `failed`, and obey commands, under the production CSP. The questions in PLAN Task 59 about third-party players are for the real provider, once it exists.
+**Findings so far:** Servers 1 to 4 report `ready`, `position`, `play`, `pause`, `seeked` and `failed`, and obey commands, under the production CSP. The open questions about third-party players are for the real provider, once it exists.
 
 ## Controls and the admin
 

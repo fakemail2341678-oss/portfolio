@@ -312,7 +312,7 @@ const cookiesFrom = (headers: Headers) => {
 	return new Headers({ cookie: sent.join("; ") });
 };
 
-describe("account changes from an impersonated session (decisions.md 0134)", () => {
+describe("account changes from an impersonated session (decision 0134)", () => {
 	it("are refused; the owner's own session still makes them", async () => {
 		await stubPwnedPasswords("never-used");
 		const { auth, tables } = createAuth();

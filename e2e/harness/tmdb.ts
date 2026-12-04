@@ -77,7 +77,7 @@ export function fixtureTitlePath(): string {
 	return titlePath(first.media_type ?? "movie", first);
 }
 
-/** A page of each kind the review opens (PLAN Task 63), from what `pnpm tmdb:record` always records. */
+/** A page of each kind the review opens, from what `pnpm tmdb:record` always records. */
 export type MarqueeFixturePage =
 	| "movie"
 	| "series"

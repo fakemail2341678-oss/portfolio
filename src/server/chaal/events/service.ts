@@ -28,9 +28,9 @@ import {
 import { readAsViewer, viewerOf } from "../viewer";
 
 /**
- * Tournaments (PLAN Task 83, decision 0273): Lichess's arenas and, through teams, its Swiss
+ * Tournaments (decision 0273): Lichess's arenas and, through teams, its Swiss
  * tournaments. Public reads go on the public lane through the cache (the `tournaments`
- * switch): the list a minute (PLAN 13.5), an arena or a Swiss tournament ten seconds while
+ * switch): the list a minute, an arena or a Swiss tournament ten seconds while
  * it's played, a minute before, ten minutes after. Where the viewer stands in an arena
  * Lichess says only to their token: that read is theirs and never cached. Joining and
  * withdrawing use their token (`tournament:write`), unless the admin turned joining off.

@@ -6,7 +6,7 @@
  * For each page the review loads it saves a screenshot of the first screen and a JSON file with:
  * how much of the width beside the sidebar the content uses, the page's anatomy (its <h1>,
  * breadcrumbs, landmarks), and the server functions the browser called while the page loaded
- * ("the first load asks for nothing", docs/PLAN.md 15.5). `node scripts/audit/ux.ts` reads them.
+ * ("the first load asks for nothing", CLAUDE.md MUST 1).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

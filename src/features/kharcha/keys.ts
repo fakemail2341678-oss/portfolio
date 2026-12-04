@@ -2,7 +2,7 @@ import type { PeopleInput, SettleUpInput } from "./schema";
 import type { InsightsInput, SpendChartInput, SpendListInput, StatementInput } from "./search";
 
 /**
- * Kharcha's queries (TanStack Query only, PLAN 14.5 "Client state"). Every key starts with
+ * Kharcha's queries (TanStack Query only). Every key starts with
  * the caller's id, so a change of session never shows another's data, and `kharchaKeys.user`
  * is what a moved `rev` refetches.
  */

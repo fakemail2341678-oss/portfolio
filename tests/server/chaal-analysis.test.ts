@@ -17,7 +17,7 @@ import { type LichessHost, lichessFixtureName, readLichessFixture } from "../../
 import { createTestDb } from "../utils/test-db";
 
 /**
- * The analysis board's server side (PLAN Task 75, decision 0264): Lichess's data through
+ * The analysis board's server side (decision 0264): Lichess's data through
  * the client and the cache (cloud eval, the explorer and its token, a player's stream, the
  * tablebase, importing a game), answered from the recordings; and "My analyses" (saving,
  * checking the tree, the cap, another player's rows, the guest claim).

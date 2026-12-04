@@ -21,7 +21,7 @@ import { fixtureName, popularFixture, readFixture } from "../../e2e/harness/tmdb
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Task 69 on PGlite (PLAN 12.5, decision 0242): billboard slots, collections and the
+ * Task 69 on PGlite (decision 0242): billboard slots, collections and the
  * layout, as the admin saves them and as the pages show them, and the overview's rollup,
  * prune and numbers.
  */

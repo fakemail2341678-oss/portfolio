@@ -1,5 +1,5 @@
 /**
- * Kharcha's splits (PLAN 14.5 "Money core", decision 0278): how an expense's amount is
+ * Kharcha's splits (decision 0278): how an expense's amount is
  * divided among people. Every method gives exact shares in integer minor units that add up
  * to the amount; nothing here uses floating point (products go through BigInt).
  *

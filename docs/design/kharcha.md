@@ -155,7 +155,7 @@ The cards are one keyboard stop each: when they open something, the title is a l
 - No eyebrows or kickers above headings (the landing lost its own in Task 97).
 - Don't set body text in Laila, and don't draw money without `Money` (so `formatMoney` and `kh-figures`).
 - Don't strike a payment's words; only its amount.
-- Never take Expensify's colours, green, logo, illustrations, copy or chat bubbles (PLAN 14.6).
+- Never take Expensify's colours, green, logo, illustrations, copy or chat bubbles.
 - Keep Nepal quiet: the ledger, the name खर्च and first-class Devanagari type, no motifs.
 - Don't animate anything but transform, opacity and colour, and nothing outside `no-preference`.
 

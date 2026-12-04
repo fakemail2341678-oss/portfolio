@@ -11,7 +11,7 @@ import { loadPeople } from "../people";
  * A group's Totals tab (Task 91, docs/guides/kharcha.md "Balances and settling up"): per
  * currency, what the group spent, what each member paid and their share, and the caller's
  * own share by their own category. A refund counts against each; payments are never
- * spending (PLAN 14.5 "Money"). A former member's totals stop when they left, as their thread.
+ * spending. A former member's totals stop when they left, as their thread.
  */
 export async function getGroupTotals({ db, user }: KharchaServices, groupId: string): Promise<GroupTotals> {
 	return inTransaction(db, async (tx) => {

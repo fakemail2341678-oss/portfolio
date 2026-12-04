@@ -21,7 +21,7 @@ import { marqueeAnimeWeekQueryOptions, marqueeFollowingQueryOptions } from "../q
 import type { ScheduleDay, ScheduleEntry } from "../types";
 
 /**
- * The schedule (PLAN Task 68, decision 0241) at /app/marquee/schedule: the next 14 days of
+ * The schedule (decision 0241) at /app/marquee/schedule: the next 14 days of
  * the series the profile follows, and anime airing this week, by day from today in the
  * viewer's zone. Noindex. Dates are the airing country's, as TMDB gives them.
  */

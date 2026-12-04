@@ -1,7 +1,7 @@
 import type { Color } from "./rules";
 
 /**
- * Clock maths (PLAN 13.5, "Clocks"): showing time, naming time controls, and running a
+ * Clock maths: showing time, naming time controls, and running a
  * pair of clocks on a monotonic time (`performance.now()` in the browser), so a reconnect
  * or a changed system clock never makes them jump. Live games set the times from Lichess's
  * `wtime`/`btime` at receipt (Task 77); local games press the clock themselves (Task 76).
@@ -39,7 +39,7 @@ export type Speed = "ultraBullet" | "bullet" | "blitz" | "rapid" | "classical";
 /**
  * Lichess's speed for a time control: the estimated game length (start + 40 × increment)
  * under 30 s is UltraBullet, under 3 min bullet, under 8 min blitz, under 25 min rapid.
- * The Board API allows only rapid and slower for seeks (PLAN 13.4).
+ * The Board API allows only rapid and slower for seeks.
  */
 export function speedOf({ initial, increment }: TimeControl): Speed {
 	const estimate = initial + 40 * increment;

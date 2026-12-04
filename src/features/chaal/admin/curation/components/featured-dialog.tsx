@@ -15,7 +15,7 @@ import { type ChaalAdminFeatured, type ChaalFeaturedFormValues, chaalFeaturedInp
 const THEMES = PUZZLE_ANGLES.filter((angle) => angle !== "mix");
 
 /**
- * Feature something on the home, or change what's featured (PLAN Task 84): Lichess's id or
+ * Feature something on the home, or change what's featured: Lichess's id or
  * the item's Lichess address (a theme from Chaal's list), the title the home shows in both
  * languages, and the dates it shows between. A dialog on the curation page, no route of
  * its own, which keeps the entry chunk inside its budget.

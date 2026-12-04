@@ -11,7 +11,7 @@ import { ExpensePanel } from "./expense-panel";
 const route = getRouteApi("/_kharcha/app/kharcha/_shell/e/$expenseId");
 
 /**
- * The expense page, /e/$expenseId (PLAN Task 89): what a reload, a shared link or a new tab
+ * The expense page, /e/$expenseId: what a reload, a shared link or a new tab
  * of the panel over Spend shows. An expense in the trash stays here, with Restore.
  */
 export function ExpensePage() {

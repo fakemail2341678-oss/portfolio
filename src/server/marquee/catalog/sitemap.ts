@@ -6,11 +6,11 @@ import { pdBlockedTitle, pdCollection, pdCollectionItem, pdTitle } from "@/serve
 import type { Db } from "@/server/db/types";
 import type { SitemapEntry } from "@/server/seo/sitemap";
 
-/** Per media type: the top 500 titles in all (PLAN 12.5, "SEO"). */
+/** Per media type: the top 500 titles in all. */
 const PER_MEDIA = 250;
 
 /**
- * Marquee's title pages in the sitemap (PLAN Task 63): the most popular of each media type
+ * Marquee's title pages in the sitemap: the most popular of each media type
  * from `pd_title` (the daily refresh ranks them), minus takedowns, at their canonical
  * address with the slug; and the published curated collections with a title (decision 0242).
  */

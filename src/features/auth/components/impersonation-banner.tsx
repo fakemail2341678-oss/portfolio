@@ -13,7 +13,7 @@ const StopImpersonatingButton = lazy(() =>
 );
 
 /**
- * Shown on every page of an impersonated session (decisions.md 0134): whose view
+ * Shown on every page of an impersonated session (decision 0134): whose view
  * this is, and one click back to the admin's own session. Rendered on the server
  * from the session, so it never shifts the layout.
  */

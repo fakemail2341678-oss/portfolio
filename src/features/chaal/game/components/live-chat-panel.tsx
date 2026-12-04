@@ -9,10 +9,10 @@ import { chatQueryOptions } from "../../play/queries";
 import { CHAT_MAX } from "../../play/schema";
 
 /**
- * The players' chat (PLAN Task 77, "chat (if allowed)"): what was said before the page
+ * The players' chat: what was said before the page
  * opened with the stream's lines after it, read again when the stream opens again, and a
  * line to write. Other people's words are shown as
- * text, never HTML (PLAN 13.6). Hidden against the Lichess AI and while the admin has chat
+ * text, never HTML. Hidden against the Lichess AI and while the admin has chat
  * off; Lichess itself may keep a player's lines from showing (a kid account).
  */
 export function LiveChat({

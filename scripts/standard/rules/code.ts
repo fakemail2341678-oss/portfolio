@@ -41,7 +41,7 @@ function calls(
 const isNamed = (call: ts.CallExpression, name: string) =>
 	ts.isIdentifier(call.expression) && call.expression.text === name;
 
-/** Every raw useMutation outside src/components/crud (where the hook itself is built), with the 15.6 class it names. */
+/** Every raw useMutation outside src/components/crud (where the hook itself is built), with the class it names. */
 function rawWrites(
 	tree: Tree,
 	each: (call: ts.CallExpression, source: ts.SourceFile, file: string, kind?: string) => void,
@@ -74,7 +74,7 @@ const writePath: Rule = {
 
 const writeClass: Rule = {
 	id: "write-class",
-	rule: `A raw useMutation (a write-path deviation) says its PLAN 15.6 class in a "// ${REASON_WORDS.write}: <class>" comment: ${Object.keys(WRITE_CLASSES).join(", ")}.`,
+	rule: `A raw useMutation (a write-path deviation) says its class (state.md, "Which writes are optimistic") in a "// ${REASON_WORDS.write}: <class>" comment: ${Object.keys(WRITE_CLASSES).join(", ")}.`,
 	check: (tree) => {
 		const found: Deviation[] = [];
 		rawWrites(tree, (call, source, file, kind) => {
@@ -82,7 +82,7 @@ const writeClass: Rule = {
 			found.push({
 				key: file,
 				line: lineOf(source, call),
-				message: `useMutation: say its class above it, "// ${REASON_WORDS.write}: <${Object.keys(WRITE_CLASSES).join(" | ")}> <why>" (PLAN 15.6)`,
+				message: `useMutation: say its class above it, "// ${REASON_WORDS.write}: <${Object.keys(WRITE_CLASSES).join(" | ")}> <why>" (state.md, "Which writes are optimistic")`,
 			});
 		});
 		return found;

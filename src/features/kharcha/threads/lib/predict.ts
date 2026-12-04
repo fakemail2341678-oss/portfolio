@@ -18,7 +18,7 @@ import type {
 
 /**
  * What the browser predicts while an expense, a payment or a comment is on its way to the
- * server (PLAN 15.6, decisions 0305 and 0328): its line in its thread, and the balances of the
+ * server (decisions 0305 and 0328): its line in its thread, and the balances of the
  * group or the friend with it. Both come from
  * the money core the server uses (`expenseDebts`, `netBalances`, `simplify`), in integer minor
  * units, so a prediction is what the server will write; the refetch replaces it either way.

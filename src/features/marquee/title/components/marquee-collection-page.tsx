@@ -89,7 +89,7 @@ function CollectionContent({
 	);
 }
 
-/** A franchise (PLAN Task 63): its titles in release order, the ones still to come last. */
+/** A franchise: its titles in release order, the ones still to come last. */
 export function MarqueeCollectionPage() {
 	const { id } = route.useParams();
 	const { data } = useSuspenseQuery(marqueeCollectionQueryOptions(getLocale(), Number(id)));

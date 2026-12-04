@@ -5,7 +5,7 @@ import { RULES } from "../../../scripts/standard/rules";
 import { memoryTree } from "../../../scripts/standard/tree";
 import { FORBIDDEN_IMPORTS } from "../../../scripts/standard/vocabulary";
 
-/** `pnpm new:feature` emits the standard exactly (PLAN Task 100): what its templates make has no deviation. */
+/** `pnpm new:feature` emits the standard exactly: what its templates make has no deviation. */
 describe("the generator's templates follow the standard", () => {
 	const variants = [
 		{ label: "an admin section", flags: { public: false, localized: false } },
@@ -23,7 +23,7 @@ describe("the generator's templates follow the standard", () => {
 	});
 
 	// strip-demo:start (the template leaves with the script)
-	// The home a stripped project gets (scripts/strip-demo.ts, LANDING; PLAN Task 108c).
+	// The home a stripped project gets (scripts/strip-demo.ts, LANDING).
 	it("strip-demo's landing page", () => {
 		const content = readFileSync("scripts/templates/landing/index.tsx.tpl", "utf8");
 		const tree = memoryTree({ "src/routes/_public/index.tsx": content });
@@ -39,7 +39,7 @@ describe("the generator's templates follow the standard", () => {
 	});
 });
 
-/** `pnpm new:feature <module> --in <product>` (PLAN Task 108a, decision 0314): one set of templates, every product. */
+/** `pnpm new:feature <module> --in <product>` (decision 0314): one set of templates, every product. */
 describe("the module templates follow the standard in every product", () => {
 	it.each(productNames())("--in %s", (product) => {
 		const names = moduleNames(product, "saved-views", "Saved views");

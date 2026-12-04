@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CHAAL_BOARD_THEMES } from "../../look/lib/board-themes";
 
 /**
- * A player's preferences (PLAN 13.5, `ch_preference`; decision 0259): how the board looks,
+ * A player's preferences (`ch_preference`; decision 0259): how the board looks,
  * sounds and behaves. A session keeps them on the server; without one they live in this
  * browser (`local.ts`) and are brought in once a session exists. Each is read by the
  * pages that use it: the board theme from Task 73 (the home's diagram), the rest with the

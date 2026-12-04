@@ -4,7 +4,7 @@ import { MarqueeCreditsPage } from "@/features/marquee/title/components/marquee-
 import { marqueeContentHead } from "@/features/marquee/title/head";
 import { getLocale } from "@/paraglide/runtime";
 
-/** /app/marquee/movie/550-fight-club/credits: the full cast and crew, by department (PLAN Task 63). Indexable. */
+/** /app/marquee/movie/550-fight-club/credits: the full cast and crew, by department. Indexable. */
 export const Route = createFileRoute("/_marquee/app/marquee/$type/$id/credits")({
 	loader: async ({ context, params }) => {
 		const parsed = titleRouteParams(params);

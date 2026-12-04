@@ -19,7 +19,7 @@ import { m } from "@/paraglide/messages";
  * here with ?token=…, or with ?error=INVALID_TOKEN when it's invalid or expired.
  *
  * An invitation links here directly with ?token=…&invite=1 (the token is a reset
- * token, decisions.md 0133): the same form, worded as accepting the invitation.
+ * token, decision 0133): the same form, worded as accepting the invitation.
  */
 
 const route = getRouteApi("/_public/reset-password");

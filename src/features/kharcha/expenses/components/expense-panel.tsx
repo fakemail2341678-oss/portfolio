@@ -37,7 +37,7 @@ const RepeatDialog = lazy(() => import("../../recurring/components/repeat-dialog
 const day = (value: string) => formatDate(isoDateInstant(value), { dateStyle: "medium", timeZone: "UTC" });
 
 /**
- * An expense, read (PLAN Task 89, "the expense page"): what it was and the caller's part of
+ * An expense, read: what it was and the caller's part of
  * it, what it still needs (fix badges, a possible duplicate to dismiss), its receipts, its
  * history, its comments (Task 92), and its one primary action, Edit; deleting goes to the
  * trash, restorable for 30 days. The page and the panel over Spend both show it.

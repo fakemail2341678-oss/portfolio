@@ -5,7 +5,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/chaal/settings: switches, connecting, online play, defaults, engine, notices, maintenance, purge (PLAN Task 79). */
+/** /admin/chaal/settings: switches, connecting, online play, defaults, engine, notices, maintenance, purge. */
 export const Route = createFileRoute("/_admin/admin/chaal/settings")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).

@@ -20,7 +20,7 @@ import {
 } from "./mappers";
 
 /**
- * The answers behind a title's other pages (PLAN Task 63, decision 0235): a season's
+ * The answers behind a title's other pages (decision 0235): a season's
  * episodes, the full credits, a person and a collection, each with its Nepali fill-in.
  */
 

@@ -5,7 +5,7 @@ import type { Db } from "@/server/db/types";
 import type { ChaalControls } from "../controls";
 import type { Cooldown, CooldownStore } from "./client";
 
-/** How long a connection's cooldown read is trusted, as the settings' (PLAN 13.5). */
+/** How long a connection's cooldown read is trusted, as the settings'. */
 const TTL_MS = 5_000;
 
 const toCooldown = (until: Date | null, ms: number): Cooldown | null =>
@@ -14,7 +14,7 @@ const toCooldown = (until: Date | null, ms: number): Cooldown | null =>
 const later = (a: Cooldown | null, b: Cooldown | null) => (!a ? b : !b ? a : a.until >= b.until ? a : b);
 
 /**
- * Cooldowns every instance sees (PLAN 13.5, "One request at a time"): the public lane's in
+ * Cooldowns every instance sees: the public lane's in
  * `ch_settings`, a connection's in its `ch_connection` row. Reads are cached for 5 s;
  * a cooldown this instance starts applies here at once.
  */

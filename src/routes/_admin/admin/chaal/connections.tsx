@@ -8,7 +8,7 @@ import { staticCrumb } from "@/lib/breadcrumbs";
 import { listLoader, listSearch, titleHead } from "@/lib/crud/route";
 import { m } from "@/paraglide/messages";
 
-/** /admin/chaal/connections: connected Lichess accounts, revoke, block, CSV (PLAN Task 79). */
+/** /admin/chaal/connections: connected Lichess accounts, revoke, block, CSV. */
 export const Route = createFileRoute("/_admin/admin/chaal/connections")({
 	...listSearch(chaalConnectionList.search, chaalConnectionList.defaults),
 	loaderDeps: ({ search }) => search,

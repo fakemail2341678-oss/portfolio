@@ -12,7 +12,7 @@ import { endTokens, markConnectionsRevoked } from "./connections";
 import type { ChaalAdminServices } from "./context";
 
 /**
- * /admin/chaal/blocks (PLAN Task 79, decision 0268): the Lichess accounts and site users
+ * /admin/chaal/blocks (decision 0268): the Lichess accounts and site users
  * Chaal refuses. A blocked site user's personal calls are refused and neither can connect
  * (src/server/chaal/context.ts, connect/service.ts); blocking also revokes the connection
  * it names, so a player already connected loses it at once. Unblocking deletes the row.

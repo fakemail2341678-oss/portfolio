@@ -2,7 +2,7 @@ import { checkFen, START_FEN } from "../../chess/lib/rules";
 import { createTree, type GameTree, lineFrom, pathTo, playOn } from "../../chess/lib/tree";
 
 /**
- * The analysis board's URL (PLAN Task 75; decision 0264): `fen` (the start, when it isn't
+ * The analysis board's URL (decision 0264): `fen` (the start, when it isn't
  * the usual one), `moves` (one line from there, in UCI joined by "_"), `ply` (how far along
  * it the board is, when not at its end) and `orientation` (when Black is at the bottom). A
  * link opens the same board, drawn on the server. Variations aren't in the URL: saving or

@@ -4,7 +4,7 @@ import { user } from "./auth";
 import { EMPTY_LOCALIZED, localizedText } from "./columns";
 
 /**
- * Files stored in Cloudinary (docs/decisions.md 0098). A row exists only for an
+ * Files stored in Cloudinary (decision 0098). A row exists only for an
  * upload the server has verified with Cloudinary's Admin API.
  *
  * Lifecycle:

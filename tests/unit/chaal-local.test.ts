@@ -21,7 +21,7 @@ import { localGameRecordSchema } from "@/features/chaal/local/schema";
 import type { LocalGame } from "@/features/chaal/local/types";
 
 /**
- * Local games' model (PLAN Task 76, decision 0265): starting, moves and the board's own
+ * Local games' model (decision 0265): starting, moves and the board's own
  * endings, takebacks with their clocks, resigning, flags and FIDE 6.9, the record and its
  * PGN, and what the schema refuses.
  */

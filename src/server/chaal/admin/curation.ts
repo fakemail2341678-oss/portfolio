@@ -23,7 +23,7 @@ import type { ChaalAdminServices } from "./context";
 import { settingsRow, textOrNull } from "./settings";
 
 /**
- * /admin/chaal/curation (PLAN Task 84, decision 0274): featured broadcasts, tournaments,
+ * /admin/chaal/curation (decision 0274): featured broadcasts, tournaments,
  * studies and puzzle themes; the home's section order; the announcement. Read with
  * `chaal:read`, changed with `chaal:curate`, every write audited and clearing the controls'
  * cache, so the home shows it at once on this server and within 5 s on the others.

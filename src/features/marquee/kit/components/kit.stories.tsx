@@ -27,7 +27,7 @@ import {
 } from "./title-card";
 import { Top10Rail, Top10RailSkeleton } from "./top10-rail";
 
-/** Marquee's media kit (PLAN Task 61) in "Masking": the pictures are drawn stand-ins, never TMDB's. */
+/** Marquee's media kit in "Masking": the pictures are drawn stand-ins, never TMDB's. */
 const meta = {
 	title: "Marquee/Kit",
 	decorators: [withMarquee],

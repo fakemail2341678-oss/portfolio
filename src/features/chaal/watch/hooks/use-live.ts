@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useEffectEvent, useState } from "react";
 import { type KeepOptions, keepStreaming, type StreamStatus } from "../../live/lib/reader";
 
 /**
- * Lichess's public live data, read by the browser (PLAN 13.5, "Public live data"; decision
+ * Lichess's public live data, read by the browser (decision
  * 0272): a stream kept open while the page wants it, with its state for the page's dot.
  * Each open restates what the stream is about (a TV game, a game's positions, a round's
  * boards), so a reconnect loses nothing.

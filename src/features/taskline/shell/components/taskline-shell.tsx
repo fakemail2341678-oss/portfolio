@@ -25,7 +25,7 @@ import { TasklineSidebar } from "./taskline-sidebar";
 import { TasklineUserMenu } from "./taskline-user-menu";
 
 /**
- * Taskline's frame (PLAN 11.5, decision 0208): its own sidebar, topbar, command
+ * Taskline's frame (decision 0208): its own sidebar, topbar, command
  * palette and shortcuts around the page, the guest banner, and the confirm dialog
  * pages ask through. Built like the admin shell (shadcn sidebar, the same `sidebar`
  * preference) but nothing of the admin's or the apps' chrome. The page renders its

@@ -17,7 +17,7 @@ import { m } from "@/paraglide/messages";
 const ZOOMS = [1, 1.5, 2, 3] as const;
 
 /**
- * The receipt viewer (PLAN 14.5 "Receipts", loaded when opened): one receipt at a time,
+ * The receipt viewer (loaded when opened): one receipt at a time,
  * zoomed and turned with the buttons or the keyboard (+ and −, R, ← and →). A PDF shows
  * its first page and opens whole in a new tab, where the browser's own viewer pages it.
  */

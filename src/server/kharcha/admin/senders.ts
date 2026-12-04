@@ -7,7 +7,7 @@ import type { Db } from "@/server/db/types";
 import type { Services } from "@/server/services";
 
 /**
- * /admin/kharcha/senders (PLAN Task 96, decision 0290): who sent the most invites in the
+ * /admin/kharcha/senders (decision 0290): who sent the most invites in the
  * last 30 days, as counts (never whom they invited), and everyone suspended. Suspending
  * sets `kh_profile.invites_blocked_at`, which the invite and reminder services refuse on
  * (Tasks 90 and 91); both directions are audited.

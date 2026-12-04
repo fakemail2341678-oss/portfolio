@@ -6,7 +6,7 @@ import { m } from "@/paraglide/messages";
 export type Step = "first" | "prev" | "next" | "last";
 
 /**
- * Stepping through a game (PLAN 13.5, `GameControls`): start, back, forward, end, and
+ * Stepping through a game (`GameControls`): start, back, forward, end, and
  * flipping the board at the far end, with the page's actions (Takeback, Offer draw,
  * Resign) passed in. `useBoardKeys` gives the same from the keyboard.
  */

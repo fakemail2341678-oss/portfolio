@@ -15,7 +15,7 @@ import { sheetTotals } from "../lib/sheet";
  * The timesheet's week grid (Task 53): a row per task, a column per day from the
  * workspace's week start, totals per row, per day and for the week.
  *
- * Keyboard first (PLAN 11.6): each open cell is a text field. ↑ ↓ move to the same day
+ * Keyboard first: each open cell is a text field. ↑ ↓ move to the same day
  * of the row above or below; ← → move to the day before or after once the caret is at
  * the field's edge (a field's text is selected when it gets focus, so they move at
  * once); Enter saves and moves down; Escape puts the value back. A cell saves when it

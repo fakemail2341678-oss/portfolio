@@ -9,7 +9,7 @@ import { dailyPuzzleAnswer } from "../lichess/schemas";
 import type { ChaalAdminServices } from "./context";
 
 /**
- * /admin/chaal/health (PLAN Task 79, decision 0268): every server's Lichess calls by hour
+ * /admin/chaal/health (decision 0268): every server's Lichess calls by hour
  * and endpoint class (`ch_api_stat`, flushed after each call by ../stats.ts), the cooldowns
  * running now, the last failed calls, and "Test Lichess": one call through the public lane.
  */

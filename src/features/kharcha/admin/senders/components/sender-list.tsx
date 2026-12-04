@@ -55,7 +55,7 @@ const columns: ReadonlyArray<DataTableColumn<KharchaSender>> = [
 ];
 
 /**
- * /admin/kharcha/senders (PLAN Task 96, decision 0290): the accounts that sent the most
+ * /admin/kharcha/senders (decision 0290): the accounts that sent the most
  * invites in the last 30 days, as counts (never whom they invited), and everyone suspended.
  * Suspending stops their invites and reminders; restoring lets them send again. Both are
  * audited.

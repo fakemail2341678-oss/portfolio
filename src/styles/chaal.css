@@ -93,6 +93,8 @@
 }
 
 html[data-section="chaal"] {
+	/* Native checkboxes, radios and ranges take ink, not the browser's blue. */
+	accent-color: var(--ch-ink);
 	--ch-ground: oklch(0.9608 0.0054 95.1);
 	--ch-plate: oklch(1 0 0);
 	--ch-ink: oklch(0.1957 0 0);
@@ -188,11 +190,6 @@ html[data-section="chaal"] [data-ch-board="stone"] {
 	/* Vermilion falls under 3:1 on the taupe square, so marks are ink here. */
 	--ch-sq-mark: oklch(0.1957 0 0);
 	--ch-sq-dot: oklch(0.1957 0 0);
-}
-
-/* Native checkboxes, radios and ranges take ink, not the browser's blue. */
-html[data-section="chaal"] {
-	accent-color: var(--ch-ink);
 }
 
 html[data-section="chaal"] ::selection {

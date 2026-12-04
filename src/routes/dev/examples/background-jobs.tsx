@@ -24,7 +24,7 @@ export const Route = createFileRoute("/dev/examples/background-jobs")({
 
 function BackgroundJobsExample() {
 	const [failures, setFailures] = useState(2);
-	// Starting a job can't be taken back: the write waits for the server (PLAN 15.6).
+	// Starting a job can't be taken back: the write waits for the server.
 	const run = useCrudMutation(exampleMutations.startJob(), { invalidate: [] });
 	return (
 		<ExamplePage slug="background-jobs">

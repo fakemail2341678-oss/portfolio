@@ -1,5 +1,5 @@
 /**
- * Chaal's sounds, synthesized here so they are our own (PLAN 13.5: "CC0 or our own
+ * Chaal's sounds, synthesized here so they are our own ("CC0 or our own
  * sounds"; decision 0258). Writes public/chaal/sounds/*.wav: 22.05 kHz, 16-bit mono,
  * each under 22 kB. Deterministic: the noise comes from a seeded generator, so a rerun
  * writes the same bytes. The board plays them only after the player's first

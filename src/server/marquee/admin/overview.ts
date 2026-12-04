@@ -10,7 +10,7 @@ import { utcDay } from "../player/stats";
 import { titleNames } from "./takedowns";
 
 /**
- * /admin/marquee (PLAN Task 69, decision 0242): the finished days from `pd_daily_stat`,
+ * /admin/marquee (decision 0242): the finished days from `pd_daily_stat`,
  * the days since from `pd_play` as it stands, and the top lists read from the window's rows.
  * Days are UTC, as `pd_search_stat`'s are.
  */

@@ -14,7 +14,7 @@ type Picture = { path: string; kind: "backdrop" | "poster" };
 const LARGE = { backdrop: "w1280", poster: "w780" } as const;
 
 /**
- * The gallery (PLAN Task 63): backdrops then posters in a rail, each opening a viewer
+ * The gallery: backdrops then posters in a rail, each opening a viewer
  * that the arrow keys browse, as do its buttons. Pictures are never cropped in the
  * viewer: each sits in the mask at its own shape.
  */

@@ -47,7 +47,7 @@ describe("ProductSignUpPage", () => {
 			<ProductSignUpPage
 				target="/account"
 				turnstileSiteKey={null}
-				// Core routes: the products' own go with them in a stripped project (PLAN Task 108c).
+				// Core routes: the products' own go with them in a stripped project.
 				signIn={{ to: "/login", search: { redirect: undefined } }}
 				signInLabel="Sign in"
 			/>,

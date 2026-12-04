@@ -24,7 +24,7 @@ import { cloudEvalAnswer, explorerAnswer, gameExportAnswer, tablebaseAnswer } fr
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
 /**
- * The analysis board's pure parts (PLAN Task 75, decision 0264): editing the tree, arrows
+ * The analysis board's pure parts (decision 0264): editing the tree, arrows
  * in PGN, the URL, what "Import" reads, engine lines as moves, the stored tree's check, and
  * Lichess's answers as Chaal's lean shapes (read from the recordings).
  */

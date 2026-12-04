@@ -59,7 +59,7 @@ export const khPerson = pgTable(
 /**
  * A user's own settings in Kharcha, made with their person on first use. `rev` goes up
  * with every change that touches the person, in the change's transaction: open pages poll
- * it and refetch when it moved (PLAN 14.5 "Freshness").
+ * it and refetch when it moved.
  */
 export const khProfile = pgTable(
 	"kh_profile",

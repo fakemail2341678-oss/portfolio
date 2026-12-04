@@ -86,7 +86,7 @@ export function MarqueeCollectionsPending() {
 }
 
 /**
- * /admin/marquee/collections (PLAN Task 69, decision 0242): lists of titles the admin puts
+ * /admin/marquee/collections (decision 0242): lists of titles the admin puts
  * together. A published one has its page at /app/marquee/c/{slug}, and a rail once the
  * layout places it.
  */

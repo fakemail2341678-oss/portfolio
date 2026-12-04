@@ -78,7 +78,7 @@ import {
 } from "@/features/chaal/watch/schema";
 
 /**
- * Lichess's answers, kept lean (PLAN 13.5): each schema reads only the fields Chaal uses
+ * Lichess's answers, kept lean: each schema reads only the fields Chaal uses
  * and maps them to its own shape, because the dehydrated state is in the page's HTML.
  * Unknown fields are dropped; a missing optional field becomes null.
  */

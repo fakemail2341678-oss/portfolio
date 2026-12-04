@@ -19,7 +19,7 @@ import { fixtureName, readFixture } from "../../e2e/harness/tmdb";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Marquee's access matrix (PLAN 12.5, "Guard test"; decisions 0236 and 0240): every library
+ * Marquee's access matrix (decisions 0236 and 0240): every library
  * operation acts on the caller's own profile, works for a guest, and refuses a blocked
  * title (or one over a kids' cap). Saving progress is refused with playback off. Every
  * profile operation acts on the caller's own profiles, and a kids' profile can only switch.

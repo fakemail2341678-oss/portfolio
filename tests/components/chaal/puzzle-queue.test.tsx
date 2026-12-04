@@ -5,7 +5,7 @@ import { type FetchBatch, usePuzzleQueue } from "@/features/chaal/puzzles/hooks/
 import type { ChaalPuzzle, ChaalPuzzleBatch } from "@/features/chaal/puzzles/schema";
 
 /**
- * Training's queue (PLAN Task 80, decision 0269; Part 9 Task 126e): a choice with no more
+ * Training's queue (decision 0269; Part 9 Task 126e): a choice with no more
  * puzzles isn't asked for again and again, and what this visit played isn't offered again
  * by another queue.
  */

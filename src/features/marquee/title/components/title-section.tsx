@@ -28,7 +28,7 @@ import { formatTmdbDate } from "./title-hero";
 import { VideoCard } from "./video-dialog";
 
 /**
- * The title page's sections below the hero (PLAN Task 63), each its own named region
+ * The title page's sections below the hero, each its own named region
  * with a display heading, each absent when TMDB has nothing for it.
  */
 

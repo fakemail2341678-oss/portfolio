@@ -6,7 +6,7 @@
 export const GUEST_LIFETIME_DAYS = 7;
 
 /**
- * `guest_scope` (PLAN 12.5, decision 0236): a section that starts guests of its own sets it
+ * `guest_scope` (decision 0236): a section that starts guests of its own sets it
  * just before `signIn.anonymous()`, and the new guest gets only that section's samples.
  * Without it, a guest gets every other owner's, as before.
  */

@@ -52,7 +52,7 @@ export const canPlay = (connection: ChaalConnection | null | undefined): connect
 	Boolean(connection && !connection.revoked && !connection.needsScopesFor.includes("play"));
 
 /**
- * The play hub's online part (PLAN Task 77; decision 0266): play the Lichess AI, challenge
+ * The play hub's online part (decision 0266): play the Lichess AI, challenge
  * a player by name, or send a friend a link; and what's live now (games in progress, the
  * challenges to answer and those waiting). Quick pairing (Task 78) comes first, and the
  * games in progress are "My games", the player's move first with the time left. Every state
@@ -292,7 +292,7 @@ function AiSetup({ calls }: { calls: PlayCalls }) {
 	const level = String(Math.min(Number(choices.level), max));
 	const pace = paceOfKey(choices.pace) ? choices.pace : "600+5";
 	const { color } = choices;
-	// Waits for Lichess (PLAN 15.6), then opens the game; busy until it has.
+	// Waits for Lichess, then opens the game; busy until it has.
 	const challenge = useCrudMutation(calls.challengeAi(), { invalidate: [] });
 	const busy = challenge.isPending || challenge.isSuccess;
 	const start = () => {
@@ -393,7 +393,7 @@ function FriendSetup({ calls, search }: { calls: PlayCalls; search: PlaySearch }
 	const [rated, setRated] = useState(search.rated ?? false);
 	const ratedAllowed = useChaalStatus()?.play.rated !== false;
 	const [invalid, setInvalid] = useState(false);
-	// A correspondence challenge waits for Lichess (PLAN 15.6); a clock's goes through the stream.
+	// A correspondence challenge waits for Lichess; a clock's goes through the stream.
 	const byDays = useCrudMutation(calls.challengePlayer(), { invalidate: [chaalKeys.challenges()] });
 	const busy = byDays.isPending;
 	const challenge = useChallengeStream({ onAccepted: (id) => void navigate(chaalLinks.game(id)) });
@@ -486,7 +486,7 @@ function LinkSetup({ calls }: { calls: PlayCalls }) {
 	const [rated, setRated] = useState(false);
 	const ratedAllowed = useChaalStatus()?.play.rated !== false;
 	const [open, setOpen] = useState<{ id: string; link: string; color: "white" | "black" } | null>(null);
-	// Both wait for Lichess (PLAN 15.6).
+	// Both wait for Lichess.
 	const creating = useCrudMutation(calls.open(), { invalidate: [] });
 	const cancelling = useCrudMutation(calls.cancel(), { invalidate: [] });
 	const busy = creating.isPending;
@@ -587,7 +587,7 @@ function LiveNow({ me, calls }: { me: string; calls: PlayCalls }) {
 	const challenges = (live.status === "open" && live.settled) || !listed.data ? live.challenges : fromList;
 	const incoming = challenges.filter((challenge) => challenge.challenger?.id !== me && challenge.destUser !== null);
 	const outgoing = challenges.filter((challenge) => challenge.challenger?.id === me && challenge.destUser !== null);
-	// Each waits for Lichess (PLAN 15.6); the list is read again after.
+	// Each waits for Lichess; the list is read again after.
 	const refresh = { invalidate: [chaalKeys.challenges()] };
 	const accept = useCrudMutation(calls.accept(), refresh);
 	const decline = useCrudMutation(calls.decline(), refresh);
@@ -764,7 +764,7 @@ function gamePace(game: ChaalEventGame): string {
 }
 
 /**
- * "My games" (PLAN Task 78): the player's games in progress on Lichess, their move first and
+ * "My games": the player's games in progress on Lichess, their move first and
  * then the least time left, each with its position, whose move it is and the time left.
  * Correspondence turns come from the games' list the tab leader reads (decision 0267).
  */

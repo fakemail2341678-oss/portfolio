@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type ArenaSummary, type SwissSummary, teamSlugSchema } from "../events/schema";
 
 /**
- * Teams (PLAN Task 83, decision 0273): what the functions take and give. A team's words
+ * Teams (decision 0273): what the functions take and give. A team's words
  * (its description) are shown as text, never HTML; members and leaders by name.
  */
 

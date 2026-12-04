@@ -41,7 +41,7 @@ const describe = (text: string, fallback: string) => {
 	return `${clean.slice(0, space > 80 ? space : DESCRIPTION_MAX - 1)}…`;
 };
 
-/** The largest backdrop TMDB keeps ready, as the social preview (PLAN Task 63: "og = backdrop"). */
+/** The largest backdrop TMDB keeps ready, as the social preview ("og = backdrop"). */
 const preview = (imageBase: string, path: string | null, alt: string): SeoImage | null =>
 	path ? { url: `${imageBase.replace(/\/$/, "")}/w1280${path}`, width: 1280, height: 720, alt } : null;
 

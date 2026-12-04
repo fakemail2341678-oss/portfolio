@@ -11,7 +11,7 @@ import { ChaalHealthView } from "../health/components/health-page";
 import { ChaalOverviewView } from "../overview/components/overview-page";
 import { ChaalAdminSettingsPage } from "../settings/components/settings-page";
 
-/** /admin/chaal's pages (PLAN Tasks 79 and 84) with the mocked functions (.storybook/mocks/functions/chaal-admin/). */
+/** /admin/chaal's pages with the mocked functions (.storybook/mocks/functions/chaal-admin/). */
 function Settings() {
 	return (
 		<Suspense>

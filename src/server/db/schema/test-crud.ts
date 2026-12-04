@@ -5,7 +5,7 @@ import { user } from "./auth";
 
 export const testCrudStatus = pgEnum("test_crud_status", TEST_CRUD_STATUSES);
 
-/** The reference feature's table. Columns are listed in docs/PLAN.md (Phase 9a). */
+/** The reference feature's table (docs/guides/crud.md). */
 export const testCrud = pgTable(
 	"test_crud",
 	{

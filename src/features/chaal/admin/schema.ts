@@ -23,7 +23,7 @@ import { CHAAL_PIECE_SETS, type ChaalDefaults } from "../settings/lib/preference
 import { TV_CHANNELS, type WatchLimits } from "../watch/lib/limits";
 
 /**
- * Chaal's admin (PLAN Task 79, decision 0268): the shapes its functions return and the
+ * Chaal's admin (decision 0268): the shapes its functions return and the
  * inputs they take. Route files import the URL contract from ./search.ts, never this file.
  */
 

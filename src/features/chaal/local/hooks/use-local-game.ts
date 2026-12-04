@@ -24,7 +24,7 @@ import { chaalLocalMutations } from "../queries";
 import type { LocalEndReason, LocalGame, LocalGameRecord } from "../types";
 
 /**
- * A local game being played (PLAN Task 76, decision 0265): the game, its two clocks on a
+ * A local game being played (decision 0265): the game, its two clocks on a
  * monotonic time, the computer's moves, and saving as it goes. Pages render from it and
  * call its actions; the board's moves come in already played (`onMove`).
  *

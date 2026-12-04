@@ -2,7 +2,7 @@ import type { SeasonSummary, TitleVideo } from "../../title/types";
 import type { MarqueeSourceAdapter } from "../adapters/types";
 
 /**
- * What the watch page receives (PLAN 12.5, "Starting and failing"; decision 0236): every
+ * What the watch page receives (decision 0236): every
  * playable source, filled for this title except `{start}`, and two orders of their ids.
  * The page picks the order for the viewer's connection on mount, and only then loads a player.
  */

@@ -19,7 +19,7 @@ import {
 	TAKE_OVER_AFTER_MS,
 } from "@/features/marquee/party/lib/sync";
 
-/** The sync reducer, rule by rule (PLAN 12.5, "Watch party"; decision 0243), and the clock offset. */
+/** The sync reducer, rule by rule (decision 0243), and the clock offset. */
 
 const MODES = { full: "full", none: "together" } as const;
 const NOW = 1_000_000;

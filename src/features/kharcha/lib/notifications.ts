@@ -42,7 +42,7 @@ export const threadPath = (key: ThreadKey): string => {
 
 /** What a comment may be: plain text, up to this long. */
 export const COMMENT_MAX = 2000;
-/** Comments one person writes: 60 per 10 minutes (PLAN 14.5 "Rate limits"). */
+/** Comments one person writes: 60 per 10 minutes. */
 export const COMMENT_LIMIT = { max: 60, windowSeconds: 10 * 60 } as const;
 
 /** The fixed set of reactions, each with its name for screen readers. */
@@ -59,7 +59,7 @@ export const reactionLabel = (emoji: Reaction): string =>
 	})[emoji]();
 
 /**
- * What someone hears about (PLAN 14.5 "Notifications and email"), with Task 94's two: a
+ * What someone hears about, with Task 94's two: a
  * budget at 80% or 100% and a recurring expense made.
  */
 export const NOTIFY_KINDS = [

@@ -56,7 +56,7 @@ const NewTaskDialog = lazy(() => import("./new-task-dialog"));
 export const WORKSPACE_ICONS = { team: UsersIcon, sandbox: FlaskConicalIcon } as const;
 
 /**
- * Taskline's sidebar (PLAN 11.5): the wordmark, the workspace switcher (only for
+ * Taskline's sidebar: the wordmark, the workspace switcher (only for
  * someone with both the team and a sandbox), Home, the workspace's projects, search
  * (the palette), and the starred and recently worked-on projects, with the user at
  * the bottom. It collapses to icons on desktop and is a sheet on phones, like the admin's.
@@ -76,7 +76,7 @@ export function TasklineSidebar({ nav, onOpenPalette }: { nav: TasklineNav; onOp
 		{ create: canCreate ? { run: () => setCreating(true), name: m.taskline_new_task() } : undefined },
 		{ group: m.shortcuts_group_general() },
 	);
-	// Polled every minute (PLAN 11.5); it appears after hydration, absolutely placed, so nothing moves.
+	// Polled every minute; it appears after hydration, absolutely placed, so nothing moves.
 	const { data: unread } = useQuery({ ...unreadQueryOptions(session?.user.id ?? ""), enabled: Boolean(session) });
 	const unreadCount = unread?.unread ?? 0;
 	return (

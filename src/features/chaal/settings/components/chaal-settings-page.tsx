@@ -445,7 +445,7 @@ function DeviceSection({ where }: { where: "account" | "device" }) {
 }
 
 /**
- * /app/chaal/settings (PLAN Task 73): the board, moves and sound, saved as soon as they
+ * /app/chaal/settings: the board, moves and sound, saved as soon as they
  * change (to the account with a session, else to this browser); the Lichess connection,
  * its scopes, Reconnect and Disconnect; and deleting what this browser keeps. Noindex.
  */

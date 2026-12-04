@@ -27,10 +27,10 @@ import { AWAITED_RAILS, BILLBOARD_SIZE, PAGE_LAYOUTS, type RailContext, type Rai
 import { type CatalogScope, type CatalogServices, listTitles, titleDetails } from "./service";
 
 /**
- * The home and the hubs (PLAN Task 62, decision 0234): the billboard and the first
+ * The home and the hubs (decision 0234): the billboard and the first
  * rails, awaited before the page is sent, and each later rail on its own call, so the
  * page streams them. A rail TMDB can't answer degrades to "couldn't load" in place
- * (PLAN 12.5); only a title page fails whole. The admin's slots lead the billboard, and
+ *; only a title page fails whole. The admin's slots lead the billboard, and
  * the admin's layout orders the rails (decision 0242).
  */
 
@@ -150,7 +150,7 @@ async function billboard(
 	return [...chosen, ...slides.filter((slide): slide is BillboardSlide => slide !== null)];
 }
 
-/** How many of a collection's titles are read at once: TMDB allows about 40 calls a second (PLAN 12.4). */
+/** How many of a collection's titles are read at once: TMDB allows about 40 calls a second. */
 const CURATED_BATCH = 10;
 
 /**

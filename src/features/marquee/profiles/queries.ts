@@ -15,7 +15,7 @@ type DataOf<F extends (input: { data: never }) => unknown> = Parameters<F>[0]["d
  * The profiles page's writes, run by the write engine (useCrudMutation, decision 0333). A
  * new profile brings the browser's id, so a create sent again finds its row; an edit sets
  * fields; a delete whose profile is gone has done its job. The PIN and switching are
- * credentials and wait (PLAN 15.6), as does the digest, which nothing else on the page shows.
+ * credentials and wait, as does the digest, which nothing else on the page shows.
  */
 export const marqueeProfilesMutations = {
 	create: () =>

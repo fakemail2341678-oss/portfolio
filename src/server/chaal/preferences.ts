@@ -5,7 +5,7 @@ import { chPreference } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 
 /**
- * A player's preferences (PLAN 13.5, `ch_preference`; decision 0259). Each call acts on
+ * A player's preferences (`ch_preference`; decision 0259). Each call acts on
  * the caller's own row only (tests/server/chaal-access.test.ts). Values arrive checked by
  * the functions' schema.
  */

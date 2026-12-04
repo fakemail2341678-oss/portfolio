@@ -2,7 +2,7 @@ import { type DbClient, DbClient as TanStackDbClient } from "@tanstack/react-db"
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
- * TanStack DB wiring (see docs/decisions.md 0064 for when to use DB vs Query vs Store,
+ * TanStack DB wiring (see decision 0064 for when to use DB vs Query vs Store,
  * and 0189 for how it reaches a page).
  *
  * One DbClient per QueryClient, so per request on the server and one in the browser,

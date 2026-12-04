@@ -1,5 +1,5 @@
 /**
- * Puzzles' limits (PLAN Task 80, decision 0269), set by the admin in `ch_settings.puzzles`
+ * Puzzles' limits (decision 0269), set by the admin in `ch_settings.puzzles`
  * on /admin/chaal/settings and sent to every page with the status. Stored values are read
  * through `readPuzzleLimits`, which clamps them.
  */

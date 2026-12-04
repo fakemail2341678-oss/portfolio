@@ -36,7 +36,7 @@ const NAG_NAMES: Readonly<Record<number, () => string>> = {
 };
 
 /**
- * Editing the move shown (PLAN Task 75, "Tree editing"): the annotator's move symbols as
+ * Editing the move shown: the annotator's move symbols as
  * toggles, the position symbols in a menu, a comment, promoting its line (one step, or to
  * the main line) and deleting it with what follows. Arrows and circles are drawn on the
  * board itself (right-drag, right-click).

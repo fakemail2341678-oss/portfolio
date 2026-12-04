@@ -6,7 +6,7 @@ import { airedEpisodes, type EpisodeKey, episodeNumbers, type SeriesShape } from
  * own rules (`mark` in src/server/marquee/library/service.ts): a watched episode is finished,
  * a season or the series marks its aired episodes (`airedEpisodes`), and unmarking a season
  * clears every one of its episodes. What only the server knows stays its own until it
- * answers (PLAN 15.6, rule 4): a series' next action, which depends on when each episode
+ * answers (rule 4): a series' next action, which depends on when each episode
  * was watched.
  */
 

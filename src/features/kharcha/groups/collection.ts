@@ -7,8 +7,8 @@ import { type MemberRow, memberRow } from "./lib/member-row";
  * A group's page as TanStack DB collections (decision 0329), over the group threads the caller
  * has read: the group itself, one row per thread, so its new name, colour, dates, split and
  * archiving show in its header and tabs at once; and each group's members, so a friend added
- * shows at once in the settings tab, marked "Saving" until the server confirms (PLAN 15.6's
- * access changes). Pages below the shell's `<DbScope>` import them, never a route or `queries.ts`.
+ * shows at once in the settings tab, marked "Saving" until the server confirms (an access
+ * change). Pages below the shell's `<DbScope>` import them, never a route or `queries.ts`.
  */
 
 /** Every group whose page the caller has read. */

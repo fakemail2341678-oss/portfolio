@@ -92,7 +92,7 @@ export function ChaalBlocksPending() {
 }
 
 /**
- * /admin/chaal/blocks (PLAN Task 79, decision 0268): the Lichess accounts and site users
+ * /admin/chaal/blocks (decision 0268): the Lichess accounts and site users
  * Chaal refuses. "Unblock" lets them connect again.
  */
 export function ChaalBlocksPage() {

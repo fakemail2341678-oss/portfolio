@@ -2,7 +2,7 @@ import { useShortcuts } from "@/hooks/use-shortcuts";
 import { m } from "@/paraglide/messages";
 import type { Step } from "../components/game-controls-bar";
 
-/** ←/→ step, Home/End jump, `f` flips (PLAN 13.6, "Keyboard"); listed in the shortcuts dialog. */
+/** ←/→ step, Home/End jump, `f` flips; listed in the shortcuts dialog. */
 export function useBoardKeys({
 	onStep,
 	onFlip,

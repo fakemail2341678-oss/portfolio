@@ -3,7 +3,7 @@ import { type PlayedMove, play } from "../../chess/lib/rules";
 import { type ChaalPuzzle, PUZZLE_DIFFICULTIES, type PuzzleDifficulty } from "../schema";
 
 /**
- * The puzzle trainer's model (PLAN Task 80, decision 0269), pure: the page's hook
+ * The puzzle trainer's model (decision 0269), pure: the page's hook
  * (use-trainer.ts) adds the timing. A puzzle opens one move early, the opponent's move
  * plays, and the player finds the solution's moves while the opponent's replies play
  * themselves. A wrong move shows, then goes back for another try; any mate wins (as on

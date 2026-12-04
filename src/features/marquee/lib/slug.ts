@@ -1,6 +1,6 @@
 /**
  * A title's address carries a slug after its id (/app/marquee/movie/550-fight-club,
- * PLAN 12.5 and decision 0235). The id finds the title; the slug is for people and
+ * decision 0235). The id finds the title; the slug is for people and
  * search engines, so a wrong or missing one is answered with a 301 to the right one.
  * It's made from the English title in both languages, so a page has one address.
  */

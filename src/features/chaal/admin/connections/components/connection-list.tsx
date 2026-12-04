@@ -178,7 +178,7 @@ export function ChaalConnectionsPending() {
 }
 
 /**
- * /admin/chaal/connections (PLAN Task 79, decision 0268): every connected Lichess account,
+ * /admin/chaal/connections (decision 0268): every connected Lichess account,
  * with its site user, scopes, dates and state; never a token. Revoking ends the token at
  * Lichess and leaves the player "Reconnect"; Block opens the block form for that account.
  */

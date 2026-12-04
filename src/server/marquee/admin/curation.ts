@@ -34,7 +34,7 @@ import type { MarqueeCurator } from "./context";
 import { titleNames } from "./takedowns";
 
 /**
- * /admin/marquee/billboard, /collections and /layout (PLAN Task 69, decision 0242). Read
+ * /admin/marquee/billboard, /collections and /layout (decision 0242). Read
  * with `marquee:read`, changed with `marquee:curate`, every write audited and clearing the
  * controls' cache. A chosen title is read through the catalogue once, so a blocked or
  * unknown one is refused, and its snapshot kept in `pd_title` names it in these lists.
@@ -64,7 +64,7 @@ export async function searchTitles({ catalog }: MarqueeCurator, q: string): Prom
 		.slice(0, PICKER_SIZE);
 }
 
-/** How many titles are read at once, in both languages: TMDB allows about 40 calls a second (PLAN 12.4). */
+/** How many titles are read at once, in both languages: TMDB allows about 40 calls a second. */
 const READ_BATCH = 5;
 
 /**

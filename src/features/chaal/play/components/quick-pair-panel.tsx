@@ -45,7 +45,7 @@ const elapsed = (ms: number) => {
 };
 
 /**
- * Quick pairing (PLAN Task 78, decision 0267): a tile per pace the Board API may seek on
+ * Quick pairing (decision 0267): a tile per pace the Board API may seek on
  * (rapid, classical, correspondence) and a custom clock, with rated or casual and how far
  * from the player's rating an opponent may be. A clock's seek waits here, with the time it
  * has waited and Cancel; the game opens when someone accepts. A correspondence seek waits in
@@ -78,7 +78,7 @@ export function QuickPair({
 	const [rated, setRated] = useState(false);
 	const [range, setRange] = useState<RatingRange>("any");
 	const [custom, setCustom] = useState(false);
-	// A correspondence seek waits for Lichess (PLAN 15.6); the seek says a failure in place.
+	// A correspondence seek waits for Lichess; the seek says a failure in place.
 	const byDays = useCrudMutation(calls.seekDays(), { invalidate: [], onFailure: () => {} });
 	const { seek, start, cancel } = useSeek({
 		onGame: (id) => void navigate(chaalLinks.game(id)),

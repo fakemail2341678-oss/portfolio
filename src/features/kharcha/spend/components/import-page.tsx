@@ -66,7 +66,7 @@ export function KharchaImportPage() {
 	const userId = useKharchaUserId();
 	const navigate = useNavigate();
 	const { data: me } = useSuspenseQuery(kharchaMeQueryOptions(userId));
-	// Waits for the server, with progress (PLAN 15.6: an import can't be undone); its key makes it once only.
+	// Waits for the server, with progress (an import can't be undone); its key makes it once only.
 	const save = useCrudMutation(kharchaMutations.importSpend(), { invalidate: [kharchaKeys.user(userId)] });
 	const [source, setSource] = useState<CsvSource | null>(null);
 	const [mapping, setMapping] = useState<ImportMapping | null>(null);

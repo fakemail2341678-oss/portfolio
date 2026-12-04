@@ -3,7 +3,7 @@ import { check, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "dr
 import { user } from "../auth";
 
 /**
- * A Lichess account connected to a site user (PLAN 13.5, "Connecting Lichess"; decision
+ * A Lichess account connected to a site user (decision
  * 0256): at most one per user (the key is the user), and a Lichess account belongs to one
  * user. The token is sealed (src/server/chaal/connect/vault.ts) and opened only inside a
  * service call; it is never logged, returned or rendered.

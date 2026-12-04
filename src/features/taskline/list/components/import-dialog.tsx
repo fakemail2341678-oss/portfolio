@@ -76,7 +76,7 @@ export default function ImportDialog({
 	project: ProjectTasks;
 	onClose: () => void;
 }) {
-	// Waits for the server (PLAN 15.6: an import), and is sent once per preview (its idempotency key).
+	// Waits for the server (an import), and is sent once per preview (its idempotency key).
 	const save = useCrudMutation(tasklineMutations.importTasks(), { invalidate: [tasklineKeys.user(userId)] });
 	const [source, setSource] = useState<CsvSource | null>(null);
 	const [mapping, setMapping] = useState<TaskImportMapping | null>(null);

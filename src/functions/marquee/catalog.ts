@@ -27,7 +27,7 @@ import { collectionPage, curatedPage, personPage, surprise } from "@/server/marq
 import { creditsPage, seasonPage, titlePage } from "@/server/marquee/catalog/title-page";
 
 /**
- * Marquee's catalogue reads (PLAN 12.5, decision 0234): open to everyone, each starting
+ * Marquee's catalogue reads (decision 0234): open to everyone, each starting
  * with `withMarqueePublic`. Takedowns and the cache epoch apply inside
  * src/server/marquee/catalog/service.ts, the only way in. The locale is an input, so a
  * client-side navigation reads the language of the page it goes to.

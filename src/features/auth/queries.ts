@@ -31,7 +31,7 @@ export const accountSecurityQueryOptions = () =>
 
 /** The auth feature's writes that go through the write hook (the rest are Better Auth's client). */
 export const authMutations = {
-	/** Ends an impersonated session (decision 0134): credentials, so it waits for the server (PLAN 15.6). */
+	/** Ends an impersonated session (decision 0134): credentials, so it waits for the server. */
 	stopImpersonating: () =>
 		mutationOptions({
 			mutationKey: [...authKeys.all, "stop-impersonating"],

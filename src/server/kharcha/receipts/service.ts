@@ -30,7 +30,7 @@ export const RECEIPT_SCOPE = "kharcha";
 /** Where receipts are attached (`attachment.entity_type`). */
 export const EXPENSE_RECEIPTS = "kh_expense";
 export const DRAFT_RECEIPTS = "kh_receipt_draft";
-/** Uploads per person per hour (PLAN 14.5 "Rate limits"): `kh_settings.uploadsPerHour`, 60 unless the admin changed it. */
+/** Uploads per person per hour: `kh_settings.uploadsPerHour`, 60 unless the admin changed it. */
 const UPLOAD_WINDOW_SECONDS = 60 * 60;
 
 const uploader = (user: KharchaServices["user"]) => ({ id: user.id, permissions: [] });

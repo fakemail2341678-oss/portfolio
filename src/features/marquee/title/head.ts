@@ -4,7 +4,7 @@ import { MARQUEE_NAME, marqueeHead, marqueeOgImage } from "../lib/brand";
 
 /**
  * The head of a page titled by TMDB: a title, its credits, a person, a collection
- * (PLAN Task 63). Route options, so in every page's JavaScript: this module only
+ *. Route options, so in every page's JavaScript: this module only
  * renders what the loader (`load.ts`, imported lazily) built. Without a catalogue
  * there's nothing to index, so the page is private.
  */

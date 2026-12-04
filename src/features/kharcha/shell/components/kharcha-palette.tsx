@@ -20,7 +20,7 @@ import { CREATE_ACTIONS, type CreateAction } from "../hooks/use-kharcha-actions"
 import { CREATE_ITEMS } from "./create-menu";
 
 /**
- * Kharcha's palette (Ctrl/⌘ K, PLAN 14.5 "Keyboard"): its pages, the + menu's actions, the
+ * Kharcha's palette (Ctrl/⌘ K): its pages, the + menu's actions, the
  * shortcuts, theme, language and signing out. Each task adds its pages and actions (Spend's
  * searches in 93). What is typed can be searched for on Spend (Task 115a's walkthrough: an
  * expense was found nowhere from the palette).

@@ -1,6 +1,6 @@
 # Architecture
 
-How the app is put together and how a request flows through it. The file-by-file map is in [conventions.md](conventions.md); why each choice was made is in [decisions.md](../decisions.md).
+How the app is put together and how a request flows through it. The file-by-file map is in [conventions.md](conventions.md); why each choice was made is in [decisions](../decisions/README.md).
 
 ## The shape
 

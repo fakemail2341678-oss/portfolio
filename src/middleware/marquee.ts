@@ -3,7 +3,7 @@ import { AppError } from "@/lib/errors";
 import { withSession } from "./auth";
 
 /**
- * Marquee's catalogue gate (PLAN 12.5, decision 0234): open to everyone, signed in or
+ * Marquee's catalogue gate (decision 0234): open to everyone, signed in or
  * not. Adds `context.catalog`: TMDB, its cache and the controls (takedowns, settings),
  * with the region and the kids' cap, or null when the catalogue isn't configured.
  * Anonymous calls over HTTP are limited per IP. Every function in src/functions/marquee
@@ -24,7 +24,7 @@ export const withMarqueePublic = createMiddleware({ type: "function" })
 	});
 
 /**
- * Marquee's library gate (PLAN 12.5, decision 0236): anyone with a session, guests
+ * Marquee's library gate (decision 0236): anyone with a session, guests
  * included. Rejects anonymous calls with UNAUTHORIZED, and adds `context.marqueeViewer`:
  * the user and the active profile (the `pd_profile` cookie's, when it names one of
  * theirs, else the default profile, made on the first call `on conflict do nothing`).

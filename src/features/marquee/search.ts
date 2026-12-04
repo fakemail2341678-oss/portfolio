@@ -4,7 +4,7 @@ import { SLUG_MAX, SLUG_PATTERN } from "@/lib/slug";
 import { parseTitleParam } from "./lib/slug";
 
 /**
- * Marquee's URL contract (PLAN 12.5): route files import this, never a form schema (0194).
+ * Marquee's URL contract: route files import this, never a form schema (0194).
  */
 
 /** The hubs at /app/marquee/$hub. */

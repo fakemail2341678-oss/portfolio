@@ -8,7 +8,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/marquee/billboard: a page's slots (PLAN Task 69). */
+/** /admin/marquee/billboard: a page's slots. */
 export const Route = createFileRoute("/_admin/admin/marquee/billboard/")({
 	validateSearch: marqueePageSearch,
 	loader: async ({ context }) => {

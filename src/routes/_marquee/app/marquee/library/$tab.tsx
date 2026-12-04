@@ -6,7 +6,7 @@ import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
 /**
- * /app/marquee/library/{list,favourites,continue,history}: the profile's library (PLAN Task
+ * /app/marquee/library/{list,favourites,continue,history}: the profile's library (Task
  * 67, decision 0240). Private (noindex). An unknown tab is Marquee's 404.
  */
 export const Route = createFileRoute("/_marquee/app/marquee/library/$tab")({

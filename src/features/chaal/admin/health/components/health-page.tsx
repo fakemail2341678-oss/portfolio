@@ -156,7 +156,7 @@ function Cooldowns({ cooldowns }: { cooldowns: ChaalHealth["cooldowns"] }) {
 }
 
 /**
- * /admin/chaal/health (PLAN Task 79, decision 0268): every server's Lichess calls, errors
+ * /admin/chaal/health (decision 0268): every server's Lichess calls, errors
  * and 429s by hour and by endpoint class, the cooldowns running now, the last failed calls,
  * and "Test Lichess". The counts arrive after each call (they're flushed in the background),
  * so a call shows within moments.

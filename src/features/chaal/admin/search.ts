@@ -4,7 +4,7 @@ import { enumParam } from "@/lib/list/params";
 import { connectResultSearch } from "../search";
 
 /**
- * The URL contract of Chaal's admin pages (PLAN Task 79). Route files import from here,
+ * The URL contract of Chaal's admin pages. Route files import from here,
  * never from ./schema.ts (decision 0151).
  */
 

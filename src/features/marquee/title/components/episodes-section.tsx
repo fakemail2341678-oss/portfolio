@@ -327,7 +327,7 @@ function EpisodeList({
 }
 
 /**
- * A series' episodes (PLAN Task 63): the seasons as links (`?season`, specials last),
+ * A series' episodes: the seasons as links (`?season`, specials last),
  * then the season's episodes a page at a time, each opening its sheet (`?episode`).
  * Each has its bar, Play and a watched mark; a season has its bar and mark (Task 64).
  */

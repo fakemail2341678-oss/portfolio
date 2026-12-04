@@ -3,7 +3,7 @@ import { notifyLocal, subscribeLocal } from "../../settings/lib/local";
 import { PUZZLE_IMPORT_MAX, type PuzzleAttempt, puzzleAttemptSchema } from "../schema";
 
 /**
- * Puzzle attempts in this browser, without a session (PLAN Task 80, "a local dashboard";
+ * Puzzle attempts in this browser, without a session ("a local dashboard";
  * decision 0269): one list under `chaal:puzzles`, so "Delete this device's data" finds it
  * with the rest. Read through the server's schema, so a hand-edited entry is skipped, not a
  * crash; every access is wrapped (storage can be full, off or refused). A session imports

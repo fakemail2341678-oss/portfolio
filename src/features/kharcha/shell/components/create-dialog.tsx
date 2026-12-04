@@ -168,7 +168,7 @@ const friendSchema = z.object({
  * "Email them an invite" sends one at once when they have no account yet.
  */
 function AddFriendDialog({ me, userId, onClose }: { me: KharchaMe; userId: string; onClose: () => void }) {
-	// Waits for the server (PLAN 15.6): an invite may be emailed, an address finds whoever has it,
+	// Waits for the server: an invite may be emailed, an address finds whoever has it,
 	// and the name the toast says is theirs then.
 	const add = useCrudMutation(kharchaMutations.addFriend(), {
 		invalidate: [kharchaKeys.user(userId)],

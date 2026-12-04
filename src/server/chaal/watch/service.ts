@@ -27,7 +27,7 @@ import {
 } from "../lichess/schemas";
 
 /**
- * Watch (PLAN Task 82, decision 0272): what the server reads for the pages' first paint,
+ * Watch (decision 0272): what the server reads for the pages' first paint,
  * all public on Lichess, on the public lane through the cache, each checking the `watch`
  * switch. What's live after that (the TV's feeds, a game being played, a round's PGN) the
  * browser reads from Lichess itself, so viewers don't share our server's limits.
@@ -37,10 +37,10 @@ const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 
 const TTL = {
-	/** PLAN 13.5: the TV's channels, and their games' positions with them. */
+	/** The TV's channels, and their games' positions with them. */
 	tv: 5 * SECOND,
 	streamers: MINUTE,
-	/** PLAN 13.5: broadcasts five minutes; what's being played changes sooner. */
+	/** Broadcasts five minutes; what's being played changes sooner. */
 	broadcasts: 5 * MINUTE,
 	live: 20 * SECOND,
 	liveTour: MINUTE,

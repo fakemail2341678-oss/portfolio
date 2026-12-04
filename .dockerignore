@@ -24,3 +24,13 @@ public/chaal/engine
 .taste-skill
 Thumbs.db
 .DS_Store
+# Docs, tests and tooling the image never runs (the build reads none of them; /dev/learn,
+# the only reader of docs/, is refused in a Docker build).
+docs
+tests
+e2e
+.storybook
+.github
+.impeccable
+.vscode
+*.md

@@ -44,8 +44,8 @@ import { asksDuplicates, type CompiledQuery, compileQuery } from "./compile";
 /**
  * Spend (docs/guides/kharcha.md "Spend", Tasks 89 and 93): the expenses the caller is on,
  * outside the trash, matching a query in the search language (decision 0287), on the URL
- * list contract; the amounts that count are their share, a refund against it (PLAN 14.5
- * "Money"). Payments are listed when the query asks (`type:payment`) and never counted as
+ * list contract; the amounts that count are their share, a refund against it.
+ * Payments are listed when the query asks (`type:payment`) and never counted as
  * spending. The same query draws the chart and fills the CSV.
  */
 

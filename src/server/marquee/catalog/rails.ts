@@ -1,5 +1,5 @@
 /**
- * The home's and the hubs' rails (PLAN Task 62, decision 0234): which rails each page
+ * The home's and the hubs' rails (decision 0234): which rails each page
  * has, their first order, and the TMDB request behind each. The admin reorders and hides
  * them (`pd_rail`, `mergedRails` in ../curation.ts, decision 0242).
  *
@@ -34,7 +34,7 @@ export type PageLayout = {
 export const BILLBOARD_SIZE = 5;
 export const AWAITED_RAILS = 2;
 
-/** Anime is TMDB's animation genre in Japanese (PLAN 12.4). */
+/** Anime is TMDB's animation genre in Japanese. */
 const ANIME = { with_genres: 16, with_original_language: "ja" } as const;
 /** Enough votes that a "top rated" or genre rail isn't led by a title three people rated. */
 const RATED = { "vote_count.gte": 200 } as const;

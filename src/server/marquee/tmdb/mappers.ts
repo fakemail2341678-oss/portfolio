@@ -577,7 +577,7 @@ export const nepaliName = (nepali: string, english: string) => {
 	return value && (DEVANAGARI.test(value) || !english.trim()) ? value : english;
 };
 
-/** Blank Nepali text filled in from English: TMDB has almost none (PLAN 12.4). The slug is always English's. */
+/** Blank Nepali text filled in from English: TMDB has almost none. The slug is always English's. */
 export const fillIn = <T extends TitleSummary>(nepali: T, english: T): T => ({
 	...nepali,
 	slug: english.slug,

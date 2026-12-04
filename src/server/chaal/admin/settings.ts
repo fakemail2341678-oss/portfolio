@@ -17,7 +17,7 @@ import { DEFAULT_CHAAL_SETTINGS } from "../controls";
 import type { ChaalAdminServices } from "./context";
 
 /**
- * /admin/chaal/settings (PLAN Task 79, decision 0268): the one `ch_settings` row. The form
+ * /admin/chaal/settings (decision 0268): the one `ch_settings` row. The form
  * saves the switches, connecting, online play, puzzles (Task 80), watch (Task 82), community (Task 83), the defaults, the engine's
  * limits, the banner and the maintenance message from the version it opened at; maintenance itself and the
  * purge are their own writes, so they never make an open form stale. Every write is audited

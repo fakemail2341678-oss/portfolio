@@ -1,6 +1,6 @@
 import { m } from "@/paraglide/messages";
 
-/** TMDB's genre ids, named by our own messages: its Nepali genre names are null (PLAN 12.4). */
+/** TMDB's genre ids, named by our own messages: its Nepali genre names are null. */
 export const GENRE_LABELS: Readonly<Record<number, () => string>> = {
 	12: m.marquee_genre_adventure,
 	14: m.marquee_genre_fantasy,

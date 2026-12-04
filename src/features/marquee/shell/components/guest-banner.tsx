@@ -9,7 +9,7 @@ import { marqueeLinks } from "../../links";
 import { useReturnTo } from "../hooks/use-return-to";
 
 /**
- * Under the top mask for a guest (PLAN 12.5, "Guests"): the day their progress is deleted,
+ * Under the top mask for a guest: the day their progress is deleted,
  * and Marquee's sign-up, which keeps it. The layout's loader read the date, so the line
  * renders on the server whole. It also brings in this browser's progress once a session exists.
  */

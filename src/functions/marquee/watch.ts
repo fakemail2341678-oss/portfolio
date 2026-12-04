@@ -10,7 +10,7 @@ import { locales } from "@/paraglide/runtime";
 import { partyFor, recordPlayback, reportFor, watchFor } from "@/server/marquee/player/service";
 
 /**
- * The watch page's functions (PLAN 12.5, decision 0236): open to everyone, like the
+ * The watch page's functions (decision 0236): open to everyone, like the
  * catalogue, each starting with `withMarqueePublic` (takedowns and the kill switch apply).
  * A playback's measurements and *Report a problem* are writes a visitor without a
  * session can make, so both are rate limited per user or IP.

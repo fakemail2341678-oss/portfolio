@@ -284,7 +284,7 @@ export const REASON_WORDS = {
 	timer: "timer",
 	/** A key handler that is a widget's own keyboard model, not a shortcut. */
 	keys: "keys",
-	/** A raw `useMutation` not yet on the write hook: its class in PLAN 15.6 (`WRITE_CLASSES`). */
+	/** A raw `useMutation` not yet on the write hook: its class (`WRITE_CLASSES`; state.md, "Which writes are optimistic"). */
 	write: "write",
 	/** A `list…` server function under neither contract: a set small by nature (a user's sessions, the roles). */
 	list: "list",
@@ -313,8 +313,8 @@ export const WIDTH_REASONS = {
 } as const;
 
 /**
- * PLAN 15.6's classes of a write (decision 0305), which a raw `useMutation` names in its
- * `// write: <class>` comment, so each layer task knows what to do with it: an `optimistic`
+ * The classes of a write (state.md, "Which writes are optimistic"; decision 0305), which a raw
+ * `useMutation` names in its `// write: <class>` comment, so each layer task knows what to do with it: an `optimistic`
  * one moves to the write hook with a change shown at once; the three exceptions wait for the
  * server (they move to the hook too, as waiting writes). `access` shows at once but stays
  * marked pending until the server confirms.

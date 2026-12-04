@@ -6,7 +6,7 @@ import { ChaalBroadcastsPage } from "@/features/chaal/watch/components/broadcast
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/broadcasts (PLAN Task 82, decision 0272; indexable): Lichess's broadcasts: live,
+ * /app/chaal/broadcasts (decision 0272; indexable): Lichess's broadcasts: live,
  * coming up and past (`?page=`), the official ones (`?view=official`), or a search (`?q=`).
  */
 export const Route = createFileRoute("/_chaal/app/chaal/broadcasts/")({

@@ -1,5 +1,5 @@
 /**
- * Continue watching's rules (PLAN 12.5, "Continue watching rules"; decision 0236). Pure and
+ * Continue watching's rules (decision 0236). Pure and
  * isomorphic: the server applies them to a profile's rows, and the watch page to the
  * progress a browser keeps without a session.
  */

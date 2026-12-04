@@ -4,7 +4,7 @@ import { FILES, isDarkSquare, type PieceCode, placementOf, RANKS, type Square } 
 import { BoardPlate } from "./board-frame";
 
 /**
- * A static diagram of a position (PLAN 13.5, "Kit": `MiniBoard`): drawn on the server, no
+ * A static diagram of a position (`MiniBoard`): drawn on the server, no
  * JavaScript, nothing to load but the piece files. The home's hero uses it (Task 73); the
  * TV, games and studies use it from Task 74 on. It's a printed diagram: squares in the
  * board theme (hatched in "diagram"), the heavy double frame, the coordinates outside it,

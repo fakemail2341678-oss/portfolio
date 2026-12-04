@@ -10,7 +10,7 @@ import { KHARCHA_NAME } from "../../../lib/brand";
 import { kharchaOverviewQueryOptions } from "../../queries";
 
 /**
- * /admin/kharcha (PLAN Task 96, decision 0290): how Kharcha is used, in counts only (0186).
+ * /admin/kharcha (decision 0290): how Kharcha is used, in counts only (0186).
  * People with data and active over 7 and 30 days, then the last 30 days: what was made a
  * day, invites sent and taken, and guests trying it.
  */

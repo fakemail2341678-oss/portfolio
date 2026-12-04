@@ -1,5 +1,5 @@
 /**
- * Kharcha's ledger, as arithmetic (PLAN 14.5 "Money core", decision 0278): who owes whom
+ * Kharcha's ledger, as arithmetic (decision 0278): who owes whom
  * because of one expense or payment, and the balances a set of such debts adds up to.
  * The server writes these rows to `kh_ledger` (src/server/kharcha/ledger.ts) and sums them
  * in SQL; the same functions check it in tests and let the browser patch a balance at once.

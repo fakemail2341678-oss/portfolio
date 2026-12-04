@@ -1,0 +1,385 @@
+# Decisions
+
+Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered**. A new one goes at the bottom of the newest file ([10-after-the-plan.md](10-after-the-plan.md)) with the next free number; then `pnpm docs:index` rewrites the index below (`tests/unit/decisions-index.test.ts` fails when it is behind). Old decisions are a record: never rewrite them; a later decision supersedes an earlier one by naming it.
+
+- [01-core.md](01-core.md): Parts 1–3: the core (Tasks 1–33)
+- [04-portfolio-and-apps.md](04-portfolio-and-apps.md): Part 4: the portfolio and the showcase apps (Tasks 34–45)
+- [05-taskline.md](05-taskline.md): Part 5: Taskline (Tasks 46–58)
+- [06-marquee.md](06-marquee.md): Part 6: Marquee, named Parda then (Tasks 59–70)
+- [07-chaal.md](07-chaal.md): Part 7: Chaal (Tasks 71–85)
+- [08-kharcha.md](08-kharcha.md): Part 8: Kharcha (Tasks 86–97)
+- [09-one-standard.md](09-one-standard.md): Part 9: one standard everywhere, the portfolio and the reviews (Tasks 98–127), and what was decided alongside
+- [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
+
+<details>
+<summary>Index (367 entries)</summary>
+
+- [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
+- [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
+- [0003](01-core.md#0003-scaffold-with-the-official-tanstack-cli-biome-vercel-shadcn-add-ons): Scaffold with the official TanStack CLI (Biome, Vercel, shadcn add-ons)
+- [0004](01-core.md#0004-nitro-is-the-server-build-the-vercel-preset-is-auto-detected): Nitro is the server build; the Vercel preset is auto-detected
+- [0005](01-core.md#0005-only-use-client-warnings-from-dependencies-are-filtered-in-the-nitro-build): Only "use client" warnings from dependencies are filtered in the Nitro build
+- [0006](01-core.md#0006-import-alias-is--not-the-starters-): Import alias is `@/`, not the starter's `#/`
+- [0007](01-core.md#0007-self-hosted-fonts-with-preloads-and-metric-matched-fallbacks): Self-hosted fonts with preloads and metric-matched fallbacks
+- [0008](01-core.md#0008-next-themes-removed-from-the-shadcn-sonner-component): `next-themes` removed from the shadcn Sonner component
+- [0009](01-core.md#0009-tanstack-router-cli-removed-the-route-tree-is-committed): TanStack router CLI removed; the route tree is committed
+- [0010](01-core.md#0010-prettier-remains-only-as-a-transitive-dependency): Prettier remains only as a transitive dependency
+- [0011](01-core.md#0011-when-and-where-env-is-validated): When and where env is validated
+- [0012](01-core.md#0012-client-schema-lives-in-its-own-file-client-env-files-avoid-the-client-name): Client schema lives in its own file; client env files avoid the `*.client.*` name
+- [0013](01-core.md#0013-three-layers-keep-server-only-code-off-the-client): Three layers keep server-only code off the client
+- [0014](01-core.md#0014-env-validation-details): Env validation details
+- [0015](01-core.md#0015-neon-driver-is-node-postgres-tcp-with-a-small-pool-and-attachdatabasepool): Neon driver is node-postgres (TCP) with a small pool and `attachDatabasePool`
+- [0016](01-core.md#0016-drizzle-stable-045x-not-the-10-release-candidate): Drizzle stable 0.45.x, not the 1.0 release candidate
+- [0017](01-core.md#0017-sslmoderequire-is-rewritten-to-verify-full): `sslmode=require` is rewritten to `verify-full`
+- [0018](01-core.md#0018-migrations-use-the-direct-url-and-start-from-an-empty-baseline): Migrations use the direct URL and start from an empty baseline
+- [0019](01-core.md#0019-the-health-check-hides-failure-details-from-clients): The health check hides failure details from clients
+- [0020](01-core.md#0020-paraglide-follows-the-official-tanstack-start-example-options-live-in-paraglideconfigts): Paraglide follows the official TanStack Start example; options live in `paraglide.config.ts`
+- [0021](01-core.md#0021-locale-strategy-is-url-only-for-pages-english-unprefixed-nepali-under-ne): Locale strategy is URL-only for pages; English unprefixed, Nepali under `/ne`
+- [0022](01-core.md#0022-server-functions-receive-the-page-locale-in-a-header): Server functions receive the page locale in a header
+- [0023](01-core.md#0023-the-language-switcher-uses-plain-links-to-localized-urls): The language switcher uses plain links to localized URLs
+- [0024](01-core.md#0024-nepali-formatting-never-uses-icu-ne-data): Nepali formatting never uses ICU `ne` data
+- [0025](01-core.md#0025-dates-render-in-a-fixed-app-time-zone-relative-time-takes-an-explicit-now): Dates render in a fixed app time zone; relative time takes an explicit `now`
+- [0026](01-core.md#0026-devanagari-font-preloads-only-on-nepali-pages-no-preloads-in-dev): Devanagari font preloads only on Nepali pages; no preloads in dev
+- [0027](01-core.md#0027-react-is-split-into-its-own-client-chunk): React is split into its own client chunk
+- [0028](01-core.md#0028-how-no-hydration-warnings-was-verified): How "no hydration warnings" was verified
+- [0029](01-core.md#0029-windows-checkouts-need-a-short-path): Windows checkouts need a short path
+- [0030](01-core.md#0030-tanstack-query-via-the-official-ssr-integration-with-a-60-second-staletime): TanStack Query via the official SSR integration, with a 60-second `staleTime`
+- [0031](01-core.md#0031-one-apperror-shape-normalised-by-middleware-and-serialised-with-an-adapter): One `AppError` shape, normalised by middleware and serialised with an adapter
+- [0032](01-core.md#0032-zodinput-instead-of-passing-zod-schemas-straight-to-inputvalidator): `zodInput()` instead of passing Zod schemas straight to `inputValidator`
+- [0033](01-core.md#0033-middleware-lives-in-srcmiddleware-not-srcservermiddleware): Middleware lives in `src/middleware/`, not `src/server/middleware/`
+- [0034](01-core.md#0034-csrf-protection-for-server-functions): CSRF protection for server functions
+- [0035](01-core.md#0035-layout-routes-guards-and-the-session-slot): Layout routes, guards and the session slot
+- [0036](01-core.md#0036-stack-is-the-phase-5-reference-page): `/stack` is the Phase 5 reference page
+- [0037](01-core.md#0037-email-provider-selection-and-fail-fast-in-production): Email provider selection and fail-fast in production
+- [0038](01-core.md#0038-react-email-6-rendered-in-an-explicit-locale): React Email 6, rendered in an explicit locale
+- [0039](01-core.md#0039-the-email-preview-is-a-vite-dev-server-middleware-not-an-app-route): The email preview is a Vite dev-server middleware, not an app route
+- [0040](01-core.md#0040-better-auth-configuration): Better Auth configuration
+- [0041](01-core.md#0041-auth-emails-are-sent-in-the-users-language-in-the-background): Auth emails are sent in the user's language, in the background
+- [0042](01-core.md#0042-email-change-notice-to-the-old-address): Email-change notice to the old address
+- [0043](01-core.md#0043-session-in-the-router-context-via-tanstack-query-admin-checked-on-the-server): Session in the router context via TanStack Query; admin checked on the server
+- [0044](01-core.md#0044-apperror-status-codes-survive-ssr): AppError status codes survive SSR
+- [0045](01-core.md#0045-rate-limits-keyed-by-a-trusted-client-ip): Rate limits keyed by a trusted client IP
+- [0046](01-core.md#0046-auth-pages-and-placement): Auth pages and placement
+- [0047](01-core.md#0047-the-admin-seed-wraps-better-auths-create-admin): The admin seed wraps Better Auth's `create-admin`
+- [0048](01-core.md#0048-better-auths-env-name-appears-in-the-client-bundle): Better Auth's env *name* appears in the client bundle
+- [0049](01-core.md#0049-local-e2e-database-must-be-utf-8): Local e2e database must be UTF-8
+- [0050](01-core.md#0050-form-system-built-on-tanstack-form-composition-and-shadcn-field): Form system built on TanStack Form composition and shadcn Field
+- [0051](01-core.md#0051-when-errors-appear-and-formvalidators): When errors appear, and `formValidators()`
+- [0052](01-core.md#0052-formerrorsummary-focuses-itself-submitbutton-never-blocks): FormErrorSummary focuses itself; SubmitButton never blocks
+- [0053](01-core.md#0053-validation-helpers-return-localized-messages-at-validation-time): Validation helpers return localized messages at validation time
+- [0054](01-core.md#0054-number-and-currency-inputs-keep-a-draft-string): Number and currency inputs keep a draft string
+- [0055](01-core.md#0055-local-changes-to-shadcn-components): Local changes to shadcn components
+- [0056](01-core.md#0056-component-tests-run-in-jsdom-with-a-shared-harness): Component tests run in jsdom with a shared harness
+- [0057](01-core.md#0057-phone-numbers-are-stored-as-e164-with-a-separate-country-picker): Phone numbers are stored as E.164 with a separate country picker
+- [0058](01-core.md#0058-date-fields-store-calendar-dates-as-strings): Date fields store calendar dates as strings
+- [0059](01-core.md#0059-rich-text-loads-only-in-the-browser-behind-a-placeholder-of-the-same-size): Rich text loads only in the browser, behind a placeholder of the same size
+- [0060](01-core.md#0060-sanitizing-rich-text-on-the-server-with-a-safehtml-brand): Sanitizing rich text on the server, with a SafeHtml brand
+- [0061](01-core.md#0061-the-dev-only-showcase-is-a-real-route-dropped-from-production-builds): The dev-only showcase is a real route, dropped from production builds
+- [0062](01-core.md#0062-file-fields-use-the-native-input-plus-drag-and-drop-and-validate-in-the-schema): File fields use the native input plus drag-and-drop, and validate in the schema
+- [0063](01-core.md#0063-mustaccept-takes-a-boolean-input): `mustAccept()` takes a boolean input
+- [0064](01-core.md#0064-when-to-use-tanstack-db-query-or-store-and-the-rest): When to use TanStack DB, Query or Store, and the rest
+- [0065](01-core.md#0065-preferences-live-in-cookies-with-one-store-per-router): Preferences live in cookies, with one store per router
+- [0066](01-core.md#0066-tanstack-db-uses-the-official-router-integration-and-has-its-own-chunk): TanStack DB uses the official router integration and has its own chunk
+- [0067](01-core.md#0067-uploaded-images-are-stored-in-postgres-and-served-by-a-nitro-route): Uploaded images are stored in Postgres and served by a Nitro route
+- [0068](01-core.md#0068-the-admin-list-is-url-driven-query-owns-ssr-and-a-db-collection-owns-optimism): The admin list is URL-driven; Query owns SSR and a DB collection owns optimism
+- [0069](01-core.md#0069-server-functions-use-validator-and-report-field-errors-the-form-can-show): Server functions use `.validator()` and report field errors the form can show
+- [0070](01-core.md#0070-testing-data-access-against-pglite-and-how-admin-only-access-is-verified): Testing data access against PGlite, and how admin-only access is verified
+- [0071](01-core.md#0071-seo-tags-come-from-one-helper-and-a-required-vite_site_url): SEO tags come from one helper and a required `VITE_SITE_URL`
+- [0072](01-core.md#0072-public-reads-are-a-separate-published-only-path): Public reads are a separate, published-only path
+- [0073](01-core.md#0073-sentry-via-sentrytanstackstart-react-1140-beta-pinned-off-without-a-dsn): Sentry via `@sentry/tanstackstart-react` 11.4.0 (beta, pinned), off without a DSN
+- [0074](01-core.md#0074-posthog-is-opt-in-consent-is-a-cookie-and-posthog-js-loads-only-after-yes): PostHog is opt-in; consent is a cookie, and posthog-js loads only after "yes"
+- [0075](01-core.md#0075-feature-flags-are-evaluated-on-the-server-and-shipped-with-the-page): Feature flags are evaluated on the server and shipped with the page
+- [0076](01-core.md#0076-csp-and-ad-blockers-deferred-to-task-16): CSP and ad blockers (deferred to Task 16)
+- [0077](01-core.md#0077-storybook-has-its-own-vite-config-and-replaces-server-modules-wholesale): Storybook has its own Vite config and replaces server modules wholesale
+- [0078](01-core.md#0078-stories-are-tests-two-browser-passes-a11y-violations-fail): Stories are tests: two browser passes, a11y violations fail
+- [0079](01-core.md#0079-accessibility-fixes-found-by-the-stories): Accessibility fixes found by the stories
+- [0080](01-core.md#0080-server-function-logic-lives-in-plain-functions-coverage-is-reported-per-area): Server-function logic lives in plain functions; coverage is reported per area
+- [0081](01-core.md#0081-security-headers-static-headers-via-nitro-a-per-request-csp-nonce-via-start-middleware): Security headers: static headers via Nitro, a per-request CSP nonce via Start middleware
+- [0082](01-core.md#0082-final-review-fixes-accessibility-responsiveness-layout-stability): Final review fixes (accessibility, responsiveness, layout stability)
+- [0083](01-core.md#0083-breadcrumbs-come-from-route-staticdata-labels-resolved-at-render-time): Breadcrumbs come from route `staticData`, labels resolved at render time
+- [0084](01-core.md#0084-one-list-contract-shared-by-url-server-function-and-repository): One list contract, shared by URL, server function and repository
+- [0085](01-core.md#0085-reusable-page-building-blocks-feature-code-is-columns-filters-and-actions): Reusable page building blocks; feature code is columns, filters and actions
+- [0086](01-core.md#0086-zod-resolves-to-a-configured-module-jitless-before-any-schema-exists): `zod` resolves to a configured module (jitless before any schema exists)
+- [0087](01-core.md#0087-story-tests-need-no-setup-file-unused-messages-fail-the-build): Story tests need no setup file; unused messages fail the build
+- [0088](01-core.md#0088-filters-are-one-get-form-of-native-controls-arrays-are-repeated-keys): Filters are one GET form of native controls; arrays are repeated keys
+- [0089](01-core.md#0089-search-driven-lists-keep-showing-results-while-new-ones-load): Search-driven lists keep showing results while new ones load
+- [0090](01-core.md#0090-the-admin-guard-checks-the-server-when-entering-the-area-not-on-every-inner-navigation): The admin guard checks the server when entering the area, not on every inner navigation
+- [0091](01-core.md#0091-route-masking-for-the-edit-dialog-and-quick-view-masked-links-always-unmask-on-reload): Route masking for the edit dialog and quick view; masked links always unmask on reload
+- [0092](01-core.md#0092-path-params-are-validated-by-the-route-paramsparse-not-in-loaders): Path params are validated by the route (`params.parse`), not in loaders
+- [0093](01-core.md#0093-date-filters-are-calendar-days-in-the-app-time-zone-compared-as-instants): Date filters are calendar days in the app time zone, compared as instants
+- [0094](01-core.md#0094-roles-and-permissions-live-in-app-tables-better-auth-keeps-identity-sessions-and-the-admin-flag): Roles and permissions live in app tables; Better Auth keeps identity, sessions and the admin flag
+- [0095](01-core.md#0095-every-server-function-names-its-permission-pages-guard-by-permission-the-ui-only-hides): Every server function names its permission; pages guard by permission; the UI only hides
+- [0096](01-core.md#0096-rules-against-self-escalation-and-lockout): Rules against self-escalation and lockout
+- [0097](01-core.md#0097-the-permission-matrix-saves-each-change-optimistically-and-rolls-back-on-refusal): The permission matrix saves each change optimistically and rolls back on refusal
+- [0098](01-core.md#0098-attachments-signed-direct-uploads-to-cloudinary-verified-on-the-server): Attachments: signed direct uploads to Cloudinary, verified on the server
+- [0099](01-core.md#0099-the-image-editor-is-a-feature-field-concurrent-uploads-append-atomically): The image editor is a feature field; concurrent uploads append atomically
+- [0100](01-core.md#0100-every-page-is-indexable-through-seo-or-private-through-noindex-a-test-checks-every-route): Every page is indexable through seo() or private through noindex; a test checks every route
+- [0101](01-core.md#0101-the-sitemap-robotstxt-and-manifest-are-built-from-the-same-data-as-the-pages-the-manifest-is-a-nitro-route): The sitemap, robots.txt and manifest are built from the same data as the pages; the manifest is a Nitro route
+- [0102](01-core.md#0102-json-ld-is-typed-with-schema-dts-and-emitted-through-route-heads-items-are-products): JSON-LD is typed with schema-dts and emitted through route heads; items are Products
+- [0103](01-core.md#0103-module-examples-are-dev-only-routes-over-in-memory-data-guarded-by-one-layout): Module examples are dev-only routes over in-memory data, guarded by one layout
+- [0104](01-core.md#0104-forms-handled-in-javascript-use-methodpost): Forms handled in JavaScript use method="post"
+- [0105](01-core.md#0105-sections-can-opt-out-of-the-app-header-with-staticdatachrome): Sections can opt out of the app header with staticData.chrome
+- [0106](01-core.md#0106-portfolio-content-sits-behind-a-portfoliosource-port-the-demo-adapter-lazy-loads-fixtures): Portfolio content sits behind a PortfolioSource port; the demo adapter lazy-loads fixtures
+- [0107](01-core.md#0107-portfolio-content-is-localized-in-the-data--en-ne--ui-chrome-in-paraglide): Portfolio content is localized in the data ({ en, ne }), UI chrome in Paraglide
+- [0108](01-core.md#0108-the-portfolios-design-system-is-scoped-under-portfolio-generated-art-fonts-pinned-to-an-optical-size): The portfolio's design system is scoped under .portfolio; generated art; fonts pinned to an optical size
+- [0109](01-core.md#0109-portfolio-motion-is-css-only-scroll-driven-animations-clip-path-reveals-and-view-transitions): Portfolio motion is CSS only: scroll-driven animations, clip-path reveals and View Transitions
+- [0110](01-core.md#0110-the-portfolio-is-dressed-as-dhaka-cloth-anek-type-generated-weaves-no-house-style-defaults): The portfolio is dressed as Dhaka cloth: Anek type, generated weaves, no house-style defaults
+- [0111](01-core.md#0111-loaders-read-through-ensurequery-not-the-deprecated-ensurequerydata): Loaders read through ensureQuery(), not the deprecated ensureQueryData
+- [0112](01-core.md#0112-better-auths-admin-endpoints-are-disabled-over-http): Better Auth's admin endpoints are disabled over HTTP
+- [0113](01-core.md#0113-expired-sessions-are-handled-by-a-global-client-middleware-not-an-http-interceptor): Expired sessions are handled by a global client middleware, not an HTTP interceptor
+- [0114](01-core.md#0114-session-tokens-stay-on-the-server-the-account-page-revokes-sessions-by-id): Session tokens stay on the server; the account page revokes sessions by id
+- [0115](01-core.md#0115-the-last-admin-guard-locks-the-admin-rows-inside-the-changes-transaction): The last-admin guard locks the admin rows inside the change's transaction
+- [0116](01-core.md#0116-list-pages-share-uselistpage-and-tablelistinput): List pages share useListPage() and tableListInput()
+- [0117](01-core.md#0117-every-server-function-file-is-declared-in-the-guard-test-demo-data-is-a-seeded-script): Every server function file is declared in the guard test; demo data is a seeded script
+- [0118](01-core.md#0118-knip-guards-against-dead-code-cn-date-fns-and-dbpush-removed): Knip guards against dead code; cn, date-fns and db:push removed
+- [0119](01-core.md#0119-version-pinning-caret-by-default-exact-only-with-a-reason): Version pinning: caret by default, exact only with a reason
+- [0120](01-core.md#0120-ci-on-github-actions-git-hooks-with-lefthook-dependabot-for-updates): CI on GitHub Actions, git hooks with lefthook, Dependabot for updates
+- [0121](01-core.md#0121-the-browser-review-is-a-playwright-suite-against-a-harnessed-production-server): The browser review is a Playwright suite against a harnessed production server
+- [0122](01-core.md#0122-edits-carry-the-version-they-started-from-a-stale-save-is-a-conflict): Edits carry the version they started from; a stale save is a CONFLICT
+- [0123](01-core.md#0123-one-request-id-per-request-kept-in-asynclocalstorage-by-the-server-entry): One request id per request, kept in AsyncLocalStorage by the server entry
+- [0124](01-core.md#0124-get-apihealth-for-monitors-the-health-page-stays-for-people): GET /api/health for monitors; the /health page stays for people
+- [0125](01-core.md#0125-idempotency-keys-are-a-recipe-not-core): Idempotency keys are a recipe, not core
+- [0126](01-core.md#0126-two-factor-is-totp-with-backup-codes-admins-can-be-required-to-use-it): Two-factor is TOTP with backup codes; admins can be required to use it
+- [0127](01-core.md#0127-breached-passwords-are-refused-through-have-i-been-pwned-on-by-default): Breached passwords are refused through Have I Been Pwned, on by default
+- [0128](01-core.md#0128-turnstile-on-the-endpoints-that-send-email-or-create-accounts-plus-a-honeypot): Turnstile on the endpoints that send email or create accounts, plus a honeypot
+- [0129](01-core.md#0129-account-deletion-always-takes-an-emailed-link-the-export-is-a-json-download): Account deletion always takes an emailed link; the export is a JSON download
+- [0130](01-core.md#0130-linked-accounts-add-a-password-link-and-unlink-google-never-the-last-way-in): Linked accounts: add a password, link and unlink Google, never the last way in
+- [0131](01-core.md#0131-last-login-method-and-passkeys-are-recipes): Last login method and passkeys are recipes
+- [0132](01-core.md#0132-admin-actions-are-audited-in-the-same-transaction-as-the-change): Admin actions are audited in the same transaction as the change
+- [0133](01-core.md#0133-inviting-a-user-creates-the-account-and-emails-a-long-lived-reset-token): Inviting a user creates the account and emails a long-lived reset token
+- [0134](01-core.md#0134-impersonation-is-admin-only-audited-and-cant-change-the-account): Impersonation is admin-only, audited, and can't change the account
+- [0135](01-core.md#0135-better-auths-role--admin-stays-the-superuser-flag): Better Auth's `role = "admin"` stays the superuser flag
+- [0136](01-core.md#0136-the-react-compiler-runs-on-client-builds-through-babel): The React Compiler runs on client builds, through Babel
+- [0137](01-core.md#0137-a-skip-link-on-every-page-reduced-motion-finishes-animations-at-once): A skip link on every page; reduced motion finishes animations at once
+- [0138](01-core.md#0138-real-user-web-vitals-go-to-posthog-after-consent): Real-user Web Vitals go to PostHog, after consent
+- [0139](01-core.md#0139-csp-violations-are-reported-to-apicsp-report-and-forwarded-to-sentry): CSP violations are reported to /api/csp-report and forwarded to Sentry
+- [0140](01-core.md#0140-the-admin-command-palette-and-view-transitions-are-a-recipe): The admin command palette and view transitions are a recipe
+- [0141](01-core.md#0141-pnpm-newfeature-generates-an-admin-crud-section-from-templates-and-marker-lines): `pnpm new:feature` generates an admin CRUD section from templates and marker lines
+- [0142](01-core.md#0142-pnpm-strip-demo-removes-the-demo-by-file-list-markers-and-unused-messages): `pnpm strip-demo` removes the demo by file list, markers and unused messages
+- [0143](01-core.md#0143-routes-stay-thin-claudemd-keeps-only-the-pitfalls-that-apply-everywhere): Routes stay thin; CLAUDE.md keeps only the pitfalls that apply everywhere
+- [0144](01-core.md#0144-two-part-3-bugs-found-by-the-e2e-suite): Two Part 3 bugs found by the e2e suite
+- [0145](01-core.md#0145-background-jobs-and-cursor-pagination-are-recipes): Background jobs and cursor pagination are recipes
+- [0146](01-core.md#0146-server-function-rate-limits-are-stored-in-better-auths-rate_limit-table): Server-function rate limits are stored in Better Auth's `rate_limit` table
+- [0147](01-core.md#0147-public-page-caching-is-a-header-helper-not-a-default): Public-page caching is a header helper, not a default
+- [0148](01-core.md#0148-contact-form-avatar-upload-and-list-extras-are-examples-to-copy): Contact form, avatar upload and list extras are examples to copy
+- [0149](01-core.md#0149-pnpm-devoffline-runs-on-in-memory-pglite-with-every-outside-service-off): `pnpm dev:offline` runs on in-memory PGlite with every outside service off
+- [0150](01-core.md#0150-preview-branches-changelog-checks-organizations-and-billing-are-documented-not-wired): Preview branches, changelog checks, organizations and billing are documented, not wired
+- [0151](01-core.md#0151-every-pages-javascript-has-a-budget-and-route-options-stay-light): Every page's JavaScript has a budget, and route options stay light
+- [0152](01-core.md#0152-browser-sentry-loads-after-the-entry-chunk): Browser Sentry loads after the entry chunk
+- [0153](01-core.md#0153-the-session-is-resolved-once-per-request): The session is resolved once per request
+- [0154](01-core.md#0154-feature-flags-never-wait-more-than-300-ms): Feature flags never wait more than 300 ms
+- [0155](01-core.md#0155-dev-speed-one-message-module-per-locale-babel-only-on-our-code-a-local-database): Dev speed: one message module per locale, Babel only on our code, a local database
+- [0156](01-core.md#0156-pnpm-setuplocal-and-pnpm-diagnose): `pnpm setup:local` and `pnpm diagnose`
+- [0157](01-core.md#0157-inlang-cli-for-machine-translation-and-checks-plugins-load-from-node_modules): inlang CLI for machine translation and checks; plugins load from node_modules
+- [0158](01-core.md#0158-srclib-is-grouped-by-area-and-biome-enforces-the-import-boundaries): `src/lib` is grouped by area, and Biome enforces the import boundaries
+- [0159](01-core.md#0159-tests-start-from-one-migrated-pglite-database-per-run): Tests start from one migrated PGlite database per run
+- [0160](04-portfolio-and-apps.md#0160-postgres-image-storage-from-part-1-is-dropped): Postgres image storage from Part 1 is dropped
+- [0161](04-portfolio-and-apps.md#0161-the-portfolio-is-the-site-at--each-layout-renders-its-own-header-sections-can-skip-the-session): The portfolio is the site at `/`; each layout renders its own header; sections can skip the session
+- [0162](04-portfolio-and-apps.md#0162-dev-pages-exist-in-dev-and-in-e2e-builds-dev_routes-a-production-deploy-refuses-the-flag): `/dev` pages exist in dev and in e2e builds (`DEV_ROUTES`); a production deploy refuses the flag
+- [0163](04-portfolio-and-apps.md#0163-pnpm-strip-demo-removes-layers-portfolio-apps-by-data-lists-and-markers-the-core-stays): `pnpm strip-demo` removes layers (portfolio, apps) by data lists and markers; the core stays
+- [0164](04-portfolio-and-apps.md#0164-graphite-layered-oklch-tokens-accent-radius-and-density-presets-on-html-contrast-tested): "Graphite": layered oklch tokens, accent, radius and density presets on `<html>`, contrast tested
+- [0165](04-portfolio-and-apps.md#0165-the-command-palette-is-part-of-the-admin-shell): The command palette is part of the admin shell
+- [0166](04-portfolio-and-apps.md#0166-the-admin-dashboard-reads-one-server-function-filtered-by-permission): The admin dashboard reads one server function, filtered by permission
+- [0168](04-portfolio-and-apps.md#0168-the-admin-component-kit-heavy-fields-arent-registered-dialogs-load-on-click-confirms-are-a-promise): The admin component kit: heavy fields aren't registered, dialogs load on click, confirms are a promise
+- [0169](04-portfolio-and-apps.md#0169-datatable-v2-runs-on-tanstack-table-v9-in-manual-mode): DataTable v2 runs on TanStack Table v9, in manual mode
+- [0170](04-portfolio-and-apps.md#0170-sortable-lists-use-dnd-kitreact-pinned-exactly-plus-alt--arrows): Sortable lists use `@dnd-kit/react`, pinned exactly, plus Alt + arrows
+- [0171](04-portfolio-and-apps.md#0171-charts-recharts-3-loaded-on-demand-into-a-fixed-size-frame-with-a-data-table-for-screen-readers): Charts: Recharts 3 loaded on demand into a fixed-size frame, with a data table for screen readers
+- [0172](04-portfolio-and-apps.md#0172-slugs-are-linked-to-their-source-checked-as-you-type-and-a-submit-waits-for-async-validation): Slugs are linked to their source, checked as you type, and a submit waits for async validation
+- [0173](04-portfolio-and-apps.md#0173-the-crud-standard-one-shape-shared-helpers-on-both-sides-every-section-on-it): The CRUD standard: one shape, shared helpers on both sides, every section on it
+- [0174](04-portfolio-and-apps.md#0174-admin-crud-writes-use-query-mutations-tanstack-db-is-for-client-first-apps): Admin CRUD writes use Query mutations; TanStack DB is for client-first apps
+- [0175](04-portfolio-and-apps.md#0175-pnpm-newfeature-v2-the-standards-shape---public-and---localized-and-a-clean-tree): `pnpm new:feature` v2: the standard's shape, `--public` and `--localized`, and a clean tree
+- [0176](04-portfolio-and-apps.md#0176-the-portfolios-content-lives-in-the-database-edited-in-the-admin-read-through-public-server-functions): The portfolio's content lives in the database, edited in the admin, read through public server functions
+- [0177](04-portfolio-and-apps.md#0177-a-media-library-items-reference-library-attachments-by-id-alt-text-in-both-languages): A media library: items reference library attachments by id; alt text in both languages
+- [0178](04-portfolio-and-apps.md#0178-missing-nepali-falls-back-to-english-marked-langen-on-the-record-or-block): Missing Nepali falls back to English, marked `lang="en"` on the record or block
+- [0179](04-portfolio-and-apps.md#0179-the-portfolio-is-himal-the-himalaya-from-kathmandu-printed-in-altitude-layers-in-fields-of-colour): The portfolio is "Himal": the Himalaya from Kathmandu, printed in altitude layers, in fields of colour
+- [0180](04-portfolio-and-apps.md#0180-the-generated-mountains-seeded-peaks-marching-squares-stacked-sheets-the-same-markup-everywhere): The generated mountains: seeded peaks, marching squares, stacked sheets, the same markup everywhere
+- [0181](04-portfolio-and-apps.md#0181-portfolio-motion-stays-css-plus-a-1-kb-pointer-drift-no-motion-library): Portfolio motion stays CSS, plus a 1 kB pointer drift (no Motion library)
+- [0182](04-portfolio-and-apps.md#0182-kathmandu-at-this-hour-the-sky-from-the-suns-real-position-hydrated-from-the-servers-read-time): "Kathmandu at this hour": the sky from the sun's real position, hydrated from the server's read time
+- [0183](04-portfolio-and-apps.md#0183-archival-pictures-public-domain-credited-printed-in-the-pages-two-inks): Archival pictures: public domain, credited, printed in the page's two inks
+- [0184](04-portfolio-and-apps.md#0184-eczar-for-display-in-both-scripts-preloaded-with-measured-fallbacks-per-weight): Eczar for display in both scripts, preloaded, with measured fallbacks per weight
+- [0185](04-portfolio-and-apps.md#0185-guest-sessions-better-auths-anonymous-plugin-no-permissions-refused-everywhere-an-account-is-needed): Guest sessions: Better Auth's anonymous plugin, no permissions, refused everywhere an account is needed
+- [0186](04-portfolio-and-apps.md#0186-guest-data-sample-rows-on-start-moved-to-the-account-on-sign-up-or-sign-in-deleted-after-7-days): Guest data: sample rows on start, moved to the account on sign-up or sign-in, deleted after 7 days
+- [0187](04-portfolio-and-apps.md#0187-the-showcase-apps-a-registry-in-two-halves-an-_apps-frame-every-row-owned): The showcase apps: a registry in two halves, an `_apps` frame, every row owned
+- [0188](04-portfolio-and-apps.md#0188-kanban-fractional-positions-moves-by-pointer-or-keyboard-optimistic-in-tanstack-db): Kanban: fractional positions, moves by pointer or keyboard, optimistic in TanStack DB
+- [0189](04-portfolio-and-apps.md#0189-tanstack-db-loads-only-with-the-pages-that-use-it): TanStack DB loads only with the pages that use it
+- [0190](04-portfolio-and-apps.md#0190-notes-full-text-search-with-the-simple-configuration-app-uploads-revocable-share-links): Notes: full-text search with the `simple` configuration, app uploads, revocable share links
+- [0191](04-portfolio-and-apps.md#0191-links-a-redirect-route-with-request-middleware-clicks-without-ips-moderation): Links: a redirect route with request middleware, clicks without IPs, moderation
+- [0192](04-portfolio-and-apps.md#0192-expenses-minor-units-per-currency-budgets-per-month-a-csv-import-that-runs-once): Expenses: minor units per currency, budgets per month, a CSV import that runs once
+- [0193](04-portfolio-and-apps.md#0193-habits-streaks-on-calendar-days-in-kathmandu-a-server-drawn-heatmap-optimistic-check-ins): Habits: streaks on calendar days in Kathmandu, a server-drawn heatmap, optimistic check-ins
+- [0194](04-portfolio-and-apps.md#0194-a-routes-loader-imports-its-queries-on-demand): A route's loader imports its queries on demand
+- [0195](04-portfolio-and-apps.md#0195-forms-field-definitions-as-data-one-schema-for-both-sides-a-public-page-outside-the-sections): Forms: field definitions as data, one schema for both sides, a public page outside the sections
+- [0196](04-portfolio-and-apps.md#0196-every-form-clears-a-fields-stale-errors-when-it-changes): Every form clears a field's stale errors when it changes
+- [0197](04-portfolio-and-apps.md#0197-every-route-loader-imports-its-queries-on-demand): Every route loader imports its queries on demand
+- [0198](04-portfolio-and-apps.md#0198-paraglides-cli-is-told-the-output-structure): Paraglide's CLI is told the output structure
+- [0199](04-portfolio-and-apps.md#0199-app-quotas-are-checked-under-a-transaction-scoped-advisory-lock): App quotas are checked under a transaction-scoped advisory lock
+- [0200](04-portfolio-and-apps.md#0200-part-4-measured-task-45): Part 4 measured (Task 45)
+- [0201](04-portfolio-and-apps.md#0201-loading-states-in-every-section-guest-sign-ins-per-address-and-the-home-pages-first-layout): Loading states in every section, guest sign-ins per address, and the home page's first layout
+- [0202](04-portfolio-and-apps.md#0202-nitro-30261029-rc-h3-208-and-dev-servers-start-on-per-locale-messages): Nitro 3.0.261029-rc (h3 2.0.8), and dev servers start on per-locale messages
+- [0203](05-taskline.md#0203-taskline-one-team-workspace-and-a-sandbox-per-user-in-a-layer-of-its-own): Taskline: one team workspace and a sandbox per user, in a layer of its own
+- [0204](05-taskline.md#0204-tasklines-access-one-resolver-not-found-for-what-you-cant-see-forbidden-for-what-you-can): Taskline's access: one resolver, not found for what you can't see, forbidden for what you can
+- [0205](05-taskline.md#0205-tasklines-history-is-its-own-activity-log-rev-for-freshness-version-for-forms): Taskline's history is its own activity log; `rev` for freshness, `version` for forms
+- [0206](05-taskline.md#0206-lockquota-moves-to-core): `lockQuota` moves to core
+- [0207](05-taskline.md#0207-tasklines-members-are-the-identity-for-assignment-and-history): Taskline's members are the identity for assignment and history
+- [0208](05-taskline.md#0208-taskline-is-a-standalone-section-its-own-frame-brand-auth-pages-and-manifest-in-the-same-app): Taskline is a standalone section: its own frame, brand, auth pages and manifest, in the same app
+- [0209](05-taskline.md#0209-open-taskline-pages-poll-the-projects-rev-no-websockets): Open Taskline pages poll the project's `rev`; no websockets
+- [0210](05-taskline.md#0210-kanbans-boards-became-taskline-projects-by-migration-with-the-same-ids-and-its-addresses-redirect): Kanban's boards became Taskline projects by migration, with the same ids, and its addresses redirect
+- [0211](05-taskline.md#0211-tasklines-views-one-project-query-a-board-over-a-db-collection-a-list-on-the-list-contract-the-task-as-a-masked-sheet): Taskline's views: one project query, a board over a DB collection, a list on the list contract, the task as a masked sheet
+- [0212](05-taskline.md#0212-tasklines-team-is-its-own-list-invitations-join-on-the-first-verified-sign-in): Taskline's team is its own list; invitations join on the first verified sign-in
+- [0213](05-taskline.md#0213-the-admin-acts-through-the-apps-services-deleted-keys-are-retired-workflows-and-task-types-are-workspace-settings): The admin acts through the app's services; deleted keys are retired; workflows and task types are workspace settings
+- [0214](05-taskline.md#0214-tasklines-notifications-written-in-the-changes-transaction-emailed-at-once-coalesced-or-in-a-daily-digest): Taskline's notifications: written in the change's transaction, emailed at once (coalesced) or in a daily digest
+- [0215](05-taskline.md#0215-finding-things-in-taskline-a-calendar-over-the-boards-collection-saved-views-per-member-prefix-search-the-csv-import): Finding things in Taskline: a calendar over the board's collection, saved views per member, prefix search, the CSV import
+- [0216](05-taskline.md#0216-tasklines-sprints-one-active-per-project-a-rank-across-the-project-daily-snapshots-for-the-burndown): Taskline's sprints: one active per project, a rank across the project, daily snapshots for the burndown
+- [0217](05-taskline.md#0217-the-bundle-budget-counts-what-every-page-loads-not-only-what-it-preloads): The bundle budget counts what every page loads, not only what it preloads
+- [0218](05-taskline.md#0218-tasklines-time-entries-per-member-one-timer-per-person-stamped-by-the-server-cells-that-rewrite-the-fewest-entries-a-lock-date-nobody-passes): Taskline's time: entries per member, one timer per person stamped by the server, cells that rewrite the fewest entries, a lock date nobody passes
+- [0219](05-taskline.md#0219-tasklines-timeline-dependencies-across-a-workspaces-projects-without-loops-a-blocker-counts-while-open-the-completion-rule-refuses-completing-only-the-gantt-as-svg-with-buttons-for-bars): Taskline's timeline: dependencies across a workspace's projects without loops, a blocker counts while open, the completion rule refuses completing only, the Gantt as SVG with buttons for bars
+- [0220](05-taskline.md#0220-tasklines-custom-fields-definitions-per-scope-values-in-jsonb-checked-against-them-options-by-id-required-means-before-its-completed): Taskline's custom fields: definitions per scope, values in jsonb checked against them, options by id, required means "before it's completed"
+- [0221](05-taskline.md#0221-tasklines-automations-in-the-changes-transaction-a-savepoint-per-rule-no-chaining-recurring-tasks-move-their-rule-from-task-to-task): Taskline's automations: in the change's transaction, a savepoint per rule, no chaining; recurring tasks move their rule from task to task
+- [0222](05-taskline.md#0222-the-typecheck-runs-tsc-with-a-4-gb-heap): The typecheck runs tsc with a 4 GB heap
+- [0223](05-taskline.md#0223-claudemd-holds-only-what-most-tasks-need): CLAUDE.md holds only what most tasks need
+- [0224](05-taskline.md#0224-tasklines-templates-one-definition-with-local-ids-built-ins-in-code-edited-as-json): Taskline's templates: one definition with local ids, built-ins in code, edited as JSON
+- [0225](05-taskline.md#0225-tasklines-reports-computed-from-live-tasks-and-the-activity-log-updates-set-the-health): Taskline's reports: computed from live tasks and the activity log; updates set the health
+- [0226](05-taskline.md#0226-part-5-reviewed-what-changed-and-what-stayed): Part 5 reviewed: what changed and what stayed
+- [0227](05-taskline.md#0227-part-5-measured-task-58): Part 5 measured (Task 58)
+- [0228](06-marquee.md#0228-parda-is-a-layer-its-playback-starts-as-a-placeholder): Parda is a layer; its playback starts as a placeholder
+- [0229](06-marquee.md#0229-tmdb-behind-one-client-one-cache-and-one-service): TMDB behind one client, one cache and one service
+- [0230](06-marquee.md#0230-sources-as-data-adapters-as-code-a-frame-only-csp): Sources as data, adapters as code, a frame-only CSP
+- [0231](06-marquee.md#0231-no-sandbox-decision-is-taken-yet): No sandbox decision is taken yet
+- [0232](06-marquee.md#0232-pardas-look-is-masking-dark-by-default-and-a-section-can-resolve-its-own-theme): Parda's look is "Masking", dark by default, and a section can resolve its own theme
+- [0233](06-marquee.md#0233-pardas-frame-and-media-kit): Parda's frame and media kit
+- [0234](06-marquee.md#0234-pardas-home-and-hubs-the-catalogue-gate-and-a-title-page-stub): Parda's home and hubs, the catalogue gate, and a title page stub
+- [0235](06-marquee.md#0235-pardas-title-credits-person-and-collection-pages): Parda's title, credits, person and collection pages
+- [0236](06-marquee.md#0236-pardas-player-progress-and-continue-watching): Parda's player, progress and Continue watching
+- [0237](06-marquee.md#0237-pardas-admin-i-sources-takedowns-reports-and-settings): Parda's admin I: sources, takedowns, reports and settings
+- [0238](06-marquee.md#0238-parda-ranks-its-sources-from-viewers-and-a-daily-probe): Parda ranks its sources from viewers and a daily probe
+- [0239](06-marquee.md#0239-parda-searches-and-discovers-through-the-catalogue-service): Parda searches and discovers through the catalogue service
+- [0240](06-marquee.md#0240-pardas-library-profiles-and-the-kids-cap): Parda's library, profiles and the kids' cap
+- [0241](06-marquee.md#0241-pardas-schedule-and-new-episode-alerts): Parda's schedule and new-episode alerts
+- [0242](06-marquee.md#0242-pardas-admin-ii-overview-curation-and-layout): Parda's admin II: overview, curation and layout
+- [0243](06-marquee.md#0243-pardas-watch-party-ably-and-sync-through-commands): Parda's watch party: Ably, and sync through commands
+- [0244](06-marquee.md#0244-part-6-reviewed-what-changed-and-what-stayed): Part 6 reviewed: what changed and what stayed
+- [0245](06-marquee.md#0245-part-6-measured-task-70): Part 6 measured (Task 70)
+- [0246](06-marquee.md#0246-parda_player_base-holds-the-whole-prefix): `PARDA_PLAYER_BASE` holds the whole prefix
+- [0247](06-marquee.md#0247-parda-switches-servers-only-on-a-crash-and-only-in-auto): Parda switches servers only on a crash, and only in Auto
+- [0248](06-marquee.md#0248-servers-1-to-4-follow-the-viduki-embed-contract): Servers 1 to 4 follow the Viduki embed contract
+- [0249](06-marquee.md#0249-pardas-billboard-fills-the-first-screen-names-no-provider-and-has-its-own-account-page): Parda's billboard fills the first screen, names no provider, and has its own account page
+- [0250](06-marquee.md#0250-a-resting-mouse-holds-the-billboard-only-over-its-lower-mask): A resting mouse holds the billboard only over its lower mask
+- [0251](06-marquee.md#0251-the-database-pool-listens-for-dropped-idle-connections): The database pool listens for dropped idle connections
+- [0252](06-marquee.md#0252-the-vercel-deployment-opens-on-parda): The Vercel deployment opens on Parda
+- [0253](06-marquee.md#0253-vercel-web-analytics-renders-only-in-vercel-builds): Vercel Web Analytics renders only in Vercel builds
+- [0254](07-chaal.md#0254-chaal-is-a-layer-that-connects-lichess-to-a-session): Chaal is a layer that connects Lichess to a session
+- [0255](07-chaal.md#0255-one-lichess-client-with-lanes-cooldowns-and-a-shared-cache): One Lichess client with lanes, cooldowns and a shared cache
+- [0256](07-chaal.md#0256-lichess-tokens-are-sealed-and-never-leave-the-server): Lichess tokens are sealed and never leave the server
+- [0257](07-chaal.md#0257-what-task-71s-spikes-found): What Task 71's spikes found
+- [0258](07-chaal.md#0258-chaals-look-is-diagram-a-printed-chess-diagram-paper-and-ink-one-vermilion): Chaal's look is "Diagram": a printed chess diagram, paper and ink, one vermilion
+- [0259](07-chaal.md#0259-chaals-shell-a-frame-of-its-own-preferences-on-the-account-or-in-the-browser-connecting-from-any-page): Chaal's shell: a frame of its own, preferences on the account or in the browser, connecting from any page
+- [0260](07-chaal.md#0260-the-entry-budget-rises-to-290-kb-for-part-7s-routes): The entry budget rises to 290 kB for Part 7's routes
+- [0261](07-chaal.md#0261-chaals-game-model-chessjs-behind-fen-functions-a-flat-tree-our-own-pgn): Chaal's game model: chess.js behind FEN functions, a flat tree, our own PGN
+- [0262](07-chaal.md#0262-chaals-board-our-own-pointer-handling-a-keyboard-grid-html-squares): Chaal's board: our own pointer handling, a keyboard grid, HTML squares
+- [0263](07-chaal.md#0263-chaals-engine-a-hashed-copy-of-the-lite-build-a-worker-client-with-one-search-at-a-time-started-on-demand): Chaal's engine: a hashed copy of the lite build, a worker client with one search at a time, started on demand
+- [0264](07-chaal.md#0264-chaals-analysis-board-the-url-is-the-line-lichesss-data-through-our-server-a-checked-tree-saved-as-jsonb): Chaal's analysis board: the URL is the line, Lichess's data through our server, a checked tree saved as jsonb
+- [0265](07-chaal.md#0265-chaals-local-games-played-in-the-browser-kept-where-the-player-is-pgn-checked-on-the-server): Chaal's local games: played in the browser, kept where the player is, PGN checked on the server
+- [0266](07-chaal.md#0266-chaals-online-play-lichesss-streams-through-our-server-one-tab-holding-the-event-stream-challenges-kept-open-by-a-stream): Chaal's online play: Lichess's streams through our server, one tab holding the event stream, challenges kept open by a stream
+- [0267](07-chaal.md#0267-chaals-quick-pairing-and-notifications-seeks-kept-open-by-a-stream-your-move-read-from-the-games-in-progress-notices-drawn-from-the-event-store): Chaal's quick pairing and notifications: seeks kept open by a stream, "your move" read from the games in progress, notices drawn from the event store
+- [0268](07-chaal.md#0268-chaals-admin-one-versioned-settings-row-with-maintenance-as-its-own-switch-revoking-keeps-the-row-call-stats-flushed-after-each-call): Chaal's admin: one versioned settings row with maintenance as its own switch, revoking keeps the row, call stats flushed after each call
+- [0269](07-chaal.md#0269-chaals-puzzles-lichesss-puzzles-replayed-from-their-pgn-a-trainer-of-our-own-attempts-kept-where-the-player-is-and-posted-to-lichess-in-batches): Chaal's puzzles: Lichess's puzzles replayed from their PGN, a trainer of our own, attempts kept where the player is and posted to Lichess in batches
+- [0270](07-chaal.md#0270-the-entry-budget-rises-to-295-kb-for-tasks-8084s-routes): The entry budget rises to 295 kB for Tasks 80–84's routes
+- [0271](07-chaal.md#0271-chaals-players-and-games-lichesss-public-reads-through-the-cache-the-viewers-token-only-for-following-a-replay-that-shares-the-analysis-imports-read): Chaal's players and games: Lichess's public reads through the cache, the viewer's token only for following, a replay that shares the analysis import's read
+- [0272](07-chaal.md#0272-chaals-watch-the-first-paint-from-our-server-whats-live-read-by-the-browser-from-lichess-one-pgn-stream-per-round): Chaal's watch: the first paint from our server, what's live read by the browser from Lichess, one PGN stream per round
+- [0273](07-chaal.md#0273-chaals-community-public-reads-through-the-cache-the-players-own-place-read-with-their-token-joining-and-saving-behind-the-admins-controls): Chaal's community: public reads through the cache, the player's own place read with their token, joining and saving behind the admin's controls
+- [0274](07-chaal.md#0274-chaals-admin-ii-the-overview-from-a-daily-rollup-curation-as-one-page-the-home-in-the-admins-order): Chaal's admin II: the overview from a daily rollup, curation as one page, the home in the admin's order
+- [0275](07-chaal.md#0275-part-7-reviewed-typed-moves-on-every-board-and-what-the-template-matrix-found): Part 7 reviewed: typed moves on every board, and what the template matrix found
+- [0276](07-chaal.md#0276-part-7-measured-task-85): Part 7 measured (Task 85)
+- [0277](08-kharcha.md#0277-kharcha-is-a-layer-of-its-own-and-people-not-users-are-who-money-is-owed-to): Kharcha is a layer of its own, and people, not users, are who money is owed to
+- [0278](08-kharcha.md#0278-kharchas-money-integer-minor-units-per-currency-exact-splits-and-a-ledger-every-balance-sums): Kharcha's money: integer minor units per currency, exact splits, and a ledger every balance sums
+- [0279](08-kharcha.md#0279-the-entry-budget-rises-to-300-kb-for-kharchas-routes-and-sentrys-release-snippet-isnt-counted): The entry budget rises to 300 kB for Kharcha's routes, and Sentry's release snippet isn't counted
+- [0280](08-kharcha.md#0280-local-gates-narrow-to-what-changed-an-incremental-typecheck-stories_only-and-no-docgen): Local gates narrow to what changed: an incremental typecheck, `STORIES_ONLY`, and no docgen
+- [0281](08-kharcha.md#0281-kharchas-look-is-bahi-khata-a-red-cloth-bound-ledger-on-graphites-tokens): Kharcha's look is "Bahi Khata": a red cloth-bound ledger, on Graphite's tokens
+- [0282](08-kharcha.md#0282-kharchas-section-shell-and-home-a-red-rail-an-onboarding-card-and-home-from-what-exists): Kharcha's section, shell and Home: a red rail, an onboarding card, and Home from what exists
+- [0283](08-kharcha.md#0283-kharchas-expenses-and-receipts-private-lists-on-each-share-helpers-without-ai-receipts-as-attachments): Kharcha's expenses and receipts: private lists on each share, helpers without AI, receipts as attachments
+- [0284](08-kharcha.md#0284-kharchas-invites-joining-threads-and-split-editor-hashed-single-use-links-a-merge-on-joining-threads-from-history): Kharcha's invites, joining, threads and split editor: hashed single-use links, a merge on joining, threads from history
+- [0285](08-kharcha.md#0285-kharchas-settling-up-choices-from-the-ledger-a-rate-checked-in-integers-reminders-as-history): Kharcha's settling up: choices from the ledger, a rate checked in integers, reminders as history
+- [0286](08-kharcha.md#0286-kharchas-conversations-thread-keys-read-marks-tasklines-notifications-and-one-email-a-day-to-people-without-an-account): Kharcha's conversations: thread keys, read marks, Taskline's notifications, and one email a day to people without an account
+- [0287](08-kharcha.md#0287-kharchas-spend-a-search-language-compiled-to-bound-sql-the-period-in-q-built-in-searches-in-code): Kharcha's Spend: a search language compiled to bound SQL, the period in `q`, built-in searches in code
+- [0288](08-kharcha.md#0288-kharchas-planning-budgets-on-the-owners-share-alerts-claimed-once-recurring-expenses-numbered-from-their-first-day): Kharcha's planning: budgets on the owner's share, alerts claimed once, recurring expenses numbered from their first day
+- [0289](08-kharcha.md#0289-the-expenses-app-moved-into-kharcha-by-migration-with-the-same-ids-and-its-addresses-redirect): The Expenses app moved into Kharcha by migration, with the same ids, and its addresses redirect
+- [0290](08-kharcha.md#0290-kharchas-admin-daily-counts-rolled-up-before-the-purges-one-settings-form-and-suspending-a-sender): Kharcha's admin: daily counts rolled up before the purges, one settings form, and suspending a sender
+- [0291](08-kharcha.md#0291-part-8-reviewed-lazy-imports-stop-naming-the-entrys-chunks-and-what-the-matrix-and-the-reviews-found): Part 8 reviewed: lazy imports stop naming the entry's chunks, and what the matrix and the reviews found
+- [0292](08-kharcha.md#0292-part-8-measured-task-97): Part 8 measured (Task 97)
+- [0293](09-one-standard.md#0293-after-the-plan-the-temporary-knip-entry-gone-with-the-two-functions-it-hid): After the plan: the temporary knip entry gone, with the two functions it hid
+- [0294](09-one-standard.md#0294-admin-lists-write-through-tanstack-db-one-collection-per-list-fed-by-the-query-cache): Admin lists write through TanStack DB: one collection per list, fed by the Query cache
+- [0295](09-one-standard.md#0295-part-9s-baseline-every-gate-measured-every-deviation-counted-task-98): Part 9's baseline: every gate measured, every deviation counted (Task 98)
+- [0296](09-one-standard.md#0296-fast-gates-where-the-suites-time-went-workers-from-free-memory-one-command-for-all-gates-task-99): Fast gates: where the suites' time went, workers from free memory, one command for all gates (Task 99)
+- [0297](09-one-standard.md#0297-the-standard-its-final-text-tests-with-a-ratchet-ai-rules-in-the-repo-task-100): The standard: its final text, tests with a ratchet, AI rules in the repo (Task 100)
+- [0298](09-one-standard.md#0298-every-file-in-its-standard-place-with-its-standard-name-by-one-codemod-task-101): Every file in its standard place with its standard name, by one codemod (Task 101)
+- [0299](09-one-standard.md#0299-packages-every-upgrade-tanstack-pacer-and-hotkeys-and-what-replaced-hand-written-code-task-102): Packages: every upgrade, TanStack Pacer and Hotkeys, and what replaced hand-written code (Task 102)
+- [0300](09-one-standard.md#0300-server-core-one-request-path-one-error-envelope-one-log-task-103): Server core: one request path, one error envelope, one log (Task 103)
+- [0301](09-one-standard.md#0301-ads-in-parda-only-monetag-after-consent): Ads in Parda only: Monetag, after consent
+- [0302](09-one-standard.md#0302-data-core-one-transaction-helper-query-budgets-the-clients-limits-checked-migrations-task-104): Data core: one transaction helper, query budgets, the client's limits, checked migrations (Task 104)
+- [0303](09-one-standard.md#0303-seeds-the-volume-seed-dbexplain-and-the-lists-indexes-task-104a): Seeds, the volume seed, `db:explain` and the lists' indexes (Task 104a)
+- [0304](09-one-standard.md#0304-the-write-engine-one-optimistic-write-path-refused-against-unknown-a-queue-per-row-task-105): The write engine: one optimistic write path, refused against unknown, a queue per row (Task 105)
+- [0305](09-one-standard.md#0305-writes-on-the-products-a-kharcha-expense-predicted-by-the-money-core-fast-taskline-edits-through-the-tasks-queue-each-raw-writes-156-class-task-105a): Writes on the products: a Kharcha expense predicted by the money core, fast Taskline edits through the task's queue, each raw write's 15.6 class (Task 105a)
+- [0306](09-one-standard.md#0306-reads-the-first-load-asks-for-nothing-the-servers-html-holds-the-content-the-caches-defaults-task-106): Reads: the first load asks for nothing, the server's HTML holds the content, the caches' defaults (Task 106)
+- [0307](09-one-standard.md#0307-lists-under-two-contracts-the-list-contract-and-the-cursor-contract-a-rule-for-list-functions-feeds-virtualized-task-106a): Lists under two contracts: the list contract and the cursor contract, a rule for `list…` functions, feeds virtualized (Task 106a)
+- [0308](09-one-standard.md#0308-status-pages-one-component-with-a-variant-per-failure-the-maintenance-switch-static-404-and-500-task-106b): Status pages: one component with a variant per failure, the maintenance switch, static 404 and 500 (Task 106b)
+- [0309](09-one-standard.md#0309-the-width-policy-app-and-admin-pages-fill-their-content-area-a-form-beside-its-rail-a-rule-for-centred-columns-task-107): The width policy: app and admin pages fill their content area, a form beside its rail, a rule for centred columns (Task 107)
+- [0310](09-one-standard.md#0310-the-kits-components-behave-one-way-the-tables-view-menu-and-row-keys-skeletons-that-are-the-layout-one-undo-toast-one-rule-for-overlays-task-107a): The kit's components behave one way: the table's View menu and row keys, skeletons that are the layout, one Undo toast, one rule for overlays (Task 107a)
+- [0311](09-one-standard.md#0311-one-key-map-in-every-shell-single-key-shortcuts-that-can-be-turned-off-and-the-kits-wcag-22-aa-task-107b): One key map in every shell, single-key shortcuts that can be turned off, and the kit's WCAG 2.2 AA (Task 107b)
+- [0312](09-one-standard.md#0312-the-products-shared-server-patterns-move-to-the-core-notification-email-the-daily-rollup-the-settings-row-cached-reads-manifests-the-caller-the-tests-outcome-helper-task-108): The products' shared server patterns move to the core: notification email, the daily rollup, the settings row, cached reads, manifests, the caller, the tests' outcome helper (Task 108)
+- [0313](09-one-standard.md#0313-the-products-shared-page-patterns-move-to-the-core-the-auth-pages-the-menus-items-the-palettes-frame-and-preferences-one-shortcuts-dialog-the-overviews-sections-the-settings-cards-rev-freshness-task-108b): The products' shared page patterns move to the core: the auth pages, the menus' items, the palette's frame and preferences, one shortcuts dialog, the overviews' sections, the settings cards, `rev` freshness (Task 108b)
+- [0314](09-one-standard.md#0314-pnpm-newfeature-module---in-product-one-set-of-module-templates-for-the-four-products-their-differences-one-table-each-modules-access-matrix-its-own-test-task-108a): `pnpm new:feature <module> --in <product>`: one set of module templates for the four products, their differences one table, each module's access matrix its own test (Task 108a)
+- [0315](09-one-standard.md#0315-the-template-matrix-green-again-the-scripts-record-their-own-migrations-tests-of-the-core-pass-in-a-stripped-project-and-the-full-tree-catches-what-only-a-row-found-task-108c): The template matrix green again: the scripts record their own migrations, tests of the core pass in a stripped project, and the full tree catches what only a row found (Task 108c)
+- [0316](09-one-standard.md#0316-the-learn-page-is-built-from-the-source-the-path-in-docslearnmd-with-its-code-taken-from-the-real-files-by-markers-the-reference-of-every-shared-export-from-a-vite-virtual-module-every-shared-export-documented-task-109): The Learn page is built from the source: the path in `docs/learn.md` with its code taken from the real files by markers, the reference of every shared export from a Vite virtual module, every shared export documented (Task 109)
+- [0317](09-one-standard.md#0317-this-page-in-the-devtools-and-a-complete-devexamples-both-read-from-the-source-task-109a): "This page" in the devtools and a complete /dev/examples, both read from the source (Task 109a)
+- [0318](09-one-standard.md#0318-the-core-to-the-standard-the-session-permissions-and-signing-out-are-shared-code-the-admins-frame-is-the-admin-features-and-every-core-write-goes-through-the-write-hook-task-110): The core to the standard: the session, permissions and signing out are shared code, the admin's frame is the admin feature's, and every core write goes through the write hook (Task 110)
+- [0319](09-one-standard.md#0319-the-generator-writes-test-cruds-code-the-templates-and-test-crud-share-their-lines-and-a-test-holds-every-difference-to-a-listed-reason-task-110a): The generator writes Test CRUD's code: the templates and Test CRUD share their lines, and a test holds every difference to a listed reason (Task 110a)
+- [0320](09-one-standard.md#0320-the-admins-sidebar-folds-each-product-into-one-entry-the-palette-groups-its-pages-and-the-dashboard-opens-on-what-needs-attention-task-110b): The admin's sidebar folds each product into one entry, the palette groups its pages, and the dashboard opens on what needs attention (Task 110b)
+- [0321](09-one-standard.md#0321-the-showcase-apps-to-the-standard-every-write-through-the-write-hook-over-the-apps-own-collections-dialogs-that-reopen-on-a-refusal-deletes-with-undo-task-111): The showcase apps to the standard: every write through the write hook over the apps' own collections, dialogs that reopen on a refusal, deletes with Undo (Task 111)
+- [0322](09-one-standard.md#0322-the-products-are-listed-beside-the-apps-at-their-own-addresses-and-the-old-kanban-and-expenses-addresses-stop-redirecting-task-111a): The products are listed beside the apps at their own addresses, and the old Kanban and Expenses addresses stop redirecting (Task 111a)
+- [0323](09-one-standard.md#0323-tasklines-server-and-reads-to-the-standard-every-transaction-through-intransaction-broken-invariants-as-internalerror-the-inbox-a-feed-every-list-under-a-contract-or-its-reason-task-112): Taskline's server and reads to the standard: every transaction through inTransaction, broken invariants as internalError, the inbox a feed, every list under a contract or its reason (Task 112)
+- [0324](09-one-standard.md#0324-tasklines-task-writes-on-the-write-hook-every-collection-a-crudcollection-the-four-views-server-rendered-a-create-sent-again-finds-its-row-task-112a): Taskline's task writes on the write hook: every collection a crudCollection, the four views server-rendered, a create sent again finds its row (Task 112a)
+- [0325](09-one-standard.md#0325-tasklines-project-writes-on-the-write-hook-settings-directory-inbox-and-views-over-collections-refused-dialogs-opened-again-creates-sent-again-find-their-row-task-112b): Taskline's project writes on the write hook: settings, directory, inbox and views over collections, refused dialogs opened again, creates sent again find their row (Task 112b)
+- [0326](09-one-standard.md#0326-tasklines-ux-pass-ten-jobs-by-mouse-keyboard-and-phone-the-stumbles-fixed-its-design-record-task-113): Taskline's UX pass: ten jobs by mouse, keyboard and phone, the stumbles fixed, its design record (Task 113)
+- [0327](09-one-standard.md#0327-kharchas-server-and-reads-to-the-standard-every-transaction-through-intransaction-broken-invariants-as-internalerror-raw-sql-read-through-sqlrows-every-list-under-a-contract-or-its-reason-task-114): Kharcha's server and reads to the standard: every transaction through inTransaction, broken invariants as internalError, raw SQL read through sqlRows, every list under a contract or its reason (Task 114)
+- [0328](09-one-standard.md#0328-kharchas-money-and-conversation-writes-on-the-write-hook-payments-and-a-friends-balance-predicted-the-threads-spend-and-the-expense-over-collections-creates-and-trashes-sent-again-find-their-row-task-114a): Kharcha's money and conversation writes on the write hook: payments and a friend's balance predicted, the threads, Spend and the expense over collections, creates and trashes sent again find their row (Task 114a)
+- [0329](09-one-standard.md#0329-kharchas-other-writes-on-the-write-hook-a-groups-details-members-and-archiving-homes-to-dos-and-onboarding-budgets-recurring-expenses-and-the-lists-over-collections-a-skip-a-draft-and-a-member-sent-again-change-nothing-more-task-114b): Kharcha's other writes on the write hook: a group's details, members and archiving, Home's to-dos and onboarding, budgets, recurring expenses and the lists over collections; a skip, a draft and a member sent again change nothing more (Task 114b)
+- [0330](09-one-standard.md#0330-kharchas-thread-redesigned-the-list-of-pages-beside-it-the-page-running-to-its-composer-the-expense-as-a-third-column-the-panels-split-and-a-phone-bar-of-its-own-task-115): Kharcha's thread redesigned: the list of pages beside it, the page running to its composer, the expense as a third column, the panel's split, and a phone bar of its own (Task 115)
+- [0331](09-one-standard.md#0331-kharchas-ux-pass-the-rest-the-split-as-its-own-step-ten-jobs-by-mouse-keyboard-and-phone-the-stumbles-fixed-task-115a): Kharcha's UX pass, the rest: the split as its own step, ten jobs by mouse, keyboard and phone, the stumbles fixed (Task 115a)
+- [0332](09-one-standard.md#0332-parda-to-the-standard-every-handler-one-call-into-a-service-every-rail-in-the-servers-html-progress-and-seeks-paced-by-pacer-task-116): Parda to the standard: every handler one call into a service, every rail in the server's HTML, progress and seeks paced by Pacer (Task 116)
+- [0333](09-one-standard.md#0333-pardas-writes-on-the-write-hook-the-saved-lists-marks-continue-history-profiles-and-the-bell-over-collections-a-profiles-create-sent-again-finds-its-row-the-rest-waiting-with-its-reason-task-116a): Parda's writes on the write hook: the saved lists, marks, Continue, History, profiles and the bell over collections, a profile's create sent again finds its row, the rest waiting with its reason (Task 116a)
+- [0334](09-one-standard.md#0334-pardas-ux-pass-the-watch-pages-lower-mask-as-the-comp-drew-it-the-account-page-the-full-width-g-and-a-letter-for-its-sections-task-117): Parda's UX pass: the watch page's lower mask as the comp drew it, the account page the full width, G and a letter for its sections (Task 117)
+- [0335](09-one-standard.md#0335-chaal-to-the-standard-reads-through-the-shells-hooks-or-with-their-reason-first-loads-on-the-server-pacer-where-it-paces-the-boards-keys-in-the-dialog-task-118): Chaal to the standard: reads through the shell's hooks or with their reason, first loads on the server, Pacer where it paces, the board's keys in the dialog (Task 118)
+- [0336](09-one-standard.md#0336-chaals-writes-on-the-write-hook-analyses-the-history-and-preferences-over-collections-local-games-and-attempts-kept-in-the-browser-when-the-account-fails-every-call-to-lichess-waiting-task-118a): Chaal's writes on the write hook: analyses, the history and preferences over collections, local games and attempts kept in the browser when the account fails, every call to Lichess waiting (Task 118a)
+- [0337](09-one-standard.md#0337-chaals-ux-pass-one-play-layout-with-the-board-at-the-height-and-the-game-beside-it-the-comps-home-every-page-the-full-width-task-119): Chaal's UX pass: one play layout with the board at the height and the game beside it, the comp's home, every page the full width (Task 119)
+- [0338](09-one-standard.md#0338-chaals-ux-pass-the-rest-the-play-hub-in-one-tap-the-comps-puzzle-page-two-button-styles-the-walkthrough-and-the-finish-review-task-119a): Chaal's UX pass, the rest: the play hub in one tap, the comp's puzzle page, two button styles, the walkthrough and the finish review (Task 119a)
+- [0339](09-one-standard.md#0339-the-portfolio-keeps-himal-a-new-hero-with-the-work-beside-the-name-and-the-range-as-ridgelines-task-120): The portfolio keeps Himal: a new hero with the work beside the name, and the range as ridgelines (Task 120)
+- [0340](09-one-standard.md#0340-the-portfolios-content-is-the-owners-four-real-case-studies-placeholders-and-nothing-invented-task-120): The portfolio's content is the owner's: four real case studies, placeholders, and nothing invented (Task 120)
+- [0341](09-one-standard.md#0341-himal-draws-every-mountain-as-ridgelines-and-the-pages-say-only-what-is-true-task-121): Himal draws every mountain as ridgelines, and the pages say only what is true (Task 121)
+- [0342](09-one-standard.md#0342-the-case-studies-show-the-products-own-screens-taken-by-a-script-in-a-screens-block-of-their-own-task-122): The case studies show the products' own screens, taken by a script, in a Screens block of their own (Task 122)
+- [0343](09-one-standard.md#0343-a-social-card-per-page-rendered-by-the-browser-the-contact-form-without-its-script-eczars-nepali-shaped-as-hindi-task-122a): A social card per page, rendered by the browser; the contact form without its script; Eczar's Nepali shaped as Hindi (Task 122a)
+- [0344](09-one-standard.md#0344-self-hosted-on-a-vps-with-coolify-from-a-docker-image): Self-hosted on a VPS with Coolify, from a Docker image
+- [0345](09-one-standard.md#0345-parda-is-renamed-marquee): Parda is renamed Marquee
+- [0346](09-one-standard.md#0346-marquees-billboard-moves-by-swipe-mouse-drag-and-arrow-keys): Marquee's billboard moves by swipe, mouse drag and arrow keys
+- [0347](09-one-standard.md#0347-an-admin-switch-for-marquees-ads): An admin switch for Marquee's ads
+- [0348](09-one-standard.md#0348-a-download-button-on-a-placeholder-like-the-player): A Download button on a placeholder, like the player
+- [0349](09-one-standard.md#0349-marquees-seo-pass-its-own-social-card-copy-that-is-true-and-aimed-at-everyone): Marquee's SEO pass: its own social card, copy that is true and aimed at everyone
+- [0350](09-one-standard.md#0350-the-download-button-is-taken-out-again): The Download button is taken out again
+- [0351](09-one-standard.md#0351-coverage-floors-per-kind-and-layer-the-gaps-closed-property-tests): Coverage floors per kind and layer, the gaps closed, property tests
+- [0352](09-one-standard.md#0352-mutation-testing-keyboard-only-flows-a-load-test-and-visual-snapshots): Mutation testing, keyboard-only flows, a load test and visual snapshots
+- [0353](09-one-standard.md#0353-performance-measured-and-tuned-with-budgets-for-route-changes-and-each-pages-queries): Performance measured and tuned, with budgets for route changes and each page's queries
+- [0354](09-one-standard.md#0354-the-earlier-security-reviews-findings-fixed-redirects-email-codes-the-verification-link-tasklines-history-vendor-urls-blocked-links): The earlier security review's findings fixed: redirects, email codes, the verification link, Taskline's history, vendor URLs, blocked links
+- [0355](09-one-standard.md#0355-a-fresh-security-review-auths-surface-kharchas-invites-return-paths-request-bodies-rate-limit-keys-public-pages-of-banned-accounts-cis-scanners): A fresh security review: auth's surface, Kharcha's invites, return paths, request bodies, rate-limit keys, public pages of banned accounts, CI's scanners
+- [0356](09-one-standard.md#0356-gitleaks-skips-made-up-values-by-path): Gitleaks skips made-up values by path
+- [0357](09-one-standard.md#0357-the-cores-code-review-46-findings-41-fixed-5-kept-with-their-reasons): The core's code review: 46 findings, 41 fixed, 5 kept with their reasons
+- [0358](09-one-standard.md#0358-the-apps-the-portfolios-the-scripts-and-the-tests-shared-code-review-60-findings-58-fixed-2-kept-with-their-reasons): The apps', the portfolio's, the scripts' and the tests' shared code review: 60 findings, 58 fixed, 2 kept with their reasons
+- [0359](09-one-standard.md#0359-tasklines-code-review-46-findings-45-fixed-1-fixed-in-part): Taskline's code review: 46 findings, 45 fixed, 1 fixed in part
+- [0360](09-one-standard.md#0360-kharchas-code-review-43-findings-40-fixed-1-fixed-in-part-2-kept-with-their-reasons): Kharcha's code review: 43 findings, 40 fixed, 1 fixed in part, 2 kept with their reasons
+- [0361](09-one-standard.md#0361-marquees-code-review-84-findings-80-fixed-2-fixed-in-part-2-kept-with-their-reasons): Marquee's code review: 84 findings, 80 fixed, 2 fixed in part, 2 kept with their reasons
+- [0362](09-one-standard.md#0362-chaals-code-review-162-findings-160-fixed-1-fixed-in-part-1-kept-with-its-reason): Chaal's code review: 162 findings, 160 fixed, 1 fixed in part, 1 kept with its reason
+- [0363](09-one-standard.md#0363-every-suite-in-full-and-the-template-matrix-19-findings-fixed-and-the-standards-ratchet-removed-task-127): Every suite in full and the template matrix: 19 findings fixed, and the standard's ratchet removed (Task 127)
+- [0364](09-one-standard.md#0364-cis-failures-after-task-127-what-a-real-postgres-and-linux-chrome-showed): CI's failures after Task 127: what a real Postgres and Linux Chrome showed
+- [0365](09-one-standard.md#0365-part-9-measured-again-against-task-98-the-docs-swept-the-decisions-index-generated-and-the-scorecard-task-127a): Part 9 measured again against Task 98, the docs swept, the decisions index generated, and the scorecard (Task 127a)
+- [0366](10-after-the-plan.md#0366-cis-failures-after-task-127a-the-owners-résumé-as-content-and-try-it-with-demo-data): CI's failures after Task 127a, the owner's résumé as content, and "Try it with demo data"
+- [0367](10-after-the-plan.md#0367-production-opens-on-the-portfolio-not-on-marquee): Production opens on the portfolio, not on Marquee
+- [0368](10-after-the-plan.md#0368-the-finished-plan-and-part-9s-audit-leave-the-repository-the-decisions-are-one-file-per-part): The finished plan and Part 9's audit leave the repository; the decisions are one file per Part
+
+</details>

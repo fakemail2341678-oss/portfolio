@@ -18,7 +18,7 @@ related_targets: ["src/features/kharcha"]
 **Proof:** balances that always add up (the ledger, 0278), exact splits to the paisa, Nepali digits and rupees written as Nepalis write them.
 
 **Constraints:**
-- Expensify is a reference for flows only: never its colours, logo, illustrations or copy (PLAN 14.6). The owner, 2026-11-12: design our own, Expensify was only a reference.
+- Expensify is a reference for flows only: never its colours, logo, illustrations or copy. The owner, 2026-11-12: design our own, Expensify was only a reference.
 - Light and dark both, following the device with a switch (owner, 2026-11-12).
 - Money is never colour alone: the direction in words and an icon too (14.5).
 - CLS ≤ 0.01, strict CSP, axe clean, no overflow at 390/768/1280.
@@ -28,7 +28,7 @@ related_targets: ["src/features/kharcha"]
 ## UX notes
 
 The owner (2026-11-12): design our own; New Expensify was given only as a reference, so its help pages were not studied.
-- **We take its patterns** (PLAN 14.5 "UX"): a conversation per friend and per group holding expense and payment cards, comments and system lines; the expense in a side panel on a laptop and full screen on a phone; a to-do Home; one primary action per screen, the rest in a More menu; search with typed filters and saved searches; fix badges; a composer whose + adds an expense where you are.
+- **We take its patterns**: a conversation per friend and per group holding expense and payment cards, comments and system lines; the expense in a side panel on a laptop and full screen on a phone; a to-do Home; one primary action per screen, the rest in a More menu; search with typed filters and saved searches; fix badges; a composer whose + adds an expense where you are.
 - **We never take:** its colours, logo, illustrations, copy, its green, its chat-bubble styling, or its company features (workspaces, approvals, reports, reimbursement, cards).
 
 ## Direction contract

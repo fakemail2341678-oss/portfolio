@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from "react";
 import { useSession } from "@/hooks/use-session";
 import type { ExpenseView, ReceiptDraftView, SettleChoice } from "../../types";
 
-/** What the + menu can start (PLAN 14.5 "UX"): each task adds its own (Settle up in 91). */
+/** What the + menu can start: each task adds its own (Settle up in 91). */
 export const CREATE_ACTIONS = ["expense", "split", "settle", "receipt", "friend", "group"] as const;
 export type CreateAction = (typeof CREATE_ACTIONS)[number];
 

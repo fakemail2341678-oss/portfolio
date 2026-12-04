@@ -1,5 +1,5 @@
 /**
- * The official store page of uBlock Origin Lite for each browser (PLAN 12.5, "Install
+ * The official store page of uBlock Origin Lite for each browser ("Install
  * uBlock Origin Lite button"). A page can't install an extension, so these are links:
  * the viewer confirms in the store. The watch page's button picks one from the browser
  * (`blockerStore`) and otherwise links to the notice page's #ad-blocker section, which

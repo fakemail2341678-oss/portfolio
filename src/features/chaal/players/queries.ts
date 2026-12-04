@@ -71,7 +71,7 @@ export const replayQueryOptions = (id: string) =>
 	queryOptions({ queryKey: chaalKeys.replay(id), queryFn: () => getChaalReplay({ data: { id } }), retry: false });
 
 /**
- * Calls to Lichess for the player: each waits for Lichess's answer (PLAN 15.6), through
+ * Calls to Lichess for the player: each waits for Lichess's answer, through
  * the write hook (useCrudMutation, decision 0336).
  */
 export const chaalPlayersMutations = {

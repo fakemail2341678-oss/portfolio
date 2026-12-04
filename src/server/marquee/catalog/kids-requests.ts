@@ -1,5 +1,5 @@
 /**
- * A kids' profile's lists (PLAN 12.5, "Kids"; decision 0240). Pure and free of the app's
+ * A kids' profile's lists (decision 0240). Pure and free of the app's
  * aliases at runtime, like rails.ts, so `pnpm tmdb:record` records the same requests.
  *
  * Under a cap, every list TMDB can filter becomes a discover query with the cap's US

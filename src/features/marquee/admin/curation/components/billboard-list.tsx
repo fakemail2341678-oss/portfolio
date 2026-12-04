@@ -107,7 +107,7 @@ export function MarqueeBillboardPending() {
 }
 
 /**
- * /admin/marquee/billboard (PLAN Task 69, decision 0242): a page's slots in order, each with
+ * /admin/marquee/billboard (decision 0242): a page's slots in order, each with
  * its dates. Live slots lead that page's billboard; the page's rail fills what's left.
  */
 export function MarqueeBillboardPage() {

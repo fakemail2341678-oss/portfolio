@@ -6,7 +6,7 @@ import { listLoader, listSearch, titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/marquee/reports: viewers' reports, open ones first (PLAN Task 65). */
+/** /admin/marquee/reports: viewers' reports, open ones first. */
 export const Route = createFileRoute("/_admin/admin/marquee/reports")({
 	...listSearch(marqueeReportList.search, marqueeReportList.defaults),
 	loaderDeps: ({ search }) => search,

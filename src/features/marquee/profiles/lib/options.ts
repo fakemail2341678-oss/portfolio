@@ -1,5 +1,5 @@
 /**
- * What a profile can choose (PLAN Task 67, decision 0240): its picture, and the regions
+ * What a profile can choose (decision 0240): its picture, and the regions
  * TMDB has data for. Imports nothing, so the form, the server and tests share it.
  */
 
@@ -19,7 +19,7 @@ export const PIN_PATTERN = /^\d{4}$/;
 /**
  * TMDB's watch-provider regions (`watch/providers/regions`, 139 on 2026-11-05). A region
  * outside it gets no "where to watch", so a visitor's country is used only when it's here;
- * Nepal (NP) isn't, so it falls back to the admin's region (PLAN 12.4).
+ * Nepal (NP) isn't, so it falls back to the admin's region.
  */
 export const TMDB_REGIONS: ReadonlyArray<string> = [
 	"AD AE AG AL AO AR AT AU AZ BA BB BE BF BG BH BM BO BR BS BY",

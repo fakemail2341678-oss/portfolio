@@ -13,7 +13,7 @@ import { mapChallengeLine, mapGameLine, mapStreamEvent } from "./lichess/schemas
 import { cancelChallenge, challengeForm, checkChallenge, seekForm } from "./play/service";
 
 /**
- * Chaal's streams through our server (PLAN 13.5, "Live play"; decisions 0256 and 0266), so
+ * Chaal's streams through our server (decisions 0256 and 0266), so
  * a token never leaves it:
  * - GET /api/chaal/stream/events: the user's Lichess event stream;
  * - GET /api/chaal/stream/game/{id}: a Board API game's stream (Task 77);

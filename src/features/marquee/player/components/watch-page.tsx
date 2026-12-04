@@ -191,7 +191,7 @@ function Screen({ data }: { data: Data }) {
 						/>
 					)}
 					{canCommand && shielded && !pip.host ? (
-						// The shield: the iframe never gets a click, so clicks can't open ads (PLAN 12.5).
+						// The shield: the iframe never gets a click, so clicks can't open ads.
 						<button
 							type="button"
 							className="absolute inset-0 size-full cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
@@ -340,7 +340,7 @@ function Screen({ data }: { data: Data }) {
 }
 
 /**
- * The watch page (PLAN Task 64, decisions 0236 and 0334), noindex: the player between the
+ * The watch page (decisions 0236 and 0334), noindex: the player between the
  * masks; the lower mask with the progress line across it, the controls (Marquee's where the
  * player obeys commands, episodes, theater, the library's buttons), then the title at its
  * start and the servers, the ad-blocker button and *Report a problem* at its end; under

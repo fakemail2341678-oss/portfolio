@@ -19,7 +19,7 @@ import { teamAnswer, teamMemberAnswer, teamPageAnswer, teamsOfAnswer } from "../
 import { readAsViewer, viewerOf } from "../viewer";
 
 /**
- * Teams (PLAN Task 83, decision 0273): popular teams and a search, a team with its newest
+ * Teams (decision 0273): popular teams and a search, a team with its newest
  * members and its tournaments, all public on the public lane through the cache (the `teams`
  * switch): the lists and a team a minute, its members ten. Whether the viewer is in a team,
  * the teams they're in, and joining or leaving use their token (`team:read`, `team:write`);

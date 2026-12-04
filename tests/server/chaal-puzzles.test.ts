@@ -14,7 +14,7 @@ import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/liches
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Puzzles' server side (PLAN Task 80, decision 0269): the daily puzzle and one by id through
+ * Puzzles' server side (decision 0269): the daily puzzle and one by id through
  * the cache, visitors' batches by round, a connected player's own batches with their
  * waiting results posted first, recording (what waits for Lichess, the streak's never, the
  * post at five, the cap), importing a browser's attempts, the progress panel with Lichess's

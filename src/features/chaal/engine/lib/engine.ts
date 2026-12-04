@@ -3,7 +3,7 @@ import { ENGINE_SCRIPT, ENGINE_WASM_BYTES } from "./files";
 import { type EngineInfo, levelOf, readBestMove, readInfo } from "./uci";
 
 /**
- * Chaal's engine client (PLAN 13.5, "The engine"; decision 0263): Stockfish in a dedicated
+ * Chaal's engine client (decision 0263): Stockfish in a dedicated
  * worker, spoken to in UCI over postMessage. Loaded only by the pages that use it, with
  * `await import()`, and its files are outside the bundle (public/chaal/engine/).
  *

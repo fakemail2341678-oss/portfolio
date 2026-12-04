@@ -24,7 +24,7 @@ import * as workflowRepo from "../workflow/repository";
 import { bumpRevs, lockedTeam, type Team, team } from "./team";
 
 /**
- * /admin/taskline/settings and /workflows (PLAN 11.5): the team workspace's name, URL
+ * /admin/taskline/settings and /workflows: the team workspace's name, URL
  * segment and `workspaceSettings`, saved from the version the form started at (a stale
  * save is a CONFLICT); the statuses new projects start with, the task types offered,
  * and the workspace-wide labels every project shares.

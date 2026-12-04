@@ -4,7 +4,7 @@ import type { GamePlayerSummary } from "../../players/schema";
 import type { ChaalTvGame } from "../schema";
 
 /**
- * The TV's feeds (PLAN Task 82, decision 0272): `/api/tv/{channel}/feed`, read by the browser
+ * The TV's feeds (decision 0272): `/api/tv/{channel}/feed`, read by the browser
  * from Lichess. A `featured` line names a game (its players, their clocks and its position)
  * when the feed opens and whenever the channel moves to another game; a `fen` line is each
  * move after (the position, the move in UCI, both clocks in seconds). Pure, without chess.js:

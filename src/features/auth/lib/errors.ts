@@ -33,7 +33,7 @@ const byCode: Readonly<Record<string, () => string>> = {
 	// Sign-in methods and deletion.
 	FAILED_TO_UNLINK_LAST_ACCOUNT: m.account_methods_unlink_last,
 	LAST_ADMIN: m.account_delete_last_admin,
-	// An impersonated session (decisions.md 0134).
+	// An impersonated session (decision 0134).
 	IMPERSONATING: m.auth_error_impersonating,
 	// Guest sessions (decision 0185).
 	GUEST_ACCOUNT: m.auth_error_guest,

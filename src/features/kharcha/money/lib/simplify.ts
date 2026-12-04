@@ -1,5 +1,5 @@
 /**
- * Simplified debts (PLAN 14.5 "Money core", decision 0278): the fewest payments that would
+ * Simplified debts (decision 0278): the fewest payments that would
  * settle a group in one currency, as suggestions. Records never change because of it.
  *
  * Integers in minor units only. This file imports nothing at run time (see ./split.ts).

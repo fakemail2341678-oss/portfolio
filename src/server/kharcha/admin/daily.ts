@@ -19,7 +19,7 @@ import type { Db } from "@/server/db/types";
 import { DRAFT_RECEIPTS, EXPENSE_RECEIPTS } from "../receipts/service";
 
 /**
- * The overview's rollup (PLAN Task 96, decision 0290): each UTC day's counts into
+ * The overview's rollup (decision 0290): each UTC day's counts into
  * `kh_daily_stat`, from the rows as they stand. The trash, expired guests and old invites
  * go later; the day's counts stay. The daily job runs it first, before its purges.
  */

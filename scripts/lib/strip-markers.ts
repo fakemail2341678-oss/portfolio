@@ -8,7 +8,7 @@
  *   HTML comment `@<layer>` (Markdown, e.g. at the end of a table row's last cell).
  *
  * Mentions in prose (mid-line, or in backticks) are not markers. The records of past
- * work (PLAN.md, decisions.md, docs/history) are never edited.
+ * work (docs/decisions/) are never edited.
  */
 
 export const LAYERS = ["portfolio", "apps", "taskline", "marquee", "chaal", "kharcha"] as const;
@@ -19,7 +19,7 @@ export type Layer = (typeof LAYERS)[number];
 export const TOOL = "strip-demo";
 
 /** Files whose text is a record, not code: never stripped, never checked. */
-export const RECORDS = /^docs\/(?:PLAN\.md|decisions\.md|history\/)/;
+export const RECORDS = /^docs\/decisions\//;
 
 /** Text files that may hold markers. */
 export const TEXT = /\.(?:[cm]?[jt]sx?|css|md|json|ya?ml|html|tpl)$/;

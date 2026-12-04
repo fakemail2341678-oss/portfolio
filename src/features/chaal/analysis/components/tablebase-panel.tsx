@@ -52,7 +52,7 @@ function distance(tablebase: { dtm: number | null; dtz: number | null }) {
 }
 
 /**
- * The endgame tablebase (PLAN Task 75): with seven pieces or fewer, Lichess knows the
+ * The endgame tablebase: with seven pieces or fewer, Lichess knows the
  * result with perfect play. The position's, then each move's for the side that plays it,
  * best first, with the distance to mate (or to the next capture or pawn move).
  */

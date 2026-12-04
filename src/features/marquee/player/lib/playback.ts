@@ -1,5 +1,5 @@
 /**
- * Playback's shared vocabulary (PLAN 12.5, decision 0236): isomorphic, so the schema, the
+ * Playback's shared vocabulary (decision 0236): isomorphic, so the schema, the
  * server functions and the watch page agree on it.
  */
 

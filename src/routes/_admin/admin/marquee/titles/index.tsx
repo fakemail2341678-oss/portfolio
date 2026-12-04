@@ -7,7 +7,7 @@ import {
 import { listLoader, listSearch, titleHead } from "@/lib/crud/route";
 import { m } from "@/paraglide/messages";
 
-/** /admin/marquee/titles: the takedowns (PLAN Task 65). */
+/** /admin/marquee/titles: the takedowns. */
 export const Route = createFileRoute("/_admin/admin/marquee/titles/")({
 	...listSearch(marqueeTakedownList.search, marqueeTakedownList.defaults),
 	loaderDeps: ({ search }) => search,

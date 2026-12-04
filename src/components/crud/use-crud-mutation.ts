@@ -52,7 +52,7 @@ export type CrudWriteOptions<TVariables> = {
 /**
  * The one write hook (docs/guides/state.md, "Writes"; decisions 0173, 0294, 0304): the
  * feature's `mutationOptions` (queries.ts: a key and the server function) run through the
- * write engine (src/lib/crud/write.ts), which implements PLAN 15.6:
+ * write engine (src/lib/crud/write.ts), which implements state.md, "Which writes are optimistic":
  *
  * - `optimistic`: the change shows at once, on every page of the list, marked "saving";
  * - one write at a time per row, held until the lists are read again, and an edit queued

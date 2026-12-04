@@ -155,7 +155,7 @@ export function CompleteSprintDialog({
 	unfinished: number;
 	onClose: () => void;
 }) {
-	// Waits for the server: it moves what is left and closes the sprint, with no undo (PLAN 15.6).
+	// Waits for the server: it moves what is left and closes the sprint, with no undo.
 	// A refusal shows on the form.
 	const complete = useCrudMutation(tasklineMutations.completeSprint(), {
 		invalidate: [tasklineKeys.user(userId)],

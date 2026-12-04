@@ -18,7 +18,7 @@ export const FEATURED_SHOWN = 6;
 export const chaalToday = (now: Date = new Date()) => todayInZone(APP_TIME_ZONE, now);
 
 /**
- * What /app/chaal shows under its hero (PLAN Task 84, decision 0274): the sections in the
+ * What /app/chaal shows under its hero (decision 0274): the sections in the
  * admin's order without the hidden ones, the featured items showing today, and the
  * announcement. A featured section with nothing showing, or the announcement without
  * English, isn't listed, so the page never draws an empty section.

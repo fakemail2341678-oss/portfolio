@@ -14,7 +14,7 @@ import { sameOrigin } from "@/server/http/api-route";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Online play on the server (PLAN Task 77, decision 0266) against PGlite and an in-memory
+ * Online play on the server (decision 0266) against PGlite and an in-memory
  * Lichess: challenges and the AI with the admin's limits, a game's first paint and its
  * actions on the play lane, the chat switch, the game and challenge streams through our
  * server (a reconnect, chat dropped when off, a challenge cancelled when nobody answers),

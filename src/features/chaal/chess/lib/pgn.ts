@@ -4,14 +4,14 @@ import { checkFen, type GameResult, type PlayedMove, play, type Square, START_FE
 import { createTree, type GameTree, type NodeShape, nodeOf, type TreeNode } from "./tree";
 
 /**
- * PGN in and out (PLAN 13.5, "PGN"; decision 0261): our own reader and writer, with
+ * PGN in and out (decision 0261): our own reader and writer, with
  * variations, comments, NAGs and the move suffixes (`!`, `?!` …), and the comment commands
  * `[%clk]`, `[%eval]`, `[%cal]` and `[%csl]` (arrows and circles, Task 75) read into the
  * tree. Other commands (`[%emt]`, `[%timestamp]`) are for programs and are left out (Task 85). Moves are
  * read with chess.js's lenient SAN; a move that isn't legal stops the import with its place.
  *
  * Imports are capped at 500 KB and 2,000 moves, variations included. Only the first game
- * of a file is read, and only standard chess (PLAN 13.5: variants open on Lichess).
+ * of a file is read, and only standard chess (variants open on Lichess).
  */
 
 export const PGN_MAX_BYTES = 500_000;

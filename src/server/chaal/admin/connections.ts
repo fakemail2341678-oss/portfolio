@@ -12,7 +12,7 @@ import { revokeSealed } from "../connect/service";
 import type { ChaalAdminServices } from "./context";
 
 /**
- * /admin/chaal/connections (PLAN Task 79, decision 0268): every connected Lichess account,
+ * /admin/chaal/connections (decision 0268): every connected Lichess account,
  * with its site user, scopes, dates and state; never the token. Revoking marks the
  * connection revoked, so its player sees "Reconnect", and asks Lichess to end the token (best
  * effort); the row stays for the record until they reconnect or disconnect.

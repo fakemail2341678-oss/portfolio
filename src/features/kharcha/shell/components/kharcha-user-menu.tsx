@@ -26,7 +26,7 @@ import { KHARCHA_PATHS, kharchaLinks } from "../../links";
 import type { KharchaPerson } from "../../types";
 
 /**
- * The caller's menu (PLAN 14.5 "UX"): their account (a guest is offered sign-up, which keeps
+ * The caller's menu: their account (a guest is offered sign-up, which keeps
  * their sample data), their settings (Task 89: categories, tags, methods, rules), the other language, the theme, the admin area when they may enter it,
  * and sign out, back to Kharcha's landing. The trigger is their plate: at the rail's foot on
  * a laptop, in the red top bar on a phone.

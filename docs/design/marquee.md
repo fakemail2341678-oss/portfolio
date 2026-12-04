@@ -157,7 +157,7 @@ Rules every piece follows:
 - Corners are square: `--radius` is 0 inside Marquee, whatever the visitor picked for the admin. Don't add `rounded-*`.
 - Don't use yellow for anything beyond its three jobs.
 - Don't set body text in Anek.
-- Never imitate a real streaming service (PLAN 12.6). For example, no big rank numerals beside or over posters.
+- Never imitate a real streaming service. For example, no big rank numerals beside or over posters.
 - Keep Nepal quiet. It shows in the name and in first-class Nepali type, not in motifs, flags or patterns.
 
 ## Known gaps

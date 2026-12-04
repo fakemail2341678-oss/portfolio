@@ -11,7 +11,7 @@ import type { Services } from "@/server/services";
 import { userNames } from "./takedowns";
 
 /**
- * /admin/marquee/reports (PLAN Task 65, decision 0237): what viewers sent with *Report a
+ * /admin/marquee/reports (decision 0237): what viewers sent with *Report a
  * problem*, filtered by status, kind and source, resolved or dismissed one at a time or
  * in bulk. One audit row per report that changed.
  */

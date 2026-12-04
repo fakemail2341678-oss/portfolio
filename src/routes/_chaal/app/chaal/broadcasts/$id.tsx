@@ -5,7 +5,7 @@ import { ChaalBroadcastPage } from "@/features/chaal/watch/components/broadcast-
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/broadcasts/$id (PLAN Task 82, decision 0272; noindex: third-party content): a
+ * /app/chaal/broadcasts/$id (decision 0272; noindex: third-party content): a
  * broadcast tournament, a round's boards (`?round=`) or one board followed (`?board=`). One
  * Lichess doesn't know is Chaal's 404; the loader returns the name for the title.
  */

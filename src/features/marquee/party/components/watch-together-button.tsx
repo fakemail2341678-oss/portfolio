@@ -10,7 +10,7 @@ import type { WatchPageData } from "../../player/lib/watch-types";
 import { marqueePartyMutations } from "../queries";
 
 /**
- * *Watch together* on the watch page's bar (PLAN Task 69a, decision 0243): makes a party on
+ * *Watch together* on the watch page's bar (decision 0243): makes a party on
  * this title, starting a Marquee guest first when there's no session, and opens its page. The
  * party starts where the host is.
  */

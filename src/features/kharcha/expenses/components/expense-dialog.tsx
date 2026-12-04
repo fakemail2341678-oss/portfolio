@@ -124,7 +124,7 @@ const startingWith = (props: ExpenseDialogProps): SplitWith => {
 };
 
 /**
- * Add or edit an expense (PLAN Tasks 89 and 90): a dialog on a laptop, the whole screen on a
+ * Add or edit an expense: a dialog on a laptop, the whole screen on a
  * phone. The amount reads Devanagari digits; the merchant completes from the caller's
  * history, and choosing one fills the category, tags and method from a merchant rule, or
  * the category last given it, until the caller picks their own. "Split with" a group or

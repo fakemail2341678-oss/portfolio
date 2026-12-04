@@ -213,7 +213,7 @@ const DEVIATING: Record<string, string> = {
 			);
 		}
 	`,
-	// write-class: a raw write names its PLAN 15.6 class (decision 0305); an unknown class is no class
+	// write-class: a raw write names its class (decision 0305); an unknown class is no class
 	"src/features/gadgets/components/gadget-dialog.tsx": `
 		export function GadgetDialog() {
 			// write: credentials (signs the gadget in)

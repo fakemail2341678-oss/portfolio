@@ -1,15 +1,30 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { anchorOf, DECISIONS_FILE, decisionsIndex, withDecisionsIndex } from "../../scripts/lib/decisions-index";
+import {
+	anchorOf,
+	decisionEntries,
+	decisionsIndex,
+	INDEX_FILE,
+	readDecisionFiles,
+	withDecisionsIndex,
+} from "../../scripts/lib/decisions-index";
 
 /**
- * The index at the top of docs/decisions.md (Part 9 Task 127a): made from the headings by
- * `pnpm docs:index`, so a decision added without it fails here. It had fallen 53 entries behind.
+ * The index in docs/decisions/README.md (Part 9 Task 127a; one file per Part since decision 0368):
+ * made from the headings by `pnpm docs:index`, so a decision added without it fails here. It had
+ * fallen 53 entries behind.
  */
 describe("the decisions index", () => {
-	it("is the one the file's headings make", () => {
-		const markdown = readFileSync(DECISIONS_FILE, "utf8");
-		expect(withDecisionsIndex(markdown), "run pnpm docs:index").toBe(markdown);
+	it("is the one the files' headings make", () => {
+		const index = readFileSync(INDEX_FILE, "utf8");
+		expect(withDecisionsIndex(index, readDecisionFiles()), "run pnpm docs:index").toBe(index);
+	});
+
+	it("numbers each decision once, rising from file to file", () => {
+		const numbers = decisionEntries(readDecisionFiles()).map(({ number }) => Number(number));
+		expect(numbers.length).toBeGreaterThan(0);
+		expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+		expect(new Set(numbers).size).toBe(numbers.length);
 	});
 
 	it("links each heading by GitHub's anchor: punctuation dropped, spaces as hyphens, repeats numbered", () => {
@@ -22,10 +37,14 @@ describe("the decisions index", () => {
 		expect(anchorOf("Notes", seen)).toBe("notes-1");
 	});
 
-	it("lists only the numbered decisions, in the file's order, and counts them", () => {
-		const index = decisionsIndex(["## 0002: Two", "## Other", "## 0001: One"].join("\n"));
-		expect(index).toContain("<summary>Index (2 entries)</summary>");
-		expect(index.indexOf("[0002](#0002-two): Two")).toBeLessThan(index.indexOf("[0001](#0001-one): One"));
+	it("lists only the numbered decisions, in the files' order, each linked into its file", () => {
+		const index = decisionsIndex([
+			{ name: "01-a.md", markdown: ["## 0002: Two", "## Other", "## 0001: One"].join("\n") },
+			{ name: "02-b.md", markdown: "## 0003: Three" },
+		]);
+		expect(index).toContain("<summary>Index (3 entries)</summary>");
+		expect(index.indexOf("[0002](01-a.md#0002-two): Two")).toBeLessThan(index.indexOf("[0001](01-a.md#0001-one): One"));
+		expect(index).toContain("[0003](02-b.md#0003-three): Three");
 		expect(index).not.toContain("Other");
 	});
 });

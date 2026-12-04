@@ -14,7 +14,7 @@ import { marqueeCache, marqueeControls, marqueeTmdb } from "../tmdb/store";
 import type { CatalogScope, CatalogServices } from "./service";
 
 /**
- * What `withMarqueePublic` hands a catalogue function (PLAN 12.5): the services, and the
+ * What `withMarqueePublic` hands a catalogue function: the services, and the
  * scope's region and cap, and the profile's players' language. Null when TMDB_READ_TOKEN
  * is unset: the page then says the catalogue isn't configured.
  */

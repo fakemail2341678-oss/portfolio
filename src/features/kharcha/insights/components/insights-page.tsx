@@ -19,7 +19,7 @@ export const INSIGHTS_TAB_LABELS: Record<InsightsTab, () => string> = {
 };
 
 /**
- * Insights (PLAN Task 94, decision 0288): the caller's own spending, a tab each: the
+ * Insights (decision 0288): the caller's own spending, a tab each: the
  * overview (a month against the one before), budgets, trends (twelve months) and a
  * statement of any days, printable. Every total is one currency's; the tabs say which.
  */

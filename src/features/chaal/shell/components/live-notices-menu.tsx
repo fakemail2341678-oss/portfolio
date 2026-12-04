@@ -11,7 +11,7 @@ import { challengePace, eventPlayerName } from "../../play/labels";
 import { useWaiting } from "../hooks/use-live-notices";
 
 /**
- * Notifications (PLAN Task 78, decision 0267), from the event store every tab keeps: the
+ * Notifications (decision 0267), from the event store every tab keeps: the
  * bell in the top bar (what waits for the player: challenges to answer, their move), the
  * count on Play, and a toast with a sound when something new arrives. They're drawn from
  * what the player has now; nothing is stored, so there's nothing to mark as read.

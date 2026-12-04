@@ -5,7 +5,7 @@ import { staticCrumb } from "@/lib/breadcrumbs";
 import { listLoader, listSearch, titleHead } from "@/lib/crud/route";
 import { m } from "@/paraglide/messages";
 
-/** /admin/chaal/blocks: the blocked Lichess accounts and site users (PLAN Task 79). */
+/** /admin/chaal/blocks: the blocked Lichess accounts and site users. */
 export const Route = createFileRoute("/_admin/admin/chaal/blocks/")({
 	...listSearch(chaalBlockList.search, chaalBlockList.defaults),
 	loaderDeps: ({ search }) => search,

@@ -6,7 +6,7 @@ import { playSearch } from "@/features/chaal/search";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/play: the play hub (PLAN Tasks 76 and 77). Indexable. Online on Lichess (the
+ * /app/chaal/play: the play hub. Indexable. Online on Lichess (the
  * AI, a friend, a link), against the computer or over the board, and the games played
  * here: the loader reads a session's history and, for a connected player, their
  * challenges (without a session the games are in the browser, read after hydration).

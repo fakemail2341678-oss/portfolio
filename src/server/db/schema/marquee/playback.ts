@@ -85,7 +85,7 @@ export const pdSource = pgTable(
 );
 
 /**
- * One row per playback (PLAN 12.5, "pd_play"; decision 0236): what Task 65a's ranking
+ * One row per playback (decision 0236): what Task 65a's ranking
  * reads. The watch page makes the id, so later reports update the same row. No user,
  * IP or user agent: only the kind of viewer, and `viewer_key`, a keyed hash that changes
  * each UTC day, so a day's viewers can be counted and no one can be followed across days
@@ -128,7 +128,7 @@ export const pdPlay = pgTable(
 	],
 );
 
-/** A viewer's *Report a problem* (PLAN 12.5): the admin works through them in Task 65. */
+/** A viewer's *Report a problem*: the admin works through them in Task 65. */
 export const pdReport = pgTable(
 	"pd_report",
 	{

@@ -1,7 +1,7 @@
 import { legalSans, type PlayedMove, play } from "./rules";
 
 /**
- * How moves are written (PLAN 13.5, "Notation"): figurine SAN on screen, which reads the
+ * How moves are written: figurine SAN on screen, which reads the
  * same in English and Nepali (♘f3), letters in PGN (Nf3); the annotator's symbols for
  * NAGs; and the move input, which takes what a person types ("nf3", "e2e4", "0-0", "♘f3").
  */

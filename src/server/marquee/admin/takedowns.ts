@@ -12,7 +12,7 @@ import type { Db } from "@/server/db/types";
 import type { MarqueeAdminServices } from "./context";
 
 /**
- * /admin/marquee/titles (PLAN Task 65, decision 0237): the takedown list. A blocked title
+ * /admin/marquee/titles (decision 0237): the takedown list. A blocked title
  * is a 404 and leaves every list from the next read (src/server/marquee/catalog/service.ts
  * applies it; the sitemap reads the table itself). Unblocking deletes the row.
  */

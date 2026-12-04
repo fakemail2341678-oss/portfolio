@@ -6,7 +6,7 @@ import { getLocale } from "@/paraglide/runtime";
 
 /**
  * /app/marquee/schedule: followed series for the next 14 days and anime airing this week,
- * by day (PLAN Task 68, decision 0241). Noindex.
+ * by day (decision 0241). Noindex.
  */
 export const Route = createFileRoute("/_marquee/app/marquee/schedule")({
 	loader: async ({ context }) => {

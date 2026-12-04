@@ -75,7 +75,7 @@ export const exampleMutations = {
 			mutationKey: [...exampleKeys.tasks(), "delete"],
 			mutationFn: (ids: string[]) => deleteExampleTasks({ data: { ids } }),
 		}),
-	/** Puts the example's tasks back as seeded: irreversible, so it waits for the server (PLAN 15.6). */
+	/** Puts the example's tasks back as seeded: irreversible, so it waits for the server. */
 	reset: () =>
 		mutationOptions({
 			mutationKey: [...exampleKeys.tasks(), "reset"],

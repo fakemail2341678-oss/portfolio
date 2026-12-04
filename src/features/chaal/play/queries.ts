@@ -65,7 +65,7 @@ const playKey = (call: string) => [...chaalKeys.all, "play", call];
 
 /**
  * The calls a game's page and the hub make: calls to Lichess for the player, so each waits
- * for the answer (PLAN 15.6), through the write hook (useCrudMutation, decision 0336). A
+ * for the answer, through the write hook (useCrudMutation, decision 0336). A
  * move is shown on the board at once by the game's own state and taken back when Lichess
  * refuses it, so it goes even offline (`networkMode`) and fails there at once. A test or a
  * story passes its own.

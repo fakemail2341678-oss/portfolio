@@ -1,5 +1,5 @@
 /**
- * Community's controls (PLAN Task 83, decision 0273), set by the admin in
+ * Community's controls (decision 0273), set by the admin in
  * `ch_settings.community` on /admin/chaal/settings and sent to every page with the status.
  * The feature switches (`tournaments`, `teams`, `studies`) turn an area off whole; these keep
  * its pages and stop what writes to Lichess with a player's token. Stored values are read

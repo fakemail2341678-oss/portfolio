@@ -11,7 +11,7 @@ import { createDelivery } from "@/server/notify/deliver";
 import { noticeRef } from "../tasks/repository";
 
 /**
- * Taskline's email (PLAN 11.5; decision 0214), on the core's engine (decision 0312):
+ * Taskline's email (decision 0214), on the core's engine (decision 0312):
  * one instant email per recipient and task, coalesced per task, and the daily digest.
  * A recipient deactivated, or taken off a private project, since the row was made gets
  * no email about it: titles and excerpts are what they lost access to.

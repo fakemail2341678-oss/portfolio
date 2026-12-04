@@ -42,7 +42,7 @@ function IdempotencyExample() {
 	const inputId = useId();
 	const invalidate = [exampleMessagesQueryOptions().queryKey];
 
-	// Sends a message, which can't be taken back: the write waits for the server (PLAN 15.6). Its
+	// Sends a message, which can't be taken back: the write waits for the server. Its
 	// own function, not `exampleMutations`: sending twice at once is what this example is about.
 	const sendTwice = useCrudMutation(
 		{

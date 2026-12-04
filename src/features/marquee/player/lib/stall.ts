@@ -1,7 +1,7 @@
 import type { PlayerEvent } from "../adapters/types";
 
 /**
- * Infers buffering (PLAN 12.5): no player reports it, so a player that says it's playing
+ * Infers buffering: no player reports it, so a player that says it's playing
  * while its position hasn't moved for 1.5 s counts as stalled, ignoring the 3 s after a
  * seek or a command. Ranking and watch parties share this. Pure: the caller passes the
  * time in and calls `tick` on an interval.

@@ -23,7 +23,7 @@ import { seekInputSchema } from "@/features/chaal/play/schema";
 import { PLAY_PAGE } from "@/features/chaal/shell/hooks/use-zen";
 
 /**
- * Online play II in the browser (PLAN Task 78, decision 0267): what may be sought, the
+ * Online play II in the browser (decision 0267): what may be sought, the
  * rating range, the games in progress in the event store (their order, time left, the
  * player's move), what's worth a notice, the tab leader reading the games in progress and
  * sharing them, berserk, and the pages zen applies to.

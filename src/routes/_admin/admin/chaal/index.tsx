@@ -5,7 +5,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/chaal: the numbers (PLAN Task 84). Every Chaal admin page needs chaal:read. */
+/** /admin/chaal: the numbers. Every Chaal admin page needs chaal:read. */
 export const Route = createFileRoute("/_admin/admin/chaal/")({
 	validateSearch: chaalOverviewSearch,
 	loaderDeps: ({ search }) => ({ range: search.range }),

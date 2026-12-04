@@ -4,7 +4,7 @@ import { SHORTCUT_KEYS } from "@/lib/shortcuts";
 import { m } from "@/paraglide/messages";
 
 /**
- * Every keyboard shortcut in Chaal (PLAN 13.6, "Keyboard"), the kit's dialog (decisions 0311
+ * Every keyboard shortcut in Chaal, the kit's dialog (decisions 0311
  * and 0313) in Chaal's look, opened with `?`, Mod+/ or from the palette. The shortcuts the page
  * has bound are listed from the registry: the frame's everywhere, the board's (←/→, Home,
  * End, `f`, `/`) on a page with a board, zen (`z`) on a game's page. The keys the board and

@@ -2,7 +2,7 @@ import { PROGRESS_DAYS, type PuzzleAttempt, type PuzzleStats } from "../schema";
 import { isPuzzleAngle } from "./angles";
 
 /**
- * The progress panel's figures (PLAN Task 80, "a local dashboard"; decision 0269), from a
+ * The progress panel's figures (decision 0269), from a
  * player's attempts: the server's rows or this browser's. Pure, so both draw the same thing.
  */
 

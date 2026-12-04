@@ -17,7 +17,7 @@ import { localizedText } from "../columns";
 import type { ChaalActivityMode } from "./activity";
 
 /**
- * What the admin curates for Chaal's home, and the overview's rollup (PLAN Task 84,
+ * What the admin curates for Chaal's home, and the overview's rollup (Task 84,
  * decision 0274). The home reads the curation through the controls' 5 s cache; only the
  * admin reads the rollup.
  */

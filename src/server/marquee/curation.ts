@@ -9,7 +9,7 @@ import type { Db } from "@/server/db/types";
 import { PAGE_LAYOUTS, type RailSpec } from "./catalog/rails";
 
 /**
- * What the admin curates (PLAN Task 69, decision 0242), as the controls hold it for 30 s:
+ * What the admin curates (decision 0242), as the controls hold it for 30 s:
  * billboard slots, collections and each page's saved rails, and the pure rules that turn
  * them into a page. It imports nothing from the catalogue, which reads it through the
  * controls.

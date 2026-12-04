@@ -35,7 +35,7 @@ import {
 } from "../lichess/schemas";
 
 /**
- * Online play through the Board API (PLAN 13.5, "Live play"; decision 0266): challenges, the
+ * Online play through the Board API (decision 0266): challenges, the
  * Lichess AI and a game's actions, each with the caller's token for `play` (the switch, the
  * scopes and a working connection: `withToken`). Moves and a game's actions run on the
  * connection's play lane, so they never wait behind a read. Lichess judges every move; Chaal

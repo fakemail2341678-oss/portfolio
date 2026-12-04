@@ -22,7 +22,7 @@ import type { ChaalControls } from "../controls";
 export type AnalysisDeps = { db: Db; controls: ChaalControls };
 
 /**
- * "My analyses" (PLAN 13.5, `ch_analysis`; decision 0264): each call acts on the caller's
+ * "My analyses" (`ch_analysis`; decision 0264): each call acts on the caller's
  * own rows only, and another player's analysis is NOT_FOUND, never FORBIDDEN (its id
  * says nothing). A tree is checked move by move before it's written (`verifyTree`), so a
  * saved analysis always opens.

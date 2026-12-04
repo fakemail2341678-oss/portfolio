@@ -15,7 +15,7 @@ import { PAGE_LAYOUTS, railContext } from "./rails";
 import { type CatalogScope, type CatalogServices, collectionDetails, listTitles, personDetails } from "./service";
 
 /**
- * A person's page, a collection's page, and "Surprise me" (PLAN Task 63, decision 0235).
+ * A person's page, a collection's page, and "Surprise me" (decision 0235).
  * Takedowns are already gone from what the service returns.
  */
 

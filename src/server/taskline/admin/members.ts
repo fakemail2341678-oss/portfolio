@@ -23,7 +23,7 @@ import * as members from "../workspace/repository";
 import { bumpRevs, memberTarget, recordTeamActivity, team } from "./team";
 
 /**
- * /admin/taskline/members (PLAN 11.5; decision 0212): the team is Taskline's own
+ * /admin/taskline/members (decision 0212): the team is Taskline's own
  * list, not an RBAC role. Accounts are added (guests never), given a team role, a
  * title and a weekly capacity, deactivated (their open tasks reassigned or left
  * unassigned; their history stays) and reactivated. Every change is audited.

@@ -29,7 +29,7 @@ const loadCloudinaryOrigins = () => {
 	return cloudinaryOrigins;
 };
 
-/** Cloudflare Turnstile's script and challenge frame, when a captcha is configured (decisions.md 0128). */
+/** Cloudflare Turnstile's script and challenge frame, when a captcha is configured (decision 0128). */
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 let turnstileOrigins: Promise<string[]> | undefined;
 const loadTurnstileOrigins = () => {

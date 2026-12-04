@@ -52,7 +52,7 @@ vi.mock("@/functions/chaal/live-game", () => ({
 }));
 
 /**
- * Online play in the browser and its mapping (PLAN Task 77, decision 0266): a game's lines
+ * Online play in the browser and its mapping (decision 0266): a game's lines
  * as Lichess sends them, the live game's model (replay, the pending move, clocks, offers,
  * endings), the Board-legal controls, the event store and its restatement, the stream
  * reader with its reconnects and backoff, and the tab leader with two tabs.

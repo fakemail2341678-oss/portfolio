@@ -14,7 +14,7 @@ function counted(types: ReadonlyArray<string>): string[] {
 }
 
 /**
- * What a side has won (PLAN 13.5, `Material`): the opponent's pieces it's ahead by, small,
+ * What a side has won (`Material`): the opponent's pieces it's ahead by, small,
  * and its lead in points ("+3"). Nothing when it's even.
  */
 export function Material({

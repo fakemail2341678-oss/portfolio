@@ -2,7 +2,7 @@ import { m } from "@/paraglide/messages";
 
 import { isPuzzleAngle, type PuzzleAngle, type PuzzleThemeGroup } from "./angles";
 
-/** The puzzle themes' names, our own messages in both languages (PLAN 13.6), and their groups'. */
+/** The puzzle themes' names, our own messages in both languages, and their groups'. */
 export const THEME_NAMES: Record<PuzzleAngle, () => string> = {
 	mix: m.chaal_theme_mix,
 	fork: m.chaal_theme_fork,

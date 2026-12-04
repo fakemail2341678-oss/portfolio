@@ -15,7 +15,6 @@
 			"!**/storybook-static",
 			"!**/tests/fixtures/tmdb",
 			"!**/tests/fixtures/lichess",
-			"!**/docs/history/part9-audit",
 			"!**/*.md",
 			"!**/*.svg",
 			"!**/*.yml",

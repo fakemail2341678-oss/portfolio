@@ -12,7 +12,7 @@ import * as rbac from "@/server/rbac/service";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * The audit log (decisions.md 0132) against PGlite: every admin action leaves a
+ * The audit log (decision 0132) against PGlite: every admin action leaves a
  * row with its request id, in the same transaction (a refused or failed action
  * leaves none), and the list filters work. Also the user-management actions that
  * came with it: invitations, signing a user out everywhere and impersonation.

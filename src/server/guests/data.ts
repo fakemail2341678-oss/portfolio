@@ -16,7 +16,7 @@ export type GuestData = {
 	/** Its name in logs ("kanban"). */
 	slug: string;
 	/**
-	 * The section whose guests it seeds (PLAN 12.5, `guest_scope`): a guest started there
+	 * The section whose guests it seeds (`guest_scope`): a guest started there
 	 * gets only that section's samples. Unset: seeded for guests started anywhere else.
 	 */
 	section?: string;

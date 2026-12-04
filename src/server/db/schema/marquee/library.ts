@@ -55,7 +55,7 @@ export const pdProfile = pgTable(
 );
 
 /**
- * Where a profile is in a movie or an episode (PLAN 12.5, "Progress"): one row per
+ * Where a profile is in a movie or an episode: one row per
  * episode (a movie has no season or episode), the source that played it, and whether it
  * finished by playing or by a mark.
  */

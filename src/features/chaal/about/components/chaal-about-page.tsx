@@ -45,8 +45,8 @@ function Credit({ what, by, licence, href }: { what: string; by: string; licence
 }
 
 /**
- * /app/chaal/about (PLAN Task 73): what Chaal is, that it's powered by Lichess and not
- * affiliated (PLAN 13.6), what connecting shares, the credits and licences (the cburnett
+ * /app/chaal/about: what Chaal is, that it's powered by Lichess and not
+ * affiliated, what connecting shares, the credits and licences (the cburnett
  * pieces under BSD 3-clause, our own sounds, the typefaces), and Stockfish's source.
  * Indexable.
  */

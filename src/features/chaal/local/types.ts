@@ -2,7 +2,7 @@ import type { TimeControl } from "../chess/lib/clock";
 import type { Color, GameEndReason, GameResult } from "../chess/lib/rules";
 
 /**
- * Local games' types and constants (PLAN Task 76, decision 0265), apart from the model
+ * Local games' types and constants (decision 0265), apart from the model
  * (`game.ts`) so the browser's store and the frame's import read them without chess.js.
  */
 
@@ -52,7 +52,7 @@ export type LocalGame = {
 	updatedAt: string;
 };
 
-/** How a game is stored: the moves as PGN, the rest as fields (PLAN 13.5, `ch_local_game`). */
+/** How a game is stored: the moves as PGN, the rest as fields (`ch_local_game`). */
 export type LocalGameRecord = Omit<LocalGame, "moves" | "startFen"> & {
 	pgn: string;
 	status: "playing" | "ended";

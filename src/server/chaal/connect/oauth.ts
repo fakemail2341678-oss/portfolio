@@ -4,7 +4,7 @@ import { CHAAL_OAUTH_CALLBACK, CONNECT_RESULT_PARAM, type ConnectResult, safeRet
 import type { Vault } from "./vault";
 
 /**
- * Lichess's OAuth (PLAN 13.4 and 13.5; decision 0256): the authorization code flow with
+ * Lichess's OAuth (decision 0256): the authorization code flow with
  * PKCE (`S256` only), a public client with no secret. The state, the code verifier, who
  * started it, where to return and the scopes asked for travel in a sealed, HttpOnly,
  * SameSite=Lax cookie for 10 minutes, never in the URL.

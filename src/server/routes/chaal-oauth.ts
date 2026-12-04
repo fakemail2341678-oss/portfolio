@@ -1,6 +1,6 @@
 /**
  * GET /api/chaal/oauth/start?return=… and GET /api/chaal/oauth/callback: connecting a
- * Lichess account to the session's user, guest or member (PLAN 13.5, decision 0256).
+ * Lichess account to the session's user, guest or member (decision 0256).
  * Nitro routes, outside the client route tree. Start needs a session (a Chaal page starts
  * a scoped guest first); its state and code verifier travel in a sealed HttpOnly cookie
  * for 10 minutes. Both end in a redirect to the return path with `?lichess=<result>`.

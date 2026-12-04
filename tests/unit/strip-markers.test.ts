@@ -65,7 +65,7 @@ describe("strip-demo markers", () => {
 	});
 
 	// CI's template rows strip every layer, or all but one: an import only a stripped block used
-	// fails `pnpm check` there and nowhere else (PLAN Task 108c, e2e/harness/database.ts).
+	// fails `pnpm check` there and nowhere else (e2e/harness/database.ts).
 	it("leaves no import unused, whichever layers go", () => {
 		const cuts: Layer[][] = [
 			[...LAYERS],
@@ -91,7 +91,7 @@ describe("strip-demo markers", () => {
 	});
 
 	// new:feature adds its section's icon to sections.ts's import; once a layer went, the name before
-	// it could carry a `// @layer` comment, and Biome commented the icon out (PLAN Task 108c).
+	// it could carry a `// @layer` comment, and Biome commented the icon out.
 	it("lets new:feature add its icon to the admin sections, whichever layers went", () => {
 		const sections = readFileSync("src/features/admin/lib/sections.ts", "utf8");
 		const cuts: Layer[][] = [[], [...LAYERS], ...LAYERS.map((kept) => LAYERS.filter((layer) => layer !== kept))];
@@ -113,7 +113,7 @@ describe("strip-demo markers", () => {
 	});
 
 	// strip-demo keeps every message the remaining source names, comments included: a Kharcha
-	// message in a shared file's doc comment outlived Kharcha (PLAN Task 108c).
+	// message in a shared file's doc comment outlived Kharcha.
 	it("names a layer's message in shared code only inside the layer's markers", () => {
 		const shared = /^src\/(?:components|lib|hooks|middleware|server\/db|server\/http)\//;
 		const prefix: Partial<Record<Layer, string>> = {
@@ -160,7 +160,7 @@ describe("strip-demo markers", () => {
 		expect(problems).toEqual([]);
 	});
 
-	// A layer's tests leave with it: tests/unit/kharcha-predict.test.ts stayed behind (PLAN Task 108c).
+	// A layer's tests leave with it: tests/unit/kharcha-predict.test.ts stayed behind.
 	it("lists every test named after a layer in that layer's paths, or a folder of them", () => {
 		const script = readFileSync("scripts/strip-demo.ts", "utf8");
 		const listed = (file: string) => {

@@ -208,7 +208,7 @@ function Room({ data }: { data: Data }) {
 						/>
 					)}
 					{canCommand && shielded && room.src ? (
-						// The shield: the iframe never gets a click, so clicks can't open ads (PLAN 12.5).
+						// The shield: the iframe never gets a click, so clicks can't open ads.
 						<button
 							type="button"
 							className="absolute inset-0 size-full cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
@@ -344,7 +344,7 @@ function Room({ data }: { data: Data }) {
 }
 
 /**
- * A watch party's page (PLAN Task 69a, decision 0243), noindex: the picture or the player
+ * A watch party's page (decision 0243), noindex: the picture or the player
  * between the masks, what's happening and the room's controls in the lower mask, and who's here.
  */
 export function MarqueePartyPage() {

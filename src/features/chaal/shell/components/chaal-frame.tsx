@@ -46,8 +46,8 @@ import { ChaalNoticeBanner } from "./notice-banner";
 import { ChaalShortcutsDialog } from "./shortcuts-dialog";
 
 /**
- * Chaal's sections: the top bar's links on wide screens, the tab bar on phones (PLAN Task
- * 73: Play, Puzzles, Analysis, Watch, More). A link arrives with its route (PLAN 13.3):
+ * Chaal's sections: the top bar's links on wide screens, the tab bar on phones (Task
+ * 73: Play, Puzzles, Analysis, Watch, More). A link arrives with its route:
  * Home, Play (Task 76), Puzzles (Task 80), Analysis (Task 75) and Watch (Task 82). A section
  * whose pages live under more than one path names the others in `also` (Watch: the broadcasts).
  */
@@ -275,7 +275,7 @@ function ChaalTabBar({ onOpenPalette }: { onOpenPalette: () => void }) {
 const footerLink = `underline-offset-4 hover:text-ch-ink hover:underline ${focusRing}`;
 
 /**
- * The footer (PLAN 13.6, "Not a copy"): "Powered by Lichess, not affiliated" on every page,
+ * The footer: "Powered by Lichess, not affiliated" on every page,
  * the about page, the credits and the engine's source, the other language on phones, and
  * the analytics choice.
  */
@@ -317,7 +317,7 @@ function ChaalFooter() {
 }
 
 /**
- * Chaal's frame on every page (PLAN Task 73): the top bar, the admin's notice, the page, the
+ * Chaal's frame on every page: the top bar, the admin's notice, the page, the
  * footer, and on phones the tab bar, whose height the page keeps clear. The palette (⌘K) and
  * the shortcuts (`?`) open from anywhere. A player connected for play follows their Lichess
  * events from every page (Task 77), with the bell, the count on Play and toasts (Task 78).

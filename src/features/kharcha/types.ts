@@ -7,7 +7,7 @@ import type { Paid, Split, SplitMethod } from "./money/lib/split";
 import type { RecurringUnit } from "./recurring/lib/cadence";
 
 /**
- * Kharcha's shared types (docs/guides/kharcha.md, PLAN 14.5): what the server returns and
+ * Kharcha's shared types (docs/guides/kharcha.md): what the server returns and
  * the browser shows. Amounts are integer minor units of their own currency everywhere, and
  * totals are per currency: nothing is converted (decision 0278).
  */
@@ -71,7 +71,7 @@ export type CategoryIconName = (typeof CATEGORY_ICONS)[number];
 export const RULE_MATCHES = ["contains", "equals"] as const;
 export type RuleMatch = (typeof RULE_MATCHES)[number];
 
-/** What an expense still needs from its owner (PLAN 14.5, "Fix badges"). */
+/** What an expense still needs from its owner. */
 export const FIX_KINDS = ["uncategorized", "duplicate", "receipt"] as const;
 export type FixKind = (typeof FIX_KINDS)[number];
 
@@ -131,7 +131,7 @@ export type KharchaMe = {
 	currencies: string[];
 	/** How many receipts one expense may have (a guest's limit is smaller). */
 	receiptsMax: number;
-	/** Bumped by every change that touches the caller: open pages poll it and refetch (PLAN 14.5 "Freshness"). */
+	/** Bumped by every change that touches the caller: open pages poll it and refetch. */
 	rev: number;
 	isGuest: boolean;
 	/** The caller's saved searches, in their order (Task 93): Spend lists them after the built-in ones. */
@@ -160,7 +160,7 @@ export type HomeActivity = {
 };
 
 /**
- * One of Home's to-dos (PLAN 14.5 "UX"): a receipt that needs its details, a possible
+ * One of Home's to-dos: a receipt that needs its details, a possible
  * duplicate to look at, or a friend the caller owes (Task 91: what they owe them in all,
  * per currency), a budget to look at or a recurring expense about to be made.
  */
@@ -173,7 +173,7 @@ export type HomeTodo =
 	| { kind: "recurring"; recurring: RecurringView };
 
 /**
- * Home (PLAN 14.5 "UX"): the caller's to-dos (receipts, duplicates, debts to settle,
+ * Home: the caller's to-dos (receipts, duplicates, debts to settle,
  * budgets, recurring), their totals, this month's spending against last month's
  * (their share, per currency), and recent activity.
  */
@@ -196,7 +196,7 @@ export type KharchaHome = {
 	budgets: BudgetView[];
 };
 
-/** What the shell polls (PLAN 14.5 "Freshness"): the caller's `rev`, and their unread notifications for the bell. */
+/** What the shell polls: the caller's `rev`, and their unread notifications for the bell. */
 export type KharchaPulse = { rev: number; unread: number };
 
 /** A notification as Home's Updates show it (Task 92): what happened, in words from `data`, and where it points. */
@@ -485,7 +485,7 @@ export type ThreadPayment = Pick<
 >;
 
 /**
- * One line of a thread (Task 90, PLAN 14.5 "Conversations"): an expense's or a payment's
+ * One line of a thread (Task 90): an expense's or a payment's
  * card, or a system line ("Asha changed the amount of Momo"). `day` is the date in the margin
  * (an expense's own, or the day a line was written in the caller's time zone); lines run in
  * that order, then by when they were written.

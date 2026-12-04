@@ -4,7 +4,7 @@ import { index, integer, pgTable, primaryKey, text, timestamp, uuid } from "driz
 export type ChaalLaneKind = "public" | "user" | "play";
 
 /**
- * Chaal's Lichess calls by hour and endpoint class (PLAN 13.5, Task 79; decision 0268): each
+ * Chaal's Lichess calls by hour and endpoint class (Task 79; decision 0268): each
  * instance counts its calls in memory and adds them here after the call (`waitUntil`), so
  * /admin/chaal/health sees every server's. Pruned after 30 days by the daily job.
  */

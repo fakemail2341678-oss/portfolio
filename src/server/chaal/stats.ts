@@ -7,7 +7,7 @@ import { errorFields, log } from "@/server/log";
 import type { Counters, PendingCalls } from "./lichess/counters";
 
 /**
- * Chaal's Lichess calls for /admin/chaal/health (PLAN 13.5, Task 79; decision 0268). Each
+ * Chaal's Lichess calls for /admin/chaal/health (Task 79; decision 0268). Each
  * instance counts in memory (./lichess/counters.ts); after a call, the batch is added to
  * `ch_api_stat` (by hour and endpoint class) and its failures to `ch_api_error`, under
  * `waitUntil` so the answer never waits for it. One flush runs at a time per instance:

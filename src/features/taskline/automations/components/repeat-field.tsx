@@ -32,7 +32,7 @@ export function RepeatField({
 }) {
 	const queryClient = useQueryClient();
 	const [open, setOpen] = useState(false);
-	// It waits: the server stores the rule from the due day (what only the server knows, PLAN 15.6).
+	// It waits: the server stores the rule from the due day (what only the server knows).
 	const patch = useCrudMutation(tasklineMutations.patchTask(), {
 		invalidate: [tasklineKeys.user(userId)],
 		// The button and the dialog say what went wrong.

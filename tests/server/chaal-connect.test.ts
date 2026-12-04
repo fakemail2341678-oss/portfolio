@@ -19,7 +19,7 @@ import type { Db } from "@/server/db/types";
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Connecting Lichess (PLAN 13.5, decision 0256) against PGlite and an in-memory Lichess:
+ * Connecting Lichess (decision 0256) against PGlite and an in-memory Lichess:
  * the flow from start to a saved connection, the refusals, disconnecting, a 401 marking
  * the connection revoked, the guest claim and the event stream through our server. No
  * output ever holds a token.

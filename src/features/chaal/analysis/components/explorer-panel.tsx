@@ -39,7 +39,7 @@ const SPEED_NAMES: Readonly<Record<ExplorerSpeed, () => string>> = {
 const percent = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
 /**
- * The opening explorer (PLAN Task 75; the comps): Lichess's masters, its own games (by
+ * The opening explorer (the comps): Lichess's masters, its own games (by
  * speed and rating) or one player's, from the position shown. Each move with how often
  * it was played and how those games ended, as a paper, grey and ink bar; a move plays it.
  * Below, the best games (or the player's latest), each a link to lichess.org.

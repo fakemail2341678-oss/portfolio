@@ -4,7 +4,7 @@ import type { ChaalColor } from "../../live/lib/events";
 import type { BoardResult, BroadcastBoard } from "../schema";
 
 /**
- * A broadcast round, live (PLAN Task 82, decision 0272): `/api/stream/broadcast/round/{id}.pgn`,
+ * A broadcast round, live (decision 0272): `/api/stream/broadcast/round/{id}.pgn`,
  * read by the browser from Lichess. It sends every board's PGN, then a board's whole PGN
  * again each time it moves, and new boards as they're added. Each PGN names its board in
  * its `GameURL` (or `Site`), the study chapter's address.

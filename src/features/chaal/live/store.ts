@@ -1,7 +1,7 @@
 import type { ChaalEvent, ChaalEventChallenge, ChaalEventGame } from "./lib/events";
 
 /**
- * What the event stream says now, for this tab (PLAN 13.5, "Live play"; decision 0266): the
+ * What the event stream says now, for this tab (decision 0266): the
  * challenges waiting, the games in progress, the games that ended while it watched, and
  * where the stream stands. The tab holding the stream (the leader, ./events-client.ts)
  * applies Lichess's events and passes them to the other tabs, which apply the same ones.
@@ -169,7 +169,7 @@ export function orderGames(state: Pick<LiveState, "games" | "readAt">, now: numb
 export const incomingChallenges = (state: Pick<LiveState, "challenges">, me: string | null) =>
 	state.challenges.filter((challenge) => challenge.destUser !== null && challenge.challenger?.id !== me);
 
-/** The real-time games in progress: what fair play locks for (correspondence doesn't, PLAN 13.5). */
+/** The real-time games in progress: what fair play locks for (correspondence doesn't). */
 export const realTimeGames = (state: LiveState): string[] =>
 	state.games.filter((game) => game.speed !== "correspondence").map((game) => game.id);
 

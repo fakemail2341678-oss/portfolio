@@ -249,7 +249,7 @@ export function MarqueeSourcesPending() {
 }
 
 /**
- * /admin/marquee/sources (PLAN Tasks 65 and 65a, decisions 0237 and 0238): the rows the
+ * /admin/marquee/sources (decisions 0237 and 0238): the rows the
  * watch page plays from, in the admin's order, each with its place in today's order and
  * its latest standing, under the kill switch and the order's mode. Enabling, pinning and
  * deleting show at once and roll back if the server refuses; "Reorder" sets the order.

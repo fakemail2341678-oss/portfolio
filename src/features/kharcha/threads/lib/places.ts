@@ -8,7 +8,7 @@ import type { ExpenseDetail, SpendItem, SpendRow, ThreadItem } from "../../types
 import { friendThreadRows, groupThreadRows } from "../collection";
 
 /**
- * Where a change of the caller's shows before the server answers (PLAN 15.6, decisions 0305
+ * Where a change of the caller's shows before the server answers (decisions 0305
  * and 0328): the threads it belongs in, Spend's rows and the expense's page or panel, each
  * only when a page has read it (a collection nobody reads would hold a line no page shows).
  * Called inside a write's `optimistic` change, so DB drops it all if the server refuses.

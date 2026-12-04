@@ -14,7 +14,7 @@ import type { LibraryTitle } from "../types";
 import { CardListToggle } from "./save-button";
 
 /**
- * The home's personal rails (PLAN Task 67, decision 0240): New episodes (Task 68, decision
+ * The home's personal rails (decision 0240): New episodes (Task 68, decision
  * 0241), "Because you liked …" and "New from people you love". The loader awaited them for
  * a session, so they render with the page; without a session, or with nothing to show,
  * there are none.

@@ -23,7 +23,7 @@ import { type LocalGameSummary, summaryOfRecord } from "../schema";
 const SCORES = { "1-0": "1–0", "0-1": "0–1", "1/2-1/2": "½–½" } as const;
 
 /**
- * The games played here (PLAN Task 76, "a history list"): the account's with a session
+ * The games played here: the account's with a session
  * (the hub's loader read them), else this browser's (after hydration), the most recently
  * played first. A row opens the game (to go on with it, or to look back and analyse it);
  * its bin deletes it.

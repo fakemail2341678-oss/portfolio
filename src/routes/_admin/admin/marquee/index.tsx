@@ -5,7 +5,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/marquee: the numbers (PLAN Task 69). */
+/** /admin/marquee: the numbers. */
 export const Route = createFileRoute("/_admin/admin/marquee/")({
 	validateSearch: marqueeOverviewSearch,
 	loaderDeps: ({ search }) => ({ range: search.range }),

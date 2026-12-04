@@ -370,7 +370,7 @@ function PurgeCard({ settings }: { settings: ChaalAdminSettings }) {
 }
 
 /**
- * /admin/chaal/settings (PLAN Task 79, decision 0268): the feature switches with the scopes
+ * /admin/chaal/settings (decision 0268): the feature switches with the scopes
  * each adds, connecting, online play, players' defaults, the engine's limits, the banner and
  * maintenance (both languages), and the cache purge. Admins with only `chaal:read` see it
  * all and change nothing.

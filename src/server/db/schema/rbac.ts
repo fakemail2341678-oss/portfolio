@@ -3,7 +3,7 @@ import { boolean, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid
 import { user } from "./auth";
 
 /**
- * Roles and permissions (docs/decisions.md 0094).
+ * Roles and permissions (decision 0094).
  *
  * - `role`: the system roles `admin` and `user` (seeded by migration 0005) plus
  *   roles admins create. `admin` holds every permission implicitly (no rows in

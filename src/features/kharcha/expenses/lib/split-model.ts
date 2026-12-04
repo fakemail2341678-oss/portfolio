@@ -16,7 +16,7 @@ import {
 import type { ExpenseKind } from "../../types";
 
 /**
- * The split editor's state (Task 90, PLAN 14.5 "The split editor"): what the caller typed,
+ * The split editor's state (Task 90): what the caller typed,
  * as text (Devanagari digits read), turned into the money core's `Split` and payers on
  * every change. Pure: the editor shows its problem and its sentence live, and the dialog
  * saves what `buildSplit` gives. Each method keeps its own numbers, so switching back and

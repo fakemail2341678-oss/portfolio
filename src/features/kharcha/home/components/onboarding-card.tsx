@@ -31,7 +31,7 @@ export const zones = (...first: string[]): string[] => {
 };
 
 /**
- * Onboarding on the first visit (PLAN 14.5, decision 0282): the home currency, the time zone
+ * Onboarding on the first visit (decision 0282): the home currency, the time zone
  * (the device's, once the page runs in the browser) and what they came for, which decides
  * what Home shows first. A card at the top of Home, not a dialog: the page stays usable
  * and the first thing the keyboard reaches is still the skip link. Skipping keeps what is

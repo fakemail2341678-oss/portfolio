@@ -124,7 +124,7 @@ export const createQueryClient = () => {
  *   loader: ({ context }) => ensureQuery(context.queryClient, thingQueryOptions(id)),
  *
  * Query 5.104 deprecated `ensureQueryData`; this is its documented replacement
- * (`query()` with `staleTime: "static"`), kept in one place (decisions.md 0111).
+ * (`query()` with `staleTime: "static"`), kept in one place (decision 0111).
  */
 export const ensureQuery = <TData, TKey extends QueryKey>(
 	queryClient: QueryClient,

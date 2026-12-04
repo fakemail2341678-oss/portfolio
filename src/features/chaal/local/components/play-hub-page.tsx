@@ -35,7 +35,7 @@ const clockOf = (value: ClockValue) => {
 };
 
 /**
- * /app/chaal/play (PLAN Tasks 76 and 77): the play hub. Online on Lichess first (the
+ * /app/chaal/play: the play hub. Online on Lichess first (the
  * Lichess AI, a player by name or a link, and what's live now), then offline: against the
  * computer (Stockfish at a level 1–8, a side, an optional clock) or over the board (two
  * people at this screen, a clock with increment, the board flipping or face to face), then

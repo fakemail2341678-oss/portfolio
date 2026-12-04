@@ -52,7 +52,7 @@ const sourceFormOptions = (item?: AdminSource) =>
 const tokens = TEMPLATE_TOKENS.map((token) => `{${token}}`).join(" ");
 
 /**
- * A source's every field (PLAN 12.5). The server checks the templates against the
+ * A source's every field. The server checks the templates against the
  * origins and answers on the field; a sandbox shows a warning, because most players
  * refuse to run in one (12.4).
  */

@@ -209,7 +209,7 @@ export function LiveGameBoard({
 				}
 				extra={
 					<>
-						{/* Typed moves for keyboards (PLAN 13.5), on this side's turn; a phone's board is its input. */}
+						{/* Typed moves for keyboards, on this side's turn; a phone's board is its input. */}
 						{!zen && !over && game.color ? (
 							<div className="max-sm:hidden">
 								<MoveInput
@@ -317,7 +317,7 @@ function LinkDot({ link }: { link: LiveGameView["link"] }) {
 	);
 }
 
-/** After 3 s without the game's stream (PLAN 13.6, "Instant"): a quiet line under the top bar. */
+/** After 3 s without the game's stream: a quiet line under the top bar. */
 function ReconnectBanner({ view }: { view: LiveGameView }) {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {

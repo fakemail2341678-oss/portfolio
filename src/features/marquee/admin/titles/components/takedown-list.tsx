@@ -87,7 +87,7 @@ export function MarqueeTakedownsPending() {
 }
 
 /**
- * /admin/marquee/titles (PLAN Task 65, decision 0237): the takedowns. A blocked title is
+ * /admin/marquee/titles (decision 0237): the takedowns. A blocked title is
  * Marquee's 404 and leaves every list, from every entry point; "Unblock" brings it back.
  */
 export function MarqueeTakedownsPage() {

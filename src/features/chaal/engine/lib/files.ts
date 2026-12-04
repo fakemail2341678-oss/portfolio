@@ -1,5 +1,5 @@
 /**
- * The engine's files (PLAN 13.5, "The engine"; decisions 0257 and 0263): the `stockfish`
+ * The engine's files (decisions 0257 and 0263): the `stockfish`
  * package's lite single-threaded build, copied unmodified into public/chaal/engine/ by
  * `pnpm engine:copy` (scripts/engine-copy.ts, also run by the Vite plugin before dev and
  * build). The names carry a hash of both files, so they're served immutable; the copy

@@ -26,7 +26,7 @@ type DataOf<F extends (input: { data: never }) => unknown> = Parameters<F>[0]["d
 
 /**
  * A party's writes (decision 0333), run by the write engine. None shows before the server
- * answers (PLAN 15.6): a room has other people in it, so what it holds is the server's to
+ * answers: a room has other people in it, so what it holds is the server's to
  * say. Leaving is sent as the page goes away, with the playback's reports (the room hook).
  */
 export const marqueePartyMutations = {

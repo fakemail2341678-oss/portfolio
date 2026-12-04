@@ -1,7 +1,7 @@
 import { ADAPTERS } from "../../player/lib/adapters";
 import type { WatchSource } from "../../player/lib/watch-types";
 
-/** A party's source and what it allows (PLAN 12.5, "Watch party"). Isomorphic. */
+/** A party's source and what it allows. Isomorphic. */
 
 export type PartyMode = "full" | "together";
 

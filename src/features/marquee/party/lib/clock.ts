@@ -1,5 +1,5 @@
 /**
- * Each client's offset from server time (PLAN 12.5, "Clocks"; decision 0243), estimated the
+ * Each client's offset from server time (decision 0243), estimated the
  * way NTP does: the server's reading is taken to be from the middle of the round trip, and
  * the quickest of the recent trips is the most trustworthy.
  */

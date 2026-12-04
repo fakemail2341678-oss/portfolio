@@ -111,7 +111,7 @@ function Picture({ item, priority, current }: { item: BillboardItem; priority: b
 }
 
 /**
- * The home's billboard (PLAN Task 61): one great picture between the masks, its
+ * The home's billboard: one great picture between the masks, its
  * tagline as a subtitle over the scrim, and in the lower mask the title, its facts and
  * the actions; from lg it is exactly the first screen. It moves on every 6 s (4 s on
  * phones), and it stops (WCAG 2.2.2) when:

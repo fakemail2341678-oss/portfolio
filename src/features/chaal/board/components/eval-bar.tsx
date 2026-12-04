@@ -3,7 +3,7 @@ import { formatScore, type Score, winChance } from "../../chess/lib/eval";
 import type { Orientation } from "../lib/geometry";
 
 /**
- * The evaluation bar (PLAN 13.5, `EvalBar`; the comps): paper for White and ink for Black,
+ * The evaluation bar (`EvalBar`; the comps): paper for White and ink for Black,
  * in the board's own colours (the board stays paper in both themes). Upright beside the
  * board on a laptop, a thin band above it on a phone. The ink part grows with a transform,
  * so it moves on the one ease. A meter to assistive technology: the score is its text.

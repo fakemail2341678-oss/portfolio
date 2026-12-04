@@ -10,7 +10,7 @@ import { type MarqueeControls, titleKey } from "../controls";
 import { playerLanguage, playerUrl } from "./sources";
 
 /**
- * `/api/marquee/probe` (PLAN 12.5, "The daily probe"; decision 0238): `GET` tells
+ * `/api/marquee/probe` (decision 0238): `GET` tells
  * `scripts/probe-sources.ts` what to probe (each enabled source, filled for the most
  * popular movie, series and anime), `POST` stores what it saw. Both need
  * `Authorization: Bearer <MARQUEE_PROBE_SECRET>`; without the secret the route is a 404.

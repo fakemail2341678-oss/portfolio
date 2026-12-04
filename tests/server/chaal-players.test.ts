@@ -11,7 +11,7 @@ import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/liches
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Players and games on the server (PLAN Task 81, decision 0271): public reads through the
+ * Players and games on the server (decision 0271): public reads through the
  * cache, a profile with its status, a connected viewer's follow state (their token) and
  * score, a page of games with a result filter and its cursor, a replay, following and the
  * players followed (the social switch and scopes), and the players switch.

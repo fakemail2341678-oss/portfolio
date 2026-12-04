@@ -126,7 +126,7 @@ function CreditsContent({ data }: { data: Extract<CreditsPageData, { configured:
 	);
 }
 
-/** A title's full cast and crew, by department (PLAN Task 63). */
+/** A title's full cast and crew, by department. */
 export function MarqueeCreditsPage() {
 	const params = titleRouteParams(route.useParams());
 	const { data } = useSuspenseQuery(marqueeCreditsQueryOptions(getLocale(), params?.type ?? "movie", params?.id ?? 0));

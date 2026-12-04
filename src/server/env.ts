@@ -62,7 +62,7 @@ export const serverEnvSchema = {
 	GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
 	GOOGLE_CLIENT_SECRET: z.string().trim().min(1).optional(),
 	// Users with any admin permission must turn on two-factor authentication before
-	// they can use the admin area (decisions.md 0126). Off by default.
+	// they can use the admin area (decision 0126). Off by default.
 	AUTH_REQUIRE_ADMIN_2FA: flag(false),
 	// Refuse passwords found in Have I Been Pwned's breach corpus on sign-up, reset and
 	// change (only 5 characters of the SHA-1 hash leave the server). On by default (0127).

@@ -11,7 +11,7 @@ import { createCounters } from "./lichess/counters";
 import { createCallsFlush } from "./stats";
 
 /**
- * This process's Chaal services (PLAN 13.5): the Lichess client with its lanes, cooldowns
+ * This process's Chaal services: the Lichess client with its lanes, cooldowns
  * and counters (flushed to ch_api_stat), the cache, the controls, and the vault (null without CHAAL_TOKEN_KEY).
  * Bump the client version when Chaal's use of the API changes, so Lichess can tell.
  */

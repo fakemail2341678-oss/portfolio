@@ -1,7 +1,7 @@
 import { m } from "@/paraglide/messages";
 
 /**
- * Bot checks for the public auth forms (decisions.md 0128).
+ * Bot checks for the public auth forms (decision 0128).
  *
  * - A honeypot: a field people never see or reach. Form-filling bots fill it, and
  *   the form then pretends to succeed without calling the server.

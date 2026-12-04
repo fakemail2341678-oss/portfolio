@@ -4,10 +4,10 @@ import type { Color } from "../../chess/lib/rules";
 import { sideName } from "../../chess/lib/speech";
 
 /**
- * A player beside the board (PLAN 13.5, `PlayerStrip`; the comps): the name, a title and
+ * A player beside the board (`PlayerStrip`; the comps): the name, a title and
  * the rating, a note ("Your move"), the material, and the clock at the right. The side to
  * move gets the heavy ink bar at its edge. Names are other people's text: shown as text,
- * and a link to their Lichess profile is `nofollow ugc` (PLAN 13.6).
+ * and a link to their Lichess profile is `nofollow ugc`.
  */
 export function PlayerStrip({
 	name,

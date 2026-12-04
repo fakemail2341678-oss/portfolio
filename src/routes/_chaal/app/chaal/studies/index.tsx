@@ -5,7 +5,7 @@ import { ChaalStudiesPage } from "@/features/chaal/studies/components/studies-pa
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/studies (PLAN Task 83, decision 0273; noindex: people's work): an account's
+ * /app/chaal/studies (decision 0273; noindex: people's work): an account's
  * public studies (`?by=`), or the player's own (`?view=mine`).
  */
 export const Route = createFileRoute("/_chaal/app/chaal/studies/")({

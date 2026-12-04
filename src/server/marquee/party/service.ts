@@ -18,7 +18,7 @@ import * as repo from "./repository";
 import { type PartyRealtime, partyConnection } from "./token";
 
 /**
- * Watch parties (PLAN 12.5, "Watch party"; decision 0243). What only the server can keep: who
+ * Watch parties (decision 0243). What only the server can keep: who
  * can make one, who's in (at most 10), who's host, and when a party ends: 12 h idle, the
  * host ending it, the kill switch or a takedown. Members find out on their next pulse
  * (every 30 s at most), which also tells them who's host and the server's clock.

@@ -34,7 +34,7 @@ import {
 import type { Vault } from "./vault";
 
 /**
- * Connecting Lichess to a session's user (PLAN 13.5, decision 0256). Public features need
+ * Connecting Lichess to a session's user (decision 0256). Public features need
  * none of this. A token exists in plain form only inside `withToken`'s callback: it's never
  * returned, logged or rendered (tests/server/chaal-connect.test.ts checks every output).
  */

@@ -13,7 +13,7 @@ import type { MarqueeServices } from "../library/service";
 import * as repo from "./repository";
 
 /**
- * A profile's side of the alerts (PLAN Task 68, decision 0241): the bell, the home's New
+ * A profile's side of the alerts (decision 0241): the bell, the home's New
  * episodes rail and its half of the schedule. Every call acts on the viewer's active
  * profile only; takedowns and a kids' cap hide alerts as they hide titles.
  */

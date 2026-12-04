@@ -6,7 +6,7 @@ import type { Db } from "@/server/db/types";
 import { utcDay } from "./stats";
 
 /**
- * The overview's rollup (PLAN Task 69, decision 0242): `pd_play` per UTC day into
+ * The overview's rollup (decision 0242): `pd_play` per UTC day into
  * `pd_daily_stat`, which outlives the plays, and the 90-day prune of `pd_play` and
  * `pd_search_stat`.
  */

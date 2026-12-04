@@ -180,7 +180,7 @@ export const normalizeServerError = (error: unknown, requestId: string): unknown
 /**
  * `work`, or TIMEOUT once `ms` has passed (0: no limit). The work is not stopped, only
  * no longer waited for: the caller gets the envelope instead of the platform's 504 page,
- * and a write that still lands is safe to send again (ids and versions, PLAN 15.6).
+ * and a write that still lands is safe to send again (ids and versions).
  */
 export const withDeadline = <T>(work: Promise<T>, ms: number, what: string): Promise<T> => {
 	if (!(ms > 0)) return work;

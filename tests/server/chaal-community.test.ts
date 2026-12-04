@@ -15,7 +15,7 @@ import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/liches
 import { createTestDb } from "../utils/test-db";
 
 /**
- * Community on the server (PLAN Task 83, decision 0273): the arenas' list and an arena
+ * Community on the server (decision 0273): the arenas' list and an arena
  * through the public lane and the cache (each TTL as the plan sets it), where a connected
  * viewer stands (their token, never cached), a Swiss tournament with its standings and the
  * viewer's place in them, a team with its newest members and tournaments, an account's

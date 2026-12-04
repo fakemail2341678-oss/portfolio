@@ -6,7 +6,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/chaal/curation: what the home features, its sections' order and the announcement (PLAN Task 84). */
+/** /admin/chaal/curation: what the home features, its sections' order and the announcement. */
 export const Route = createFileRoute("/_admin/admin/chaal/curation")({
 	validateSearch: chaalCurationSearch,
 	loader: async ({ context }) => {

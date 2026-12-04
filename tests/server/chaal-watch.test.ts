@@ -9,7 +9,7 @@ import * as watch from "@/server/chaal/watch/service";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
 /**
- * Watch on the server (PLAN Task 82, decision 0272): the TV's channels and one export of
+ * Watch on the server (decision 0272): the TV's channels and one export of
  * their games' positions, the admin's channels and streamers, the broadcasts' lists, a
  * tournament, a round and a board's PGN through the public lane and the cache (each TTL as
  * the plan sets it, shorter while a round is played), the watch switch, and the status's

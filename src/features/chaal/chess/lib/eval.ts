@@ -1,5 +1,5 @@
 /**
- * An engine's evaluation (PLAN 13.5, `EvalBar`, `EvalGraph`): centipawns or a mate, always
+ * An engine's evaluation (`EvalBar`, `EvalGraph`): centipawns or a mate, always
  * from White's side, as the engine (Task 75), cloud eval and PGN's `[%eval]` give it.
  */
 export type Score =

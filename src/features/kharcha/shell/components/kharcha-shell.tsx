@@ -64,7 +64,7 @@ type NavItem = {
 	section?: string;
 };
 
-/** The rail's and the tabs' pages (PLAN 14.5 "UX"): each arrived with its route (Insights in 94). */
+/** The rail's and the tabs' pages: each arrived with its route (Insights in 94). */
 const NAV: ReadonlyArray<NavItem> = [
 	{ key: "home", label: () => m.kharcha_nav_home(), icon: HouseIcon, link: () => kharchaLinks.home() },
 	{ key: "spend", label: () => m.kharcha_nav_spend(), icon: WalletIcon, link: () => kharchaLinks.spend() },
@@ -85,7 +85,7 @@ function useSectionCurrent(): (item: NavItem) => boolean {
 }
 
 /**
- * Kharcha's frame (PLAN 14.5 "UX", decision 0282): on a laptop the red bookcloth rail
+ * Kharcha's frame (decision 0282): on a laptop the red bookcloth rail
  * (the mark, the pages, search, and the caller's plate at its foot); on a phone the red
  * top bar, bottom tabs and the floating +. Around the page: the guest banner, the confirm
  * dialog pages ask through, the palette, the shortcuts and the + menu's dialogs. It polls
@@ -251,7 +251,7 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
 
 /**
- * Drop a receipt anywhere (PLAN 14.5 "Receipts"): files dragged over any page show where to
+ * Drop a receipt anywhere: files dragged over any page show where to
  * drop them, and dropping starts an expense with them. Off while a dialog is open (its own
  * fields take files) or before the caller is known.
  */
@@ -299,7 +299,7 @@ function useDropReceipts(onFiles: (files: File[]) => void, enabled: boolean): bo
 }
 
 /**
- * Freshness (PLAN 14.5): the `rev` query polls every 15 s while the page is visible and on
+ * Freshness: the `rev` query polls every 15 s while the page is visible and on
  * focus; when it moved since the last read, everything the caller's pages show refetches
  * (the core's `useRevRefresh`, 0313). The same answer carries the bell's unread count (Task 92),
  * which it returns.

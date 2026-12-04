@@ -153,7 +153,7 @@ function PurgeCard({ settings }: { settings: AdminSettings }) {
 }
 
 /**
- * /admin/marquee/settings (PLAN Task 65, decision 0237): the kill switch, the region TMDB
+ * /admin/marquee/settings (decision 0237): the kill switch, the region TMDB
  * answers for, the kids' cap, the languages players are asked for, the banner, and the
  * cache purge. Admins with only `marquee:read` see it all and change nothing.
  */

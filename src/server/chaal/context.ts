@@ -13,7 +13,7 @@ import type { Lichess } from "./lichess/client";
 import { chaalCache, chaalConnectDeps, chaalControls, chaalLichess } from "./store";
 
 /**
- * What `withChaalPublic` hands a public function (PLAN 13.5): the client, the cache, the
+ * What `withChaalPublic` hands a public function: the client, the cache, the
  * controls and this request's settings, plus whether connecting is possible and whether
  * the explorer has the app's token. No session needed.
  */

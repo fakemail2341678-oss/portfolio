@@ -2,7 +2,7 @@ import type { ChaalColor } from "../../live/lib/events";
 import type { StudyChapterSummary } from "../schema";
 
 /**
- * A study as Lichess exports it (PLAN Task 83, decision 0273): one PGN, a game per chapter,
+ * A study as Lichess exports it (decision 0273): one PGN, a game per chapter,
  * each with the study's and the chapter's names and the chapter's address in its tags
  * (`StudyName`, `ChapterName`, `ChapterURL`, `Orientation`, `ChapterMode`). Pure: the server
  * reads a study with it, and the tests do.

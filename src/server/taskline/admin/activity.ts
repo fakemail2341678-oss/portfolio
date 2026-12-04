@@ -11,7 +11,7 @@ import * as members from "../workspace/repository";
 import { team } from "./team";
 
 /**
- * /admin/taskline/activity (PLAN 11.5): the team's whole history (`tl_activity`), newest
+ * /admin/taskline/activity: the team's whole history (`tl_activity`), newest
  * first, by project, actor, kind and days. The page names what the sentences need:
  * every member (deactivated ones too) and the statuses of the projects on it.
  */

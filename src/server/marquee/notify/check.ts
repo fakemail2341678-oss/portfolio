@@ -23,7 +23,7 @@ import { dateOf, parse } from "../tmdb/mappers";
 import { isDue, isEnded, type NewEpisodes, newEpisodes, paced, seenAfter } from "./rules";
 
 /**
- * The daily new-episode check (PLAN Task 68, decision 0241). Every series some profile
+ * The daily new-episode check (decision 0241). Every series some profile
  * follows (My List, ♥, or played or marked in the last six months) is asked of TMDB once
  * (a series TMDB says ended, once a week), under 40 requests a second. When its latest
  * aired episode moved past what `pd_follow_state` last saw, every profile following it
@@ -32,7 +32,7 @@ import { isDue, isEnded, type NewEpisodes, newEpisodes, paced, seenAfter } from 
 
 /** At most this many series a run, the longest unchecked first: the rest wait a day. */
 export const CHECK_MAX = 1_500;
-/** Under TMDB's ~40 a second (PLAN 12.4), with room for the pages being served meanwhile. */
+/** Under TMDB's ~40 a second, with room for the pages being served meanwhile. */
 const PER_SECOND = 35;
 const CONCURRENCY = 7;
 /** TMDB failing this many in a row is TMDB down: the run stops and tries again tomorrow. */

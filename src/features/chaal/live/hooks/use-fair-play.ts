@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Fair play (PLAN 13.5, "Fair play"; decision 0264): while the player has a real-time game
+ * Fair play (decision 0264): while the player has a real-time game
  * in progress, the engine, cloud eval and the explorer are off everywhere in Chaal, with a
  * banner saying why. Lichess's rules ("Engine assistance, or any kind of outside help, is
  * forbidden") are Chaal's.

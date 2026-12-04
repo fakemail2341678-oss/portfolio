@@ -14,7 +14,7 @@ import { refreshLibrary } from "../lib/refresh";
 import { marqueeLibraryMutations } from "../queries";
 
 /**
- * Marquee's sessions (PLAN 12.5, "Guests"; decision 0236). Watching needs none: progress
+ * Marquee's sessions (decision 0236). Watching needs none: progress
  * stays in the browser. A library action (a mark, *Remove*, *Rewatch*) needs one, so it
  * starts a guest first, scoped to Marquee (`guest_scope`), and the browser's progress is
  * brought in once a session exists, however it started.
@@ -77,7 +77,7 @@ let startingGuest: Promise<boolean> | null = null;
 /**
  * Returns a function that makes sure there's a session before a library write: true
  * when there is one (a guest started if needed). While a player is on the page, only the
- * auth queries refresh, so the iframe isn't remounted (PLAN 12.5, "Auth refresh").
+ * auth queries refresh, so the iframe isn't remounted.
  */
 export function useEnsureViewer({ playerMounted = false }: { playerMounted?: boolean } = {}) {
 	const queryClient = useQueryClient();

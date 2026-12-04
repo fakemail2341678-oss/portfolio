@@ -22,7 +22,7 @@ import * as tasks from "./tasks/repository";
 import * as time from "./time/repository";
 
 /**
- * `GET /api/cron/taskline` (PLAN 11.5; decision 0214), daily at about 07:00 in
+ * `GET /api/cron/taskline` (decision 0214), daily at about 07:00 in
  * Kathmandu. Each step is idempotent and runs on its own: one failing doesn't stop
  * the others, and running the whole job twice changes nothing the second time.
  *

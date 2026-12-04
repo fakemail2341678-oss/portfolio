@@ -13,7 +13,7 @@ export function spokenClock(ms: number): string {
 }
 
 /**
- * A player's clock (PLAN 13.5, `Clock`): Mukta figures, tabular so they never shift. The
+ * A player's clock (`Clock`): Mukta figures, tabular so they never shift. The
  * side to move is in ink, the other in grey (the comps); under `low` ms the running clock
  * turns to an ink block. It counts down by itself from `ms`, which was the time left at
  * `since` (a `performance.now()` time), so a late render or a reconnect never jumps it.

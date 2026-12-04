@@ -12,7 +12,7 @@ import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
 
 /**
- * Where the account-deletion email leads (decisions.md 0129). Signed-in only (the
+ * Where the account-deletion email leads (decision 0129). Signed-in only (the
  * _authed layout sends others to log in and back); one more click sends the
  * emailed token to Better Auth, so opening the link alone (a mail scanner) deletes nothing.
  */

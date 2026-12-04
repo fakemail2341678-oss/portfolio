@@ -7,7 +7,7 @@ import type { CHAAL_PIECE_SETS } from "../../settings/lib/preferences";
 const CHOICES: ReadonlyArray<Promotion> = ["q", "n", "r", "b"];
 
 /**
- * The piece a pawn becomes (PLAN 13.5, `PromotionPicker`): four squares stacked from the
+ * The piece a pawn becomes (`PromotionPicker`): four squares stacked from the
  * promotion square, over a veil that cancels the move. Focus starts on the queen; ↑/↓ move
  * between the pieces, Escape cancels. Players who never want to choose turn on auto-queen.
  */

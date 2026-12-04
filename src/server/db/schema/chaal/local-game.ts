@@ -5,7 +5,7 @@ import type { BoardLayout, LocalEndReason, LocalMode } from "@/features/chaal/lo
 import { user } from "../auth";
 
 /**
- * Local games (PLAN 13.5, `ch_local_game`; decision 0265): a game against the computer or
+ * Local games (`ch_local_game`; decision 0265): a game against the computer or
  * over the board, saved as it's played. The id comes from the browser (a game starts
  * there, with or without a session, and keeps its id when it's imported). The moves are
  * PGN, read move by move before they're written (src/server/chaal/local/service.ts). A

@@ -5,7 +5,7 @@ import { ENGINE_HASH, ENGINE_SCRIPT, ENGINE_WASM } from "@/features/chaal/engine
 import { type EngineInfo, levelOf, readBestMove, readInfo } from "@/features/chaal/engine/lib/uci";
 
 /**
- * The engine client against a fake worker (PLAN Task 75; decision 0263): the UCI
+ * The engine client against a fake worker (decision 0263): the UCI
  * handshake, streamed lines with multi-PV, scores turned to White's side, one search at a
  * time (a new one stops the old), levels, stopping and quitting. The real engine runs
  * once in e2e (e2e/flows/chaal.spec.ts).

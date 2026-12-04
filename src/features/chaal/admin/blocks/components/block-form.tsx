@@ -9,7 +9,7 @@ import { chaalAdminMutations } from "../../queries";
 import { BLOCK_KINDS, type ChaalBlockFormValues, chaalBlockInputSchema } from "../../schema";
 
 /**
- * Block a player (PLAN Task 79, decision 0268): a Lichess account by its username, or a site
+ * Block a player (decision 0268): a Lichess account by its username, or a site
  * user by their email, with a reason. Blocking revokes the connection it names. A dialog on
  * the blocks list ("Block") and on a connection ("Block this account", filled in), loaded on
  * demand: no route of its own, which keeps the entry chunk inside its budget.

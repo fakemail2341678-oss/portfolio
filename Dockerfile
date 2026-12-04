@@ -13,7 +13,7 @@ ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-bookworm-slim AS builder
 WORKDIR /app
-# DEPLOY_TARGET: vite.config.ts opens the deployment on Marquee and refuses VITE_DEV_ROUTES (decision 0344).
+# DEPLOY_TARGET: the build refuses VITE_DEV_ROUTES (decision 0344).
 # BUILD_HEAP_MB: a full build of every layer needs more than Node's default heap.
 ARG BUILD_HEAP_MB=6144
 ENV PNPM_HOME=/pnpm \

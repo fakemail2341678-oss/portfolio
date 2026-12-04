@@ -2,7 +2,7 @@ import type { Score } from "./eval";
 import { checkFen, type MoveInput, type PlayedMove, play, type Square, START_FEN } from "./rules";
 
 /**
- * Chaal's game tree (PLAN 13.5, `tree.ts`; decision 0261): a game with its variations, as
+ * Chaal's game tree (`tree.ts`; decision 0261): a game with its variations, as
  * analysis, PGN, local games and archives hold it. Flat: nodes by id, each naming its
  * parent and its children in order (the first child is the main line), so a change copies
  * one or two nodes and the whole tree is plain JSON (stored as jsonb from Task 75).
@@ -217,7 +217,7 @@ export function putBack(tree: GameTree, from: GameTree, id: string): GameTree {
 	return { ...tree, nodes };
 }
 
-/** How many moves a tree holds, variations included (PGN imports are capped, PLAN 13.5). */
+/** How many moves a tree holds, variations included (PGN imports are capped). */
 export const sizeOf = (tree: GameTree) => Object.keys(tree.nodes).length - 1;
 
 // --- Editing (Task 75): each returns a new tree ------------------------------------------

@@ -9,7 +9,7 @@ import type { Db, Tx } from "@/server/db/types";
 import type { Services } from "@/server/services";
 
 /**
- * /admin/kharcha/settings (PLAN Task 96, decision 0290): the one `kh_settings` row. The
+ * /admin/kharcha/settings (decision 0290): the one `kh_settings` row. The
  * form saves every setting from the version it opened at; a stale save is a CONFLICT the
  * form turns into "reload". Every save is audited, flat.
  */

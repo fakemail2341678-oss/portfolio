@@ -189,7 +189,7 @@ Sentence case everywhere.
 - No eyebrows or kickers above headings.
 - Don't set body text in Mukta, and don't set a clock or rating without `ch-figures`.
 - Don't put the board anywhere but first: on play, puzzle and analysis pages it is the largest thing, and a phone never scrolls to reach it, the clocks or the move buttons.
-- Never imitate Lichess or chess.com (PLAN 13.6): no two-tone wood, green or blue boards on slate, no green action.
+- Never imitate Lichess or chess.com: no two-tone wood, green or blue boards on slate, no green action.
 - Keep Nepal quiet: the name चाल and first-class Devanagari type, no motifs.
 - Don't animate anything but transform and opacity, and nothing outside `no-preference`.
 

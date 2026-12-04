@@ -7,7 +7,7 @@ import { createOutbound } from "@/server/http/outbound";
 
 /**
  * A thin client for the parts of Cloudinary this app uses, over its REST API
- * (docs/decisions.md 0098): signing direct uploads, reading an uploaded asset's
+ * (decision 0098): signing direct uploads, reading an uploaded asset's
  * real details (Admin API), deleting assets, and building delivery URLs.
  *
  * Signing follows https://cloudinary.com/documentation/authentication_signatures:

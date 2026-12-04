@@ -111,7 +111,7 @@ function LayoutEditor({ layout }: { layout: AdminLayout }) {
 }
 
 /**
- * /admin/marquee/layout (PLAN Task 69, decision 0242): which rails the home and each hub
+ * /admin/marquee/layout (decision 0242): which rails the home and each hub
  * show, in what order, published collections among them. Continue watching and the
  * personal rails aren't here: they stay on top of the home.
  */

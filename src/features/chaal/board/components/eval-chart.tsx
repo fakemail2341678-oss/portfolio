@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { formatScore, type Score, winChance } from "../../chess/lib/eval";
 
 /**
- * The evaluation through a game (PLAN 13.5, `EvalGraph`; decision 0262): one ink line of
+ * The evaluation through a game (`EvalGraph`; decision 0262): one ink line of
  * White's winning chance by move, the even line, and a vermilion mark at the move shown,
  * as in the comps. Our own SVG rather than Recharts: one line needs no chart library.
  * It's a slider: click or drag to a move, or ←/→ when focused.

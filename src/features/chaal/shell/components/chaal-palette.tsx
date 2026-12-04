@@ -30,7 +30,7 @@ import { CHAAL_PATHS, chaalLinks } from "../../links";
 const PalettePlayers = lazy(() => import("./players-palette"));
 
 /**
- * Chaal's palette (Ctrl/⌘ K, PLAN 13.6): its pages, connecting Lichess, the shortcuts,
+ * Chaal's palette (Ctrl/⌘ K): its pages, connecting Lichess, the shortcuts,
  * theme, language, and signing in or out; players found by name (Task 81, loaded with the
  * first search), and each page's actions with their tasks.
  */

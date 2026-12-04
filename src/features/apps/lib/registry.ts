@@ -77,7 +77,7 @@ export const APPS: ReadonlyArray<AppEntry> = [
 ];
 
 /**
- * A product of its own, listed beside the apps (PLAN 15.2, "The apps list"; decision 0322):
+ * A product of its own, listed beside the apps (decision 0322):
  * the /apps gallery, the app switcher and /admin/apps show it, and it keeps its own
  * address (/app/<name>) and its own frame. Each entry sits in its layer's markers, so a
  * stripped layer's card goes with it. Its sitemap line is its layer's (src/server/seo/sitemap.ts).

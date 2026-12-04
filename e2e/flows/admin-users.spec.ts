@@ -1,5 +1,5 @@
 /**
- * User management and the audit log end to end (decisions.md 0132–0134): an
+ * User management and the audit log end to end (decisions 0132–0134): an
  * invitation from email to first sign-in, signing a user out everywhere,
  * impersonation with its banner and way back, each leaving its audit row (found
  * by the request id), and the audit log refused to an editor, page and function.

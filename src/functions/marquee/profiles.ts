@@ -10,7 +10,7 @@ import { locales } from "@/paraglide/runtime";
 import * as profiles from "@/server/marquee/profiles/service";
 
 /**
- * Marquee's profiles (PLAN Task 67, decision 0240): the picker, adding, changing and
+ * Marquee's profiles (decision 0240): the picker, adding, changing and
  * deleting profiles, PIN locks, and the account's email digest. Each runs
  * `requireMarqueeUser` then `withMarqueeServices`, and acts on the caller's own profiles
  * only; a kids' profile can only switch (tests/server/marquee-access.test.ts).

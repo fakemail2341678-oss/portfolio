@@ -38,8 +38,8 @@ import { payNoteOf, remindState } from "../settle/service";
 import { paymentCards, spendRows } from "../spend/service";
 
 /**
- * Kharcha's people page and threads (docs/guides/kharcha.md "People and threads", Task 90;
- * PLAN 14.5 "Conversations"): each group and each friend is a page of the book holding the
+ * Kharcha's people page and threads (docs/guides/kharcha.md "People and threads", Task 90):
+ * each group and each friend is a page of the book holding the
  * cards of its expenses and payments and the system lines of its history, in the order they
  * happened, with its comments (Task 92). What a thread shows is what the caller may see: a
  * former member's group stops when they left (the access table in the guide).

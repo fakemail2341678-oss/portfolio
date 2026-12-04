@@ -40,7 +40,7 @@ import { ProfileAvatar } from "./profile-avatar";
 import { ProfileFormDialog } from "./profile-form";
 
 /**
- * Who's watching (PLAN Task 67, decision 0240): the profiles to pick from, a PIN for a
+ * Who's watching (decision 0240): the profiles to pick from, a PIN for a
  * locked one, and, from a profile that isn't a kids' one, adding, changing and deleting
  * them, plus the account's email digest. Noindex. Picking reloads Marquee as that profile,
  * because every list on every page may change with it (a kids' cap, a region).
@@ -66,7 +66,7 @@ function PinDialog({
 }) {
 	const [pin, setPin] = useState("");
 	const [error, setError] = useState<string | null>(null);
-	// A credential: it waits (PLAN 15.6), and a wrong PIN is said under the field, not in a toast.
+	// A credential: it waits, and a wrong PIN is said under the field, not in a toast.
 	const opening = useCrudMutation(marqueeProfilesMutations.open(), {
 		invalidate: [],
 		onFailure: (caught) => {
@@ -253,7 +253,7 @@ function Profiles({ data }: { data: ProfilesData }) {
 		optimistic: ({ id }) => deleteRows(rows, [id]),
 		undo: ({ name }) => m.marquee_profile_deleted({ name }),
 	});
-	// Switching is a credential (a locked one takes its PIN): it waits (PLAN 15.6).
+	// Switching is a credential (a locked one takes its PIN): it waits.
 	const opening = useCrudMutation(marqueeProfilesMutations.open(), { invalidate: [] });
 	const pick = (profile: ProfileSummary) => {
 		if (profile.id === data.active) {

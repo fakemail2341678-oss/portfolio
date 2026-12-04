@@ -4,7 +4,7 @@ import { enumParam } from "@/lib/list/params";
 import { MARQUEE_HUBS } from "../search";
 
 /**
- * The URL contract of Marquee's admin lists (PLAN Task 65). Route files import from here,
+ * The URL contract of Marquee's admin lists. Route files import from here,
  * never from ./schema.ts (decision 0151).
  */
 

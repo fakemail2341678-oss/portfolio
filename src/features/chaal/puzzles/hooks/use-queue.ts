@@ -43,7 +43,7 @@ const fetchFromServer: FetchBatch = async (input) => {
 };
 
 /**
- * Training's queue (PLAN Task 80, "15 puzzles ahead"; decision 0269): puzzles by choice
+ * Training's queue (decision 0269): puzzles by choice
  * (theme, difficulty, side, the streak), starting from the batch the page was drawn with.
  * When fewer than REFILL_AT are left ahead, the next batch is asked for (a full batch is
  * the admin's `ahead`, 15 by default), skipping puzzles already in the queue. `upcoming`

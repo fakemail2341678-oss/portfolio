@@ -97,7 +97,7 @@ function LichessPart({
 }
 
 /**
- * The progress panel (PLAN Task 80: "a local dashboard", and Lichess's for a connected
+ * The progress panel ("a local dashboard", and Lichess's for a connected
  * player): the last 30 days' puzzles, the best streak, themes to work on, the latest
  * attempts, then Lichess's own figures with its misses to replay. Its height is kept, so a
  * visitor's figures (read from this browser after hydration) move nothing.

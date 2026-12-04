@@ -4,7 +4,7 @@ import { MarqueeCuratedPage } from "@/features/marquee/title/components/marquee-
 import { marqueeContentHead } from "@/features/marquee/title/head";
 import { getLocale } from "@/paraglide/runtime";
 
-/** /app/marquee/c/best-of-2024: a collection the admin put together (PLAN Task 69). Indexable. */
+/** /app/marquee/c/best-of-2024: a collection the admin put together. Indexable. */
 export const Route = createFileRoute("/_marquee/app/marquee/c/$slug")({
 	loader: async ({ context, params }) => {
 		const parsed = curatedParamSchema.safeParse(params);

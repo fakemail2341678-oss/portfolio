@@ -37,7 +37,7 @@ import {
 import { connectionOwner, fallsBack } from "../viewer";
 
 /**
- * Puzzles (PLAN Task 80, decision 0269). Public reads go through the client and the cache:
+ * Puzzles (decision 0269). Public reads go through the client and the cache:
  * the daily puzzle until the next UTC midnight, a puzzle by id for a week (they don't
  * change), and visitors' batches by the page's round (10 minutes for the first, so a page's
  * first paint never asks Lichess twice, a minute after). A player connected with the puzzle

@@ -2,7 +2,7 @@ import type { ContinueItem, LibraryMedia } from "../types";
 import { isFinished, isStarted } from "./progress";
 
 /**
- * What a browser keeps without a session (PLAN 12.5, decision 0236): progress (the 50
+ * What a browser keeps without a session (decision 0236): progress (the 50
  * latest entries) and the server the viewer picked. Every access is wrapped: storage can
  * be full, off or refused. Whether the ad-blocker hint is hidden is a cookie
  * (`BLOCKER_COOKIE`), so the server leaves it out of its HTML too (decision 0334).

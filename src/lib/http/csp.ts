@@ -1,5 +1,5 @@
 /**
- * Content-Security-Policy for HTML pages (see docs/decisions.md 0081).
+ * Content-Security-Policy for HTML pages (see decision 0081).
  *
  * Scripts: only those carrying this request's nonce ('strict-dynamic' lets them
  * load their own chunks, e.g. route code, Tiptap, posthog-js), so injected

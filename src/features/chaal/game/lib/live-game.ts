@@ -11,7 +11,7 @@ import {
 import type { ChaalChatLine, ChaalGameFull, ChaalGameLine, ChaalGameState } from "../../live/lib/events";
 
 /**
- * A game played on Lichess, as its page holds it (PLAN 13.5, "Live play"; decision 0266):
+ * A game played on Lichess, as its page holds it (decision 0266):
  * Lichess's lines applied in order, the moves replayed from its UCI list, the player's
  * own move shown before Lichess confirms it (`pending`, rolled back on a refusal), the chat
  * and whether the opponent has gone. Pure: the page's hook (./use-live-game.ts) feeds it

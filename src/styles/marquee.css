@@ -103,6 +103,8 @@
 }
 
 html[data-section="marquee"] {
+	/* Native checkboxes, radios and ranges take the action colour, not the browser's blue. */
+	accent-color: var(--pd-action);
 	--pd-mask: oklch(0.876 0.0113 89.7);
 	--pd-ground: oklch(0.934 0.0099 87.5);
 	--pd-ground-2: oklch(0.885 0.0113 89.7);
@@ -165,11 +167,6 @@ html[data-section="marquee"].dark {
 	--accent-subtle: var(--pd-ground-2);
 	--ring: var(--pd-action);
 	--destructive: oklch(0.704 0.191 22.216);
-}
-
-/* Native checkboxes, radios and ranges take the action colour, not the browser's blue. */
-html[data-section="marquee"] {
-	accent-color: var(--pd-action);
 }
 
 html[data-section="marquee"] ::selection {
@@ -274,12 +271,12 @@ html[data-section="marquee"] ::selection {
 		background: var(--pd-action);
 		opacity: 0;
 	}
-	&:hover:enabled::-webkit-slider-thumb,
-	&:focus-visible::-webkit-slider-thumb {
+	&:focus-visible::-webkit-slider-thumb,
+	&:hover:enabled::-webkit-slider-thumb {
 		opacity: 1;
 	}
-	&:hover:enabled::-moz-range-thumb,
-	&:focus-visible::-moz-range-thumb {
+	&:focus-visible::-moz-range-thumb,
+	&:hover:enabled::-moz-range-thumb {
 		opacity: 1;
 	}
 	&:disabled {

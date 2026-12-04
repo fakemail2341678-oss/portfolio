@@ -33,7 +33,7 @@
  * Metric-matched fallback faces prevent layout shift while the web fonts swap in.
  * Inter values are computed with @capsizecss/metrics against Arial (same formula
  * as next/font). Devanagari matches Noto's vertical metrics (ascent 896,
- * descent 408, UPM 1000) on common system Devanagari fonts. See docs/decisions.md.
+ * descent 408, UPM 1000) on common system Devanagari fonts. See docs/decisions/.
  */
 @font-face {
 	font-family: "Inter Fallback";

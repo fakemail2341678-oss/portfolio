@@ -58,7 +58,7 @@ export const HTTP_STATUS: Readonly<Record<AppErrorCode, number>> = {
  * "stale" is a CONFLICT because the row changed since the client loaded it
  * (optimistic concurrency, src/lib/concurrency.ts). "two-factor-required" is a
  * FORBIDDEN because the user must turn on two-factor authentication before using
- * their admin permissions (AUTH_REQUIRE_ADMIN_2FA, decisions.md 0126).
+ * their admin permissions (AUTH_REQUIRE_ADMIN_2FA, decision 0126).
  * "retry" is a CONFLICT because the write lost a race inside the database (a
  * serialization failure, a deadlock): nothing was written and the same call can be
  * sent again (decision 0300).
@@ -154,7 +154,7 @@ export const isAppError = (value: unknown): value is AppError => value instanceo
 
 /**
  * Whether the server refused (a 4xx: the same call fails again, so roll back and say why)
- * or the outcome is unknown (anything else: the network, a timeout, a 5xx), PLAN 15.6.
+ * or the outcome is unknown (anything else: the network, a timeout, a 5xx); state.md, "Writes".
  */
 export const isRefusal = (error: unknown): error is AppError => isAppError(error) && error.status < 500;
 

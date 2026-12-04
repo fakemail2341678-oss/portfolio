@@ -3,7 +3,7 @@ import "@tanstack/react-start/server-only";
 
 /**
  * Auth rules that don't depend on Better Auth itself, kept apart so tests can
- * check them without building an auth instance (decisions.md 0126–0128).
+ * check them without building an auth instance (decisions 0126–0128).
  */
 
 /** Endpoints where a new password is chosen; each one is checked against Have I Been Pwned. */
@@ -18,7 +18,7 @@ export const CAPTCHA_PATHS = ["/sign-up/email", "/request-password-reset", "/ema
 
 /**
  * Better Auth endpoints that change how an account signs in, or delete it. An
- * impersonated session can't call them (decisions.md 0134): an admin viewing the
+ * impersonated session can't call them (decision 0134): an admin viewing the
  * app as someone must not take over or delete their account. Entries ending in
  * "/" are prefixes.
  */

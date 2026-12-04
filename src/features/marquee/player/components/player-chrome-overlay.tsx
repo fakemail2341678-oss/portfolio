@@ -19,7 +19,7 @@ import { formatClock } from "../lib/machine";
 const clock = (seconds: number) => formatClock(seconds).replace(/\d/g, (digit) => formatNumber(Number(digit)));
 
 /**
- * The player's box (PLAN 12.6, "Player size"): as wide as the height allows at 16:9,
+ * The player's box: as wide as the height allows at 16:9,
  * never wider than the page; theater mode gives it the height the details took. The
  * watch page's lower mask (the line, the controls, the title and the servers, decision
  * 0334) is taller than the party's bar, so its box leaves 13rem where the party's leaves 12.
@@ -74,7 +74,7 @@ export function SeekLine({
 }
 
 /**
- * Marquee's own controls, for a player that obeys commands (PLAN 12.5, "Click shield"):
+ * Marquee's own controls, for a player that obeys commands:
  * play, pause, the clock, a seek line (the party's; the watch page draws its own across
  * the lower mask, `seek={false}`) and fullscreen on our wrapper. *Player menu* lifts the
  * shield for the player's own settings, and says clicks there may open ads.

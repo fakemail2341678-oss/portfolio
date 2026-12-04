@@ -15,7 +15,7 @@ import { setLiveGames, useFairPlay } from "@/features/chaal/live/hooks/use-fair-
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 /**
- * The analysis board's parts in the browser (PLAN Task 75): the engine's lifecycle on a
+ * The analysis board's parts in the browser: the engine's lifecycle on a
  * page (on demand, held back, paused when hidden, ended on leave), fair play's lock, and
  * the panels: lines, the tablebase, the move tools, the opening's name.
  */

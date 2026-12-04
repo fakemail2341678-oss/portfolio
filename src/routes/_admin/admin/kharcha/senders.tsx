@@ -5,7 +5,7 @@ import { titleHead } from "@/lib/crud/route";
 import { ensureQuery } from "@/lib/query";
 import { m } from "@/paraglide/messages";
 
-/** /admin/kharcha/senders: invites per sender as counts, and suspending a sender (PLAN Task 96). */
+/** /admin/kharcha/senders: invites per sender as counts, and suspending a sender. */
 export const Route = createFileRoute("/_admin/admin/kharcha/senders")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).

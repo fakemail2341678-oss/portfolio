@@ -3,7 +3,7 @@ import { isAppError } from "@/lib/errors";
 import { createLruCache, type LruOptions, type ReadOptions, type Ttl } from "@/server/cache/lru";
 
 /**
- * Chaal's cache of Lichess answers (PLAN 13.5, decision 0255), on the shared LRU
+ * Chaal's cache of Lichess answers (decision 0255), on the shared LRU
  * (src/server/cache/lru.ts). Keys carry `ch_settings.cache_epoch` (bumping it purges) and,
  * for a personal read, the connection, so one user's answers never reach another. While
  * Lichess asks us to wait, or can't be reached, a read serves whatever the cache still
@@ -15,7 +15,7 @@ const SECOND = 1_000;
 /** The characters of long texts (studies, broadcast games) the cache holds at most, whoever asked for them. */
 const MAX_TEXT = 48_000_000;
 
-// Each read's TTL arrives with the feature that makes it (PLAN 13.5, "Cache TTLs"): TV
+// Each read's TTL arrives with the feature that makes it: TV
 // channels 5 s, profiles and tournaments 60 s, broadcasts 5 min, leaderboards 1 h, the
 // masters explorer 7 d and Lichess's 1 h, the tablebase 30 d, cloud eval 1 d.
 

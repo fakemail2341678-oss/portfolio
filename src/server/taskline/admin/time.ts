@@ -28,7 +28,7 @@ import * as members from "../workspace/repository";
 import { bumpRevs, lockedTeam, type Team, team } from "./team";
 
 /**
- * /admin/taskline/timesheets (PLAN 11.5; decision 0218), `taskline:time`: every
+ * /admin/taskline/timesheets (decision 0218), `taskline:time`: every
  * member's time in the team, filtered; any entry changed or deleted (audited); the
  * lock date, on or before which nobody changes time; utilization against capacity;
  * and the entries as CSV. Sandboxes are their owners' and never show here.

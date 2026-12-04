@@ -46,7 +46,7 @@ export function ContactForm({ turnstileSiteKey, posted }: { turnstileSiteKey: st
 	const captcha = useTurnstile(turnstileSiteKey);
 	const [formError, setFormError] = useState(() => postedError(posted.error));
 	const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
-	// Irreversible (it sends an email, PLAN 15.6): no `optimistic`, so the write hook waits for the
+	// Irreversible (it sends an email): no `optimistic`, so the write hook waits for the
 	// answer and never sends it twice. Nothing on the page reads a list, so nothing is refreshed.
 	const send = useCrudMutation(
 		{

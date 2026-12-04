@@ -75,7 +75,7 @@ async function todosOf(services: KharchaServices, me: Me, today: IsoDate): Promi
 
 /**
  * Home (docs/guides/kharcha.md "Home"): the caller's to-dos, totals, this month against
- * last and recent activity, in one read. To-dos arrive with their routes (PLAN 14.3):
+ * last and recent activity, in one read. To-dos arrive with their routes:
  * receipts and possible duplicates in Task 89.
  */
 export async function getHome(services: KharchaServices): Promise<KharchaHome> {
@@ -117,7 +117,7 @@ export async function getHome(services: KharchaServices): Promise<KharchaHome> {
 	const todos = await todosOf(services, me, today);
 	const receipts = todos.filter((todo) => todo.kind === "receipt");
 	const others = todos.filter((todo) => todo.kind !== "receipt");
-	// Task 94: budgets at 80% or over, and recurring expenses made tomorrow (the day before, PLAN 14.5).
+	// Task 94: budgets at 80% or over, and recurring expenses made tomorrow (the day before).
 	const budgets = await budgetViews(db, me.personId, today);
 	const tomorrow = addDays(today, 1);
 	const recurring = (await recurringViews(db, me.personId)).filter(
@@ -143,7 +143,7 @@ export async function getHome(services: KharchaServices): Promise<KharchaHome> {
 }
 
 /**
- * The caller's spending in two months, per currency (PLAN 14.5 "Money"): their share of
+ * The caller's spending in two months, per currency: their share of
  * each expense outside the trash, a refund counting against it. Payments are never spending.
  */
 async function monthSpending(

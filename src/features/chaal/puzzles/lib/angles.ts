@@ -1,5 +1,5 @@
 /**
- * Puzzle themes (PLAN Task 80; decision 0269): Lichess's keys, grouped for choosing. Their
+ * Puzzle themes (decision 0269): Lichess's keys, grouped for choosing. Their
  * names are our own messages (./themes.ts), kept apart so the browser's store, the schema
  * and the server read the keys without the names. A theme Lichess adds later isn't offered
  * or shown until it has a name.

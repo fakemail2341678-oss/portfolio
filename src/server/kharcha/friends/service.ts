@@ -96,7 +96,7 @@ export async function getFriend({ db, user }: KharchaServices, personId: string)
  * person that address has: if somebody added it before, the caller's `name` becomes their
  * own nickname for them, so neither the account's name nor whether anyone else added the
  * address shows. Whether the person has joined Kharcha does (`hasAccount`): it decides
- * between "invite" and nothing. Guests add names only (PLAN 14.2: a closed world).
+ * between "invite" and nothing. Guests add names only (a closed world).
  */
 export async function befriendNew(
 	tx: Tx,

@@ -171,7 +171,7 @@ export async function replaceParts(
 }
 
 /**
- * Each other participant's own category on a shared expense (Task 90, PLAN 14.5 "Access"):
+ * Each other participant's own category on a shared expense (Task 90):
  * the one of theirs with the same built-in key as the creator's, so the creator's Food is
  * the participant's Food. Only shares without one, of `people` (those new to the expense);
  * a category of the creator's own making, or a participant without that built-in, leaves it empty.

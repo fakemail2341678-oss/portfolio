@@ -25,7 +25,7 @@ export const TRAINER_DELAYS = { intro: 600, reply: 450, wrong: 800, reveal: 650 
 export type TrainerResult = { won: boolean; ms: number };
 
 /**
- * The trainer on a page (PLAN Task 80, decision 0269): the model (trainer.ts) with its
+ * The trainer on a page (decision 0269): the model (trainer.ts) with its
  * timing. The opponent's move plays a moment after the puzzle opens, replies follow the
  * player's right moves, a wrong move goes back for another try (in the streak, it ends the
  * puzzle and the solution shows), and the solution plays a move at a time. `onResult` is

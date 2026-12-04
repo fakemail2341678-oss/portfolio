@@ -144,7 +144,7 @@ export const REVIEWED_PAGES: ReadonlyArray<ReviewedPage> = [
 	{ route: "/admin/users", as: "admin" },
 	{ route: "/admin/audit", as: "admin" },
 	{ route: "/admin/settings/appearance", as: "admin" },
-	// The editor's roles don't include audit:read (decisions.md 0132).
+	// The editor's roles don't include audit:read (decision 0132).
 	{ route: "/admin/audit", as: "editor", status: 403, label: "forbidden" },
 	// portfolio:start
 	{ route: "/admin/portfolio/profile", as: "admin" },

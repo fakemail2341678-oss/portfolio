@@ -14,7 +14,7 @@ import { tasklineLinks } from "../../links";
 
 const route = getRouteApi("/_taskline/app/taskline/_shell/$ws/p/$key/settings");
 
-/** The project's settings (its lead's, PLAN 11.5): a section per page, beside their navigation. */
+/** The project's settings (its lead's): a section per page, beside their navigation. */
 export function ProjectSettingsLayout() {
 	const { ws, key } = route.useParams();
 	return (

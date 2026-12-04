@@ -36,7 +36,7 @@ export function useNotPlaying(showing: boolean): void {
 }
 
 /**
- * Zen mode (PLAN 13.6, "Calm"; Task 78): while a game is played, only the board, the clocks
+ * Zen mode (Task 78): while a game is played, only the board, the clocks
  * and the names; the frame's bars, the footer, the move lists and the side column go. It's
  * the player's `zen` preference, so it's on the server's first paint (a session's) and stays
  * between games; `z` (or the page's button) turns it on and off on a game's page. A game's

@@ -5,7 +5,7 @@ import type { ChaalColor } from "../live/lib/events";
 import { lichessGameIdSchema, lichessUsernameSchema } from "../play/schema";
 
 /**
- * Players and games (PLAN Task 81, decision 0271): what the functions take and give. Every
+ * Players and games (decision 0271): what the functions take and give. Every
  * answer is Chaal's own lean shape, mapped from Lichess's on the server
  * (src/server/chaal/lichess/schemas.ts), because it travels in the page's HTML.
  */

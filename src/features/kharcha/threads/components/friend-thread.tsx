@@ -85,7 +85,7 @@ export function FriendThreadView({ personId, search }: { personId: string; searc
 	const invalidate = [kharchaKeys.user(userId)];
 	// Waits: nothing on this page shows it (the friend leaves People's list or comes back to it).
 	const update = useCrudMutation(kharchaMutations.updateFriend(), { invalidate });
-	// Waits (PLAN 15.6: an email leaves the app).
+	// Waits (an email leaves the app).
 	const remind = useCrudMutation(kharchaMutations.remind(), { invalidate });
 	useMarkRead(userId, data.talk);
 	const primary = primaryAction({ ...data, friend });
@@ -325,7 +325,7 @@ export function FriendThreadView({ personId, search }: { personId: string; searc
 	);
 }
 
-/** The header's one action (PLAN 14.5 "UX"): settle what the caller owes, remind them of what they owe, or add. */
+/** The header's one action: settle what the caller owes, remind them of what they owe, or add. */
 function primaryAction(thread: FriendThread): "settle" | "remind" | "add" {
 	if (thread.friend.balances.some((balance) => balance.amountMinor < 0)) return "settle";
 	if (thread.remind.available) return "remind";

@@ -126,7 +126,7 @@ function LoadedRail({ page, head }: { page: MarqueePage; head: HubRailHead }) {
 /**
  * A rail after the first ones: the loader started its request without waiting, the
  * server sends the page with this skeleton, and the rail streams into the same response
- * (PLAN Task 62). A failure in the browser stays inside the rail.
+ *. A failure in the browser stays inside the rail.
  */
 export function StreamedRail({ page, head }: { page: MarqueePage; head: HubRailHead }) {
 	return (

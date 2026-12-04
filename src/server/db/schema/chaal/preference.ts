@@ -3,7 +3,7 @@ import type { ChaalPreferences } from "@/features/chaal/settings/lib/preferences
 import { user } from "../auth";
 
 /**
- * A player's preferences (PLAN 13.5; decision 0259): one row per user, guests included,
+ * A player's preferences (decision 0259): one row per user, guests included,
  * written on the first change. No row means the defaults. Values are checked by
  * `chaalPreferencesSchema` on the way in and read field by field on the way out
  * (`readPreferences`), so a board theme removed later falls back to the default. A guest's

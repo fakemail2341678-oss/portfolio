@@ -6,7 +6,7 @@ import known from "./generator-test-crud.json";
 
 /**
  * `pnpm new:feature test-crud --public` and Test CRUD are the same code, line for line
- * where they can be (PLAN Task 110a, decision 0319): every line the templates make is in
+ * where they can be (decision 0319): every line the templates make is in
  * Test CRUD's file, in the same order, except the lines `generator-test-crud.json` lists
  * with the reason. Test CRUD's own lines (images, tags, the status, the rail, the quick
  * view, the masked links) are its extras. A line that drifts on either side fails here;

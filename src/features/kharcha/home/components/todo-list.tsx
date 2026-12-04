@@ -25,7 +25,7 @@ import { todoRows } from "../collection";
 import { receiptTodoId, type TodoRow } from "../lib/home-rows";
 
 /**
- * Home's to-dos (PLAN 14.5 "Home is a to-do list", Tasks 89, 91 and 94): receipts waiting
+ * Home's to-dos (Tasks 89, 91 and 94): receipts waiting
  * for their details, debts to settle, budgets near or over their limit, recurring expenses
  * made tomorrow, then possible duplicates. Each has its one next step: "Add
  * details" opens the expense dialog with the receipt; "Settle up" the settle-up dialog with

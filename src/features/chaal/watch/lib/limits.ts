@@ -1,5 +1,5 @@
 /**
- * Watch's controls (PLAN Task 82, decision 0272), set by the admin in `ch_settings.watch` on
+ * Watch's controls (decision 0272), set by the admin in `ch_settings.watch` on
  * /admin/chaal/settings and sent to every page with the status. Stored values are read
  * through `readWatchLimits`, which keeps only channels Chaal knows. Kept apart from the
  * watch pages' schema, so the status and the admin's form load nothing else.

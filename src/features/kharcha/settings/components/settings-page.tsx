@@ -48,7 +48,7 @@ const moved = (ids: ReadonlyArray<string>, index: number, by: number) => {
 };
 
 /**
- * Settings (PLAN Task 89): the caller's own lists, a tab each. Categories (the built-ins
+ * Settings: the caller's own lists, a tab each. Categories (the built-ins
  * and their own: colours, icons, order, archive; deleting one leaves its expenses
  * uncategorized), tags, payment methods, and merchant rules (tried in order, the first
  * match wins). Everything is the caller's alone. Profile (Task 91): the home currency,

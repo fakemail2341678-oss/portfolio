@@ -23,7 +23,7 @@ const route = getRouteApi("/_taskline/app/taskline/_shell/$ws/p/$key/settings/tr
 /**
  * The trash: what was trashed, newest first; restore it (with its subtasks: it leaves the
  * list at once, decision 0324) or delete it for good (after a confirm, waiting for the
- * server: PLAN 15.6, a purge).
+ * server: a purge is irreversible).
  */
 export function TrashSettings() {
 	const { session } = route.useRouteContext();

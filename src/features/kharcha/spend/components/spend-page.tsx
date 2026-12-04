@@ -96,7 +96,7 @@ const VIEWS: ReadonlyArray<{ view: SpendViewName; label: () => string; icon: typ
 ];
 
 /**
- * Spend (PLAN Tasks 89 and 93, decision 0287): the caller's spending as a search. The
+ * Spend (decision 0287): the caller's spending as a search. The
  * address holds it all: `q` in the search language, the view (a list by day, a table, a
  * chart), what the chart groups by, the order and the page. The bar's text, its chips and
  * its controls say the same thing both ways; saved searches are a click away (the rail,

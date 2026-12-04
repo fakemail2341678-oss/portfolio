@@ -22,7 +22,7 @@ import { marqueeInboxQueryOptions, marqueeScheduleMutations } from "../queries";
 import type { InboxItem } from "../types";
 
 /**
- * The bell in the top mask (PLAN Task 68, decision 0241), for a session: new episodes of
+ * The bell in the top mask (decision 0241), for a session: new episodes of
  * the series the profile follows. The layout loaded it, so the count renders with the
  * page. Opening it marks what it shows read, at once (decision 0333); the dots stay until it
  * closes, so the viewer still sees what was new.

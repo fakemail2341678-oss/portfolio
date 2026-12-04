@@ -18,7 +18,7 @@ related_targets: ["src/features/chaal"]
 **Proof:** the board itself: fast, legible, keyboard-playable, and spoken in both languages. Lichess's data (games, puzzles, TV) with "Powered by Lichess, not affiliated".
 
 **Constraints:**
-- Never imitate Lichess or chess.com (PLAN 13.6). Board first: the board is the largest thing on play, puzzle and analysis pages, and a phone never scrolls to reach the board, clocks or move buttons.
+- Never imitate Lichess or chess.com. Board first: the board is the largest thing on play, puzzle and analysis pages, and a phone never scrolls to reach the board, clocks or move buttons.
 - Follow the device for light and dark (owner, 2026-11-08). Nepal is quiet: the name चाल and first-class Devanagari type, no motifs (owner, 2026-11-08).
 - The cburnett pieces (CC BY-SA 3.0, attributed). Our own SVG board. One display face for Latin and Devanagari, at most two preloads per locale.
 - CLS ≤ 0.01, strict CSP, axe clean; text 4.5:1, square highlights 3:1.

@@ -11,7 +11,7 @@ import { latestUpdates } from "../projects/updates";
 import { team } from "./team";
 
 /**
- * /admin/taskline (PLAN 11.5): the team's numbers. Weeks start on the workspace's
+ * /admin/taskline: the team's numbers. Weeks start on the workspace's
  * week start and days are its time zone's; sandboxes show as counts only.
  */
 

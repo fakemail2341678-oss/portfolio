@@ -2,7 +2,7 @@ import { m } from "@/paraglide/messages";
 import type { Color } from "./rules";
 
 /**
- * A move in words, for the board's live region (PLAN 13.5, "Keyboard and screen readers"):
+ * A move in words, for the board's live region:
  * "Knight to f3, check", "घोडा f3 मा, चेक". Read from SAN alone, so a move list, a stream
  * or a PGN can be spoken without replaying the game. Call it at render time (messages).
  */

@@ -51,7 +51,7 @@ const key = (row: { debtor: string; creditor: string; amount: number }) =>
 	`${row.debtor}>${row.creditor}:${row.amount}`;
 
 /**
- * The ledger's invariants (PLAN 14.5), checked against every row in the database:
+ * The ledger's invariants, checked against every row in the database:
  * - each expense's payers and shares add up to its amount;
  * - each expense's and payment's ledger rows are exactly the debts the money core gives,
  *   in its group and currency, and none while it is in the trash;

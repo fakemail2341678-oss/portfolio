@@ -6,7 +6,7 @@ import { getLocale } from "@/paraglide/runtime";
 
 /**
  * /app/marquee/watch/movie/550-fight-club, /app/marquee/watch/series/1396-breaking-bad?s=1&e=2:
- * the watch page (PLAN Task 64, decision 0236). Private (noindex). A series without
+ * the watch page (decision 0236). Private (noindex). A series without
  * `?s=&e=` plays where the viewer is, else its first episode. A blocked or unknown title
  * or episode is Marquee's 404; TMDB failing a 503.
  */

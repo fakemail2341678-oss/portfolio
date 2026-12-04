@@ -22,7 +22,7 @@ import { user } from "../auth";
 import { localizedText } from "../columns";
 
 /**
- * Chaal's controls (PLAN 13.5, decision 0254): one settings row, read at most every 5 s per
+ * Chaal's controls (decision 0254): one settings row, read at most every 5 s per
  * process (src/server/chaal/controls.ts). Columns arrive with the feature that needs them;
  * Task 71 has the feature switches, the connecting rules, the cache epoch and the public
  * lane's cooldown; Task 73 the notice under the top bar; Task 75 the engine's limits; Task 77
@@ -87,7 +87,7 @@ export const chSettings = pgTable(
 );
 
 /**
- * Blocks (PLAN 13.5): a site user or a Lichess account Chaal refuses. A blocked user's calls
+ * Blocks: a site user or a Lichess account Chaal refuses. A blocked user's calls
  * are refused and neither can connect. They are listed on /admin/chaal/blocks (Task 79).
  */
 export const chBlock = pgTable(

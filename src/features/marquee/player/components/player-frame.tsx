@@ -10,7 +10,7 @@ const SANDBOX: Readonly<Record<Exclude<LabSandbox, "none">, string>> = {
 };
 
 /**
- * A source's iframe and its messages (PLAN 12.5), through the source's adapter only.
+ * A source's iframe and its messages, through the source's adapter only.
  * A path plays on this app, so its messages come from the page's own origin. In a
  * picture-in-picture window the frame's parent is that window, so it listens there (`host`).
  */

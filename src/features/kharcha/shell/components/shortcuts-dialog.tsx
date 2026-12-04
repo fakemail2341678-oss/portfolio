@@ -2,7 +2,7 @@ import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog";
 import { m } from "@/paraglide/messages";
 
 /**
- * Every keyboard shortcut in Kharcha (PLAN 14.6 "Keyboard first"), the kit's dialog
+ * Every keyboard shortcut in Kharcha, the kit's dialog
  * (decisions 0311 and 0313) in Kharcha's type.
  */
 export function KharchaShortcutsDialog({

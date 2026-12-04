@@ -10,7 +10,7 @@ import { FormMessage } from "./auth-field";
 export const ACCOUNT_EXPORT_PATH = "/api/account/export";
 
 /**
- * Your data (decisions.md 0129): download everything stored about you as JSON, or
+ * Your data (decision 0129): download everything stored about you as JSON, or
  * delete the account. Deleting always goes through an emailed link, which opens
  * /account/delete for a last confirmation.
  */

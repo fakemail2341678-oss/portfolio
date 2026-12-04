@@ -13,7 +13,7 @@ import type { GameAction } from "@/features/chaal/play/schema";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 /**
- * A game on Lichess in the page (PLAN Task 77, decision 0266): the player's move shows at
+ * A game on Lichess in the page (decision 0266): the player's move shows at
  * once and goes back when Lichess refuses it, one premove is played when the turn comes,
  * the stream's lines move the game on (a reconnect restates it), and the stream stops when
  * the game is over.

@@ -5,7 +5,7 @@ import { m } from "@/paraglide/messages";
 import { videoLabel } from "../labels";
 import type { TitleVideo } from "../types";
 
-/** YouTube's privacy-enhanced embed: the one video origin Marquee's CSP frames (PLAN 12.5). */
+/** YouTube's privacy-enhanced embed: the one video origin Marquee's CSP frames. */
 export const youtubeEmbed = (key: string) =>
 	`https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&modestbranding=1`;
 

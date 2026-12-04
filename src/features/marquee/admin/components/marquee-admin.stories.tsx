@@ -13,7 +13,7 @@ import { MarqueeSourceNewPage } from "../sources/components/source-form";
 import { MarqueeSourcesPage } from "../sources/components/source-list";
 import { MarqueeTakedownNewPage } from "../titles/components/takedown-form";
 
-/** /admin/marquee's control pages (PLAN Task 65) with the mocked functions (.storybook/mocks/functions/marquee-admin/). */
+/** /admin/marquee's control pages with the mocked functions (.storybook/mocks/functions/marquee-admin/). */
 function Sources() {
 	return (
 		<Suspense>

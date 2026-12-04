@@ -5,7 +5,7 @@ import { ChaalStudyPage } from "@/features/chaal/studies/components/study-page";
 import { m } from "@/paraglide/messages";
 
 /**
- * /app/chaal/studies/$id (PLAN Task 83, decision 0273; noindex): a study's chapters and the
+ * /app/chaal/studies/$id (decision 0273; noindex): a study's chapters and the
  * one shown (`?chapter=`). One Lichess doesn't have, or won't show this viewer, is Chaal's 404.
  */
 export const Route = createFileRoute("/_chaal/app/chaal/studies/$id")({

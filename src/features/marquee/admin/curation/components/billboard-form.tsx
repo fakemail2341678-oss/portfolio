@@ -33,7 +33,7 @@ const billboardFormOptions = (page: MarqueePage, item?: AdminBillboard) =>
 	});
 
 /**
- * A billboard slot (PLAN Task 69): a title from TMDB's search, the page it leads, its
+ * A billboard slot: a title from TMDB's search, the page it leads, its
  * dates and its own tagline. Without dates it shows until it's deleted.
  */
 function BillboardForm({ page, item }: { page: MarqueePage; item?: AdminBillboard }) {

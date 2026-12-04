@@ -77,7 +77,7 @@ messages/              en.json, ne.json        drizzle/   SQL migrations        
 tests/                 unit/, server/, components/, i18n/, email/, setup/ (env, dom, PGlite snapshot), utils/ (test-db, fake-cloudinary)
 e2e/                   Playwright: review.spec.ts, flows/, harness/ (build + PGlite + fake Resend + server), support/
 scripts/               setup-local, diagnose, dev-local, dev-offline, check-bundle, seeds, new-feature, strip-demo (TypeScript run by Node)
-docs/                  PLAN.md, decisions.md, guides/, history/ (past reviews, screenshots)
+docs/                  decisions/ (one file per Part, README.md the index), roadmap.md, guides/, design/, learn.md, recipes/
 PRODUCT.md, DESIGN.md  the portfolio's product record and design system for the design tools (impeccable); .impeccable/ holds the direction contract <!-- @portfolio -->
 .github/               CI workflow, Dependabot        lefthook.yml   git hooks        knip.json   dead-code config
 ```
@@ -91,7 +91,7 @@ Every other name is in the next section.
 
 ## The standard
 
-One folder shape, one naming scheme and one way to do each thing, in every layer, so learning one feature teaches them all (decision 0297, from PLAN 15.5). Each rule below is checked by a test in `tests/unit/standard/`, and its example is Test CRUD's (`src/features/test-crud`, `src/server/test-crud`, `src/functions/test-crud.ts`). The words the rules check names against are in `scripts/standard/vocabulary.ts`.
+One folder shape, one naming scheme and one way to do each thing, in every layer, so learning one feature teaches them all (decision 0297). Each rule below is checked by a test in `tests/unit/standard/`, and its example is Test CRUD's (`src/features/test-crud`, `src/server/test-crud`, `src/functions/test-crud.ts`). The words the rules check names against are in `scripts/standard/vocabulary.ts`.
 
 ### A feature folder
 
@@ -166,7 +166,7 @@ One word per meaning (`function-verb`):
 | --- | --- | --- |
 | Data on a page | the loader awaits `ensureQuery`, the component calls `useSuspenseQuery`. `useQuery` only with `enabled` (asked for after an interaction) or a reason | `read-path` |
 | A list | the list contract (`listSchema`, `listLoader`, `useListPage`, `CrudListPage`): pages with numbers and a total; or the cursor contract for a feed (`feedSchema`, `loadFeed`, `useFeed`, `<FeedList>`, `cursorPaginate`): newest first, "More", no total (0307). A `list…` function takes one of their inputs (a list inside a parent extends it with the parent's address in its schema, `<x>.input.extend({ … })`, 0323), or says why it needs neither (`// list: <reason>`, a set small by nature) | `list-contract` |
-| A write | `useCrudMutation` over the feature's collection, optimistic by PLAN 15.6 through the write engine (state.md, "Writes"; a create sends `newId()`); a form uses `useCrudForm`. Never a raw `useMutation`; one not converted yet says its 15.6 class above it (`// write: <class>`: optimistic, credentials, irreversible or access, 0305) | `write-path`, `write-class` |
+| A write | `useCrudMutation` over the feature's collection, optimistic by its class (state.md, "Which writes are optimistic") through the write engine (state.md, "Writes"; a create sends `newId()`); a form uses `useCrudForm`. Never a raw `useMutation`; one not converted yet says its 15.6 class above it (`// write: <class>`: optimistic, credentials, irreversible or access, 0305) | `write-path`, `write-class` |
 | A server function | a literal `createServerFn(…)` chain: `.middleware([require…, with…])`, `.validator(zodInput(schema))` when it takes data, a handler that is one call into a service | `function-literal`, `function-guards`, `function-validator`, `function-handler` |
 | A route | its search, loader, head and a component that renders one feature component; `queries.ts` imported inside the loader | `route-thin`, `route-import` |
 | A refusal | an `AppError` (`new AppError`, `ruleError`, `notFound`), never a bare `Error`; a broken invariant is `internalError(message)` (0300) | `bare-error` |

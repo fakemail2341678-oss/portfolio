@@ -194,7 +194,7 @@ export function TaskFiles({
 	const confirm = useConfirm();
 	const headingId = useId();
 	const setTask = useSetTask(userId, ws, task.ref);
-	// Both wait for the server (PLAN 15.6): they leave the app, to Cloudinary and back.
+	// Both wait for the server: they leave the app, to Cloudinary and back.
 	const write = {
 		invalidate: [tasklineKeys.user(userId)],
 		onFailure: (error: Error) => toast.error(errorMessage(error)),

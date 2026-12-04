@@ -7,7 +7,7 @@ import type { Db, Tx } from "@/server/db/types";
 import { type ProjectAccess, projectLevel, type WorkspaceAccess } from "../access";
 
 /**
- * Notifications (PLAN 11.5, "Notifications and email"; decision 0214): written in the
+ * Notifications (decision 0214): written in the
  * transaction of the change that causes them, so a refused change tells nobody. Who
  * hears is decided here, never by the caller's list alone:
  *

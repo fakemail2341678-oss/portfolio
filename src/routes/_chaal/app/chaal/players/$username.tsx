@@ -4,7 +4,7 @@ import { ChaalPlayerPage } from "@/features/chaal/players/components/player-page
 import { playerSearch } from "@/features/chaal/search";
 
 /**
- * /app/chaal/players/$username (PLAN Task 81, decision 0271; noindex: a person's page): the
+ * /app/chaal/players/$username (decision 0271; noindex: a person's page): the
  * overview (ratings, a rating's history and details, the activity, the current game, the
  * score with the viewer, the latest games) or `?tab=games` with filters. A name Lichess
  * doesn't know is Chaal's 404.
