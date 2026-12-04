@@ -10,7 +10,7 @@ import { sentryDsn, sentryOptions } from "./sentry";
  * with hydration. Errors thrown before it is ready are buffered by the listeners
  * below and sent once it is; after that, Sentry's own global handlers take over.
  * Every function here is a no-op without a DSN and on the server (server events
- * are captured by src/instrument.server.ts and normalizeServerError).
+ * are captured by src/sentry.server.ts and normalizeServerError).
  */
 type Sdk = typeof import("@sentry/tanstackstart-react");
 

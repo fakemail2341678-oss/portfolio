@@ -2,14 +2,15 @@ import { createMiddleware } from "@tanstack/react-start";
 import { adsConfigured } from "@/lib/ads/monetag"; // @marquee
 import { clientEnv } from "@/lib/env/client";
 import { buildCsp, CSP_REPORT_PATH, originOf, reportingEndpoints } from "@/lib/http/csp";
-import { analyticsHost, analyticsKey } from "@/lib/observability/analytics";
+import { analyticsAssetsHostOf, analyticsHost, analyticsKey } from "@/lib/observability/analytics";
 
-/** Sentry ingest and PostHog hosts, only when those services are configured. */
+/** Sentry ingest and PostHog hosts (events and remote config), only when those services are configured. */
 const clientConnectOrigins = [
 	...new Set(
-		[originOf(clientEnv.VITE_SENTRY_DSN), analyticsKey ? originOf(analyticsHost) : null].filter(
-			(origin): origin is string => origin !== null,
-		),
+		[
+			originOf(clientEnv.VITE_SENTRY_DSN),
+			...(analyticsKey ? [originOf(analyticsHost), originOf(analyticsAssetsHostOf(analyticsHost))] : []),
+		].filter((origin): origin is string => origin !== null),
 	),
 ];
 

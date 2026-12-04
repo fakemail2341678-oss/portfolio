@@ -5,7 +5,7 @@ import { scrubBreadcrumb, scrubSentryEvent } from "./scrub";
 
 /**
  * Shared Sentry options for the browser (sentry-client.ts) and the
- * server (src/instrument.server.ts). With no VITE_SENTRY_DSN Sentry is never
+ * server (src/sentry.server.ts). With no VITE_SENTRY_DSN Sentry is never
  * initialised, so nothing is captured or sent.
  */
 export const sentryDsn = clientEnv.VITE_SENTRY_DSN;

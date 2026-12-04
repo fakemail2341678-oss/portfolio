@@ -21,7 +21,7 @@ const version = (value: string) =>
 	value
 		.replace(/^[^\d]*/, "")
 		.split(".")
-		.map(Number);
+		.map((part) => Number(part) || 0); // "24.x": a wildcard counts as 0
 const atLeast = (actual: number[], wanted: number[]) => {
 	for (let index = 0; index < wanted.length; index++) {
 		const a = actual[index] ?? 0;

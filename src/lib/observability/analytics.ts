@@ -15,6 +15,17 @@ export const analyticsKey = clientEnv.VITE_POSTHOG_KEY;
 /** Where PostHog's events go. */
 export const analyticsHost = clientEnv.VITE_POSTHOG_HOST ?? "https://us.i.posthog.com";
 
+/**
+ * Where posthog-js fetches its remote config (since 1.451, decision 0370): PostHog
+ * Cloud's region has an assets host of its own (`https://eu.i.posthog.com` loads from
+ * `https://eu-assets.i.posthog.com`); a proxy serves both from one host.
+ */
+export const analyticsAssetsHostOf = (host: string) =>
+	host.replace(
+		/^https:\/\/(us|eu)\.i\.posthog\.com\/?$/i,
+		(_, region: string) => `https://${region}-assets.i.posthog.com`,
+	);
+
 /** PostHog's own cookie/localStorage name; the server reads the distinct id from it. */
 export const posthogCookieName = (key: string) => `ph_${key}_posthog`;
 

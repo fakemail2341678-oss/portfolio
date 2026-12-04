@@ -15,10 +15,10 @@ All optional except the logs. Without their variables, Sentry and PostHog are of
 
 ## Sentry (`VITE_SENTRY_DSN`)
 
-- **Browser** (`src/lib/observability/sentry-client.ts`) and **server** (`src/instrument.server.ts`, imported first by `src/server.ts`): errors and performance traces, including router navigations.
+- **Browser** (`src/lib/observability/sentry-client.ts`) and **server** (`src/sentry.server.ts`, imported first by `src/server.ts`): errors and performance traces, including router navigations. Never name the server file `instrument.server.ts` (0370): Sentry's Vite plugin would also run a copy of it from Nitro's build at start-up, which wins and never sees the request id.
 - **The browser SDK loads after the entry chunk** (0152): `src/client.tsx` starts loading it in parallel with hydration, and errors before it's ready are buffered and sent once it is. In code that also runs in the browser, call `captureException` / `setSentryUser` from `sentry-client.ts`, never import `@sentry/tanstackstart-react` statically (one static import puts the whole SDK back in every page's JavaScript; the bundle budget catches it). Server-only code imports it inside `.server()` or a server module.
 - **Traces:** 10% in production. None in development unless `VITE_SENTRY_DEV_TRACING=true` (tracing every dev request slows `pnpm dev`).
-- **What's reported:** unexpected server-function and server-route errors, once, with the original stack; a job's failing step (tagged `cron` and `step`); what nothing caught (`process-errors.ts`). Every server event is tagged `requestId` (`beforeSend` in `src/instrument.server.ts`). Expected `AppError`s (below 500) aren't reported, and the browser doesn't log them either (`onCaughtError` in `src/client.tsx`).
+- **What's reported:** unexpected server-function and server-route errors, once, with the original stack; a job's failing step (tagged `cron` and `step`); what nothing caught (`process-errors.ts`). Every server event is tagged `requestId` (`beforeSend` in `src/sentry.server.ts`). Expected `AppError`s (below 500) aren't reported, and the browser doesn't log them either (`onCaughtError` in `src/client.tsx`).
 - **Privacy:** only the user id is attached; the IP address is stripped.
 - **Source maps** upload during `pnpm build` when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are all set.
 - **CSP:** the ingest host is added to `connect-src` only when a DSN is configured.
@@ -30,6 +30,7 @@ All optional except the logs. Without their variables, Sentry and PostHog are of
 - **Before consent:** `posthog-js` isn't downloaded, `track()` is a no-op, and the server sends no events. Consent withdrawn while it downloads: it never starts, and nothing queued is sent (0357).
 - **After consent:** pageviews on navigation, `identify` on login and `reset` on logout, plus feature events: `test_crud_created`, `test_crud_updated` and `test_crud_deleted` (server) and `test_crud_viewed` (browser).
 - **In features:** call `track("event", props)` freely; it does nothing without consent.
+- **CSP:** `connect-src` gets the host and, since posthog-js 1.451 fetches its remote config there, its assets host (`https://us-assets.i.posthog.com` for `https://us.i.posthog.com`; a proxy's own host), only when a key is configured (`analyticsAssetsHostOf`, 0370).
 - **Web Vitals (0138):** after consent, `src/lib/observability/web-vitals.ts` sends a `web_vital` event per CLS, LCP and INP measurement (`metric`, `value`, `rating`, `navigation_type`, `path`). Watch the production CLS rule with a trend insight on `web_vital` filtered to `metric = CLS`, aggregated as the 75th percentile of `value`, broken down by `path`: it should stay at or below 0.01 (and LCP under 2,500 ms, INP under 200 ms). Values cover a whole document visit, client-side navigations included.
 
 ## Vercel Web Analytics (0253)

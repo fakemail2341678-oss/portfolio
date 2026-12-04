@@ -67,7 +67,7 @@ EMAIL_PROVIDER=resend RESEND_API_KEY=re_placeholder BETTER_AUTH_URL=http://local
 
 ## Coolify (VPS, Docker)
 
-The production setup since 0344: the `Dockerfile` at the root, run by Coolify on a VPS. The container migrates the database, then serves on port 3000; its healthcheck reads `/api/health`.
+The production setup since 0344: the `Dockerfile` at the root, run by Coolify on a VPS. The container migrates the database, then serves on port 3000; its healthcheck reads `/api/health`. The build runs on `node:24-bookworm-slim`, the runtime on `node:24-alpine` (0369): the server's dependencies are JavaScript only, so a new one with a native addon must ship a musl build.
 
 **The database.** Keep Neon (nothing changes: the pooled `DATABASE_URL`, the direct `DATABASE_URL_UNPOOLED`), or add a PostgreSQL 17 resource in Coolify on the same server and use its internal URL (`postgres://user:pass@<service>:5432/<db>`, no `sslmode`: the connection never leaves the server's network). On a database of your own, the app sends the statement and idle-transaction limits itself (`sessionLimits`).
 
@@ -96,11 +96,21 @@ The production setup since 0344: the `Dockerfile` at the root, run by Coolify on
 | chaal | `node cron.mjs chaal` | `45 2 * * *` | <!-- @chaal -->
 | kharcha | `node cron.mjs kharcha` | `30 1 * * *` | <!-- @kharcha -->
 
+**Healthcheck.** The image's own `HEALTHCHECK` asks `/api/health` every 30 s with Node. Coolify's healthcheck (the resource → Healthcheck), when enabled, replaces it and runs `curl` or `wget` inside the container (Alpine's BusyBox has `wget`). If you enable it: Host `127.0.0.1`, Port `3000`, Path `/api/health`. Leave the host off `localhost`: it can resolve to `::1`, and the server listens on IPv4 only (`HOST=0.0.0.0`).
+
+**Backups.** Written before the first restore: correct a step if Coolify's or Neon's screens differ.
+
+- *Coolify's PostgreSQL:* add the bucket once (Cloudflare R2 or Backblaze B2: endpoint, region, access key, secret) under S3 Storages. Then the database resource → Backups → a scheduled backup, daily (`0 4 * * *`), saved to that S3 storage, kept 14 days locally and on S3. Each backup is a `pg_dump` custom-format file (`.dmp`).
+- *Neon:* nothing to schedule. Restores come from its history, as far back as your Neon plan's restore window: Branches → create a branch from a past time.
+- *Restore once, into a scratch database, never into production:* on Coolify, add a second PostgreSQL 17 resource, download the newest `.dmp` from the bucket and run `pg_restore --no-owner --no-acl -d "<scratch url>" <file>.dmp` (or the resource's Import Backup). On Neon, the branch is the scratch database. Then point `DATABASE_URL` at it on your machine and run `pnpm diagnose`: it should report every migration applied. Count a table you know (`select count(*) from "user"`) against production, then delete the scratch database or branch.
+
+**Uptime.** Uptime Kuma, as a Coolify service (New Resource → Service → Uptime Kuma), with its own domain. One monitor: HTTP(s), `https://<domain>/api/health`, every 60 s, one retry before it alerts (it answers 503 when the database is down). Notifications: Telegram (a bot from @BotFather and your chat id) or email over Resend's SMTP (`smtp.resend.com`, port 465, user `resend`, the API key as password). Send the notification's test, then add a second monitor on a path that answers 404 (`/api/health-check-test`), wait for its alert and delete it. Kuma on the same VPS can't report the VPS itself down: run it on another machine, or add a free external monitor of the same URL.
+
 **The first admin.** Run the seed once from your machine against the production database (`pnpm db:seed admin --production --email … --name … --password "…"` with `DATABASE_URL` set to it); the image holds no seeds.
 
 **Checks after the first deploy:** `/api/health` answers 200, `/robots.txt` and `/sitemap.xml` carry your domain, sign-in works, and a scheduled task's log ends `cron <job>: 200`.
 
-**Locally:** `docker build --build-arg VITE_APP_TITLE=… --build-arg VITE_SITE_URL=http://localhost:3000 -t app .`, then `docker run -p 3000:3000 --env-file .env -e EMAIL_PROVIDER=resend app`.
+**Locally:** `docker build --build-arg VITE_APP_TITLE=… --build-arg VITE_SITE_URL=http://localhost:3000 -t app .`, then `docker run -p 3000:3000 --env-file .env -e EMAIL_PROVIDER=resend app`. `docker image ls app` gives its size, and `docker ps` shows `(healthy)` once `/api/health` answers.
 
 ## Other hosts
 
@@ -115,6 +125,6 @@ Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don'
 
 - **Running production locally** needs `EMAIL_PROVIDER=resend` and a `RESEND_API_KEY` (any `re_…` placeholder works when emails aren't sent). Production refuses the console email provider.
 - **Raw SQL inserts into Better Auth tables** (seeds, scripts) must set `updated_at` on `account` and `session`: those columns have no database default.
-- **Redirects and rewrites go in Nitro's `routeRules`** (`vite.config.ts`), never in `vercel.json`: Nitro writes Vercel's routing (`.vercel/output/config.json`), and a rewrite keeps the old URL, which the client router then renders. For now a Vercel build (`VERCEL=1`) sends `/` and `/ne` to Marquee with a 307; delete that block to bring the portfolio back (0252). <!-- @marquee -->
+- **Redirects and rewrites go in Nitro's `routeRules`** (`vite.config.ts`), never in `vercel.json`: Nitro writes Vercel's routing (`.vercel/output/config.json`), and a rewrite keeps the old URL, which the client router then renders. Production serves the portfolio at `/` on every host (0367).
 - **Slow `pnpm dev`?** Run `pnpm diagnose`: a remote database costs a few hundred ms per query from far away; `pnpm dev:local` uses a local one (0155).
 - **`read ECONNRESET` in the dev overlay or logs:** Neon dropped an idle pooled connection (its compute suspends after a few idle minutes). `src/server/db/client.ts` listens for the pool's `error` and logs a `warn`; the next query opens a fresh connection. Keep that listener on any new `Pool` (0251).

@@ -6,7 +6,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * (runInRequestScope, decision 0300):
  * - its id (decision 0123), returned as `x-request-id` and read by log lines
  *   (src/server/log.ts), the error envelope (AppError.requestId, shown on the error
- *   page) and Sentry events (src/instrument.server.ts). Always generated: an
+ *   page) and Sentry events (src/sentry.server.ts). Always generated: an
  *   incoming x-request-id is client input and isn't trusted;
  * - who asked (setRequestUser, once the session is known) and in which language
  *   (setRequestLocale), so every log line of the request says so;

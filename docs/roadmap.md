@@ -7,24 +7,14 @@ Effort: S (an hour or two), M (a day), L (several days).
 ## Decided on 2026-12-04
 
 - **Done** (decisions 0367, 0368): production opens on the portfolio; the plan, Part 9's audit and their citations removed; the decisions split per Part; CLAUDE.md cut to its rules; carets and the exact pins' patches updated; a smaller Docker build context.
+- **Hosting is the owner's** (0369): Node 24 everywhere and the Alpine runtime image are in. What is left needs the live server (deploy and check `/` and `/ne`, a backup restore, a test uptime alert, the six scheduled tasks, one image build and run); the steps are in deployment.md, done when the owner asks. The other sections keep their numbers: decision 0369 cites roadmap 1.5 and 1.6.
 - **Kept as they are, by the owner's choice:** Marquee with its player, source probe and Monetag ads; the template machinery (`pnpm strip-demo`, strip markers, CI's template job); the browser review's full matrix (en/ne × light/dark × 390/768/1280) and Storybook's two passes; `test:mutation`, `test:visual` and `test:load`.
-
-## 1. Hosting on Coolify (main) and Vercel (secondary)
-
-| # | Task | Effort | Done when |
-| --- | --- | --- | --- |
-| 1.1 | **Check 0367 live.** Deploy; `/` and `/ne` show the portfolio, `/sitemap.xml` lists it, Marquee's links from the portfolio work. | S | checked on the domain |
-| 1.2 | **Database backups.** If the database is Coolify's Postgres: Coolify's scheduled backups to S3-compatible storage (Cloudflare R2 or Backblaze B2), daily, 14 days kept; on Neon: its point-in-time restore window. Restore once into a scratch database; write the steps in deployment.md. | S | a restore done and written down |
-| 1.3 | **Uptime monitoring.** Uptime Kuma as a Coolify service, watching `GET /api/health` every minute, alerting by email or Telegram. | S | an alert received in a test |
-| 1.4 | **Scheduled tasks.** Confirm the six `node cron.mjs <job>` tasks exist on the live resource and their last logs end `cron <job>: 200` (deployment.md, "Coolify"). | S | six green runs |
-| 1.5 | **A smaller image.** Measure the runtime image; try `node:24-alpine` or a distroless Node 24 runtime (the server has no native dependencies: `pg` is JavaScript), keeping the healthcheck and the migrate step. | M | the image measured smaller, the container healthy |
-| 1.6 | **Node 24 everywhere.** `.nvmrc` and the Docker image are 24; `engines` says `>=22.18` and `@types/node` is 22. Move both to 24. | S | one Node version in the repo |
 
 ## 2. Upgrades (one task each; the owner runs the gates)
 
 | # | Package | Now | State on 2026-12-04 | Effort |
 | --- | --- | --- | --- | --- |
-| 2.1 | Pinned minors: `@sentry/tanstackstart-react`, `posthog-js`, `@inlang/cli`, `@dnd-kit/*` | 11.12, 1.450, 3.6, 0.5.3 | 11.23, newer, 3.9, newer | S |
+| 2.1 | **Done** (0370). Pinned minors: `@sentry/tanstackstart-react`, `posthog-js`, `@inlang/cli`, `@dnd-kit/*` | 11.12, 1.450, 3.6, 0.5.3 | 11.23, newer, 3.9, newer | S |
 | 2.2 | `nitro` | 3.0.261103-rc | v3 RC since 2026-10-22 with a stable API; take stable when it ships | S |
 | 2.3 | `posthog-node` | 5.74 | 6.x: `captureException` takes an options object, `CaptureError` replaces `CaptureV1Error`; 5.x gets security fixes for a year | S |
 | 2.4 | `@tanstack/react-db` | 0.5.12 | 1.0 RC is npm's `latest`: writes wait on `transaction.when("settled")` (was `isPersisted.promise`), `markError` is `fail`, write handlers return nothing, grouping and includes are opt-in imports. The write engine (`src/lib/crud/write.ts`) sits on it: do it with the full gates | L |

@@ -33,7 +33,7 @@ What the app guards, from whom, and where. Each line names the place that holds 
 - **HTML pages in production** also get a Content-Security-Policy with a fresh nonce per request (`src/middleware/security-headers.ts`, 0081):
   - scripts only with the nonce, plus `'strict-dynamic'` for their own chunks;
   - no `eval`;
-  - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog and Cloudinary when they're configured;
+  - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog (its host and its assets host) and Cloudinary when they're configured;
   - `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`;
   - `report-uri` and `report-to` pointing at `/api/csp-report` (with a `Reporting-Endpoints` header).
 - **Violation reports (0139):** `/api/csp-report` takes both report formats, strips query strings, drops extension noise, allows 10 reports a minute per IP and 100 per server instance, and turns each one into a `warn` log line and a Sentry warning grouped by directive and blocked resource. A new third-party origin that shows up there needs adding to `buildCsp`'s options, not a looser policy.

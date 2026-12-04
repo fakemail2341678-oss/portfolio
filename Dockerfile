@@ -49,7 +49,12 @@ COPY . .
 RUN pnpm build \
 	&& node scripts/docker/bundle-migrate.ts
 
-FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+# The runtime is Alpine (decision 0369): about 18 MB smaller compressed than bookworm-slim. The
+# server's traced dependencies are JavaScript only (`pg` without `pg-native`), so musl is safe; a
+# new dependency with a native addon must ship a musl build. Alpine keeps a shell (Coolify's
+# scheduled tasks run `sh -c`) and BusyBox wget (Coolify's own HTTP healthcheck runs curl or wget):
+# a distroless image has neither.
+FROM node:${NODE_VERSION}-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
 	DEPLOY_TARGET=docker \

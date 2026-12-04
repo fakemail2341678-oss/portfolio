@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (367 entries)</summary>
+<summary>Index (369 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -381,5 +381,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0366](10-after-the-plan.md#0366-cis-failures-after-task-127a-the-owners-résumé-as-content-and-try-it-with-demo-data): CI's failures after Task 127a, the owner's résumé as content, and "Try it with demo data"
 - [0367](10-after-the-plan.md#0367-production-opens-on-the-portfolio-not-on-marquee): Production opens on the portfolio, not on Marquee
 - [0368](10-after-the-plan.md#0368-the-finished-plan-and-part-9s-audit-leave-the-repository-the-decisions-are-one-file-per-part): The finished plan and Part 9's audit leave the repository; the decisions are one file per Part
+- [0369](10-after-the-plan.md#0369-node-24-everywhere-and-an-alpine-runtime-image): Node 24 everywhere, and an Alpine runtime image
+- [0370](10-after-the-plan.md#0370-sentry-1123-posthog-js-1457-and-the-inlang-cli-39): Sentry 11.23, posthog-js 1.457 and the inlang CLI 3.9
 
 </details>

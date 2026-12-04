@@ -32,3 +32,12 @@ describe("analytics consent", () => {
 		expect(posthog.capture).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("analyticsAssetsHostOf", () => {
+	it("maps PostHog Cloud's ingest hosts to their assets hosts and keeps a proxy's own", async () => {
+		const { analyticsAssetsHostOf } = await import("@/lib/observability/analytics");
+		expect(analyticsAssetsHostOf("https://us.i.posthog.com")).toBe("https://us-assets.i.posthog.com");
+		expect(analyticsAssetsHostOf("https://eu.i.posthog.com/")).toBe("https://eu-assets.i.posthog.com");
+		expect(analyticsAssetsHostOf("https://ph.example.com")).toBe("https://ph.example.com");
+	});
+});

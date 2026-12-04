@@ -19,8 +19,8 @@ import { LOCAL_ADMIN, LOCAL_DB_DIR, startLocalDatabase } from "./lib/local-db.ts
 const step = (message: string) => console.log(`\n▸ ${message}`);
 
 step("Node");
-const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-if (major < 22 || (major === 22 && minor < 18)) {
+const [major = 0] = process.versions.node.split(".").map(Number);
+if (major < 24) {
 	console.error(`  Node ${process.versions.node} is too old: install Node 24 (see .nvmrc), then run this again.`);
 	process.exit(1);
 }
