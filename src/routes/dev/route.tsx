@@ -37,7 +37,7 @@ const DEV_LINKS: ReadonlyArray<SiteHeaderLink> = [
 function DevLayout() {
 	return (
 		<ConfirmProvider>
-			<SiteHeader links={DEV_LINKS} />
+			<SiteHeader links={DEV_LINKS} signedOutTo="/login?redirect=/dev" />
 			<div className="flex-1">
 				<Outlet />
 			</div>

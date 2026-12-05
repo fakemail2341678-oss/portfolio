@@ -1,6 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { forgetUnusedReads, refreshAuth } from "@/lib/session";
+import {
+	forgetUnusedReads,
+	landingAfterSignIn,
+	refreshAuth,
+	SESSION_KEY,
+	SESSION_STALE_MS,
+	type Session,
+} from "@/lib/session";
 import { localizeHref } from "@/paraglide/runtime";
 
 /**
@@ -21,14 +28,21 @@ export function useAuthNavigation() {
 		refresh,
 		/**
 		 * After signing in (with two-factor too). `to` is de-localized (e.g. "/account"); the
-		 * router re-prefixes it. A guest who signed in keeps their data (decision 0186).
+		 * router re-prefixes it. Without one, the new session picks the landing (`landingAfterSignIn`).
+		 * A guest who signed in keeps their data (decision 0186).
 		 */
-		afterSignIn: async (to: string) => {
+		afterSignIn: async (to?: string) => {
 			await claimGuestDataQuietly();
 			// Nothing read before (a guest's, or a user's who left without signing out) is served to this one.
 			forgetUnusedReads(queryClient);
 			await refreshAuth(queryClient);
-			await router.navigate({ href: localizeHref(to), replace: true });
+			// The root's beforeLoad reads the session on the navigation anyway: this read is the one it reuses.
+			const target =
+				to ??
+				landingAfterSignIn(
+					await queryClient.query<Session | null>({ queryKey: SESSION_KEY, staleTime: SESSION_STALE_MS }),
+				);
+			await router.navigate({ href: localizeHref(target), replace: true });
 		},
 	};
 }

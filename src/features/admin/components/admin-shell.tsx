@@ -6,6 +6,7 @@ import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { Topbar } from "@/components/navigation/topbar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { ADMIN_SIGNED_OUT_TO } from "@/features/admin/constants";
 import { useShellShortcuts } from "@/hooks/use-shortcuts";
 import { useSidebar } from "@/lib/stores/use-stores";
 import { AdminPalette } from "./admin-palette";
@@ -36,7 +37,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 				<AdminSidebar />
 				<SidebarInset className="min-w-0">
 					<NavigationProgress />
-					<Topbar onOpenCommandMenu={() => setCommandOpen(true)} />
+					<Topbar onOpenCommandMenu={() => setCommandOpen(true)} signedOutTo={ADMIN_SIGNED_OUT_TO} />
 					{children}
 				</SidebarInset>
 				<AdminPalette open={commandOpen} onOpenChange={setCommandOpen} />

@@ -95,3 +95,10 @@ export const hasAll = (granted: ReadonlyArray<string>, required: ReadonlyArray<P
  * the catalog's only (`permissionsForUser` drops a role's unknown ones), so holding any is the test.
  */
 export const canEnterAdmin = (granted: ReadonlyArray<string>) => granted.length > 0;
+
+/**
+ * Where signing in lands when no `?redirect=` names a page (decision 0396): the admin for someone
+ * who may enter it (or must turn on two-factor to, decision 0126), the apps for everyone else.
+ */
+export const landingAfterSignIn = (session: Session | null) =>
+	session && (canEnterAdmin(session.permissions) || session.twoFactorRequired) ? "/admin" : "/apps";

@@ -38,6 +38,11 @@ test("sign up, verify the email, then log in", async ({ page, context, harness }
 
 	await context.clearCookies();
 	await logIn(page, email, E2E.password);
+
+	// Signing out of the account page lands on its sign-in page (decision 0396).
+	await page.getByTestId("user-menu").click();
+	await page.getByTestId("sign-out").click();
+	await expect(page).toHaveURL(/\/login$/);
 });
 
 test("an unverified account can't log in", async ({ page, harness, guard }) => {
@@ -70,8 +75,14 @@ test("log in with an emailed code", async ({ page, harness }) => {
 	const code = /\b\d{6}\b/.exec(email.text)?.[0] ?? "";
 	await page.getByLabel("6-digit code").fill(code);
 	await page.getByRole("button", { name: "Sign in" }).click();
-	await expect(page).toHaveURL(/\/account$/);
-	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+	// No ?redirect=: someone who may not enter the admin lands on the apps (decision 0396).
+	await expect(page).toHaveURL(/\/apps$/);
+
+	// Signing out of the apps stays there, signed out.
+	await page.getByTestId("user-menu").click();
+	await page.getByTestId("sign-out").click();
+	await expect(page).toHaveURL(/\/apps$/);
+	await expect(page.getByTestId("user-menu")).toBeHidden();
 });
 
 test("reset a forgotten password", async ({ page, harness }) => {

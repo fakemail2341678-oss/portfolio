@@ -22,6 +22,7 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import { ADMIN_SIGNED_OUT_TO } from "@/features/admin/constants";
 import {
 	ADMIN_GROUP_LABELS,
 	ADMIN_GROUPS,
@@ -114,7 +115,7 @@ export function AdminSidebar() {
 					})}
 				</SidebarContent>
 				<SidebarFooter>
-					<UserMenu variant="sidebar" />
+					<UserMenu variant="sidebar" signedOutTo={ADMIN_SIGNED_OUT_TO} />
 				</SidebarFooter>
 				<SidebarRail />
 			</nav>

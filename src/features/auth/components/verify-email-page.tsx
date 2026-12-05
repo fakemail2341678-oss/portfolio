@@ -7,6 +7,7 @@ import { CheckEmail } from "@/features/auth/components/check-email-card";
 import { PasskeyOfferCard } from "@/features/auth/components/passkey-offer-card";
 import { claimGuestDataQuietly } from "@/features/auth/hooks/use-auth-actions";
 import { field, validateEmail } from "@/features/auth/lib/validation";
+import { landingAfterSignIn } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
 
@@ -85,7 +86,7 @@ export function VerifyEmailPage() {
 						{redirect ? (
 							<a href={localizeHref(redirect)}>{m.auth_continue()}</a>
 						) : (
-							<Link to="/account">{m.auth_continue()}</Link>
+							<a href={localizeHref(landingAfterSignIn(session))}>{m.auth_continue()}</a>
 						)}
 					</Button>
 					<PasskeyOfferCard />

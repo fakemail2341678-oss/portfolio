@@ -106,7 +106,7 @@ export function ThemeMenuItems() {
 	);
 }
 
-/** Signing out; where it lands is the caller's (`useAuthNavigation({ signedOutTo })`). */
+/** Signing out; where it lands is the caller's (`useSignOut({ signedOutTo })`). */
 export function SignOutMenuItem({ onSignOut }: { onSignOut: () => unknown }) {
 	return (
 		<DropdownMenuItem onSelect={() => void onSignOut()} data-testid="sign-out">

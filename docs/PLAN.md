@@ -19,7 +19,7 @@ A browser tour of every login and logout (production build, e2e harness, 2026-12
 | --- | --- | --- | --- | --- |
 | 1 | Taskline board: no "useInsertionEffect must not schedule updates" on drag | high | none | done (0394) |
 | 2 | `pnpm dev:offline` starts with Sentry set in `.env` | low | none | done (0395) |
-| 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | todo |
+| 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | done (0396) |
 | 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | todo |
 | 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | todo |
 | 6 | Taskline calendar: long titles clip with an ellipsis | low | none | todo |
@@ -32,11 +32,12 @@ Reproduce in `pnpm dev` (drag a card within a column and across columns). Find w
 
 `scripts/dev-offline.ts` blanks `SENTRY_ORG` and `SENTRY_PROJECT` with the token. Optionally accept a port (`--port`, default 3000) so it can run beside `pnpm dev`; Vite's lock refuses a second dev server of the same project, so say so in recipes.md. Check: it starts, and admin@example.com signs in.
 
-## Task 3: Sign-in and sign-out destinations
+## Task 3: Sign-in and sign-out destinations (done, 0396)
 
-- One helper gives the default landing after sign-in: `/admin` for a user who may enter the admin, `/apps` otherwise. Used by `/login`, `/sign-in-code`, Google's `redirectTo`, the `_auth` guard for a signed-in visitor, and `/verify-email`'s Continue. `?redirect=` still wins.
-- `UserMenu` and the palettes take `signedOutTo`: the admin shell and palette `/login?redirect=/admin`, the apps `/apps`, `AppHeader` and the account page `/login`. `/dev`'s header `/login?redirect=/dev`.
-- Update the e2e flows and unit tests that expect `/account` or `/`, the guides (routing-data.md or the auth section, apps.md) and a decision. Check: typecheck, Biome, `pnpm standard`, the touched tests, and the auth and account e2e specs once.
+- `landingAfterSignIn(session)` (`src/lib/session.ts`): `/admin` for whoever may enter it (or must turn on two-factor), `/apps` otherwise. Used by `afterSignIn(to?)` (login, sign-in code), the `_auth` guard (so Google comes back to `/login` when there is no `?redirect=`) and `/verify-email`'s Continue. `?redirect=` still wins.
+- Sign-out: `UserMenu`, `Topbar`, `SiteHeader` take `signedOutTo`. Admin menu, topbar and palette: `/login?redirect=/admin` (`ADMIN_SIGNED_OUT_TO`, `src/features/admin/constants.ts`); `/dev`: `/login?redirect=/dev`; apps: `/apps`; `/account`: `/login`. Products unchanged.
+- Tests: `tests/unit/session.test.ts` (the landing); `e2e/flows/auth.spec.ts` now expects `/apps` after a code sign-in and checks sign-out from the apps (`/apps`) and from `/account` (`/login`). Typecheck, Biome, `pnpm standard` clean; auth and account e2e 8/8.
+- Guides: routing-data.md (`_auth`), apps.md. Left for the owner: nothing.
 
 ## Task 4: Marquee palette and the guest's menu
 

@@ -58,7 +58,7 @@ export function TopbarBreadcrumbs() {
  * (Ctrl/⌘ K), language, theme and, on phones (where the sidebar is a sheet), the
  * user menu.
  */
-export function Topbar({ onOpenCommandMenu }: { onOpenCommandMenu: () => void }) {
+export function Topbar({ onOpenCommandMenu, signedOutTo }: { onOpenCommandMenu: () => void; signedOutTo?: string }) {
 	const shortcut = useShortcutLabel("Mod+K");
 	return (
 		<header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:px-4">
@@ -85,7 +85,7 @@ export function Topbar({ onOpenCommandMenu }: { onOpenCommandMenu: () => void })
 				<LanguageSwitcher className="max-sm:hidden" />
 				<ThemeToggle />
 				<div className="md:hidden">
-					<UserMenu />
+					<UserMenu signedOutTo={signedOutTo} />
 				</div>
 			</div>
 		</header>

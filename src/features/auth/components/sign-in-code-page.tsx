@@ -70,7 +70,7 @@ export function SignInCodePage() {
 			setFormError(authErrorMessage(failure));
 			return;
 		}
-		await afterSignIn(search.redirect ?? "/account");
+		await afterSignIn(search.redirect);
 	};
 
 	return (

@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { forgetUnusedReads, type Session, sessionCaller } from "@/lib/session";
+import { forgetUnusedReads, landingAfterSignIn, type Session, sessionCaller } from "@/lib/session";
 
 describe("sessionCaller", () => {
 	it("gives a product's services the caller: id, guest or not, permissions (decision 0312)", () => {
@@ -28,5 +28,26 @@ describe("forgetUnusedReads", () => {
 		expect(client.getQueryData(["users", "list", { page: 1 }])).toBeUndefined();
 		expect(client.getQueryCache().find({ queryKey: ["auth", "session"] })).toBeDefined();
 		stop();
+	});
+});
+
+describe("landingAfterSignIn", () => {
+	const user: Session["user"] = {
+		id: "u1",
+		name: "Ann",
+		email: "ann@example.com",
+		role: "user",
+		twoFactorEnabled: false,
+	};
+
+	it("sends whoever may enter the admin there, everyone else to the apps (decision 0396)", () => {
+		expect(landingAfterSignIn({ user, permissions: ["test-crud:read"] })).toBe("/admin");
+		expect(landingAfterSignIn({ user, permissions: [] })).toBe("/apps");
+		expect(landingAfterSignIn({ user, permissions: [], isAnonymous: true })).toBe("/apps");
+		expect(landingAfterSignIn(null)).toBe("/apps");
+	});
+
+	it("sends an admin who must turn on two-factor to the admin, which asks for it (decision 0126)", () => {
+		expect(landingAfterSignIn({ user, permissions: [], twoFactorRequired: true })).toBe("/admin");
 	});
 });

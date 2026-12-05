@@ -38,7 +38,7 @@ export function AppHeader() {
 					) : null}
 					<LanguageSwitcher />
 					<ThemeToggle />
-					<UserMenu />
+					<UserMenu signedOutTo="/login" />
 				</div>
 			</header>
 		</>

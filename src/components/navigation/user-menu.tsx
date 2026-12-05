@@ -26,11 +26,17 @@ import { m } from "@/paraglide/messages";
  * enter it), sign out. `variant="sidebar"` shows the name and email next to the
  * avatar (the admin sidebar's footer); "compact" is the avatar alone (headers).
  * A guest (decision 0185) is "Guest", offered an account instead. Renders nothing
- * when signed out.
+ * when signed out. Signing out lands on `signedOutTo`, the section's own page (decision 0396).
  */
-export function UserMenu({ variant = "compact" }: { variant?: "compact" | "sidebar" }) {
+export function UserMenu({
+	variant = "compact",
+	signedOutTo,
+}: {
+	variant?: "compact" | "sidebar";
+	signedOutTo?: string;
+}) {
 	const session = useSession();
-	const signOut = useSignOut();
+	const signOut = useSignOut({ signedOutTo });
 	if (!session) return null;
 	const guest = session.isAnonymous === true;
 	// A guest's placeholder address means nothing to them.

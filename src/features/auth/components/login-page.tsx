@@ -11,13 +11,12 @@ export function LoginPage() {
 	const search = route.useSearch();
 	const features = route.useLoaderData();
 	const { afterSignIn } = useAuthNavigation();
-	const target = search.redirect ?? "/account";
 
 	return (
 		<>
 			<h1 className="font-semibold text-2xl tracking-tight">{m.auth_login_title()}</h1>
 			{search.reason === "session-ended" ? <SessionEndedBanner /> : null}
-			<LoginForm onSignedIn={() => afterSignIn(target)} />
+			<LoginForm onSignedIn={() => afterSignIn(search.redirect)} />
 			<div className="flex flex-col gap-2 text-sm">
 				<Link to="/forgot-password" className="underline underline-offset-4">
 					{m.auth_forgot_link()}
@@ -29,7 +28,8 @@ export function LoginPage() {
 			{features.google ? (
 				<>
 					<p className="text-center text-muted-foreground text-sm">{m.auth_or()}</p>
-					<GoogleButton redirectTo={target} />
+					{/* Back here signed in, the guard (routes/_auth.tsx) picks the landing. */}
+					<GoogleButton redirectTo={search.redirect ?? "/login"} />
 				</>
 			) : null}
 			<p className="text-sm">

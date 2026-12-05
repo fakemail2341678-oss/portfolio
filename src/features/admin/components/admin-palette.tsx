@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CommandPalette, PreferenceCommands } from "@/components/navigation/command-palette";
 import { CommandGroup, CommandItem, CommandSeparator } from "@/components/ui/command";
 import { permittedCommands } from "@/features/admin/commands";
+import { ADMIN_SIGNED_OUT_TO } from "@/features/admin/constants";
 import {
 	ADMIN_GROUP_LABELS,
 	ADMIN_GROUPS,
@@ -51,7 +52,7 @@ const rememberRecent = (path: string) => {
 export function AdminPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
 	const navigate = useNavigate();
 	const permissions = usePermissions();
-	const signOut = useSignOut();
+	const signOut = useSignOut({ signedOutTo: ADMIN_SIGNED_OUT_TO });
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const sections = permittedSections(permissions);
 	const commands = permittedCommands(permissions);

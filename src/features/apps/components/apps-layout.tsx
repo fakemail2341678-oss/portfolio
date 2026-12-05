@@ -95,7 +95,7 @@ function AppsHeader() {
 					<LanguageSwitcher />
 					<ThemeToggle />
 					{session ? (
-						<UserMenu />
+						<UserMenu signedOutTo="/apps" />
 					) : (
 						// Not on phones: there the landings carry their own sign-in button.
 						<Button asChild variant="ghost" size="sm" className="max-sm:hidden">

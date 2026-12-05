@@ -21,6 +21,11 @@ function AccountRoute() {
 	const { session } = Route.useRouteContext();
 	const { emailChanged, twoFactor } = Route.useSearch();
 	return (
-		<AccountPage user={session.user} emailChanged={emailChanged === 1} twoFactorRequested={twoFactor === "required"} />
+		<AccountPage
+			user={session.user}
+			signedOutTo="/login"
+			emailChanged={emailChanged === 1}
+			twoFactorRequested={twoFactor === "required"}
+		/>
 	);
 }

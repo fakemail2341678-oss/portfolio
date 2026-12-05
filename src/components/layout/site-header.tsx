@@ -20,10 +20,17 @@ export type SiteHeaderLink = { to: LinkProps["to"]; label: () => string; exact?:
  * admin and public layouts pass none). Always: the brand (to `/`), Admin when
  * permitted, account or sign-in, language and theme (decision 0161).
  */
-export function SiteHeader({ links = [] }: { links?: ReadonlyArray<SiteHeaderLink> }) {
+export function SiteHeader({
+	links = [],
+	signedOutTo,
+}: {
+	links?: ReadonlyArray<SiteHeaderLink>;
+	/** Where signing out lands (decision 0396); the home page when not given. */
+	signedOutTo?: string;
+}) {
 	// Filled by the root route's beforeLoad, so it's available during SSR and hydration.
 	const session = useSession();
-	const signOut = useSignOut();
+	const signOut = useSignOut({ signedOutTo });
 	const admin = session && canEnterAdmin(session.permissions);
 
 	return (

@@ -8,7 +8,7 @@ The SSR pattern every page follows, how server functions are written, and how er
   - `_site`: the portfolio at `/` (`/work`, `/about`, `/journal`, `/contact`), with its own header and footer. It skips the session lookup (`staticData.session: "skip"`). <!-- @portfolio -->
   - `dev`: `/dev`, the demo home, `/dev/stack`, the public Test CRUD pages (`/dev/test-crud`), `/dev/forms` and `/dev/examples`. A 404 unless `DEV_ROUTES` (`vite dev`, or a build with `VITE_DEV_ROUTES=true`, which only the e2e harness makes; 0162). Never indexed.
   - `_public`: pages anyone may open that belong to no section (health, verify email, reset password; 0046). Public pages you add go here.
-  - `_auth`: sign-in pages; signed-in users are sent on.
+  - `_auth`: sign-in pages; signed-in users are sent on: to `?redirect=`, else to `landingAfterSignIn` (`src/lib/session.ts`: `/admin` for whoever may enter it, `/apps` for everyone else; 0396). Signing out lands in the section (`useSignOut({ signedOutTo })`, the menus' and palettes' `signedOutTo`): the admin on `/login?redirect=/admin`, `/dev` on `/login?redirect=/dev`, the apps on `/apps`, `/account` on `/login`, each product on its own landing.
   - `_authed`: needs a session.
   - `_admin`: the admin area; the server is asked on entry, and any permission opens it.
 - **A new layout renders its header:** `<SiteHeader links={…} />` (`components/layout/site-header.tsx`: the brand, its section links, Admin when permitted, account or sign-in, language and theme), or its own. The root only renders the skip link, banners and toasts, so a page under a layout without one has no header.
