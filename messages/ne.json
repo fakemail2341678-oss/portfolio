@@ -3430,6 +3430,7 @@
 	"taskline_time_latest": "पछिल्लो समय",
 	"taskline_timer_start": "टाइमर सुरु",
 	"taskline_timer_stop": "टाइमर रोक्नुहोस्",
+	"taskline_timer_stop_short": "रोक्नुहोस्",
 	"taskline_timer_stop_on": "{task} मा टाइमर रोक्नुहोस्",
 	"taskline_timer_started": "{task} मा टाइमर सुरु भयो",
 	"taskline_timer_stopped": "टाइमर रोकियो: {duration} लेखियो",

@@ -21,7 +21,7 @@ A browser tour of every login and logout (production build, e2e harness, 2026-12
 | 2 | `pnpm dev:offline` starts with Sentry set in `.env` | low | none | done (0395) |
 | 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | done (0396) |
 | 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | done (0397) |
-| 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | todo |
+| 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | done (0398) |
 | 6 | Taskline calendar: long titles clip with an ellipsis | low | none | todo |
 
 ## Task 1: Board drag error
@@ -48,7 +48,9 @@ Done: the search overlay (Marquee's palette) ends with `PreferenceCommands` when
 - A guest's `UserMenu` (and the product menus that show a guest) gets "Log in" to `/login?redirect=<here>` (the product's sign-in page in a product), beside "Create an account". Both message files.
 - Check: typecheck, Biome, `pnpm standard`, `pnpm i18n:check`, the menu's story or unit test.
 
-## Task 5: Task Save and Start timer in dev
+## Task 5: Task Save and Start timer in dev (done, 0398)
+
+Done: every Taskline write reads its answer (`taskDetail`, a summary, an entry's names) after the commit on the pool, in parallel, not inside the transaction (the pg warning's source: `taskDetail`'s `Promise.all` on the transaction's client, and `logTime`/`updateEntry`). The access resolver joins workspace + member and project + role (4 queries to 2). `startTimer` answers from its own rows. Counted on PGlite: start 14 to 8 queries, update 20 to 6 in the transaction plus 12 in parallel after it. On the page: Start and Stop change the pill and button at once (a provisional timer, rolled back on a refusal); Save shows "Saving…" (`WriteMark`) while the write is out; Stop is a primary `CircleStopIcon` with the word. Typecheck, Biome, `pnpm standard`, `pnpm i18n:check` clean; Taskline server tests 238/238 (the access count test now expects 2 and 4); task panel, shell, timesheet component tests; the timer e2e test passes with no pg warning. Left for the owner: try Save and Start in `pnpm dev` on Neon. Not done: the admin's time edits still name the entry inside their audited transaction (0398).
 
 Reported on `/app/taskline/sandbox/t/WEB-11` (a guest's sandbox): Save and Start timer "not working". Measured on 2026-12-05 against WEB-7:
 

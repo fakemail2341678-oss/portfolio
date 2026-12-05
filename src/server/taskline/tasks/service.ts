@@ -447,18 +447,13 @@ export async function getTask(
  * same member. Nothing is checked or written twice (the quota, the number, the history, the
  * notices, the automations). Anyone else's id is a CONFLICT. Null: no task has this id yet.
  */
-async function repeatOf(
-	tx: Tx,
-	access: ProjectAccess,
-	id: string,
-	context: { imageStore: ImageStore | null | undefined; user: TasklineServices["user"] },
-): Promise<TaskDetail | null> {
+async function repeatOf(tx: Tx, access: ProjectAccess, id: string): Promise<TlTaskRow | null> {
 	const row = await repo.taskWithId(tx, id);
 	if (row === null) return null;
 	if (row.projectId !== access.project.id || row.reporterId !== (access.member?.id ?? null)) {
 		throw new AppError("CONFLICT", "Task: the id is taken");
 	}
-	return taskDetail(tx, access, row, context);
+	return row;
 }
 
 export async function createTask(
@@ -466,11 +461,11 @@ export async function createTask(
 	{ ws, key, id, labelIds = [], description, fields: values, ...input }: CreateTaskInput,
 ): Promise<TaskDetail> {
 	const { db, user, imageStore } = services;
-	const { detail, notify } = await inTransaction(db, async (tx) => {
+	const { access, task, notify } = await inTransaction(db, async (tx) => {
 		const access = await resolveProject(tx, user, ws, key);
 		assertCan(access, "edit");
-		const repeat = id ? await repeatOf(tx, access, id, { imageStore, user }) : null;
-		if (repeat) return { detail: repeat, notify: [] };
+		const repeat = id ? await repeatOf(tx, access, id) : null;
+		if (repeat) return { access, task: repeat, notify: [] };
 		await lockQuota(tx, quotaScope(access.workspace.id));
 		const max = quotasOf(access).tasks;
 		if ((await repo.countTasks(tx, access.workspace.id)) >= max) throw quotaError("tasks", max);
@@ -523,10 +518,10 @@ export async function createTask(
 		]);
 		notify.push(...(await runAutomations(tx, access, actor, [{ trigger: "task_created", taskId: task.id }])));
 		const after = (await repo.getById(tx, access.project.id, task.id)) ?? task;
-		return { detail: await taskDetail(tx, access, after, { imageStore, user }), notify };
+		return { access, task: after, notify };
 	});
 	deliverAfter(services.deliver, notify);
-	return detail;
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** The title and description, from the version the edit started at. */
@@ -534,7 +529,7 @@ export async function updateTask(
 	{ db, user, imageStore }: TasklineServices,
 	{ ws, ref, version, title, description }: UpdateTaskInput,
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task: before } = await resolveEditable(tx, user, ws, ref);
 		const text = richText(description);
 		const task = await saveVersioned(tx, tlTask, {
@@ -558,8 +553,9 @@ export async function updateTask(
 		}
 		await recordActivity(tx, access, ...entries);
 		await bumpRev(tx, access.project.id);
-		return taskDetail(tx, access, task, { imageStore, user });
+		return { access, task };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** Single fields (type, priority, assignee, parent, labels, dates); each change goes in the history. */
@@ -568,7 +564,7 @@ export async function patchTask(
 	{ ws, ref, labelIds, fields: values, recurrence, ...fields }: PatchTaskInput,
 ): Promise<TaskDetail> {
 	const { db, user, imageStore } = services;
-	const { detail, notify } = await inTransaction(db, async (tx) => {
+	const { access, task, notify } = await inTransaction(db, async (tx) => {
 		const { access, task: before } = await resolveEditable(tx, user, ws, ref);
 		if (fields.type !== undefined && fields.type !== before.type) taskType(access, fields.type);
 		if (fields.assigneeId !== undefined) await checkAssignee(tx, access, fields.assigneeId);
@@ -637,10 +633,10 @@ export async function patchTask(
 		]);
 		notify.push(...(await runAutomations(tx, access, actor, fired)));
 		if (fired.length > 0) task = (await repo.getById(tx, access.project.id, task.id)) ?? task;
-		return { detail: await taskDetail(tx, access, task, { imageStore, user }), notify };
+		return { access, task, notify };
 	});
 	deliverAfter(services.deliver, notify);
-	return detail;
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** A drop on the board: into a status (closing or reopening the task by its category) at a position. */
@@ -649,7 +645,7 @@ export async function moveTask(
 	{ ws, ref, statusId, position }: { ws: string; ref: string; statusId: string; position: string },
 ): Promise<TaskSummary> {
 	const { db, user } = services;
-	const { summary, notify } = await inTransaction(db, async (tx) => {
+	const { access, task, notify } = await inTransaction(db, async (tx) => {
 		const { access, task: before } = await resolveEditable(tx, user, ws, ref);
 		const status = await workflow.getStatus(tx, access.project.id, statusId);
 		if (!status) throw notFound("Status");
@@ -673,17 +669,17 @@ export async function moveTask(
 			task = (await repo.getById(tx, access.project.id, task.id)) ?? task;
 		}
 		await bumpRev(tx, access.project.id);
-		return { summary: await summaryOf(tx, access, task), notify };
+		return { access, task, notify };
 	});
 	deliverAfter(services.deliver, notify);
-	return summary;
+	return summaryOf(db, access, task);
 }
 
 export async function setChecklist(
 	{ db, user, imageStore }: TasklineServices,
 	{ ws, ref, checklist }: { ws: string; ref: string; checklist: ChecklistItem[] },
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task: before } = await resolveEditable(tx, user, ws, ref);
 		const task = await repo.patchTask(tx, before.id, { checklist });
 		const done = checklist.filter((item) => item.done).length;
@@ -693,8 +689,9 @@ export async function setChecklist(
 			data: { done, total: checklist.length },
 		});
 		await bumpRev(tx, access.project.id);
-		return taskDetail(tx, access, task, { imageStore, user });
+		return { access, task };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** Puts a task in the trash, with its subtasks that aren't there yet (restored together). */
@@ -720,10 +717,10 @@ export async function restoreTask(
 	ws: string,
 	ref: string,
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx): Promise<Resolved> => {
 		const { access, task } = await resolveTask(tx, user, ws, ref);
 		assertCan(access, "edit");
-		if (!task.deletedAt) return taskDetail(tx, access, task, { imageStore, user });
+		if (!task.deletedAt) return { access, task };
 		const trashedAt = task.deletedAt.getTime();
 		const together = (await repo.descendantsOf(tx, task.id)).filter((row) => row.deletedAt?.getTime() === trashedAt);
 		// The trash frees quota (`countTasks` leaves it out), so what comes back takes it again.
@@ -738,8 +735,9 @@ export async function restoreTask(
 		}
 		await recordActivity(tx, access, { kind: "task.restored", taskId: task.id, data: { subtasks: together.length } });
 		await bumpRev(tx, access.project.id);
-		return taskDetail(tx, access, restored, { imageStore, user });
+		return { access, task: restored };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 export async function listTrash({ db, user }: TasklineServices, ws: string, key: string): Promise<TrashedTask[]> {

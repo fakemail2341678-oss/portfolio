@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { type WorkspaceSettings, workspaceSettings } from "@/features/taskline/lib/settings";
 import { type ProjectCan, type ProjectRole, SANDBOX_SEGMENT } from "@/features/taskline/types";
 import { ruleError } from "@/lib/errors";
@@ -84,16 +84,16 @@ export function resolveWorkspace(db: Db, user: TasklineUser, ws: string): Promis
 }
 
 async function readWorkspace(db: Db, user: TasklineUser, ws: string): Promise<WorkspaceAccess> {
+	// The workspace and the caller's member row come in one query (a join): every Taskline call
+	// starts here, and on a far database each query is a round trip (0398).
 	if (ws === SANDBOX_SEGMENT) {
-		const [workspace] = await db
-			.select()
+		const [found] = await db
+			.select({ workspace: tlWorkspace, member: tlMember })
 			.from(tlWorkspace)
+			.leftJoin(tlMember, and(eq(tlMember.workspaceId, tlWorkspace.id), eq(tlMember.userId, user.id)))
 			.where(and(eq(tlWorkspace.kind, "sandbox"), eq(tlWorkspace.ownerId, user.id)));
-		if (!workspace) throw notFound("Workspace");
-		const [member] = await db
-			.select()
-			.from(tlMember)
-			.where(and(eq(tlMember.workspaceId, workspace.id), eq(tlMember.userId, user.id)));
+		if (!found) throw notFound("Workspace");
+		const { workspace, member } = found;
 		return {
 			workspace,
 			settings: workspaceSettings.parse(workspace.settings),
@@ -104,15 +104,16 @@ async function readWorkspace(db: Db, user: TasklineUser, ws: string): Promise<Wo
 		};
 	}
 	if (user.isGuest) throw notFound("Workspace");
-	const [workspace] = await db
-		.select()
+	const [found] = await db
+		.select({ workspace: tlWorkspace, member: tlMember })
 		.from(tlWorkspace)
+		.leftJoin(
+			tlMember,
+			and(eq(tlMember.workspaceId, tlWorkspace.id), eq(tlMember.userId, user.id), isNull(tlMember.deactivatedAt)),
+		)
 		.where(and(eq(tlWorkspace.kind, "team"), eq(tlWorkspace.slug, ws)));
-	if (!workspace) throw notFound("Workspace");
-	const [member] = await db
-		.select()
-		.from(tlMember)
-		.where(and(eq(tlMember.workspaceId, workspace.id), eq(tlMember.userId, user.id), isNull(tlMember.deactivatedAt)));
+	if (!found) throw notFound("Workspace");
+	const { workspace, member } = found;
 	const admin = adminLevel(user.permissions);
 	if (!member && !admin) throw notFound("Workspace");
 	const settings = workspaceSettings.parse(workspace.settings);
@@ -162,12 +163,21 @@ export function resolveProject(db: Db, user: TasklineUser, ws: string, key: stri
 
 async function readProject(db: Db, user: TasklineUser, ws: string, key: string): Promise<ProjectAccess> {
 	const access = await resolveWorkspace(db, user, ws);
-	const [project] = await db
-		.select()
+	// The project and the caller's role on it in one query (a join), as the workspace above.
+	const memberId = access.member?.id ?? null;
+	const [found] = await db
+		.select({ project: tlProject, role: tlProjectMember.role })
 		.from(tlProject)
+		.leftJoin(
+			tlProjectMember,
+			and(
+				eq(tlProjectMember.projectId, tlProject.id),
+				memberId === null ? sql`false` : eq(tlProjectMember.memberId, memberId),
+			),
+		)
 		.where(and(eq(tlProject.workspaceId, access.workspace.id), eq(tlProject.key, key)));
-	if (!project) throw notFound("Project");
-	return projectAccess(db, access, project);
+	if (!found) throw notFound("Project");
+	return accessAt(access, found.project, found.role ?? null);
 }
 
 /** `resolveProject` for a project row already read in the caller's workspace. */
@@ -180,6 +190,11 @@ export async function projectAccess(db: Db, access: WorkspaceAccess, project: Tl
 			.where(and(eq(tlProjectMember.projectId, project.id), eq(tlProjectMember.memberId, access.member.id)));
 		projectRole = row?.role ?? null;
 	}
+	return accessAt(access, project, projectRole);
+}
+
+/** The caller's rights on a project, from their workspace access and their role on it. */
+function accessAt(access: WorkspaceAccess, project: TlProjectRow, projectRole: ProjectRole | null): ProjectAccess {
 	const level = projectLevel(access, project, projectRole);
 	if (level === "none") throw notFound("Project");
 	return { ...access, project, projectRole, can: canAt(level, project.archivedAt !== null) };

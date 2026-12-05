@@ -1,9 +1,10 @@
 import { toast } from "sonner";
-import { useCrudCollection, useLiveRows } from "@/components/crud/use-crud-collection";
+import { useCrudCollection, useLiveRows, useRowMarks } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
 import { deleteRows, updateRows } from "@/lib/crud/collection";
 import { newId } from "@/lib/crud/write";
+import type { RowMark } from "@/lib/crud/write-marks";
 import { m } from "@/paraglide/messages";
 import { projectTaskRows } from "../../board/collection";
 import { DRAFT_RANK, draftTask } from "../../board/lib/draft";
@@ -20,6 +21,15 @@ export function useLiveTask(userId: string, ws: string, task: TaskDetail): TaskD
 	const tasks = useCrudCollection(taskDetailRows(userId, ws));
 	// A task no cached query holds (a story's) is the one given.
 	return useLiveRows(tasks, [task])[0] ?? task;
+}
+
+/**
+ * Whether a write of the task is out (0398): "Saving…" beside its Save until the server has
+ * answered, or "Not saved" with Retry and Discard. On a far database a save takes seconds.
+ */
+export function useTaskMark(userId: string, ws: string, task: TaskDetail): RowMark | undefined {
+	const markOf = useRowMarks(useCrudCollection(taskDetailRows(userId, ws)));
+	return markOf(task);
 }
 
 /**

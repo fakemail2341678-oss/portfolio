@@ -5,6 +5,7 @@ import { ExternalLinkIcon, PlusIcon, RotateCcwIcon, TagIcon, Trash2Icon, XIcon }
 import { type FormEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { WriteMark } from "@/components/crud/write-mark";
 import { Timeline } from "@/components/data-display/activity-feed";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { errorMessage } from "@/components/errors/error-page";
@@ -52,7 +53,14 @@ import {
 	type TaskPriority,
 	type TaskType,
 } from "../../types";
-import { useLiveTask, useSubtaskCreate, useTaskSave, useTaskTrash, useTaskWrites } from "../hooks/use-task-writes";
+import {
+	useLiveTask,
+	useSubtaskCreate,
+	useTaskMark,
+	useTaskSave,
+	useTaskTrash,
+	useTaskWrites,
+} from "../hooks/use-task-writes";
 import { activityItems } from "./activity-row";
 import { Comments, TaskFiles, WatchButton } from "./conversation-thread";
 import { SubtaskIdeasList } from "./subtask-ideas-list";
@@ -106,7 +114,7 @@ export function TaskPanel({ task: given, project, userId, ws, variant, onTrashed
 				) : null}
 				<div className="ms-auto flex flex-wrap justify-end gap-2">
 					{task.time.enabled && task.time.canLog && task.deletedAt === null ? (
-						<TimerButton ws={ws} taskRef={task.ref} userId={userId} />
+						<TimerButton ws={ws} taskRef={task.ref} title={task.title} userId={userId} />
 					) : null}
 					{me ? <WatchButton task={task} userId={userId} ws={ws} memberId={me.id} /> : null}
 					{task.deletedAt ? (
@@ -239,6 +247,7 @@ function TaskForm({
 	const save = useTaskSave(userId, ws, projectKey, task, (error) => {
 		if (submitted.current) handleSaveError(submitted.current, error, () => setStale(true));
 	});
+	const mark = useTaskMark(userId, ws, task);
 	const form = useAppForm({
 		...formOptions({
 			defaultValues: { title: task.title, description: task.description },
@@ -268,8 +277,9 @@ function TaskForm({
 				<form.AppField name="description">
 					{(field) => <field.RichTextField label={m.taskline_field_description()} optional />}
 				</form.AppField>
-				<div className="flex gap-2">
+				<div className="flex items-center gap-2">
 					<form.SubmitButton pendingLabel={m.crud_saving()}>{m.crud_save()}</form.SubmitButton>
+					<WriteMark mark={mark} />
 				</div>
 			</Form>
 		</form.AppForm>

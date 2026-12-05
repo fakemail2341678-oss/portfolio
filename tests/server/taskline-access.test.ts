@@ -1031,10 +1031,11 @@ describe("resolving access once per page render", () => {
 
 	it("reads the workspace and the project once in a GET, and afresh in every write's request", async () => {
 		await setUp();
+		// Two queries: the workspace with the caller's member row, the project with their role (0398).
 		const alone = await env.countQueries(() => resolveProject(env.db, as("lead").user, "team", "WEB"));
-		expect(alone.queries.length).toBe(4);
-		expect((await inRequest("GET")).queries.length).toBe(4);
-		expect((await inRequest("POST")).queries.length).toBe(8);
+		expect(alone.queries.length).toBe(2);
+		expect((await inRequest("GET")).queries.length).toBe(2);
+		expect((await inRequest("POST")).queries.length).toBe(4);
 	});
 
 	it("never keeps a refusal: the next call in the same render asks again", async () => {

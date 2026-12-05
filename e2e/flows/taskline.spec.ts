@@ -527,6 +527,8 @@ test.describe("Taskline time", () => {
 		await open(page, "/app/taskline/sandbox/t/WEB-1");
 		await page.getByTestId("task-timer-start").click();
 		await expect(page.getByTestId("timer-pill")).toContainText("WEB-1");
+		// The pill shows at once (0398); the toast says the server started it.
+		await expect(page.getByText(/^Timer started/)).toBeVisible();
 		// The server keeps it: a reload shows it still running.
 		await page.reload({ waitUntil: "networkidle" });
 		await expect(page.getByTestId("timer-pill")).toContainText("WEB-1");

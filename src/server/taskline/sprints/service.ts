@@ -267,7 +267,7 @@ export async function rankTask(
 	{ db, user }: TasklineServices,
 	{ ws, ref, sprintId, rank }: RankTaskInput,
 ): Promise<TaskSummary> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task: before } = await resolveTask(tx, user, ws, ref);
 		assertCan(access, "edit");
 		if (before.deletedAt) throw conflict("task in trash", m.taskline_error_in_trash());
@@ -281,9 +281,10 @@ export async function rankTask(
 			});
 		}
 		await bumpRev(tx, access.project.id);
-		const [summary] = await tasks.summaries(tx, [task], access.project.key);
-		return summary as TaskSummary;
+		return { access, task };
 	});
+	const [summary] = await tasks.summaries(db, [task], access.project.key);
+	return summary as TaskSummary;
 }
 
 /** A sprint's report: its days (the snapshots), today's totals while active, and the project's velocity. */

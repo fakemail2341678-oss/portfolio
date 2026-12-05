@@ -3430,6 +3430,7 @@
 	"taskline_time_latest": "Latest time",
 	"taskline_timer_start": "Start timer",
 	"taskline_timer_stop": "Stop timer",
+	"taskline_timer_stop_short": "Stop",
 	"taskline_timer_stop_on": "Stop the timer on {task}",
 	"taskline_timer_started": "Timer started on {task}",
 	"taskline_timer_stopped": "Timer stopped: {duration} logged",

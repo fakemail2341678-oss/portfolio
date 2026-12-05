@@ -72,7 +72,7 @@ const excerptOf = (text: string) => (text.length > EXCERPT_MAX ? `${text.slice(0
 
 export async function addComment(services: TasklineServices, input: AddCommentInput): Promise<TaskDetail> {
 	const { db, user, imageStore } = services;
-	const { detail, notify } = await inTransaction(db, async (tx) => {
+	const { access, task, notify } = await inTransaction(db, async (tx) => {
 		const { access, task } = await resolveTask(tx, user, input.ws, input.ref);
 		assertCan(access, "comment");
 		if (task.deletedAt) throw ruleError("CONFLICT", "Taskline: task in trash", m.taskline_error_in_trash());
@@ -105,16 +105,16 @@ export async function addComment(services: TasklineServices, input: AddCommentIn
 		// Task 56: what a comment fires runs with the rule's rights, not the commenter's (a viewer may comment).
 		notify.push(...(await runAutomations(tx, access, actor, [{ trigger: "comment_added", taskId: task.id }])));
 		const after = (await resolveTask(tx, user, input.ws, input.ref)).task;
-		return { detail: await taskDetail(tx, access, after, { imageStore, user }), notify };
+		return { access, task: after, notify };
 	});
 	deliverAfter(services.deliver, notify);
-	return detail;
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** One's own comment, rewritten; someone newly mentioned is told. */
 export async function updateComment(services: TasklineServices, input: UpdateCommentInput): Promise<TaskDetail> {
 	const { db, user, imageStore } = services;
-	const { detail, notify } = await inTransaction(db, async (tx) => {
+	const { access, task, notify } = await inTransaction(db, async (tx) => {
 		const { access, task } = await resolveTask(tx, user, input.ws, input.ref);
 		assertCan(access, "comment");
 		if (task.deletedAt) throw ruleError("CONFLICT", "Taskline: task in trash", m.taskline_error_in_trash());
@@ -141,10 +141,10 @@ export async function updateComment(services: TasklineServices, input: UpdateCom
 				data: { ...taskData(access, task), excerpt: excerptOf(body.text) },
 			},
 		]);
-		return { detail: await taskDetail(tx, access, task, { imageStore, user }), notify };
+		return { access, task, notify };
 	});
 	deliverAfter(services.deliver, notify);
-	return detail;
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** Deletes a comment: one's own, or any as the project's lead (moderation). Its files go too. */
@@ -152,7 +152,7 @@ export async function deleteComment(
 	{ db, user, imageStore }: TasklineServices,
 	input: DeleteCommentInput,
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task } = await resolveTask(tx, user, input.ws, input.ref);
 		assertCan(access, "comment");
 		const comment = await repo.getComment(tx, task.id, input.id);
@@ -165,8 +165,9 @@ export async function deleteComment(
 		await link(tx, { entityType: repo.COMMENT_FILES, entityId: comment.id, ownerId: user.id }, []);
 		await recordActivity(tx, access, { kind: "comment.deleted", taskId: task.id, data: { commentId: comment.id } });
 		await bumpRev(tx, access.project.id);
-		return taskDetail(tx, access, task, { imageStore, user });
+		return { access, task };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** Watching a task: its comments and status changes reach the watcher's inbox. */
@@ -174,12 +175,13 @@ export async function watchTask(
 	{ db, user, imageStore }: TasklineServices,
 	input: { ws: string; ref: string; watching: boolean },
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task } = await resolveTask(tx, user, input.ws, input.ref);
 		if (!access.member) throw notMemberError();
 		await repo.setWatching(tx, task.id, access.member.id, input.watching);
-		return taskDetail(tx, access, task, { imageStore, user });
+		return { access, task };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** Adds uploaded files (the caller's pending uploads) to a task, after the ones it has. */
@@ -187,7 +189,7 @@ export async function addTaskFiles(
 	{ db, user, imageStore }: TasklineServices,
 	input: TaskFilesInput,
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task } = await resolveTask(tx, user, input.ws, input.ref);
 		assertCan(access, "edit");
 		if (task.deletedAt) throw ruleError("CONFLICT", "Taskline: task in trash", m.taskline_error_in_trash());
@@ -200,8 +202,9 @@ export async function addTaskFiles(
 			...adding.map((id) => ({ kind: "attachment.added" as const, taskId: task.id, data: { attachmentId: id } })),
 		);
 		if (adding.length > 0) await bumpRev(tx, access.project.id);
-		return taskDetail(tx, access, task, { imageStore, user });
+		return { access, task };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 /** Takes a file off a task; the attachments cron deletes the asset. */
@@ -209,7 +212,7 @@ export async function removeTaskFile(
 	{ db, user, imageStore }: TasklineServices,
 	input: { ws: string; ref: string; id: string },
 ): Promise<TaskDetail> {
-	return inTransaction(db, async (tx) => {
+	const { access, task } = await inTransaction(db, async (tx) => {
 		const { access, task } = await resolveTask(tx, user, input.ws, input.ref);
 		assertCan(access, "edit");
 		const current = await repo.fileIds(tx, repo.TASK_FILES, task.id);
@@ -225,8 +228,9 @@ export async function removeTaskFile(
 			data: { attachmentId: input.id },
 		});
 		await bumpRev(tx, access.project.id);
-		return taskDetail(tx, access, task, { imageStore, user });
+		return { access, task };
 	});
+	return taskDetail(db, access, task, { imageStore, user });
 }
 
 // Uploads: the attachments flow (decision 0098) for Taskline's users, who hold no

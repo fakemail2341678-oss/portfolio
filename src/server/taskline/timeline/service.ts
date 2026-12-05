@@ -165,7 +165,7 @@ async function recordBoth(
  */
 export async function addDependency(services: TasklineServices, input: DependencyInput): Promise<TaskDetail> {
 	const { db, user, imageStore } = services;
-	return inTransaction(db, async (tx) => {
+	const resolved = await inTransaction(db, async (tx) => {
 		const pair = await resolvePair(tx, services, input);
 		const { mine, theirs } = pair;
 		const [blocker, blocked] = input.relation === "blocked_by" ? [theirs.task, mine.task] : [mine.task, theirs.task];
@@ -190,20 +190,22 @@ export async function addDependency(services: TasklineServices, input: Dependenc
 				await recordBoth(tx, "dependency.added", pair, input.relation);
 			}
 		}
-		return taskDetail(tx, mine.access, mine.task, { imageStore, user });
+		return mine;
 	});
+	return taskDetail(db, resolved.access, resolved.task, { imageStore, user });
 }
 
 /** Removes a dependency (seen from `ref`); one that isn't there changes nothing. */
 export async function removeDependency(services: TasklineServices, input: DependencyInput): Promise<TaskDetail> {
 	const { db, user, imageStore } = services;
-	return inTransaction(db, async (tx) => {
+	const resolved = await inTransaction(db, async (tx) => {
 		const pair = await resolvePair(tx, services, input);
 		const { mine, theirs } = pair;
 		const [blocker, blocked] = input.relation === "blocked_by" ? [theirs.task, mine.task] : [mine.task, theirs.task];
 		if (await repo.deleteDependency(tx, blocker.id, blocked.id)) {
 			await recordBoth(tx, "dependency.removed", pair, input.relation);
 		}
-		return taskDetail(tx, mine.access, mine.task, { imageStore, user });
+		return mine;
 	});
+	return taskDetail(db, resolved.access, resolved.task, { imageStore, user });
 }

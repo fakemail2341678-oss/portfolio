@@ -9,6 +9,7 @@ import {
 	isClosedCategory,
 	type ProjectTime,
 	type RunningTimer,
+	SANDBOX_SEGMENT,
 	type StatusCategory,
 	TIMER_MAX_MINUTES,
 	type TimeEntry,
@@ -49,7 +50,7 @@ import { notMemberError, quotaError, quotaScope, quotasOf } from "../rules";
 import { taskRef } from "../tasks/repository";
 import { resolveTask } from "../tasks/service";
 import * as repo from "./repository";
-import { assertOpenDay, entryRights, isLocked, isTimeAdmin, lockedError, runningTimer } from "./rules";
+import { assertOpenDay, entryRights, isLocked, isTimeAdmin, lockedError } from "./rules";
 
 /**
  * Time tracking (docs/guides/taskline.md, "Time"; decision 0218): the timer, time
@@ -127,16 +128,18 @@ async function stopTimers(tx: Tx, running: ReadonlyArray<TlTimeEntryRow>, at: Da
 /**
  * Starts the caller's timer on a task. One runs per person: one already running
  * (here or in their other workspace) stops first and is logged. The server's clock
- * stamps the start, and the day is today in the workspace's time zone.
+ * stamps the start, and the day is today in the workspace's time zone. The answer is made
+ * from the rows the start read and wrote, with no read after the commit (Taskline's writes, 0398).
  */
 export async function startTimer({ db, user }: TasklineServices, ws: string, ref: string): Promise<RunningTimer> {
-	await inTransaction(db, async (tx) => {
+	return inTransaction(db, async (tx) => {
 		const { access, task, member } = await loggableTask(tx, user, ws, ref);
 		const now = new Date();
 		await stopRunning(tx, user.id, now);
 		await checkQuota(tx, access);
+		let entry: TlTimeEntryRow;
 		try {
-			await repo.insertEntry(tx, {
+			entry = await repo.insertEntry(tx, {
 				workspaceId: access.workspace.id,
 				projectId: access.project.id,
 				taskId: task.id,
@@ -152,10 +155,16 @@ export async function startTimer({ db, user }: TasklineServices, ws: string, ref
 			throw error;
 		}
 		await bumpRev(tx, access.project.id);
+		return {
+			id: entry.id,
+			ws: access.workspace.kind === "sandbox" ? SANDBOX_SEGMENT : access.workspace.slug,
+			workspaceKind: access.workspace.kind,
+			projectKey: access.project.key,
+			ref: taskRef(access.project.key, task.number),
+			title: task.title,
+			startedAt: now.toISOString(),
+		};
 	});
-	const timer = await runningTimer(db, user.id);
-	if (!timer) throw internalError("Started timer not found");
-	return timer;
 }
 
 /** Stops the caller's running timer: the entry it made, or null (none ran, or it ran under a minute). */
@@ -171,9 +180,9 @@ async function entryOf(db: Db, access: ProjectAccess, user: TasklineUser, row: T
 	return repo.entryDto(described, entryRights(access, user, row));
 }
 
-/** Time logged by hand on a task. */
+/** Time logged by hand on a task. Its names are read after the commit, in parallel (0398). */
 export async function logTime({ db, user }: TasklineServices, input: LogTimeInput): Promise<TimeEntry> {
-	return inTransaction(db, async (tx) => {
+	const { access, row } = await inTransaction(db, async (tx) => {
 		const { access, task, member } = await loggableTask(tx, user, input.ws, input.ref);
 		// An entry sent again after a lost answer (decision 0324) finds itself: nothing is checked or written twice.
 		const repeat = input.id ? await repo.entryWithId(tx, input.id) : null;
@@ -181,7 +190,7 @@ export async function logTime({ db, user }: TasklineServices, input: LogTimeInpu
 			if (repeat.taskId !== task.id || repeat.memberId !== member.id) {
 				throw new AppError("CONFLICT", "Time entry: the id is taken");
 			}
-			return entryOf(tx, access, user, repeat);
+			return { access, row: repeat };
 		}
 		assertOpenDay(access, input.onDay);
 		await checkQuota(tx, access);
@@ -202,8 +211,9 @@ export async function logTime({ db, user }: TasklineServices, input: LogTimeInpu
 			data: { minutes: row.minutes, entryId: row.id },
 		});
 		await bumpRev(tx, access.project.id);
-		return entryOf(tx, access, user, row);
+		return { access, row };
 	});
+	return entryOf(db, access, user, row);
 }
 
 /**
@@ -236,13 +246,14 @@ export async function updateEntry(
 	{ db, user }: TasklineServices,
 	{ ws, id, ...fields }: UpdateTimeEntryInput,
 ): Promise<TimeEntry> {
-	return inTransaction(db, async (tx) => {
+	const { access, row } = await inTransaction(db, async (tx) => {
 		const { access, row: before } = await changeableEntry(tx, user, ws, id);
 		if (fields.onDay !== undefined && fields.onDay !== before.onDay) assertOpenDay(access, fields.onDay);
 		const row = await repo.patchEntry(tx, id, fields);
 		await bumpRev(tx, access.project.id);
-		return entryOf(tx, access, user, row);
+		return { access, row };
 	});
+	return entryOf(db, access, user, row);
 }
 
 /** Deletes an entry; a running timer is discarded (nothing logged). */

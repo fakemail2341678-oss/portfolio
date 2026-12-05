@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { PlayIcon, SquareIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CircleStopIcon, PlayIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
@@ -10,16 +10,33 @@ import { m } from "@/paraglide/messages";
 import { tasklineKeys } from "../../keys";
 import { tasklineLinks } from "../../links";
 import { tasklineMutations, tasklineNavQueryOptions } from "../../queries";
-import type { RunningTimer, TasklineNav } from "../../types";
+import { parseTaskRef } from "../../schema";
+import { type RunningTimer, SANDBOX_SEGMENT, type TasklineNav } from "../../types";
 import { elapsedClock, formatDuration } from "../lib/duration";
 
 /**
  * The timer (Task 53, decision 0218): one runs per person, started from a task and
  * stopped from it or from the topbar's pill. The server stamps the start; the page
- * only counts from it, so a reload (or another tab) shows the same time. So both wait
- * for the server (decision 0324): the time shown is the server's, and starting one stops
- * (and logs) the one running elsewhere.
+ * only counts from it, so a reload (or another tab) shows the same time. Neither is sent
+ * again after a lost answer (decision 0324), but both show at once (0398): Start puts a
+ * provisional timer (no id yet) in the topbar's pill and turns the button to Stop, and the
+ * server's timer replaces it; Stop takes the pill away. A refusal puts back what was there.
  */
+
+/** The id of a timer shown before the server has started it: it can't be stopped yet. */
+const PROVISIONAL = "";
+
+/** Sets the nav's timer, and returns the one it replaces (to put back on a failure). */
+function useNavTimer(userId: string) {
+	const queryClient = useQueryClient();
+	return (timer: RunningTimer | null): RunningTimer | null => {
+		const before = queryClient.getQueryData<TasklineNav>(tasklineKeys.nav(userId))?.timer ?? null;
+		queryClient.setQueryData<TasklineNav>(tasklineKeys.nav(userId), (nav) =>
+			nav ? { ...nav, timer, readAt: new Date().toISOString() } : nav,
+		);
+		return before;
+	};
+}
 
 /**
  * Now, ticking every second after hydration. It starts at `from` (when the server
@@ -38,14 +55,15 @@ function useSecondClock(from: number): number {
 
 /** Stops the caller's timer; says what it logged (or that it ran under a minute and was dropped). */
 function useStopTimer(userId: string) {
-	const queryClient = useQueryClient();
-	// On the mutation, not on `mutate()`: the refresh after it unmounts the pill, and a
-	// `mutate()` callback doesn't run once its component is gone.
+	const setTimer = useNavTimer(userId);
+	// What Stop took away, put back if the server refuses.
+	const stopped = useRef<RunningTimer | null>(null);
+	// On the mutation, not on `mutate()`: Stop unmounts the pill at once, and a `mutate()`
+	// callback doesn't run once its component is gone (the mutation's own do).
 	const stop = useCrudMutation(
 		{
 			...tasklineMutations.stopTimer(),
 			onSuccess: (result) => {
-				queryClient.setQueryData<TasklineNav>(tasklineKeys.nav(userId), (nav) => (nav ? { ...nav, timer: null } : nav));
 				toast.success(
 					result
 						? m.taskline_timer_stopped({ duration: formatDuration(result.minutes) })
@@ -53,9 +71,21 @@ function useStopTimer(userId: string) {
 				);
 			},
 		},
-		{ invalidate: [tasklineKeys.user(userId)], onFailure: (error) => toast.error(errorMessage(error)) },
+		{
+			invalidate: [tasklineKeys.user(userId)],
+			onFailure: (error) => {
+				setTimer(stopped.current);
+				toast.error(errorMessage(error));
+			},
+		},
 	);
-	return { pending: stop.isPending, stop: () => stop.mutate(undefined) };
+	return {
+		pending: stop.isPending,
+		stop: () => {
+			stopped.current = setTimer(null);
+			stop.mutate(undefined);
+		},
+	};
 }
 
 /** The topbar's pill while a timer runs: the task, the time so far, and Stop. */
@@ -85,13 +115,14 @@ export function TimerPill({ timer, readAt, userId }: { timer: RunningTimer; read
 			</span>
 			<Button
 				variant="ghost"
-				size="icon"
-				className="size-7 rounded-full"
-				disabled={pending}
+				size="sm"
+				className="h-7 shrink-0 gap-1 rounded-full px-2 text-primary hover:text-primary"
+				disabled={pending || timer.id === PROVISIONAL}
 				onClick={stop}
 				data-testid="timer-pill-stop"
 			>
-				<SquareIcon className="fill-current" aria-hidden />
+				<CircleStopIcon aria-hidden />
+				<span aria-hidden>{m.taskline_timer_stop_short()}</span>
 				<span className="sr-only">{m.taskline_timer_stop_on({ task: label })}</span>
 			</Button>
 		</div>
@@ -99,19 +130,50 @@ export function TimerPill({ timer, readAt, userId }: { timer: RunningTimer; read
 }
 
 /** Start or Stop on a task: Stop while the caller's timer runs on this task, else Start (which stops any other). */
-export function TimerButton({ ws, taskRef, userId }: { ws: string; taskRef: string; userId: string }) {
-	const queryClient = useQueryClient();
+export function TimerButton({
+	ws,
+	taskRef,
+	title,
+	userId,
+}: {
+	ws: string;
+	taskRef: string;
+	title: string;
+	userId: string;
+}) {
 	const { data: nav } = useQuery({ ...tasklineNavQueryOptions(userId), enabled: userId !== "" });
-	const start = useCrudMutation(tasklineMutations.startTimer(), {
-		invalidate: [tasklineKeys.user(userId)],
-		onFailure: (error) => toast.error(errorMessage(error)),
-	});
+	const setTimer = useNavTimer(userId);
+	// What Start replaced (another task's timer, or none), put back if the server refuses.
+	const replaced = useRef<RunningTimer | null>(null);
+	const start = useCrudMutation(
+		{
+			...tasklineMutations.startTimer(),
+			onSuccess: (timer) => {
+				setTimer(timer);
+				toast.success(m.taskline_timer_started({ task: timer.ref ?? taskRef }));
+			},
+		},
+		{
+			invalidate: [tasklineKeys.user(userId)],
+			onFailure: (error) => {
+				setTimer(replaced.current);
+				toast.error(errorMessage(error));
+			},
+		},
+	);
 	const { stop, pending } = useStopTimer(userId);
 	const running = nav?.timer && nav.timer.ws === ws && nav.timer.ref === taskRef;
 	if (running) {
 		return (
-			<Button variant="outline" size="sm" disabled={pending} onClick={stop} data-testid="task-timer-stop">
-				<SquareIcon className="fill-current text-primary" aria-hidden />
+			<Button
+				variant="outline"
+				size="sm"
+				className="text-primary hover:text-primary"
+				disabled={pending || start.isPending}
+				onClick={stop}
+				data-testid="task-timer-stop"
+			>
+				<CircleStopIcon aria-hidden />
 				{m.taskline_timer_stop()}
 			</Button>
 		);
@@ -121,19 +183,18 @@ export function TimerButton({ ws, taskRef, userId }: { ws: string; taskRef: stri
 			variant="outline"
 			size="sm"
 			disabled={start.isPending}
-			onClick={() =>
-				start.mutate(
-					{ ws, ref: taskRef },
-					{
-						onSuccess: (timer) => {
-							queryClient.setQueryData<TasklineNav>(tasklineKeys.nav(userId), (current) =>
-								current ? { ...current, timer, readAt: new Date().toISOString() } : current,
-							);
-							toast.success(m.taskline_timer_started({ task: taskRef }));
-						},
-					},
-				)
-			}
+			onClick={() => {
+				replaced.current = setTimer({
+					id: PROVISIONAL,
+					ws,
+					workspaceKind: ws === SANDBOX_SEGMENT ? "sandbox" : "team",
+					projectKey: parseTaskRef(taskRef)?.key ?? "",
+					ref: taskRef,
+					title,
+					startedAt: new Date().toISOString(),
+				});
+				start.mutate({ ws, ref: taskRef });
+			}}
 			data-testid="task-timer-start"
 		>
 			<PlayIcon aria-hidden />
