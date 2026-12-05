@@ -104,7 +104,9 @@ await database.query(
 	 values ('{"en":"Viduki","ne":"Viduki"}'::jsonb, '/1/movie/{id}?color={color}', '/1/tv/{id}/{season}/{episode}?color={color}', 'viduki', false, 99)`,
 );
 // marquee:end
-const harness = await serveHarness(E2E.harnessPort, database.query, built.hash);
+// The app starts below; until then the harness reports no pid.
+let appPid: number | undefined;
+const harness = await serveHarness(E2E.harnessPort, database.query, built.hash, () => appPid);
 log(`harness (fake Resend, controls): ${E2E.harnessURL}`);
 
 const app = spawn(process.execPath, [".output/server/index.mjs"], {
@@ -157,6 +159,7 @@ const app = spawn(process.execPath, [".output/server/index.mjs"], {
 		CRON_SECRET: E2E.cronSecret,
 	},
 });
+appPid = app.pid;
 log(`server: ${E2E.baseURL}`);
 
 let stopping = false;

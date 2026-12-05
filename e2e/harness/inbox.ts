@@ -236,7 +236,8 @@ const oneAtATime = <T>(work: () => Promise<T>): Promise<T> => {
 	return run;
 };
 
-export async function serveHarness(port: number, query: SeedQuery, build: string) {
+/** `appPid`: the app server's process, once started (G35's soak samples its memory, decision 0404). */
+export async function serveHarness(port: number, query: SeedQuery, build: string, appPid: () => number | undefined) {
 	const emails: CapturedEmail[] = [];
 	// New per start (a fresh database): tests key their saved sign-ins on it.
 	const runId = randomUUID();
@@ -273,7 +274,7 @@ export async function serveHarness(port: number, query: SeedQuery, build: string
 				);
 			}
 			// `build`: the hash of the source the server was built from (build-hash.ts); `pnpm gates` stops a stale one.
-			if (route === "GET /e2e/run") return send(response, 200, { id: runId, build });
+			if (route === "GET /e2e/run") return send(response, 200, { id: runId, build, appPid: appPid() ?? null });
 			if (route === "POST /e2e/reset-rate-limits") {
 				await query(`delete from "rate_limit"`);
 				return send(response, 200, { ok: true });

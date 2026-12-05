@@ -24,6 +24,6 @@
 	"ignore": ["src/components/ui/**"],
 	"vite": false,
 	"ignoreExportsUsedInFile": true,
-	"ignoreBinaries": ["openssl"],
-	"ignoreDependencies": ["@lhci/cli", "@inlang/plugin-m-function-matcher", "@inlang/plugin-message-format"]
+	"ignoreBinaries": ["openssl", "tasklist"],
+	"ignoreDependencies": ["@lhci/cli", "k6", "@inlang/plugin-m-function-matcher", "@inlang/plugin-message-format"]
 }

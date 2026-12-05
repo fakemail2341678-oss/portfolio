@@ -70,7 +70,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | done |
 | 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | done |
 | 5 | G32 Lighthouse CI with budgets | medium | context7 | done |
-| 6 | G35 k6 load, soak, spike | high | context7 | todo |
+| 6 | G35 k6 load, soak, spike | high | context7 | done |
 | 7 | G36 ZAP baseline | medium | none | todo |
 | 8 | G37 Semgrep and G38 osv-scanner | medium | none | todo |
 | 9 | G40 Firefox and WebKit | high | none | todo |
@@ -132,10 +132,22 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - `@lhci/cli` against the production build: the portfolio's home, a project, `/apps`, each product's home, log-in, a published form, in en and ne, mobile and desktop.
 - Budgets: accessibility 100, SEO 100, best practices ≥ 95, performance set just under what is measured (recorded in the decision).
 
-## Task 6: k6 (G35)
+## Task 6: k6 (G35) (done)
 
 - Scenarios: public read mix, a signed-in guest's writes (Notes, Kharcha expense, Taskline task), a spike (0 to 50 users), a soak (local 10 min, nightly 30 min) that watches the server's memory.
 - Thresholds: p95 per scenario, error rate 0, memory growth under a limit. Against the harness, never production.
+- **How (found 2026-12-06):** k6 2.4 runs `.ts` itself (esbuild strips types) and has `crypto.randomUUID` (v4 only: the writes need v7 ids, so the script makes them). A guest starts at `POST /api/auth/sign-in/anonymous`; the `guest_scope` cookie (`kharcha`, `taskline`) picks the product's samples, none gets Notes'. Guest sign-ins are 30 an hour per address: the harness's `/e2e/reset-rate-limits` clears them. Quotas: Notes 500 a guest, a Taskline sandbox 1 000 tasks, Kharcha 300 expenses a guest counting trashed ones; so Notes and Taskline writes create then delete (purge), and Kharcha rotates guests every 250 creates. A function's id is `sha256("src/functions/<file>--<name>_createServerFn_handler")`; calls are the API suite's (`tests/utils/server-fn-wire.ts`).
+- **Steps:**
+  1. The harness reports the app server's pid in `GET /e2e/run`, so the runner can sample its memory.
+  2. `scripts/gates/k6.ts` (`pnpm test:k6`, G35): refuses without a fresh harness (only the harness's URL: never production), resets rate limits, signs in the guests each product's writes need and reads their ids (workspace and project, a Kharcha group), writes the plan for k6 to `.data/k6/`, runs k6 once per scenario (reads, writes, spike, soak), samples the app's memory during the soak, and prints a table; exit 1 on a failed threshold or memory growth over the limit. `--scenario=`, `--soak=10m` (CI nightly: 30m).
+  3. `scripts/gates/k6-script.ts` (the k6 side, generic): public reads tagged page or heavy (Marquee), writes as steps from the plan (`$new` id, `$today`, `$prev.<key>`), `handleSummary` to JSON. Product writes live in the runner behind layer markers, so a stripped template runs the reads and no writes.
+  4. Thresholds: p95 per scenario and kind, `http_req_failed` 0, `checks` 1 (a call answered with an AppError fails its check); budgets about three times what is measured, recorded in the decision.
+  5. G35 in the registry runs it; `@types/k6` for the type check; testing.md, learn.md (script, package), decision 0404.
+- **Checks at the end:** typecheck, check, knip, standard; G35 through the runner against the harness (soak 10 min).
+- **Done:** `pnpm test:k6` (`scripts/gates/k6.ts` + `scripts/gates/k6-script.ts`, G35 in the registry) runs reads, writes (Notes, Taskline, Kharcha as guests), spike and a 10-minute soak against the harness, with the app server's memory sampled (its pid in `/e2e/run`). `@types/k6` added (learn.md's packages); knip ignores the `k6` module and `tasklist`. Decision 0404 (budgets and measurements); testing.md and learn.md follow.
+- **Before/after:** G35 "not built" → passes through `pnpm gates --only=G35` in 12 min 43 s: 17 086 requests, none failed, no write refused; p95 157/161 ms reads (page/heavy), 40 ms writes, 62/78 ms spike, 47/71/42 ms soak; memory 433 → 433 MB.
+- **Found:** `/ne` answers 307 to `/ne/` (meant; the run asks for `/ne/`). No app bug under load.
+- **Not run yet:** CI (G35 is "nightly" with `--soak=30m`; Task 15 wires it, where the memory check reads Linux's resident set), the template rows (the products' writes are behind layer markers; stripped, the run reads only), the full gates.
 
 ## Task 7: ZAP (G36)
 

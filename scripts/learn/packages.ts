@@ -113,6 +113,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	"@types/web-push": "web-push's types",
 	"@types/ws": "ws's types",
 	"@types/jsdom": "jsdom's types",
+	"@types/k6": "k6's types, for the load script G35 runs (`scripts/gates/k6-script.ts`)",
 	"@types/babel__core": "Babel's types",
 	"schema-dts": "Types for JSON-LD structured data (`src/lib/structured-data.ts`)",
 

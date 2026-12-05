@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (402 entries)</summary>
+<summary>Index (403 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -416,5 +416,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0401](10-after-the-plan.md#0401-fuzzing-every-server-function-g39-in-process-handlers-running): Fuzzing every server function (G39) in-process, handlers running
 - [0402](10-after-the-plan.md#0402-the-server-tests-once-more-on-real-postgres-17-g34-a-database-per-file): The server tests once more on real Postgres 17 (G34), a database per file
 - [0403](10-after-the-plan.md#0403-lighthouse-ci-g32-through-an-http2-brotli-proxy-with-a-performance-floor-per-page): Lighthouse CI (G32) through an HTTP/2 brotli proxy, with a performance floor per page
+- [0404](10-after-the-plan.md#0404-k6-g35-one-runner-prepares-guests-and-a-plan-one-product-free-script-runs-it): k6 (G35): one runner prepares guests and a plan, one product-free script runs it
 
 </details>
