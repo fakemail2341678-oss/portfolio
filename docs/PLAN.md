@@ -44,7 +44,7 @@ Local: every gate runs on "run the gates" (`pnpm gates --full`). CI: "PR" runs o
 | G28 | New-dependency review | GitHub action | PR only (not local) |
 | G29 | Secret scan | gitleaks | PR |
 | G30 | Code analysis | CodeQL | PR only (not local) |
-| G31 | Marquee source probe | `pnpm marquee:probe` | scheduled |
+| G31 | Marquee source probe | local: against the harness; live: `pnpm marquee:probe` | scheduled (live) |
 | G32 | Lighthouse (performance, a11y, SEO, best practices) | `@lhci/cli` | PR |
 | G33 | API and HTTP contract | Vitest `api` project | PR |
 | G34 | Real Postgres 17 (server tests, migrations from zero) | Testcontainers | nightly |
@@ -87,7 +87,8 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Before/after:** 10 named gates that stopped at the first failure → 44 gates by id: 21 quick (narrowed), 8 more with `--full`, 13 "not built" until Tasks 2–13, 2 CI only (G28, G30).
 - **Checked:** typecheck, check, knip, standard; the learn, decisions, strip-marker, commit-message and standard tests; through the runner G4, G8, G9, G13, G29 (gitleaks fetched and run: no leaks), G25, and G20 whole (harness started, 324 tests attributed, harness stopped); all three tools installed and run.
 - **Not run yet:** a whole `--full` (Task 15), G26's rows, and the Docker start (no Docker gate is built yet). `--keep-going` is gone: keeping going is the only way.
-- **For the owner:** G31 (the Marquee probe) needs `MARQUEE_PROBE_URL` in `.env`, or it reports "not run".
+- **G31 follow-up (owner asked):** G31 runs locally against the harness (`scripts/gates/probe-local.ts`: the daily cron fills the snapshot, then `--dry-run --strict` plays the 4 seeded placeholder sources × 3 titles: 12 of 12 played). That run found a bug: the probe closed its own page (the context's "page" event fires for `newPage()` too), so every live run would have failed. `CRON_SECRET` in the harness is shared now (it was Kharcha's only).
+- **For the owner:** the live probe never ran: `marquee-probe.yml` skips itself without the Actions variable `MARQUEE_PROBE_URL` and secret `MARQUEE_PROBE_SECRET` (and the app needs the same secret in its env).
 
 ## Task 2: API and HTTP contract (G33)
 

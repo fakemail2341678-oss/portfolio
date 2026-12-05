@@ -286,13 +286,11 @@ export const GATES: Gate[] = [
 		id: "G31",
 		name: "probe",
 		title: "Marquee source probe",
+		// After the served gates: its first step runs Marquee's daily cron on the harness.
 		stage: "long",
 		narrowed: false,
-		needs: ["env:MARQUEE_PROBE_URL", "env:MARQUEE_PROBE_SECRET"],
-		how: run(() => ({
-			scope: "each enabled source, printed, nothing posted (--dry-run)",
-			steps: [{ command: pnpm("marquee:probe", "--dry-run") }],
-		})),
+		needs: ["harness"],
+		how: always("node", "scripts/gates/probe-local.ts"),
 	},
 	// marquee:end
 	{

@@ -25,8 +25,8 @@ export const E2E = {
 	realtimeKey: "e2e.key:e2e-realtime-secret-0123456789", // @marquee
 	/** CHAAL_TOKEN_KEY for the server under test: 32 bytes in base64, never used anywhere else. */
 	chaalTokenKey: "ZTJlLWNoYWFsLXRva2VuLWtleS0zMi1ieXRlcy0wMDE=", // @chaal
-	/** The daily jobs' bearer (Task 94: the flows call `/api/cron/kharcha`). */
-	cronSecret: "e2e-cron-secret-0123456789", // @kharcha
+	/** The daily jobs' bearer: Kharcha's flows call `/api/cron/kharcha` (Task 94), G31 `/api/cron/marquee` (0399). */
+	cronSecret: "e2e-cron-secret-0123456789",
 	users: {
 		admin: { email: "admin@example.com", name: "E2E Admin" },
 		editor: { email: "editor@example.com", name: "Demo Editor" },

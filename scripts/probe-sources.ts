@@ -22,7 +22,7 @@
  *
  * Env: MARQUEE_PROBE_URL (the app, e.g. https://example.com), MARQUEE_PROBE_SECRET.
  * Flags: --dry-run (print, post nothing), --seconds=N (per title, default 45),
- * --headed (watch it).
+ * --headed (watch it), --strict (fail when nothing is probed or a run doesn't play).
  */
 import { existsSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -150,12 +150,14 @@ export async function probeOne(
 	options: { seconds: number },
 ): Promise<Omit<ProbeResult, "sourceId" | "media" | "tmdbId" | "season" | "episode">> {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+	const page = await context.newPage();
 	let popups = 0;
+	// After newPage: the context's "page" event fires for the probe's own page too, which it must not close.
 	context.on("page", (popup) => {
+		if (popup === page) return;
 		popups += 1;
 		void popup.close().catch(() => {});
 	});
-	const page = await context.newPage();
 	const ladder = new Set<number>();
 	const hosts = new Set<string>();
 	page.on("response", (response) => {
@@ -252,6 +254,8 @@ async function main() {
 	}
 	const seconds = Number(flag("seconds")?.split("=")[1] ?? 45);
 	const dryRun = Boolean(flag("dry-run"));
+	// G31 (scripts/gates/probe-local.ts): against the harness's own placeholder player, every run must play.
+	const strict = Boolean(flag("strict"));
 	const headers = { authorization: `Bearer ${secret}`, "content-type": "application/json" };
 	const endpoint = `${base}/api/marquee/probe`;
 
@@ -263,6 +267,7 @@ async function main() {
 	const plan = (await planned.json()) as ProbePlan;
 	if (plan.sources.length === 0 || plan.titles.length === 0) {
 		console.log("probe-sources: nothing to probe (playback off, no sources or no titles yet).");
+		if (strict) process.exit(1);
 		return;
 	}
 
@@ -302,6 +307,11 @@ async function main() {
 		await browser.close();
 	}
 	console.log(`probe-sources: ${results.length} runs in ${Math.round((Date.now() - started) / 1000)} s.`);
+	const silent = results.filter((result) => !result.alive).length;
+	if (strict && silent > 0) {
+		console.error(`probe-sources: ${silent} of ${results.length} runs didn't play (--strict).`);
+		process.exit(1);
+	}
 	if (dryRun || results.length === 0) return;
 	const posted = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ results }) });
 	if (!posted.ok) {

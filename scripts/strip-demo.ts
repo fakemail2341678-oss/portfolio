@@ -232,6 +232,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			// The daily source probe (Task 65a, decision 0238).
 			"src/server/routes/marquee-probe.ts",
 			"scripts/probe-sources.ts",
+			"scripts/gates/probe-local.ts",
 			"scripts/seed/marquee.ts",
 			".github/workflows/marquee-probe.yml",
 			"src/routes/_marquee",
