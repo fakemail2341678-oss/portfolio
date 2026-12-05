@@ -125,6 +125,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	// Database tooling.
 	"drizzle-kit": "Migrations (`pnpm db:generate`, `db:migrate`, `db:studio`)",
 	"@electric-sql/pglite": "Postgres in WebAssembly: tests, `dev:local`, `dev:offline`, the e2e harness",
+	"@testcontainers/postgresql": "Real Postgres 17 in Docker for `pnpm test:postgres` (G34)",
 	auth: "Better Auth's CLI (`pnpm auth:schema`)",
 
 	// Quality and tests.

@@ -1,12 +1,10 @@
 import { hashPassword } from "better-auth/crypto";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, describe, expect, it } from "vitest";
 import { MIGRATIONS_DIR, migrationsUntil, migrationTags } from "../../scripts/lib/migrations.ts";
-import { newPglite } from "../../scripts/lib/pglite.ts";
 import { DEMO_SEEDS } from "../../scripts/seed/index.ts";
 import { runSeed } from "../../scripts/seed/kit.ts";
 import { tableColumns, tableStates } from "../utils/table-state";
+import { createEmptyDb } from "../utils/test-db";
 
 /**
  * The upgrade test (decision 0302): the newest migration, run on a database the release before
@@ -23,9 +21,9 @@ const CHANGES: Readonly<Record<string, ReadonlyArray<string>>> = {};
 describe("upgrade to the newest migration", async () => {
 	const tags = migrationTags();
 	const newest = tags.at(-1) ?? "";
-	const client = newPglite();
-	const db = drizzle({ client });
-	afterAll(() => client.close());
+	const database = await createEmptyDb();
+	const { client } = database;
+	afterAll(() => database.close());
 
 	const tables = () => tableColumns(client);
 	const state = (columnsOf: Map<string, string>) => tableStates(client, columnsOf);
@@ -33,7 +31,7 @@ describe("upgrade to the newest migration", async () => {
 	it(`${newest} keeps every row the release before wrote`, { timeout: 60_000 }, async () => {
 		const before = migrationsUntil(newest);
 		try {
-			await migrate(db, { migrationsFolder: before.folder });
+			await database.migrate(before.folder);
 		} finally {
 			before.remove();
 		}
@@ -47,7 +45,7 @@ describe("upgrade to the newest migration", async () => {
 		const written = await state(columnsBefore);
 		expect([...written.values()].some((table) => table.rows > 0)).toBe(true);
 
-		await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+		await database.migrate(MIGRATIONS_DIR);
 		const columnsAfter = await tables();
 		const changed = new Set(CHANGES[newest] ?? []);
 		const kept = new Map(

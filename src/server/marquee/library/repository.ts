@@ -76,7 +76,9 @@ export async function importProgress(
 	for (const write of writes) {
 		const rows = await db
 			.insert(pdProgress)
-			.values({ profileId, ...write })
+			// A browser's clock can be ahead: nothing is newer than the database's now, the clock of every
+			// other progress write it is compared with (decision 0402).
+			.values({ profileId, ...write, updatedAt: sql`least(${write.updatedAt}::timestamptz, now())` })
 			.onConflictDoUpdate({
 				target: conflictTarget,
 				set: {
@@ -179,20 +181,26 @@ const upsertState = (
 	profileId: string,
 	media: MarqueeMedia,
 	id: number,
-	set: { hiddenAt?: Date; rewatchAt?: Date },
+	set: { hiddenAt?: SQL; rewatchAt?: SQL },
 ) =>
 	db
 		.insert(pdContinueState)
 		.values({ profileId, media, tmdbId: id, ...set })
 		.onConflictDoUpdate({ target: [pdContinueState.profileId, pdContinueState.media, pdContinueState.tmdbId], set });
 
+/*
+ * Both stamps are the database's `now()`, as every progress write's is: they are compared with
+ * `pd_progress.updated_at`, and the app's clock and the database's differ by a few milliseconds
+ * on two machines, enough to play a title "before" the Rewatch pressed just before (decision 0402).
+ */
+
 /** *Remove*: off the rail until it's played again. */
-export const hideTitle = (db: Db | Tx, profileId: string, media: MarqueeMedia, id: number, now = new Date()) =>
-	upsertState(db, profileId, media, id, { hiddenAt: now });
+export const hideTitle = (db: Db | Tx, profileId: string, media: MarqueeMedia, id: number) =>
+	upsertState(db, profileId, media, id, { hiddenAt: sql`now()` });
 
 /** *Rewatch*: our record starts over (the player's own memory is its business). */
-export const rewatchTitle = (db: Db | Tx, profileId: string, media: MarqueeMedia, id: number, now = new Date()) =>
-	upsertState(db, profileId, media, id, { rewatchAt: now });
+export const rewatchTitle = (db: Db | Tx, profileId: string, media: MarqueeMedia, id: number) =>
+	upsertState(db, profileId, media, id, { rewatchAt: sql`now()` });
 
 /** Marks episodes (or the movie, with no keys) watched: finished, by a mark. */
 export async function markWatched(

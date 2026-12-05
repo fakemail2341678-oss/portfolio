@@ -270,8 +270,9 @@ export async function importLocal(ctx: MarqueeServices, entries: ReadonlyArray<L
 			duration: entry.duration === null ? null : Math.floor(entry.duration),
 			sourceId: null,
 			finished: isFinished(entry.media, entry.watched, entry.duration),
-			// A browser's clock can be ahead; nothing is newer than now.
-			updatedAt: new Date(Math.min(entry.updatedAt, now)),
+			// A browser's clock can be ahead: the repository bounds it by the database's now. This bound only
+			// keeps it a valid date; an hour past the app's clock is beyond any skew between the two (0402).
+			updatedAt: new Date(Math.min(entry.updatedAt, now + 3_600_000)),
 		}));
 	return { imported: await repo.importProgress(ctx.db, ctx.viewer.profile.id, writes) };
 }

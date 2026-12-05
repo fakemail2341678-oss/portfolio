@@ -129,9 +129,8 @@ describe("what a request's scope knows", () => {
 		const { createTestDb } = await import("../utils/test-db");
 		const testDb = await createTestDb();
 		try {
-			const { drizzle } = await import("drizzle-orm/pglite");
 			const { sql } = await import("drizzle-orm");
-			const counting = drizzle({ client: testDb.client, logger: { logQuery: countQuery } });
+			const counting = testDb.dbWith({ logQuery: countQuery });
 			const response = await runInRequestScope(async () => {
 				await counting.execute(sql`select 1`);
 				await counting.execute(sql`select 2`);

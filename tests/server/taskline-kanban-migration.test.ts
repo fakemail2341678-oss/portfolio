@@ -1,11 +1,9 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { newPglite } from "../../scripts/lib/pglite.ts";
+import { createEmptyDb } from "../utils/test-db";
+import type { TestClient } from "../utils/test-postgres";
 
 /**
  * Kanban's data moved into Taskline (decision 0210): the database as it was before
@@ -17,7 +15,8 @@ const MIGRATIONS = "./drizzle";
 const MIGRATION = "0017_kanban_to_taskline";
 const DROP = "0018_drop_kanban";
 
-let client: PGlite;
+let database: Awaited<ReturnType<typeof createEmptyDb>> | undefined;
+let client: TestClient;
 let folder: string;
 
 const statements = (tag: string) =>
@@ -45,8 +44,9 @@ beforeAll(async () => {
 		journal.entries.findIndex((entry) => entry.tag === MIGRATION),
 	);
 	writeFileSync(journalPath, JSON.stringify(journal));
-	client = newPglite();
-	await migrate(drizzle({ client }), { migrationsFolder: folder });
+	database = await createEmptyDb();
+	client = database.client;
+	await database.migrate(folder);
 
 	await client.exec(`
 		insert into "user" (id, name, email, email_verified, created_at, updated_at, is_anonymous) values
@@ -83,7 +83,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-	await client?.close();
+	await database?.close();
 	if (folder) rmSync(folder, { recursive: true, force: true });
 });
 

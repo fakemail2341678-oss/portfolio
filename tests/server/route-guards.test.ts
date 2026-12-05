@@ -69,9 +69,9 @@ describe("_auth (login, register, ...)", () => {
 		expect((error as { options: { href: string } }).options.href).toBe("/ne/admin/test-crud");
 	});
 
-	it("defaults to the account page and leaves anonymous visitors alone", async () => {
+	it("lands a signed-in user on the apps (decision 0396) and leaves anonymous visitors alone", async () => {
 		const error = await thrown(() => beforeLoad(authRoute)({ context: { session: session("user") }, search: {} }));
-		expect((error as { options: { href: string } }).options.href).toBe("/account");
+		expect((error as { options: { href: string } }).options.href).toBe("/apps");
 		expect(await thrown(() => beforeLoad(authRoute)({ context: { session: null }, search: {} }))).toBeUndefined();
 	});
 });

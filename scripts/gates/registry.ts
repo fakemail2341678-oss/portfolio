@@ -318,7 +318,7 @@ export const GATES: Gate[] = [
 		stage: "docker",
 		narrowed: false,
 		needs: ["docker"],
-		how: { notBuilt: 4 },
+		how: always(...pnpm("test:postgres")),
 	},
 	{
 		id: "G35",

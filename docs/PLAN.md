@@ -68,7 +68,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 1 | `pnpm gates --full` runs every gate in the table (registry G1–G44, keep going, pass/fail/not-run report with reasons, Docker on demand, `pnpm tools:install` for pinned binaries); gates not built yet report "not built" | high | none | done |
 | 2 | G33 API and HTTP contract suite | high | context7 | done |
 | 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | done |
-| 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | todo |
+| 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | done |
 | 5 | G32 Lighthouse CI with budgets | medium | context7 | todo |
 | 6 | G35 k6 load, soak, spike | high | context7 | todo |
 | 7 | G36 ZAP baseline | medium | none | todo |
@@ -114,10 +114,13 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Found and fixed (5 bugs, 6 functions):** HIBP unreachable made setting a password INTERNAL (now `outboundCall` + UpstreamError: UPSTREAM_UNAVAILABLE); a NUL character in text (22021) or jsonb (22P05) made three writes INTERNAL (now BAD_REQUEST, mapped in `src/server/http/errors.ts`); `addMonths` dropped a year's leading zeros, so Kharcha insights for `0265-03` threw (four-digit years now). Unit and server tests added for each (`date-only.test.ts` new, `errors.test.ts`, `auth-password.test.ts`).
 - **Not run yet:** CI (G39 is "PR"; Task 15 wires it), the template rows (the suite reads the tree; `MEANT_TO_CRASH` names one core file), coverage floors with the new password helper (tested), the full gates.
 
-## Task 4: real Postgres (G34)
+## Task 4: real Postgres (G34) (done)
 
-- Testcontainers Postgres 17 (Neon's version). The server project runs once more against it: migrations from zero, then the whole server suite.
-- Fix any dialect gap PGlite hid. Docker required: locally through the runner, in CI on the runner's Docker.
+- **Done:** `pnpm test:postgres` (Vitest project `postgres`, G34 in the registry, needs Docker) runs all 125 files of `tests/server/` but the fuzzer on `postgres:17` (the image of CI's e2e service). `tests/setup/postgres.ts` starts it with Testcontainers (`@testcontainers/postgresql` 12.2.2), runs every migration from zero on a template; `createTestDb()` copies the template into a database per call (a pool of five, dropped on `close()`), `createEmptyDb()` gives the four migration tests an empty one on either backend. `TestClient` (`tests/utils/test-postgres.ts`) is the raw client on both; `dbWith(logger)` replaces building a PGlite Drizzle client in a test. Decision 0402; testing.md, learn.md (script and package), marquee.md follow.
+- **Before/after:** G34 "not built" → passes through `pnpm gates --only=G34` in 2 min 15 s (1 811 tests); both backends one after the other: 250 files, 3 622 tests, 281 s.
+- **Found and fixed:** a bug in Marquee: *Remove* and *Rewatch* were stamped with the app's clock, progress with the database's `now()`, and compared; a few milliseconds of skew (the container here, Neon in production) let a Rewatch miss the progress just before it, and an import clamped to the app's clock lose to an older row. All stamps are `now()`, the import is bounded by `least(…, now())`; a new test fails on the old code on PGlite too. Driver differences in tests: `bigint` reads in the Kharcha migration test now cast (`::int`); `countQueries` leaves out `begin`/`commit`/savepoints, which node-postgres logs and PGlite doesn't (Taskline's seed counted 35 against 33). Two tests already failing on `main` on PGlite: `route-guards` expected `/account` after sign-in (0396 made it `/apps`), `routes.test.ts` didn't expect `defineApiRoute`'s `ANY` (0400).
+- **Checked:** typecheck, check, knip, standard; the server project on PGlite and on Postgres (all green), G34 and G39 through the runner, the decisions, learn and strip-marker tests.
+- **Not run yet:** CI (G34 is "nightly"; Task 15 wires it, on the runner's Docker), the template rows, coverage floors, the full gates.
 
 ## Task 5: Lighthouse (G32)
 

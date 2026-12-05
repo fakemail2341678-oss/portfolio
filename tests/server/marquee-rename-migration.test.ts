@@ -1,9 +1,7 @@
-import type { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrationsUntil } from "../../scripts/lib/migrations";
-import { newPglite } from "../../scripts/lib/pglite.ts";
+import { createEmptyDb } from "../utils/test-db";
+import type { TestClient } from "../utils/test-postgres";
 
 /**
  * Parda renamed Marquee (decision 0345): a database as it was before `0066_marquee_rename`, with
@@ -11,15 +9,17 @@ import { newPglite } from "../../scripts/lib/pglite.ts";
  * under the old name, then every migration.
  */
 const MIGRATION = "0066_marquee_rename";
-let client: PGlite;
+let database: Awaited<ReturnType<typeof createEmptyDb>>;
+let client: TestClient;
 let copy: ReturnType<typeof migrationsUntil>;
 
 const rows = async <T>(sql: string) => (await client.query<T>(sql)).rows;
 
 beforeAll(async () => {
 	copy = migrationsUntil(MIGRATION);
-	client = newPglite();
-	await migrate(drizzle({ client }), { migrationsFolder: copy.folder });
+	database = await createEmptyDb();
+	client = database.client;
+	await database.migrate(copy.folder);
 	await client.exec(`
 		insert into role (id, key, name) values ('aaaaaaaa-0000-4000-8000-000000000001', 'curator', 'Curator');
 		insert into role_permission (role_id, permission) values
@@ -36,11 +36,11 @@ beforeAll(async () => {
 			 '{"en":"Parda streams.","ne":"पर्दा स्ट्रिम गर्छ।"}', 'P',
 			 '[{"type":"screens","items":[{"screen":"parda-home"}]}]', '[{"label":{"en":"Open Parda","ne":"पर्दा खोल्नुहोस्"},"href":"/app/parda"}]');
 	`);
-	await migrate(drizzle({ client }), { migrationsFolder: "./drizzle" });
+	await database.migrate("./drizzle");
 });
 
 afterAll(async () => {
-	await client.close();
+	await database.close();
 	copy.remove();
 });
 

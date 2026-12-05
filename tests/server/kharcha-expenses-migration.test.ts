@@ -1,17 +1,13 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import * as schema from "@/server/db/schema";
-import type { Db } from "@/server/db/types";
 import { listBudgets } from "@/server/kharcha/budgets/service";
 import { getExpense } from "@/server/kharcha/expenses/service";
 import { colorFor } from "@/server/kharcha/people";
 import { listSpend } from "@/server/kharcha/spend/service";
-import { newPglite } from "../../scripts/lib/pglite.ts";
+import { createEmptyDb } from "../utils/test-db";
+import type { TestClient } from "../utils/test-postgres";
 import { caller } from "./kharcha-helpers";
 
 /**
@@ -26,7 +22,8 @@ const MIGRATIONS = "./drizzle";
 const MIGRATION = "0056_expenses_to_kharcha";
 const DROP = "0057_drop_expenses";
 
-let client: PGlite;
+let database: Awaited<ReturnType<typeof createEmptyDb>> | undefined;
+let client: TestClient;
 let folder: string;
 
 const statements = (tag: string) =>
@@ -64,8 +61,9 @@ beforeAll(async () => {
 		journal.entries.findIndex((entry) => entry.tag === MIGRATION),
 	);
 	writeFileSync(journalPath, JSON.stringify(journal));
-	client = newPglite();
-	await migrate(drizzle({ client }), { migrationsFolder: folder });
+	database = await createEmptyDb();
+	client = database.client;
+	await database.migrate(folder);
 
 	await client.exec(`
 		insert into "user" (id, name, email, email_verified, created_at, updated_at, is_anonymous) values
@@ -109,7 +107,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-	await client?.close();
+	await database?.close();
 	if (folder) rmSync(folder, { recursive: true, force: true });
 });
 
@@ -158,7 +156,7 @@ describe("the Expenses migration", () => {
 
 	it("turns expenses into personal ones with the same ids: one payer, one share, the note as the title", async () => {
 		const [momo] = await rows<Record<string, unknown>>(
-			`select group_id, created_by, kind, title, amount_minor, currency, spent_on::text as spent_on, split, import_key, version, deleted_at
+			`select group_id, created_by, kind, title, amount_minor::int as amount_minor, currency, spent_on::text as spent_on, split, import_key, version, deleted_at
 			from kh_expense where id = $1`,
 			[MOMO],
 		);
@@ -176,16 +174,19 @@ describe("the Expenses migration", () => {
 			deleted_at: null,
 		});
 		expect(
-			await rows(`select person_id, amount_minor, position, method_id from kh_expense_payer where expense_id = $1`, [
-				MOMO,
-			]),
+			await rows(
+				`select person_id, amount_minor::int as amount_minor, position, method_id from kh_expense_payer where expense_id = $1`,
+				[MOMO],
+			),
 		).toEqual([{ person_id: WAITING, amount_minor: 125000, position: 0, method_id: null }]);
 		const shares = await rows<{
 			expense_id: string;
 			person_id: string;
 			owed_minor: number;
 			category_id: string | null;
-		}>(`select expense_id, person_id, owed_minor, category_id from kh_expense_share order by expense_id`);
+		}>(
+			`select expense_id, person_id, owed_minor::int as owed_minor, category_id from kh_expense_share order by expense_id`,
+		);
 		const plain = (await personOf("plain"))?.id;
 		expect(shares).toEqual([
 			{ expense_id: MOMO, person_id: WAITING, owed_minor: 125000, category_id: FOOD },
@@ -216,7 +217,7 @@ describe("the Expenses migration", () => {
 
 	it("makes one monthly budget per category and currency from its first month, earlier amounts its own months", async () => {
 		const budgets = await rows<Record<string, unknown>>(
-			`select id, category_id, currency, period, amount_minor, starts_on::text as starts_on
+			`select id, category_id, currency, period, amount_minor::int as amount_minor, starts_on::text as starts_on
 			from kh_budget where owner_id = $1 order by currency`,
 			[WAITING],
 		);
@@ -240,12 +241,14 @@ describe("the Expenses migration", () => {
 		]);
 		// February had the latest amount already: only January is a month of its own.
 		expect(
-			await rows(`select budget_id, month::text as month, amount_minor from kh_budget_month order by month`),
+			await rows(
+				`select budget_id, month::text as month, amount_minor::int as amount_minor from kh_budget_month order by month`,
+			),
 		).toEqual([{ budget_id: budget(3), month: "2026-01-01", amount_minor: 500000 }]);
 		// The guest's own budget on that category and currency stays as it was.
-		expect(await rows(`select id, amount_minor from kh_budget where owner_id = $1`, [GUEST_PERSON])).toEqual([
-			{ id: GUEST_BUDGET, amount_minor: 700000 },
-		]);
+		expect(
+			await rows(`select id, amount_minor::int as amount_minor from kh_budget where owner_id = $1`, [GUEST_PERSON]),
+		).toEqual([{ id: GUEST_BUDGET, amount_minor: 700000 }]);
 	});
 
 	it("keeps import keys with their answers", async () => {
@@ -263,8 +266,7 @@ describe("the Expenses migration", () => {
 		for (const statement of statements(DROP)) await client.exec(statement);
 		expect(await rows(`select tablename from pg_tables where tablename like 'expense\\_%'`)).toEqual([]);
 
-		const db: Db = drizzle({ client, schema, casing: "snake_case" });
-		const owner = caller(db, "owner");
+		const owner = caller(database?.db ?? expect.unreachable("beforeAll opened the database"), "owner");
 		const spend = await listSpend(owner, { q: "date:2026-03", sort: "-date", page: 1, pageSize: 20 });
 		expect(
 			spend.items.map((item) => item.source === "expense" && [item.id, item.title, item.category?.name ?? null]),

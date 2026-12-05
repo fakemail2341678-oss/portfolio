@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
 import * as schema from "@/server/db/schema";
@@ -268,6 +268,33 @@ describe("Continue watching", () => {
 		expect(await env.db.select().from(schema.pdProgress)).toHaveLength(1);
 	});
 
+	it("stamps Remove, Rewatch and an import with the database's clock, as every progress write (decision 0402)", async () => {
+		// Compared with pd_progress.updated_at, which is the database's now(): the app's clock is another
+		// machine's on Postgres, a few milliseconds off, and Rewatch then missed the progress just before it.
+		const ctx = await ctxFor("asha");
+		const ref = { media: "movie" as const, id: (await popular("movie")).id };
+		const stamps = await env.db.transaction(async (tx) => {
+			// No catalog: its blocked-titles read takes its own handle, which PGlite's one connection would
+			// hold until this transaction ends.
+			const inTx = { ...ctx, db: tx, catalog: null };
+			await library.removeFromContinue(inTx, ref);
+			await library.rewatch(inTx, ref);
+			const entry = { ...ref, watched: 60, duration: 7200, sourceId: null, updatedAt: Date.now() + 60_000 };
+			await library.importLocal(inTx, [entry]);
+			const [state] = await tx
+				.select({
+					hidden: sql<boolean>`${schema.pdContinueState.hiddenAt} = now()`,
+					rewatch: sql<boolean>`${schema.pdContinueState.rewatchAt} = now()`,
+				})
+				.from(schema.pdContinueState);
+			const [progress] = await tx
+				.select({ imported: sql<boolean>`${schema.pdProgress.updatedAt} = now()` })
+				.from(schema.pdProgress);
+			return { ...state, ...progress };
+		});
+		expect(stamps).toEqual({ hidden: true, rewatch: true, imported: true });
+	});
+
 	it("leaves out titles blocked later, and other profiles' rows", async () => {
 		const asha = await ctxFor("asha");
 		const bina = await ctxFor("bina");
@@ -289,14 +316,16 @@ describe("Continue watching", () => {
 				{ media: "movie", id: movie.id, watched: 100, duration: 7200, sourceId: null, updatedAt: old },
 			]),
 		).toEqual({ imported: 0 });
+		const ahead = Date.now() + 60_000;
 		expect(
 			await library.importLocal(ctx, [
-				{ media: "movie", id: movie.id, watched: 900, duration: 7200, sourceId: null, updatedAt: Date.now() + 60_000 },
+				{ media: "movie", id: movie.id, watched: 900, duration: 7200, sourceId: null, updatedAt: ahead },
 			]),
 		).toEqual({ imported: 1 });
 		const [row] = await env.db.select().from(schema.pdProgress);
 		expect(row?.watched).toBe(900);
-		expect(row?.updatedAt.getTime()).toBeLessThanOrEqual(Date.now());
+		// Bounded by the database's now, not the browser's clock a minute ahead.
+		expect(row?.updatedAt.getTime()).toBeLessThan(ahead - 30_000);
 	});
 });
 

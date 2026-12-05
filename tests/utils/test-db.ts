@@ -1,34 +1,81 @@
 import { readFileSync } from "node:fs";
 import type { Logger } from "drizzle-orm/logger";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import { migrate as migratePg } from "drizzle-orm/node-postgres/migrator";
 import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
 import { expect, inject } from "vitest";
 import * as schema from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import { newPglite } from "../../scripts/lib/pglite.ts";
+import { newPostgresDatabase, postgresTarget, type TestClient } from "./test-postgres.ts";
+
+/** A transaction's own statements, which Drizzle sends around the work. */
+const TRANSACTION_CONTROL = /^\s*(begin|commit|rollback|savepoint|release)\b/i;
 
 /**
- * An in-process Postgres (PGlite) with the committed migrations applied and one
- * admin user, for tests of code that takes an injected `db`.
+ * One test database with its raw client: in-process PGlite, or under `pnpm test:postgres` (G34,
+ * decision 0402) a database of its own on real Postgres. "template" starts with every migration
+ * applied (copied, not migrated again), "empty" with none.
+ */
+async function openDatabase(from: "template" | "empty") {
+	const target = postgresTarget();
+	if (target) {
+		const database = await newPostgresDatabase(target, from);
+		return {
+			client: database.client,
+			drizzle: (logger?: Logger): Db => drizzlePg({ client: database.pool, schema, casing: "snake_case", logger }),
+			migrate: (folder: string) => migratePg(drizzlePg({ client: database.pool }), { migrationsFolder: folder }),
+			close: database.close,
+		};
+	}
+	const pglite = newPglite(
+		from === "template" ? { loadDataDir: new Blob([readFileSync(inject("pgliteSnapshot"))]) } : {},
+	);
+	return {
+		client: pglite as TestClient,
+		drizzle: (logger?: Logger): Db => drizzle({ client: pglite, schema, casing: "snake_case", logger }),
+		migrate: (folder: string) => migrate(drizzle({ client: pglite }), { migrationsFolder: folder }),
+		close: () => pglite.close(),
+	};
+}
+
+/**
+ * A database with no migrations, for a test of the migrations themselves: `migrate(folder)` runs a
+ * folder's (a copy of drizzle/ cut short, then drizzle/), `client` sends raw SQL, `db` is Drizzle
+ * over the app schema. PGlite, or real Postgres under `pnpm test:postgres`.
+ */
+export async function createEmptyDb() {
+	const database = await openDatabase("empty");
+	return { client: database.client, db: database.drizzle(), migrate: database.migrate, close: database.close };
+}
+
+/**
+ * A Postgres with the committed migrations applied and one admin user, for tests of code that
+ * takes an injected `db`: in-process PGlite, or real Postgres under `pnpm test:postgres` (G34).
  *
- * It starts from the migrated data directory built once per run by
- * tests/setup/pglite.ts, so a test file doesn't pay for Postgres' initdb and
- * the migrations again. `seed` adds a file's own fixtures (other users…), and
- * runs again after every reset().
+ * On PGlite it starts from the migrated data directory built once per run by
+ * tests/setup/pglite.ts, on Postgres from the template tests/setup/postgres.ts migrated, so a
+ * test file doesn't pay for initdb and the migrations again. `seed` adds a file's own fixtures
+ * (other users…), and runs again after every reset().
  */
 export async function createTestDb(adminId = "admin-1", seed?: (db: Db) => Promise<unknown>) {
-	const client = newPglite({ loadDataDir: new Blob([readFileSync(inject("pgliteSnapshot"))]) });
+	const database = await openDatabase("template");
+	const { client } = database;
 	/** The SQL sent while countQueries runs; nothing is kept outside it. */
 	let sent: string[] | undefined;
 	/** The same queries with their parameters, for `pnpm db:explain` (tests/server/db-explain.test.ts). */
 	let sentWith: Array<{ sql: string; params: unknown[] }> | undefined;
 	const logger: Logger = {
 		logQuery: (query, params) => {
+			// node-postgres's transactions log their begin and commit here, PGlite's don't: the budgets
+			// count the statements the code writes, alike on both (decision 0402).
+			if (TRANSACTION_CONTROL.test(query)) return;
 			sent?.push(query);
 			sentWith?.push({ sql: query, params });
 		},
 	};
-	const pglite = drizzle({ client, schema, casing: "snake_case", logger });
-	const db: Db = pglite;
+	const db = database.drizzle(logger);
 	const insertFixtures = async () => {
 		await db.insert(schema.user).values({ id: adminId, name: "Admin", email: "admin@example.com", role: "admin" });
 		await seed?.(db);
@@ -104,15 +151,17 @@ export async function createTestDb(adminId = "admin-1", seed?: (db: Db) => Promi
 				sentWith = undefined;
 			}
 		},
-		/** The raw PGlite client, for code that runs plain SQL (scripts/). */
+		/** The raw client (PGlite's, or a pool's on real Postgres), for code that runs plain SQL (scripts/). */
 		client,
+		/** Another Drizzle client over the same database, with its own logger (the request's query count). */
+		dbWith: (queryLogger: Logger) => database.drizzle(queryLogger),
 		adminId,
 		/** Empties every table, then adds the admin and `seed` back: each test starts from the same database. */
 		reset: async () => {
 			await asReplica(wipe);
 			await insertFixtures();
 		},
-		close: () => client.close(),
+		close: database.close,
 	};
 }
 

@@ -227,12 +227,16 @@ describe("the Nitro routes", () => {
 });
 
 describe("the /api routes", () => {
-	it("take only their methods", async () => {
-		expect(Object.keys(await start("health"))).toEqual(["GET", "HEAD"]);
-		expect(Object.keys(await start("csp-report"))).toEqual(["POST"]);
-		expect(Object.keys(await start("client-errors"))).toEqual(["POST"]);
-		expect(Object.keys(await start("account/export"))).toEqual(["GET"]);
-		expect(Object.keys(await start("auth/$"))).toEqual(["GET", "POST"]);
+	it("take only their methods, and ANY answers the rest 405 (decision 0400)", async () => {
+		expect(Object.keys(await start("health"))).toEqual(["GET", "HEAD", "ANY"]);
+		expect(Object.keys(await start("csp-report"))).toEqual(["POST", "ANY"]);
+		expect(Object.keys(await start("client-errors"))).toEqual(["POST", "ANY"]);
+		expect(Object.keys(await start("account/export"))).toEqual(["GET", "ANY"]);
+		expect(Object.keys(await start("auth/$"))).toEqual(["GET", "POST", "ANY"]);
+		const other = await (await start("health")).ANY?.({
+			request: new Request(`${ORIGIN}/api/health`, { method: "PUT" }),
+		});
+		expect([other?.status, other?.headers.get("allow")]).toEqual([405, "GET, HEAD"]);
 	});
 
 	it("answer the health check from the database", async () => {

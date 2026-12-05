@@ -173,6 +173,23 @@ export default defineConfig({
 				},
 			},
 			{
+				// `pnpm test:postgres` (G34, decision 0402): the server tests once more, on real Postgres 17 in
+				// Docker (Testcontainers), from a template every migration ran on from zero. Not part of
+				// `pnpm test`: it needs Docker, which `pnpm gates --only=G34` starts.
+				extends: true,
+				test: {
+					...nodeTests,
+					name: "postgres",
+					include: ["tests/server/**/*.test.{ts,tsx}"],
+					exclude: [FUZZ],
+					environment: "node",
+					setupFiles: ["tests/setup/env.ts", "tests/setup/dom.ts"],
+					globalSetup: ["tests/setup/postgres.ts"],
+					maxWorkers: workersFor("server"),
+					sequence: { groupOrder: 6 },
+				},
+			},
+			{
 				// `pnpm test:fuzz` (G39, decision 0401): every server function's handler run with inputs made
 				// from its Zod schema, on PGlite. Not part of `pnpm test`: it takes minutes, not seconds.
 				extends: true,
