@@ -4,6 +4,7 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { ThemeToggle } from "@/components/layout/theme";
 import { m } from "@/paraglide/messages";
 import { cn } from "../../lib/cn";
+import type { PrerenderTrigger } from "../../lib/prerender";
 import { PORTFOLIO_NAV } from "./nav-items";
 
 /**
@@ -48,7 +49,11 @@ export function PortfolioMenu({ className }: { className?: string | undefined })
 						))}
 					</ul>
 				</nav>
-				<div className="hm-container flex items-center justify-between gap-4 bg-hm-ground-2 py-5">
+				{/* The other language is prerendered on a touch here, not when the menu opens (lib/prerender.ts). */}
+				<div
+					className="hm-container flex items-center justify-between gap-4 bg-hm-ground-2 py-5"
+					data-prerender={"press" satisfies PrerenderTrigger}
+				>
 					<LanguageSwitcher />
 					<ThemeToggle />
 				</div>

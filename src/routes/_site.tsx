@@ -2,6 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { PortfolioNotFound } from "@/features/portfolio/components/chrome/portfolio-not-found-page";
 import { PortfolioShell } from "@/features/portfolio/components/chrome/portfolio-shell";
 import { portfolioFontPreloads } from "@/features/portfolio/lib/fonts";
+import { portfolioSpeculationRules } from "@/features/portfolio/lib/prerender";
 import { staticCrumb } from "@/lib/breadcrumbs";
 import { ensureQuery } from "@/lib/query";
 import { NOINDEX } from "@/lib/seo";
@@ -24,7 +25,12 @@ export const Route = createFileRoute("/_site")({
 	},
 	staticData: { session: "skip", breadcrumb: staticCrumb(m.portfolio_section_label) },
 	// noindex is only the fallback (a 404 inside the section): every page's own seo() overrides it.
-	head: () => ({ meta: [NOINDEX], links: portfolioFontPreloads(getLocale()) }),
+	// The language switch is prerendered as the visitor reaches for it (Chromium, decision 0382).
+	head: () => ({
+		meta: [NOINDEX],
+		links: portfolioFontPreloads(getLocale()),
+		scripts: [portfolioSpeculationRules()],
+	}),
 	// A layout's notFoundComponent replaces the layout, so it brings the shell itself.
 	notFoundComponent: () => (
 		<PortfolioShell>

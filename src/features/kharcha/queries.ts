@@ -7,9 +7,12 @@ import {
 	updateKharchaBudget,
 } from "@/functions/kharcha/budgets";
 import {
+	addKharchaPushSubscription,
 	createKharchaComment,
 	deleteKharchaComment,
+	getKharchaPushSettings,
 	reactKharchaComment,
+	removeKharchaPushSubscription,
 	setKharchaFocus,
 	setKharchaNotificationsRead,
 	setKharchaThreadRead,
@@ -109,6 +112,7 @@ import {
 } from "@/functions/kharcha/spend";
 import { getKharchaFriendThread, getKharchaGroupThread, listKharchaPeople } from "@/functions/kharcha/threads";
 import { deletedAlready } from "@/lib/crud/write-endings";
+import type { PushEndpointInput, PushSubscriptionInput } from "@/lib/push/schema";
 import { poll } from "@/lib/query";
 import { kharchaKeys } from "./keys";
 import type {
@@ -157,6 +161,10 @@ type OrderedList = "categories" | "methods" | "rules";
 
 export const kharchaMeQueryOptions = (userId: string) =>
 	queryOptions({ queryKey: kharchaKeys.me(userId), queryFn: () => getKharchaMe() });
+
+/** Push on this device (decision 0380), for Settings → Notifications. */
+export const kharchaPushQueryOptions = (userId: string) =>
+	queryOptions({ queryKey: kharchaKeys.push(userId), queryFn: () => getKharchaPushSettings() });
 
 export const kharchaHomeQueryOptions = (userId: string) =>
 	queryOptions({ queryKey: kharchaKeys.home(userId), queryFn: () => getKharchaHome() });
@@ -448,5 +456,8 @@ export const kharchaMutations = {
 	notifySettings: () =>
 		mutationOptions({ mutationFn: (data: NotifySettingsInput) => updateKharchaNotifySettings({ data }) }),
 	focus: () => mutationOptions({ mutationFn: (focus: boolean) => setKharchaFocus({ data: { focus } }) }),
+	addPush: () => mutationOptions({ mutationFn: (data: PushSubscriptionInput) => addKharchaPushSubscription({ data }) }),
+	removePush: () =>
+		mutationOptions({ mutationFn: (data: PushEndpointInput) => removeKharchaPushSubscription({ data }) }),
 	leaveGroup: () => mutationOptions({ mutationFn: (groupId: string) => leaveKharchaGroup({ data: { groupId } }) }),
 };

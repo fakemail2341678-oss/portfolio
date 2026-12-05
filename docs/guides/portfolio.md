@@ -211,6 +211,7 @@ Content is visible and at rest by default. Animations run on screens where suppo
 - **Header:** the root renders no header (each section brings its own, 0161). The portfolio's reuses the app's `LanguageSwitcher` and `ThemeToggle`, and its `<main>` is the root skip link's target (`MAIN_CONTENT`).
 - **No session:** no portfolio page reads the session, so the layout sets `staticData: { session: "skip" }` and nothing looks it up, on the server or after hydration (0161).
 - **Phone menu:** a native `<details>`, so it works before hydration. Escape and choosing a link close it.
+- **The language switch is prerendered** (0382): its links are full document loads, so the layout's head carries Speculation Rules (`lib/prerender.ts`) and Chromium prerenders the other language on a 200 ms hover in the header (`data-prerender="hover"`, "moderate") or a touch in the phone menu (`press`, "conservative", not as the menu opens). No other link: the router's change the page without loading a document and preload the next page on intent. A client-side navigation into the portfolio from another section adds no rules (a script React writes never runs); a portfolio page loaded as a document has them.
 - **404:** a layout's `notFoundComponent` replaces the layout itself, so it renders `PortfolioShell` around `PortfolioNotFound`. The layout's head carries `noindex` as a fallback that every page's `seo()` overrides.
 
 ## SEO

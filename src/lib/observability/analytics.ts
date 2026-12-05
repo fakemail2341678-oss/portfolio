@@ -34,7 +34,17 @@ let loading: Promise<PostHog | null> | null = null;
 /** Whether the visitor's consent stands: withdrawn while posthog-js downloads, it never starts. */
 let consented = false;
 
-/** Loads and initialises PostHog (once). Call only after consent. */
+/**
+ * Resolves when the page is shown: at once, or, for a page the browser prerendered (the
+ * portfolio's language switch, decision 0382, or the address bar's own guesses), when the
+ * visitor opens it. A prerendered page that is never opened sends nothing.
+ */
+const whenShown = (): Promise<void> =>
+	(document as Document & { prerendering?: boolean }).prerendering === true
+		? new Promise((resolve) => document.addEventListener("prerenderingchange", () => resolve(), { once: true }))
+		: Promise.resolve();
+
+/** Loads and initialises PostHog (once), once the page is shown. Call only after consent. */
 export function startAnalytics(): Promise<PostHog | null> {
 	if (!analyticsKey || typeof window === "undefined") return Promise.resolve(null);
 	consented = true;
@@ -43,30 +53,32 @@ export function startAnalytics(): Promise<PostHog | null> {
 		return Promise.resolve(client);
 	}
 	const key = analyticsKey;
-	loading ??= import("posthog-js").then(({ default: posthog }) => {
-		// Declined after accepting, before the download finished: nothing starts, nothing queued is sent.
-		if (!consented) {
-			loading = null;
-			return null;
-		}
-		posthog.init(key, {
-			api_host: analyticsHost,
-			// Pageviews are sent on router navigation (ObservabilitySync), not by URL polling.
-			capture_pageview: false,
-			capture_pageleave: true,
-			// Only named events (pageviews, Test CRUD events); no automatic click capture,
-			// no session recording, no surveys.
-			autocapture: false,
-			disable_session_recording: true,
-			disable_surveys: true,
-			person_profiles: "identified_only",
-			persistence: "localStorage+cookie",
-			// Every URL without its query: a reset or invitation link's holds a token (decision 0354).
-			before_send: scrubPostHogEvent,
+	loading ??= whenShown()
+		.then(() => import("posthog-js"))
+		.then(({ default: posthog }) => {
+			// Declined after accepting, before the download finished: nothing starts, nothing queued is sent.
+			if (!consented) {
+				loading = null;
+				return null;
+			}
+			posthog.init(key, {
+				api_host: analyticsHost,
+				// Pageviews are sent on router navigation (ObservabilitySync), not by URL polling.
+				capture_pageview: false,
+				capture_pageleave: true,
+				// Only named events (pageviews, Test CRUD events); no automatic click capture,
+				// no session recording, no surveys.
+				autocapture: false,
+				disable_session_recording: true,
+				disable_surveys: true,
+				person_profiles: "identified_only",
+				persistence: "localStorage+cookie",
+				// Every URL without its query: a reset or invitation link's holds a token (decision 0354).
+				before_send: scrubPostHogEvent,
+			});
+			client = posthog;
+			return posthog;
 		});
-		client = posthog;
-		return posthog;
-	});
 	return loading;
 }
 

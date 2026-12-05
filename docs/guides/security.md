@@ -32,6 +32,7 @@ What the app guards, from whom, and where. Each line names the place that holds 
   - `Cross-Origin-Opener-Policy: same-origin`.
 - **HTML pages in production** also get a Content-Security-Policy with a fresh nonce per request (`src/middleware/security-headers.ts`, 0081):
   - scripts only with the nonce, plus `'strict-dynamic'` for their own chunks;
+  - the portfolio's Speculation Rules (0382) are an inline `<script type="speculationrules">` in the layout's head, with the nonce the router gives every head script (`'inline-speculation-rules'` is not needed);
   - no `eval`;
   - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog (its host and its assets host) and Cloudinary when they're configured;
   - `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`;
@@ -40,6 +41,7 @@ What the app guards, from whom, and where. Each line names the place that holds 
   - **A sink in the app's code goes through `src/lib/trusted-types.ts`:** `trustedSafeHtml(safe)` for sanitized rich text, `parseInertHtml(html)` to read HTML without showing it, `trustedScriptUrl(url)` for a script's or a worker's URL. A new kind of sink gets a new policy there, its name in `TRUSTED_TYPES_POLICIES` and a line in the decision; never a pass-through.
   - **Library code meets the `default` policy** (`src/client.tsx`): HTML without `<` and React's `<script></script>`, script URLs from this origin and PostHog's hosts, no script text. It never throws (an exception reaches the sink even report-only).
   - **The e2e suite fails on a report-only violation** like any other: a flow that reaches a sink with a string shows it before production does.
+- **Workers:** no page may start one (`worker-src` falls back to the nonce-only `script-src`) except Chaal's (its engine, 0257), Marquee's ad pages (Monetag's push worker, 0301) and, while VAPID keys are set, Taskline's and Kharcha's (their push worker at `/app/<product>/sw.js`, 0380): `worker-src 'self'` there. The push worker is served with its own `default-src 'self'`, has no fetch handler, and opens only this site's pages.
 - **Violation reports (0139):** `/api/csp-report` takes both report formats, strips query strings, drops extension noise, allows 10 reports a minute per IP and 100 per server instance, and turns each one into a `warn` log line and a Sentry warning grouped by directive and blocked resource. A new third-party origin that shows up there needs adding to `buildCsp`'s options, not a looser policy.
 - **Dev has no CSP,** because Vite and the devtools inject inline scripts. Check CSP on a production build.
 - **Zod** probes `eval` when a schema is created, so the app imports `"zod"`, which resolves to `src/lib/zod.ts` (jitless). Never import `zod/v4` in app code (0086).
@@ -56,6 +58,7 @@ What the app guards, from whom, and where. Each line names the place that holds 
 - **Rate-limit keys** (0355): a client is its address's network (an IPv6 /64, `clientNetwork`), stored only as a keyed hash (`clientIpHash`); behind a proxy, the last address of `TRUSTED_IP_HEADER`. Unused counters go after two days (`pruneRateLimits`, in the guests' daily job).
 - **`Server-Timing`** is off in production unless `SERVER_TIMING=true` (0355): a query count tells a hidden row from a missing one.
 - **Calls out** (0300) go through `createOutbound`: only the service's own hosts, no redirect followed (no SSRF through a path or a query a user typed), a timeout, a size cap, and a log line without headers or query strings.
+- **Push endpoints are a browser's to name** (0380), so the server posts only to the push services' hosts (`isPushEndpoint`, `src/lib/push/schema.ts`: FCM, Mozilla, Apple, `*.notify.windows.com`), https, no port or credentials: checked when a subscription is stored and again before each push. A subscription belongs to the session that made it (deleted with it), a guest can't make one, and nor can an admin impersonating someone.
 - **Logs** redact secrets and personal data on the way out (field names like `password` or `token`, bearer tokens, JWTs, credentials in URLs, email addresses), so a log drain never holds them ([observability.md](observability.md)).
 - **Server-only code** can't reach the browser: import protection fails the build, and `env-boundary.test.ts` scans imports. Only `VITE_` variables are public.
 - **Dev-only pages and functions** answer 404 in production (`/dev` layout, `requireDev`).

@@ -357,6 +357,9 @@ const TASKLINE_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"setTasklineNotificationsRead",
 		"getTasklineNotifySettings",
 		"setTasklineNotifySettings",
+		"getTasklinePushSettings",
+		"addTasklinePushSubscription",
+		"removeTasklinePushSubscription",
 	],
 	"taskline/sprints.ts": [
 		"createTasklineSprint",
@@ -681,6 +684,9 @@ const KHARCHA_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"setKharchaThreadRead",
 		"setKharchaNotificationsRead",
 		"updateKharchaNotifySettings",
+		"getKharchaPushSettings",
+		"addKharchaPushSubscription",
+		"removeKharchaPushSubscription",
 		"setKharchaFocus",
 	],
 	"kharcha/spend.ts": [

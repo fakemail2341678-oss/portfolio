@@ -181,6 +181,8 @@ export default defineConfig(async ({ command, mode }) => {
 						handler: "./src/server/routes/taskline-manifest.ts",
 						method: "GET",
 					},
+					// Its push notifications' worker, scoped to its pages; 404 without VAPID keys (decision 0380).
+					"/app/taskline/sw.js": { handler: "./src/server/routes/push-worker.ts", method: "GET" },
 					// taskline:end
 					// marquee:start
 					"/app/marquee/manifest.webmanifest": { handler: "./src/server/routes/marquee-manifest.ts", method: "GET" },
@@ -207,6 +209,8 @@ export default defineConfig(async ({ command, mode }) => {
 					// Kharcha's daily job, and the unsubscribe link of its emails to people without an account (decision 0286).
 					"/api/cron/kharcha": { handler: "./src/server/routes/cron-kharcha.ts", method: "GET" },
 					"/api/kharcha/unsubscribe": { handler: "./src/server/routes/kharcha-unsubscribe.ts" },
+					// Its push notifications' worker, scoped to its pages; 404 without VAPID keys (decision 0380).
+					"/app/kharcha/sw.js": { handler: "./src/server/routes/push-worker.ts", method: "GET" },
 					// kharcha:end
 				},
 				// Security headers on every response (pages, assets, API). The CSP is per

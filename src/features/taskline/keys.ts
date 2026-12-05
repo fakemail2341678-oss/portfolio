@@ -31,6 +31,8 @@ export const tasklineKeys = {
 	/** The inbox's pages for one search (the cursor contract, 0323). */
 	inboxFeed: (userId: string, search: InboxSearch) => [...tasklineKeys.inbox(userId), "feed", search] as const,
 	notifySettings: (userId: string) => [...tasklineKeys.user(userId), "notify-settings"] as const,
+	/** Push on this device (decision 0380): the server's key and this sign-in's devices. */
+	pushSettings: (userId: string) => [...tasklineKeys.user(userId), "push-settings"] as const,
 	/** Task 51: a project's saved views of one kind, the search page, the palette's results. */
 	views: (userId: string, ws: string, key: string, view: SavedViewKind) =>
 		[...tasklineKeys.project(userId, ws, key), "views", view] as const,

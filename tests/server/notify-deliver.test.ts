@@ -6,6 +6,7 @@ import type { Db } from "@/server/db/types";
 import type { EmailMessage, EmailProvider } from "@/server/email/types";
 import { COALESCE_MS, createDelivery } from "@/server/notify/deliver";
 import { deliverAfter } from "@/server/notify/deliver-after";
+import type { PushSender } from "@/server/push/service";
 import { createTestDb } from "../utils/test-db";
 
 /**
@@ -218,6 +219,52 @@ describe("createDelivery: the digest", () => {
 		expect(sent[0]?.html).toContain("a49");
 		expect(sent[0]?.html).not.toContain("a50");
 		expect(sent[0]?.html).toContain("https://example.com/more/2");
+	});
+});
+
+describe("createDelivery: push (decision 0380)", () => {
+	const pushing = createDelivery<Row>({
+		name: "test",
+		table: note,
+		select,
+		thread: { column: note.thread, of: (row) => row.thread },
+		instant: (_first, rows) => ({
+			template: "welcome",
+			data: { name: rows.map((row) => row.id).join(","), url: "https://example.com/" },
+		}),
+		digest: (_first, rows) => ({
+			template: "welcome",
+			data: { name: rows.map((row) => row.id).join(","), url: "https://example.com/" },
+		}),
+		push: {
+			app: "test",
+			message: (first, rows, locale) => ({
+				title: first.thread ?? "",
+				body: rows.map((row) => row.id).join(","),
+				url: "/",
+				tag: `test:${first.thread}`,
+				lang: locale,
+			}),
+		},
+	});
+
+	it("pushes each instant group, a coalesced one too, and nothing to a guest or from the digest", async () => {
+		const push = vi.fn<PushSender>(async () => 1);
+		await add([{ id: "a1" }, { id: "a2" }, { id: "b1", userId: "bob", locale: "ne" }, { id: "g1", userId: "guest" }]);
+		await pushing.deliverInstant(db, ["a1", "a2", "b1", "g1"], { provider, push, now });
+		expect(push.mock.calls.map(([, app, userId, message]) => [app, userId, message])).toEqual([
+			["test", "ann", { title: "t1", body: "a1,a2", url: "/", tag: "test:t1", lang: "en" }],
+			["test", "bob", { title: "t1", body: "b1", url: "/", tag: "test:t1", lang: "ne" }],
+		]);
+
+		// Within the coalescing window the email waits for the digest; the push goes (its tag replaces the last).
+		await add([{ id: "a3", createdAt: minutes(1) }]);
+		expect(await pushing.deliverInstant(db, ["a3"], { provider, push, now: minutes(1) })).toMatchObject({
+			deferred: 1,
+		});
+		expect(push).toHaveBeenCalledTimes(3);
+		await pushing.sendDigests(db, { provider, push, now: minutes(30) });
+		expect(push).toHaveBeenCalledTimes(3);
 	});
 });
 

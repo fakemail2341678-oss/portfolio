@@ -18,7 +18,8 @@ import { createDelivery } from "@/server/notify/deliver";
  * Kharcha's email of notifications (decision 0286, Taskline's pattern: 0214), on the core's
  * engine (decision 0312): one `kharcha-notification` per recipient and thread, coalesced per
  * thread, and the daily `kharcha-digest`. Someone who left a group since gets no email about
- * it. Everything is in the recipient's language (`kh_profile.locale`).
+ * it. Everything is in the recipient's language (`kh_profile.locale`). Each instant email's news
+ * is also pushed to the devices that turned push on (decision 0380).
  */
 
 const columns = {
@@ -77,6 +78,22 @@ export const { deliverInstant, sendDigests, backgroundDelivery } = createDeliver
 			settingsUrl: localizedUrl("/app/kharcha/settings/notifications", locale),
 		},
 	}),
+	push: {
+		app: "kharcha",
+		message: (first, rows, locale) => ({
+			title: headingOf(first, locale),
+			body: [
+				...rows.map((row) => notificationSentence(row.kind, row.data, locale)),
+				rows.find((row) => row.data.excerpt)?.data.excerpt,
+			]
+				.filter(Boolean)
+				.join("\n"),
+			url: linkOf(first.thread, locale),
+			tag: `kharcha:${first.thread}`,
+			icon: "/kharcha/icon-192.png",
+			lang: locale,
+		}),
+	},
 	digest: (first, rows, more, locale) => ({
 		template: "kharcha-digest",
 		siteName: KHARCHA_NAME,

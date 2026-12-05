@@ -68,5 +68,6 @@
 	"0066_marquee_rename.sql": "d434658eabfbe4f06d20419365f680a5fe48dd0261a183e548a390a64ca8af06",
 	"0067_marquee_ads_switch.sql": "ebbe8ad69920814e5640eba9e2de5d2099c3d6ad7636614aa214eb0313125389",
 	"0068_core_passkeys.sql": "96edfbe799a29c11f8f5b0d641769253b4a2b78a62a3670f528dd038a7b4a074",
-	"0069_core_trigram_search.sql": "2fdb48de75c01ed206dde925c31be7e26b15954b5dfa1c7159cf8d87b148f556"
+	"0069_core_trigram_search.sql": "2fdb48de75c01ed206dde925c31be7e26b15954b5dfa1c7159cf8d87b148f556",
+	"0070_core_push_subscriptions.sql": "b76289494bbd4fc59672d0ff73d5eef7ccdf31f7d7a560f705b64da40e527178"
 }

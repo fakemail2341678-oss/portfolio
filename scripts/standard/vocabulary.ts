@@ -245,6 +245,8 @@ export const SHARED_MESSAGE_WORDS: ReadonlySet<string> = new Set([
 	"pending",
 	"perm",
 	"phone",
+	// The kit's PushSwitch (src/components/forms/push-switch.tsx, decision 0380).
+	"push",
 	"rail",
 	"role",
 	"roles",

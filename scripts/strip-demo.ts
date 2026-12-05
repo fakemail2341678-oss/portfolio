@@ -396,6 +396,8 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/kharcha-helpers.ts",
 			"tests/server/kharcha-access.test.ts",
 			"tests/server/kharcha-access-edges.test.ts",
+			// Reading a receipt with the AI (decision 0378).
+			"tests/server/kharcha-reader.test.ts",
 			"tests/server/kharcha-people.test.ts",
 			"tests/server/kharcha-seed.test.ts",
 			"tests/server/kharcha-spending.test.ts",

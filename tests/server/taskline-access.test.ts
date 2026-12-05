@@ -1,11 +1,13 @@
 import { fakeText } from "@tanstack/ai/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { generateVAPIDKeys } from "web-push";
 import { taskList } from "@/features/taskline/search";
 import { addDays, todayInZone } from "@/lib/i18n/date-only";
 import { APP_TIME_ZONE } from "@/lib/i18n/intl";
 import * as schema from "@/server/db/schema";
 import { runInRequestScope } from "@/server/http/request-scope";
+import * as push from "@/server/push/service";
 import { resolveProject, type TasklineServices } from "@/server/taskline/access";
 import * as assist from "@/server/taskline/assist/service";
 import * as automations from "@/server/taskline/automations/service";
@@ -1046,5 +1048,45 @@ describe("resolving access once per page render", () => {
 			},
 			{ request: new Request("http://localhost/", { method: "GET" }) },
 		);
+	});
+});
+
+describe("push on this device (decision 0380)", () => {
+	beforeEach(setUp);
+
+	const keys = { ...generateVAPIDKeys(), subject: "mailto:push@example.com" };
+	const device = {
+		endpoint: "https://web.push.apple.com/device",
+		keys: { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) },
+	};
+	/** The caller signed in (a session row of their own, which a subscription belongs to), with push's keys. */
+	const signedIn = async (caller: Caller): Promise<push.PushServices> => {
+		const id = `session-${caller}`;
+		await env.db
+			.insert(schema.session)
+			.values({
+				id,
+				token: `token-${caller}`,
+				userId: caller,
+				expiresAt: new Date(Date.now() + 3_600_000),
+				updatedAt: new Date(),
+			})
+			.onConflictDoNothing();
+		return { ...as(caller), sessionRow: { id, impersonatedBy: null }, vapid: keys };
+	};
+
+	it("lets every signed-in caller but a guest turn it on, and each sees and removes only their own", async () => {
+		for (const caller of [...USERS, "guest"] as const) {
+			const expected = caller === "guest" ? "FORBIDDEN" : "ok";
+			expect(await code(push.addPushSubscription(await signedIn(caller), "taskline", device)), caller).toBe(expected);
+		}
+		// The device is the last one's: the manager's.
+		expect((await push.getPushSettings(await signedIn("manager"), "taskline")).endpoints).toEqual([device.endpoint]);
+		expect((await push.getPushSettings(await signedIn("lead"), "taskline")).endpoints).toEqual([]);
+		expect(await push.getPushSettings(await signedIn("guest"), "taskline")).toEqual({ key: null, endpoints: [] });
+		await push.removePushSubscription(await signedIn("lead"), "taskline", { endpoint: device.endpoint });
+		expect((await push.getPushSettings(await signedIn("manager"), "taskline")).endpoints).toEqual([device.endpoint]);
+		await push.removePushSubscription(await signedIn("manager"), "taskline", { endpoint: device.endpoint });
+		expect((await push.getPushSettings(await signedIn("manager"), "taskline")).endpoints).toEqual([]);
 	});
 });

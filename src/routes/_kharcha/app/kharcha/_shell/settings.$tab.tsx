@@ -11,9 +11,8 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/_kharcha/app/kharcha/_shell/settings/$tab")({
 	params: { parse: (raw) => parseParams(z.object({ tab: z.enum(SETTINGS_TABS) }), raw) },
 	loader: async ({ context, params }) => {
-		const { kharchaListsQueryOptions, kharchaMeQueryOptions, kharchaRecurringQueryOptions } = await import(
-			"@/features/kharcha/queries"
-		);
+		const { kharchaListsQueryOptions, kharchaMeQueryOptions, kharchaPushQueryOptions, kharchaRecurringQueryOptions } =
+			await import("@/features/kharcha/queries");
 		const userId = context.session.user.id;
 		await Promise.all([
 			ensureQuery(context.queryClient, kharchaListsQueryOptions(userId)),
@@ -23,6 +22,7 @@ export const Route = createFileRoute("/_kharcha/app/kharcha/_shell/settings/$tab
 						ensureQuery(context.queryClient, kharchaMeQueryOptions(userId)),
 					])
 				: undefined,
+			params.tab === "notifications" ? ensureQuery(context.queryClient, kharchaPushQueryOptions(userId)) : undefined,
 		]);
 	},
 	head: () => kharchaHead(m.kharcha_nav_settings()),

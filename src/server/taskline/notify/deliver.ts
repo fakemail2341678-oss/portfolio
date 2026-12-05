@@ -12,7 +12,8 @@ import { noticeRef } from "../tasks/repository";
 
 /**
  * Taskline's email (decision 0214), on the core's engine (decision 0312):
- * one instant email per recipient and task, coalesced per task, and the daily digest.
+ * one instant email per recipient and task, coalesced per task, and the daily digest;
+ * and a push with each instant email's news to the devices that turned it on (decision 0380).
  * A recipient deactivated, or taken off a private project, since the row was made gets
  * no email about it: titles and excerpts are what they lost access to.
  */
@@ -54,6 +55,9 @@ type Row = Awaited<ReturnType<typeof select>>[number];
 /** The task's ref with the project's key now, as the inbox shows it (a sandbox claim renames a clashing key). */
 const refOf = (row: Row) => noticeRef(row.key, row.taskId, row.data.ref);
 
+/** The email's heading: the task's ref and title, or the project's name. */
+const headingOf = (row: Row) => (refOf(row) ? `${refOf(row)} · ${row.data.title ?? ""}` : (row.data.project ?? ""));
+
 const linkOf = (row: Row, locale: Locale) => {
 	const ref = refOf(row);
 	return localizedUrl(ref ? `/app/taskline/${row.ws}/t/${ref}` : `/app/taskline/${row.ws}/p/${row.key}`, locale);
@@ -69,13 +73,29 @@ export const { deliverInstant, sendDigests, backgroundDelivery } = createDeliver
 		template: "taskline-notification",
 		siteName: TASKLINE_NAME,
 		data: {
-			heading: refOf(first) ? `${refOf(first)} · ${first.data.title ?? ""}` : (first.data.project ?? ""),
+			heading: headingOf(first),
 			items: rows.map((row) => notificationSentence(row.kind, row.data, locale)),
 			excerpt: rows.find((row) => row.data.excerpt)?.data.excerpt,
 			url: linkOf(first, locale),
 			settingsUrl: localizedUrl("/app/taskline/settings", locale),
 		},
 	}),
+	push: {
+		app: "taskline",
+		message: (first, rows, locale) => ({
+			title: headingOf(first) || TASKLINE_NAME,
+			body: [
+				...rows.map((row) => notificationSentence(row.kind, row.data, locale)),
+				rows.find((row) => row.data.excerpt)?.data.excerpt,
+			]
+				.filter(Boolean)
+				.join("\n"),
+			url: linkOf(first, locale),
+			tag: `taskline:${first.taskId ?? first.id}`,
+			icon: "/taskline/icon-192.png",
+			lang: locale,
+		}),
+	},
 	digest: (first, rows, more, locale) => ({
 		template: "taskline-digest",
 		siteName: TASKLINE_NAME,

@@ -25,9 +25,12 @@ import {
 } from "@/functions/taskline/find";
 import { getTasklineNav, listMyTasklineTasks } from "@/functions/taskline/home";
 import {
+	addTasklinePushSubscription,
 	getTasklineNotifySettings,
+	getTasklinePushSettings,
 	getTasklineUnread,
 	listTasklineInbox,
+	removeTasklinePushSubscription,
 	setTasklineNotificationsRead,
 	setTasklineNotifySettings,
 } from "@/functions/taskline/inbox";
@@ -105,6 +108,7 @@ import {
 import { getTasklineWorkspace, listTasklineMembers, startTasklineSandbox } from "@/functions/taskline/workspaces";
 import { deletedAlready } from "@/lib/crud/write-endings";
 import { feedQueryOptions } from "@/lib/list/feed";
+import type { PushEndpointInput, PushSubscriptionInput } from "@/lib/push/schema";
 import { poll } from "@/lib/query";
 import { tasklineKeys } from "./keys";
 import type {
@@ -235,6 +239,10 @@ export const unreadQueryOptions = (userId: string) =>
 
 export const notifySettingsQueryOptions = (userId: string) =>
 	queryOptions({ queryKey: tasklineKeys.notifySettings(userId), queryFn: () => getTasklineNotifySettings() });
+
+/** Push on this device (decision 0380), for "My settings". */
+export const pushSettingsQueryOptions = (userId: string) =>
+	queryOptions({ queryKey: tasklineKeys.pushSettings(userId), queryFn: () => getTasklinePushSettings() });
 
 export const tasklineNavQueryOptions = (userId: string) =>
 	queryOptions({ queryKey: tasklineKeys.nav(userId), queryFn: () => getTasklineNav() });
@@ -422,6 +430,10 @@ export const tasklineMutations = {
 		),
 	importTasks: () => engineWrite((input: ImportTasksInput) => importTasklineTasks({ data: input })),
 	saveNotifySettings: () => engineWrite((input: NotifySettingsInput) => setTasklineNotifySettings({ data: input })),
+	addPushSubscription: () =>
+		engineWrite((input: PushSubscriptionInput) => addTasklinePushSubscription({ data: input })),
+	removePushSubscription: () =>
+		engineWrite((input: PushEndpointInput) => removeTasklinePushSubscription({ data: input })),
 	createSprint: () => engineWrite((input: CreateSprintInput) => createTasklineSprint({ data: input })),
 	updateSprint: () => engineWrite((input: UpdateSprintInput) => updateTasklineSprint({ data: input })),
 	deleteSprint: () =>

@@ -7,6 +7,7 @@
  * - rbac.ts: roles, role permissions and user roles.
  * - attachments.ts: files stored in Cloudinary, linked to entities.
  * - audit.ts: the audit log of admin actions.
+ * - push.ts: web push subscriptions, one per browser and sign-in (decision 0380).
  * - portfolio.ts: the portfolio at `/` and its contact messages (the `portfolio` layer).
  * - apps/<app>.ts: the showcase apps' tables, each row owned by a user (the `apps` layer).
  * - taskline/*.ts: Taskline, the project management app at /app/taskline (the `taskline` layer).
@@ -56,6 +57,7 @@ export * from "./marquee/ranking"; // @marquee
 export * from "./marquee/saved"; // @marquee
 export * from "./marquee/search"; // @marquee
 export * from "./portfolio"; // @portfolio
+export * from "./push";
 export * from "./rbac";
 export * from "./taskline/automation"; // @taskline
 export * from "./taskline/collab"; // @taskline

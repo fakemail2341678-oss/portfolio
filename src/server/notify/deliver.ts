@@ -2,12 +2,14 @@ import "@tanstack/react-start/server-only";
 import { waitUntil } from "@vercel/functions";
 import { and, asc, eq, gt, inArray, isNull, lt, notInArray, or, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core";
+import type { PushMessage } from "@/lib/push/schema";
 import { baseLocale, isLocale, type Locale } from "@/paraglide/runtime";
 import type { Db } from "@/server/db/types";
 import { type SendEmailOptions, sendEmail } from "@/server/email/send";
 import type { EmailTemplateId } from "@/server/email/templates";
 import type { EmailProvider } from "@/server/email/types";
 import { errorFields, log } from "@/server/log";
+import { type PushSender, sendPush } from "@/server/push/service";
 
 /**
  * A product's notification emails (decision 0312; Taskline's pattern, 0214, which Kharcha
@@ -25,6 +27,11 @@ import { errorFields, log } from "@/server/log";
  * A row is claimed (`emailed_at` set) before its email is sent, so two senders never send
  * it twice; a failed send hands it back to the digest. A recipient who lost access since
  * the row was made (`reachable` false) gets no email about it, and a guest none at all.
+ *
+ * **Push** (decision 0380): a product with `push` also pushes each instant group to the devices
+ * where its recipient turned push on, as it is delivered, coalesced or not: the push's tag is the
+ * thread, so a newer one replaces the older one on the device without a sound. The digest
+ * pushes nothing. A push that fails changes nothing here: the email and the inbox have the row.
  */
 
 /** Two instant emails about one thread are at least this far apart: the second waits for the digest. */
@@ -71,11 +78,14 @@ export type DeliverySpec<Row extends DeliveryRow> = {
 	instant: (first: Row, rows: Row[], locale: Locale) => DeliveryMail;
 	/** One digest: the first `DIGEST_MAX_ITEMS` unread rows, and how many more there are. */
 	digest: (first: Row, rows: Row[], more: number, locale: Locale) => DeliveryMail;
+	/** Its web push: its name for its subscriptions ("taskline"), and the push for one instant group. */
+	push?: { app: string; message: (first: Row, rows: Row[], locale: Locale) => PushMessage };
 };
 
 export type DeliveryResult = { sent: number; deferred: number; failed: number };
 
-export type DeliveryOptions = { provider?: EmailProvider; now?: Date };
+/** What delivery may be given instead of the real thing: the email provider, the pusher, the clock. */
+export type DeliveryOptions = { provider?: EmailProvider; push?: PushSender; now?: Date };
 
 /** The recipient's saved language, or the base one. */
 const localeOf = (row: Pick<DeliveryRow, "locale">): Locale =>
@@ -188,6 +198,10 @@ export function createDelivery<Row extends DeliveryRow>(spec: DeliverySpec<Row>)
 			if (first.guest) {
 				await setMode(db, groupIds, "none");
 				continue;
+			}
+			if (spec.push) {
+				const pusher = options.push ?? sendPush;
+				await pusher(db, spec.push.app, first.userId, spec.push.message(first, group, localeOf(first)));
 			}
 			const thread = spec.thread.of(first);
 			if (thread !== null && (await recentlyEmailed(db, first, thread, groupIds, now))) {

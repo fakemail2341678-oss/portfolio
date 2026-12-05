@@ -8,7 +8,7 @@ How the app is put together and how a request flows through it. The file-by-file
 - **Every page renders on the server**, in English (`/…`) or Nepali (`/ne/…`), and hydrates without refetching. Public pages work without JavaScript.
 - **The server is the authority:** each server function checks the caller's permission and validates its input with the same Zod schema the form uses.
 - **Data:** Postgres (Neon) through Drizzle. Repositories take an injected `Db`, so tests run them on PGlite with the real migrations.
-- **Outside services, all optional except the database and email:** Cloudinary (images), Resend (email), Sentry (errors), PostHog (analytics after consent, feature flags).
+- **Outside services, all optional except the database and email:** Cloudinary (images), Resend (email), Sentry (errors), PostHog (analytics after consent, feature flags), the browsers' push services (web push, with VAPID keys, 0380).
 
 ## Stack
 
@@ -17,7 +17,7 @@ How the app is put together and how a request flows through it. The file-by-file
 - **UI:** Tailwind 4.3 + shadcn/ui (Radix), lucide icons; TanStack Table 9, Recharts 3 (lazy), dnd-kit (`@dnd-kit/react`).
 - **Validation, i18n, env:** Zod 4.6 (aliased, jitless), Paraglide 3.2, T3 Env.
 - **Data and auth:** Better Auth 1.7, Drizzle 0.45 + Neon Postgres (PGlite in tests).
-- **Services:** Cloudinary (REST, no SDK), React Email 6 + Resend, Sentry 11, PostHog.
+- **Services:** Cloudinary (REST, no SDK), React Email 6 + Resend, Sentry 11, PostHog, `web-push` 4 (encrypts and signs a push; `createOutbound` sends it to the browser's push service, 0380).
 - **Tooling:** Vitest 5.1 + Storybook 11.0, Biome 2.6, Knip 6, lefthook 2, pnpm 10, Node 24 (`.nvmrc`, `engines`, the Docker image), Vite 8. CI: GitHub Actions; updates: Dependabot.
 
 ## Layers

@@ -40,6 +40,22 @@ const loadTurnstileOrigins = () => {
 	return turnstileOrigins;
 };
 
+/**
+ * The products whose pages register a push worker from this origin (`/app/<product>/sw.js`,
+ * decision 0380): they get `worker-src 'self'` while push is configured.
+ */
+const PUSH_PAGES: ReadonlyArray<RegExp> = [
+	/^(?:\/ne)?\/app\/taskline(?:\/|$)/, // @taskline
+	/^(?:\/ne)?\/app\/kharcha(?:\/|$)/, // @kharcha
+];
+let pushConfigured: Promise<boolean> | undefined;
+const loadPushConfigured = () => {
+	pushConfigured ??= import("@/server/env").then(({ serverEnv }) =>
+		Boolean(serverEnv.VAPID_PUBLIC_KEY && serverEnv.VAPID_PRIVATE_KEY),
+	);
+	return pushConfigured;
+};
+
 // marquee:start
 /** Marquee's pages may frame its enabled sources; the player lab also its disabled ones (decision 0230). */
 const MARQUEE_PAGE = /^(?:\/ne)?\/(?:app|admin)\/marquee(?:\/|$)/;
@@ -144,6 +160,8 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 			section.connect.push(...(await loadChaalLiveOrigin()));
 		}
 		// chaal:end
+		const path = new URL(request.url).pathname;
+		if (PUSH_PAGES.some((page) => page.test(path)) && (await loadPushConfigured())) section.worker.push("'self'");
 		result.response.headers.set("reporting-endpoints", reportingEndpoints(reportUrl));
 		if (section.trustedTypes === "report") {
 			result.response.headers.set("content-security-policy-report-only", buildTrustedTypesReportOnly(reportUrl));

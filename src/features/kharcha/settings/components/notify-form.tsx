@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
+import { PushSwitch } from "@/components/forms/push-switch";
 import { m } from "@/paraglide/messages";
 import { kharchaKeys } from "../../keys";
 import { NOTIFY_EMAILS, NOTIFY_KINDS, type NotifyEmail, type NotifyKind } from "../../lib/notifications";
-import { kharchaMeQueryOptions, kharchaMutations } from "../../queries";
+import { kharchaMeQueryOptions, kharchaMutations, kharchaPushQueryOptions } from "../../queries";
 import { useKharchaUserId } from "../../shell/hooks/use-kharcha-actions";
 
 export const NOTIFY_KIND_LABELS: Record<NotifyKind, () => string> = {
@@ -39,7 +40,8 @@ const notifyForm = z.object(
 /**
  * Settings → Notifications (Task 92): how each kind is emailed: at once, in the daily
  * digest (07:15 in Kathmandu), or not at all. Everything shows on Home either way. A
- * guest's emails go nowhere, so the form says so.
+ * guest's emails go nowhere, so the form says so. Above the kinds, push on this device
+ * (decision 0380): what is emailed at once also shows there as a notification.
  */
 export function NotifyForm() {
 	const userId = useKharchaUserId();
@@ -50,6 +52,10 @@ export function NotifyForm() {
 		// The form shows a refusal on its fields.
 		onFailure: () => undefined,
 	});
+	const { data: push } = useSuspenseQuery(kharchaPushQueryOptions(userId));
+	const pushWrite = { invalidate: [kharchaKeys.push(userId)] };
+	const addPush = useCrudMutation(kharchaMutations.addPush(), pushWrite);
+	const removePush = useCrudMutation(kharchaMutations.removePush(), pushWrite);
 	const form = useAppForm({
 		...formOptions({ defaultValues: me.profile.notify, validators: formValidators(notifyForm) }),
 		onSubmit: async ({ value, formApi }) => {
@@ -75,6 +81,13 @@ export function NotifyForm() {
 					{me.isGuest ? m.kharcha_notify_help_guest() : m.kharcha_notify_help()}
 				</p>
 			</div>
+			<PushSwitch
+				worker="/app/kharcha/sw.js"
+				settings={push}
+				onAdd={(input) => addPush.mutateAsync(input)}
+				onRemove={(input) => removePush.mutateAsync(input)}
+				className="border-kh-hair border-b px-4 py-4 sm:px-5"
+			/>
 			<form.AppForm>
 				<form.Form className="flex flex-col">
 					<div className="grid gap-x-6 gap-y-5 px-4 py-5 sm:px-5 md:grid-cols-2">

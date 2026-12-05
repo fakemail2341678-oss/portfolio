@@ -145,6 +145,27 @@ export const serverEnvSchema = {
 		.optional(),
 	MONETAG_PUSH_ZONE: z.string().trim().regex(/^\d+$/, "Use the zoneId number from Monetag's sw.js.").optional(),
 	/**
+	 * Web push for Taskline's and Kharcha's notifications (decision 0380): the VAPID key pair that
+	 * signs every push, from `pnpm exec web-push generate-vapid-keys`. Both or neither; unset, the
+	 * opt-in is hidden and nothing is pushed. A new pair ends every device's subscription.
+	 */
+	VAPID_PUBLIC_KEY: z
+		.string()
+		.trim()
+		.regex(/^[A-Za-z0-9_-]{87}$/, "Use the public key web-push generate-vapid-keys printed (87 characters).")
+		.optional(),
+	VAPID_PRIVATE_KEY: z
+		.string()
+		.trim()
+		.regex(/^[A-Za-z0-9_-]{43}$/, "Use the private key web-push generate-vapid-keys printed (43 characters).")
+		.optional(),
+	/** Who the push services may contact about this app's pushes: a mailto: or https: URL. Unset: BETTER_AUTH_URL. */
+	VAPID_SUBJECT: z
+		.string()
+		.trim()
+		.regex(/^(?:mailto:\S+@\S+|https:\/\/\S+)$/, "Use mailto:you@example.com or an https: URL.")
+		.optional(),
+	/**
 	 * How long a server function or a server route may take, in ms, before its caller gets
 	 * TIMEOUT (504) in the error envelope instead of the platform's own page (decision 0300).
 	 * Keep it under the host's limit for a function. 0: no limit.
@@ -278,6 +299,13 @@ export const createServerEnv = (runtimeEnv: Record<string, string | undefined>) 
 						code: "custom",
 						path: [env.MONETAG_PUSH_DOMAIN ? "MONETAG_PUSH_ZONE" : "MONETAG_PUSH_DOMAIN"],
 						message: "Set both MONETAG_PUSH_DOMAIN and MONETAG_PUSH_ZONE, or neither.",
+					});
+				}
+				if (Boolean(env.VAPID_PUBLIC_KEY) !== Boolean(env.VAPID_PRIVATE_KEY)) {
+					ctx.addIssue({
+						code: "custom",
+						path: [env.VAPID_PUBLIC_KEY ? "VAPID_PRIVATE_KEY" : "VAPID_PUBLIC_KEY"],
+						message: "Set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY, or neither.",
 					});
 				}
 				if (env.EMAIL_PROVIDER === "resend" && !env.RESEND_API_KEY) {

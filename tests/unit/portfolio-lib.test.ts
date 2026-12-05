@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { cn } from "@/features/portfolio/lib/cn";
 import { formatMetric } from "@/features/portfolio/lib/format-metric";
+import { portfolioSpeculationRules } from "@/features/portfolio/lib/prerender";
 import { readingMinutes } from "@/features/portfolio/lib/reading-time";
 import { hashString, round, seededRandom } from "@/features/portfolio/lib/seeded-random";
 import { isFallback, isLocalized, localized, resolveLocalized } from "@/lib/i18n/localized";
@@ -118,5 +119,26 @@ describe("portfolio cn", () => {
 		expect(cn("text-hm-head", "text-hm-accent")).toBe("text-hm-head text-hm-accent");
 		expect(cn("text-hm-head", "text-hm-lead")).toBe("text-hm-lead");
 		expect(cn("text-hm-muted", "text-current")).toBe("text-current");
+	});
+});
+
+describe("portfolioSpeculationRules", () => {
+	it("prerenders only the other language's link, on a hover in the header and a press in the menu", () => {
+		const script = portfolioSpeculationRules();
+		expect(script.type).toBe("speculationrules");
+		// The Trusted Types default policy lets text without "<" through when React writes the script.
+		expect(script.children).not.toContain("<");
+		expect(JSON.parse(script.children)).toEqual({
+			prerender: [
+				{
+					where: { selector_matches: "[data-prerender=hover] a[hreflang]:not([aria-current])" },
+					eagerness: "moderate",
+				},
+				{
+					where: { selector_matches: "[data-prerender=press] a[hreflang]:not([aria-current])" },
+					eagerness: "conservative",
+				},
+			],
+		});
 	});
 });

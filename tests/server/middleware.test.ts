@@ -342,6 +342,31 @@ describe("security headers middleware", () => {
 		}
 	});
 
+	it("lets the products' pages register their push worker, only while push is configured (decision 0380)", async () => {
+		vi.stubEnv("PROD", true);
+		type Keys = { VAPID_PUBLIC_KEY?: string | undefined; VAPID_PRIVATE_KEY?: string | undefined };
+		const withKeys = async (keys: Keys, check: () => Promise<void>) => {
+			vi.resetModules();
+			const env = (await import("@/server/env")).serverEnv as Keys;
+			const before = { VAPID_PUBLIC_KEY: env.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY };
+			Object.assign(env, keys);
+			try {
+				await check();
+			} finally {
+				Object.assign(env, before);
+			}
+		};
+		await withKeys({ VAPID_PUBLIC_KEY: `B${"A".repeat(86)}`, VAPID_PRIVATE_KEY: "A".repeat(43) }, async () => {
+			expect(await cspOf("/app/taskline/settings")).toContain("worker-src 'self'"); // @taskline
+			expect(await cspOf("/ne/app/kharcha/settings/notifications")).toContain("worker-src 'self'"); // @kharcha
+			expect(await cspOf("/apps")).not.toContain("worker-src");
+		});
+		await withKeys({ VAPID_PUBLIC_KEY: undefined, VAPID_PRIVATE_KEY: undefined }, async () => {
+			expect(await cspOf("/app/taskline/settings")).not.toContain("worker-src"); // @taskline
+			expect(await cspOf("/app/kharcha/settings/notifications")).not.toContain("worker-src"); // @kharcha
+		});
+	});
+
 	// chaal:start
 	it("lets Chaal's pages start a worker from this origin and read Lichess, and no other page", async () => {
 		vi.stubEnv("PROD", true);

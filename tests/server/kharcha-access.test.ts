@@ -1,6 +1,8 @@
 import { fakeText } from "@tanstack/ai/testing";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { generateVAPIDKeys } from "web-push";
 import { notFound } from "@/server/db/crud";
+import { session } from "@/server/db/schema";
 import * as budgets from "@/server/kharcha/budgets/service";
 import * as talk from "@/server/kharcha/conversations/service";
 import * as expenses from "@/server/kharcha/expenses/service";
@@ -23,6 +25,7 @@ import { importSpend } from "@/server/kharcha/spend/import";
 import * as saved from "@/server/kharcha/spend/saved";
 import * as spend from "@/server/kharcha/spend/service";
 import * as threads from "@/server/kharcha/threads/service";
+import * as push from "@/server/push/service";
 import { createFakeCloudinary, type FakeAsset } from "../utils/fake-cloudinary";
 import { code } from "../utils/outcome";
 import { createTestDb } from "../utils/test-db";
@@ -290,6 +293,30 @@ const reading = (by: Caller): reader.ReaderServices => {
 
 /** Everyone not named gets NOT_FOUND. */
 const only = (expected: Expected): Expected => expected;
+/** Push's keys for the matrix (decision 0380). */
+const PUSH_KEYS = { ...generateVAPIDKeys(), subject: "mailto:push@example.com" };
+const DEVICE = {
+	endpoint: "https://fcm.googleapis.com/fcm/send/device",
+	keys: { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) },
+};
+
+/** The caller signed in (a session row of their own, which a subscription belongs to), with push's keys. */
+const withPush = async (by: Caller): Promise<push.PushServices> => {
+	const services = as(by);
+	const id = `session-${by}`;
+	await env.db
+		.insert(session)
+		.values({
+			id,
+			token: `token-${by}`,
+			userId: services.user.id,
+			expiresAt: new Date(Date.now() + 3_600_000),
+			updatedAt: new Date(),
+		})
+		.onConflictDoNothing();
+	return { ...services, sessionRow: { id, impersonatedBy: null }, vapid: PUSH_KEYS };
+};
+
 /** Every caller: an operation on their own lists, which everyone has. */
 const everyone = (result = "ok"): Expected => Object.fromEntries(CALLERS.map((by) => [by, result]));
 
@@ -729,6 +756,22 @@ const OPERATIONS: Operation[] = [
 	{
 		name: "updateNotifySettings (the caller's own)",
 		run: (_w, by) => inbox.updateNotifySettings(as(by), { notify: { "expense.added": "instant" } }),
+		expect: everyone(),
+	},
+	// Push on this device (decision 0380): the caller's own subscriptions; a guest's notifications are never delivered.
+	{
+		name: "getPushSettings (the caller's own)",
+		run: async (_w, by) => push.getPushSettings(await withPush(by), "kharcha"),
+		expect: everyone(),
+	},
+	{
+		name: "addPushSubscription (the caller's own device)",
+		run: async (_w, by) => push.addPushSubscription(await withPush(by), "kharcha", DEVICE),
+		expect: { ...everyone(), guest: "FORBIDDEN" },
+	},
+	{
+		name: "removePushSubscription (the caller's own device)",
+		run: async (_w, by) => push.removePushSubscription(await withPush(by), "kharcha", { endpoint: DEVICE.endpoint }),
 		expect: everyone(),
 	},
 	{

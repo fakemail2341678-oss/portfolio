@@ -14,6 +14,9 @@ const CRON_SECRET = vi.hoisted(() => {
 	// Monetag's push worker (decision 0301), configured for this file.
 	process.env.MONETAG_PUSH_DOMAIN = "push.example";
 	process.env.MONETAG_PUSH_ZONE = "12279218";
+	// Web push's keys (decision 0380): shaped right, never used to sign here.
+	process.env.VAPID_PUBLIC_KEY = `B${"A".repeat(86)}`;
+	process.env.VAPID_PRIVATE_KEY = "A".repeat(43);
 	return secret;
 });
 vi.mock("@/server/db/client", async () => {
@@ -127,6 +130,23 @@ describe("the Nitro routes", () => {
 			].join("\n"),
 		);
 		await problem(await nitro("monetag-sw", "/sw.js", { method: "POST" }), 405, "METHOD_NOT_ALLOWED");
+	});
+
+	it("serve the push worker at each product's own path, uncached and under its own policy (decision 0380)", async () => {
+		quiet();
+		const { PUSH_WORKER } = await import("@/server/push/worker");
+		for (const path of [
+			"/app/taskline/sw.js", // @taskline
+			"/app/kharcha/sw.js", // @kharcha
+		]) {
+			const worker = await nitro("push-worker", path);
+			expect(worker.status, path).toBe(200);
+			expect(worker.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+			expect(worker.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
+			expect(worker.headers.get("content-security-policy")).toBe("default-src 'self'");
+			expect(await worker.text()).toBe(PUSH_WORKER);
+			await problem(await nitro("push-worker", path, { method: "POST" }), 405, "METHOD_NOT_ALLOWED");
+		}
 	});
 
 	// marquee:start

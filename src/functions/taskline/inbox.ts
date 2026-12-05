@@ -4,10 +4,15 @@ import { inboxFeed } from "@/features/taskline/search";
 import type { InboxItem, NotifySettingsView, UnreadCount } from "@/features/taskline/types";
 import { zodInput } from "@/functions/_lib/validator";
 import type { CursorPage } from "@/lib/list/paging";
+import { type PushSettings, pushEndpointInputSchema, pushSubscriptionInputSchema } from "@/lib/push/schema";
 import { requireTasklineUser, withTasklineServices } from "@/middleware/taskline";
+import * as push from "@/server/push/service";
 import * as inbox from "@/server/taskline/notify/inbox";
 
-/** The caller's inbox and notification settings (Task 50): their own rows only, across their workspaces. */
+/**
+ * The caller's inbox and notification settings (Task 50): their own rows only, across their
+ * workspaces; and push on this device (decision 0380), their own subscriptions only.
+ */
 
 export const listTasklineInbox = createServerFn({ method: "GET" })
 	.middleware([requireTasklineUser, withTasklineServices])
@@ -32,3 +37,18 @@ export const setTasklineNotifySettings = createServerFn({ method: "POST" })
 	.middleware([requireTasklineUser, withTasklineServices])
 	.validator(zodInput(notifySettingsInputSchema))
 	.handler(({ data, context }): Promise<NotifySettingsView> => inbox.saveNotifySettings(context, data));
+
+/** Whether push can be offered here, and which devices this sign-in turned on (decision 0380). */
+export const getTasklinePushSettings = createServerFn({ method: "GET" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.handler(({ context }): Promise<PushSettings> => push.getPushSettings(context, "taskline"));
+
+export const addTasklinePushSubscription = createServerFn({ method: "POST" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.validator(zodInput(pushSubscriptionInputSchema))
+	.handler(({ data, context }): Promise<PushSettings> => push.addPushSubscription(context, "taskline", data));
+
+export const removeTasklinePushSubscription = createServerFn({ method: "POST" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.validator(zodInput(pushEndpointInputSchema))
+	.handler(({ data, context }): Promise<PushSettings> => push.removePushSubscription(context, "taskline", data));

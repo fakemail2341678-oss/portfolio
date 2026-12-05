@@ -12,6 +12,11 @@ import { mustSetUpTwoFactor } from "./policy";
 const toRole = (value: unknown): Role => (value === "admin" ? "admin" : "user");
 
 const SESSION_MEMO = "session";
+/** Better Auth's own answer for the request, under its own key: the session and the session row both read it. */
+const AUTH_SESSION_MEMO = "auth-session";
+
+const readAuthSession = () =>
+	requestMemo(AUTH_SESSION_MEMO, () => auth.api.getSession({ headers: getRequestHeaders() }));
 
 /**
  * The signed-in user for the current request, validated against the database
@@ -29,12 +34,24 @@ const SESSION_MEMO = "session";
 export const getServerSession = (): Promise<Session | null> => requestMemo(SESSION_MEMO, loadSession);
 
 /** For a request that changes the session (e.g. stopping impersonation): the next read looks it up again. */
-export const forgetSession = () => forgetRequestMemo(SESSION_MEMO);
+export const forgetSession = () => {
+	forgetRequestMemo(SESSION_MEMO);
+	forgetRequestMemo(AUTH_SESSION_MEMO);
+};
+
+/** The sign-in behind this request, as a row: what outlives it ends with it (a push subscription, decision 0380). */
+export type SessionRow = { id: string; impersonatedBy: string | null };
+
+/** The request's session row, or null when nobody is signed in. Shares the session's lookup. */
+export const getServerSessionRow = async (): Promise<SessionRow | null> => {
+	const result = await readAuthSession();
+	return result ? { id: result.session.id, impersonatedBy: result.session.impersonatedBy ?? null } : null;
+};
 
 const loadSession = (): Promise<Session | null> => timed("session", resolveSession);
 
 const resolveSession = async (): Promise<Session | null> => {
-	const result = await auth.api.getSession({ headers: getRequestHeaders() });
+	const result = await readAuthSession();
 	if (!result) return null;
 	const { user } = result;
 	// From here on, the request's log lines say who it is from.

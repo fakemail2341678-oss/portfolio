@@ -10,6 +10,8 @@ export const kharchaKeys = {
 	all: ["kharcha"] as const,
 	user: (userId: string) => [...kharchaKeys.all, userId] as const,
 	me: (userId: string) => [...kharchaKeys.user(userId), "me"] as const,
+	/** Push on this device (decision 0380): the server's key and this sign-in's devices. */
+	push: (userId: string) => [...kharchaKeys.user(userId), "push"] as const,
 	home: (userId: string) => [...kharchaKeys.user(userId), "home"] as const,
 	/** Every page of Spend the caller has read: what its collection holds (decision 0328). */
 	spends: (userId: string) => [...kharchaKeys.user(userId), "spend"] as const,

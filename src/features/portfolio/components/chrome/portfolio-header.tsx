@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { ThemeToggle } from "@/components/layout/theme";
 import { m } from "@/paraglide/messages";
+import type { PrerenderTrigger } from "../../lib/prerender";
 import type { Profile } from "../../types";
 import { PORTFOLIO_NAV } from "./nav-items";
 import { PortfolioMenu } from "./portfolio-menu";
@@ -37,7 +38,8 @@ export function PortfolioHeader({ profile }: { profile: Pick<Profile, "name" | "
 					))}
 				</ul>
 			</nav>
-			<div className="hidden items-center gap-1 md:flex">
+			{/* The other language is prerendered on a hover here (lib/prerender.ts). */}
+			<div className="hidden items-center gap-1 md:flex" data-prerender={"hover" satisfies PrerenderTrigger}>
 				<LanguageSwitcher />
 				<ThemeToggle />
 			</div>

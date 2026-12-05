@@ -4,6 +4,7 @@ import { InboxIcon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
+import { PushSwitch } from "@/components/forms/push-switch";
 import { Page, PageHeader } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -11,7 +12,7 @@ import { m } from "@/paraglide/messages";
 import { tasklineKeys } from "../../keys";
 import { MODE_LABELS, NOTIFY_KIND_LABELS, SENT_KINDS } from "../../lib/notifications";
 import { tasklineLinks } from "../../links";
-import { notifySettingsQueryOptions, tasklineMutations } from "../../queries";
+import { notifySettingsQueryOptions, pushSettingsQueryOptions, tasklineMutations } from "../../queries";
 import { NOTIFY_MODES, type NotifyKind, type NotifyMode } from "../../types";
 
 const route = getRouteApi("/_taskline/app/taskline/_shell/settings");
@@ -19,7 +20,8 @@ const route = getRouteApi("/_taskline/app/taskline/_shell/settings");
 /**
  * /app/taskline/settings, "My settings" (Task 50): per kind of notification, an email
  * at once, the daily digest, or nothing; and the language of the emails. A choice
- * equal to the team's default follows the default when the admin changes it.
+ * equal to the team's default follows the default when the admin changes it. Above them, push
+ * on this device (decision 0380): what is emailed at once also shows as a notification there.
  */
 export function NotifySettingsPage() {
 	const { session } = route.useRouteContext();
@@ -34,6 +36,10 @@ export function NotifySettingsView({ userId }: { userId: string }) {
 	const save = useCrudMutation(tasklineMutations.saveNotifySettings(), {
 		invalidate: [tasklineKeys.notifySettings(userId)],
 	});
+	const { data: push } = useSuspenseQuery(pushSettingsQueryOptions(userId));
+	const pushWrite = { invalidate: [tasklineKeys.pushSettings(userId)] };
+	const addPush = useCrudMutation(tasklineMutations.addPushSubscription(), pushWrite);
+	const removePush = useCrudMutation(tasklineMutations.removePushSubscription(), pushWrite);
 	const [modes, setModes] = useState<Partial<Record<NotifyKind, NotifyMode>>>(data.modes);
 	const [locale, setLocale] = useState(data.locale);
 	const id = useId();
@@ -61,6 +67,13 @@ export function NotifySettingsView({ userId }: { userId: string }) {
 					{m.taskline_notify_guest()}
 				</p>
 			)}
+			<PushSwitch
+				worker="/app/taskline/sw.js"
+				settings={push}
+				onAdd={(input) => addPush.mutateAsync(input)}
+				onRemove={(input) => removePush.mutateAsync(input)}
+				className="rounded-lg border px-4 py-3"
+			/>
 			<form method="post" onSubmit={submit} className="flex flex-col gap-6" data-testid="notify-form">
 				<fieldset className="flex flex-col gap-3">
 					<legend className="mb-1 font-medium text-heading">{m.taskline_notify_heading()}</legend>
