@@ -35,6 +35,11 @@ export async function startAiCall(db: Db, ai: AiModel | null | undefined, use: A
  * Runs a model call. What fails inside it (Gemini down or out of quota, an answer that
  * doesn't fit the schema) is logged and becomes UPSTREAM_UNAVAILABLE with a message the
  * person can read; an AppError passes as it is.
+ *
+ * Kharcha's receipt reader and Taskline's helpers call it; the portfolio streams instead.
+ * `@public` keeps knip quiet in a project stripped down to the portfolio (CI's template row).
+ *
+ * @public
  */
 export async function runAi<T>(feature: string, work: () => Promise<T>): Promise<T> {
 	try {

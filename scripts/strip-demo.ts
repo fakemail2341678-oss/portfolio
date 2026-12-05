@@ -466,6 +466,8 @@ const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/components/navigation/segment-nav.tsx"], layers: ["marquee", "chaal", "kharcha"] },
 	// The realtime service's token and publish (decision 0383): Taskline's live boards and Marquee's watch parties.
 	{ paths: ["src/server/realtime/ably.ts", "tests/unit/realtime-ably.test.ts"], layers: ["taskline", "marquee"] },
+	// The AI client and its daily allowance (decision 0378): the portfolio's Ask, Kharcha's receipt, Taskline's helpers.
+	{ paths: ["src/server/ai"], layers: ["portfolio", "taskline", "kharcha"] },
 	// The keyboard-only flows' helpers (Task 123a).
 	{ paths: ["e2e/support/keyboard.ts"], layers: ["taskline", "marquee"] },
 	// A case study's "Try it with demo data": the portfolio's, used only by the apps', Taskline's and Kharcha's links.
@@ -688,6 +690,8 @@ run(
 	["node_modules/knip/bin/knip.js", "--fix", "--fix-type", "dependencies", "--no-exit-code", "--no-progress"],
 	configEnv,
 );
+// The Learn page's lines for the packages knip just removed (its test refuses a line for a package that is gone).
+pruneLearnPackages();
 run("updating the lockfile", "pnpm", ["install", "--no-frozen-lockfile"]);
 run("formatting", node, [
 	"node_modules/@biomejs/biome/bin/biome",
@@ -735,3 +739,33 @@ strip-demo: removed ${stripped.join(" and ")} (${changed.size} files edited, ${r
   ${allGone ? "The script removed itself." : `Kept: ${[...kept].join(", ")}; run it again without --keep-… to remove those too.`}
   ${build ? "" : "Run pnpm dev or pnpm build once to regenerate src/routeTree.gen.ts.\n  "}Next: docs/guides/new-project.md (rename, env, first admin), then pnpm new:feature <name>.
 `);
+
+/** Drops `PACKAGE_USES` lines (scripts/learn/packages.ts) whose package is no longer in package.json. */
+function pruneLearnPackages() {
+	const file = "scripts/learn/packages.ts";
+	const manifest = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(
+		"package.json",
+	);
+	const installed = new Set([
+		...Object.keys(manifest.dependencies ?? {}),
+		...Object.keys(manifest.devDependencies ?? {}),
+	]);
+	const lines = readFileSync(at(file), "utf8").split("\n");
+	const start = lines.findIndex((line) => line.startsWith("export const PACKAGE_USES"));
+	if (start < 0) fail(`${file}: no PACKAGE_USES`);
+	const remaining: string[] = [];
+	let inside = false;
+	let dropping = false;
+	for (const [index, line] of lines.entries()) {
+		if (index === start) inside = true;
+		else if (inside && line.startsWith("};")) inside = false;
+		const key = inside ? /^\t(?:"([^"]+)"|([\w.-]+)):/.exec(line) : null;
+		if (key && !installed.has(key[1] ?? key[2] ?? "")) dropping = true;
+		if (!dropping) remaining.push(line);
+		// An entry ends at its comma: Biome may have put a long value on the next line.
+		else if (line.trimEnd().endsWith(",")) dropping = false;
+	}
+	if (remaining.length === lines.length) return;
+	writeFileSync(at(file), remaining.join("\n"));
+	changed.add(file);
+}

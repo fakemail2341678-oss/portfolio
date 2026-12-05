@@ -275,7 +275,10 @@ describe("the repository's Learn page", () => {
 		for (const rule of RULES) expect(text, rule.id).toContain(`"pnpm standard --list ${rule.id}"`);
 		const tests = learn.sections.find((section) => section.id === "every-test-file");
 		const rows = tests?.blocks.flatMap((block) => (block.kind === "table" ? block.rows : [])) ?? [];
-		expect(rows.length).toBeGreaterThan(300);
+		// Counted from the tree, not a fixed number: a project stripped of layers (CI's template rows) has fewer.
+		const files = learnTree().files.filter((file) => /^(tests|e2e)\/.*\.(test|spec)\.tsx?$/.test(file));
+		expect(files.length).toBeGreaterThan(0);
+		expect(rows.length).toBe(files.length);
 	});
 
 	it("documents every export it lists (the standard's documented-export rule)", () => {

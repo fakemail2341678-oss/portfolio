@@ -51,7 +51,8 @@ export const CreateMenu: Story = {
 		await userEvent.click(await canvas.findByTestId("kharcha-new"));
 		const body = within(canvasElement.ownerDocument.body);
 		const menu = await body.findByTestId("kharcha-create-menu");
-		await expect(within(menu).getByText(m.kharcha_create_friend())).toBeVisible();
+		// The menu fades in: wait for the animation, not only for the element (CI's slower runners).
+		await waitFor(() => expect(within(menu).getByText(m.kharcha_create_friend())).toBeVisible());
 		await userEvent.keyboard("{Escape}");
 	},
 };

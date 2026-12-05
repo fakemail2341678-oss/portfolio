@@ -11,7 +11,7 @@ function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
 		switch (run.kind) {
 			case "code":
 				return (
-					<code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+					<code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] wrap-anywhere">
 						{run.text}
 					</code>
 				);
@@ -23,7 +23,7 @@ function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
 						{run.text}
 					</a>
 				) : (
-					<code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+					<code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] wrap-anywhere">
 						{run.href}
 					</code>
 				);

@@ -303,3 +303,11 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 - **The "Try" buttons of the apps and of Taskline's landing come back on any failure** (`try`/`finally`, as Kharcha's did): an import that didn't load or a refresh that threw left them on "Starting…".
 - **Tests:** `tests/server/taskline.test.ts` (the seed's budget of 33 statements, and who gets it).
 - **Alternatives considered:** a longer timeout for the sign-in (the visitor still waits 45 s); seeding after the response (the landing sends the new guest to Home, which would show no sandbox until a reload); one statement through common table expressions (a query no repository helper makes, for about 30 round trips fewer).
+
+## 0392: CI's template rows: the AI module is shared code, the Learn page follows what strip-demo removed
+
+- **Date:** 2026-12-05. CI run 47516789770 failed in ten jobs after 0378 and the Learn page's package and test tables. The template rows (`pnpm strip-demo`, decisions 0163 and 0175) broke three ways, each fixed where it starts rather than in the test.
+- **`src/server/ai` is in strip-demo's `SHARED`** (the portfolio, Taskline, Kharcha): no layer owned it, so a row that dropped all three kept the files while knip removed `@tanstack/ai` and `@tanstack/ai-gemini`, and `pnpm typecheck` failed. With only the portfolio kept, knip called `runAi` unused: it is `@public`, with its reason (Kharcha and Taskline call it, the portfolio streams).
+- **strip-demo drops the `PACKAGE_USES` lines** (`scripts/learn/packages.ts`) of every package its knip step removed (`pruneLearnPackages`). The alternative, a `// @<layer>` marker per line, can't say "remove when all of these layers go" (`ably`, `@tanstack/ai`), and a line per package is what the table already keys on.
+- **The Learn test counts test files from the tree** (`tests/unit/learn.test.ts`): the table must have one row per test file in `tests/` and `e2e/`, instead of more than 300, which a stripped project never reaches. The check is stricter, not weaker.
+- **Timing and layout:** Kharcha's + menu story waits for the menu's fade-in (`waitFor`, as `primitives.stories.tsx` and `admin-shell.stories.tsx` already did), and the Learn page's inline code wraps anywhere (`wrap-anywhere`): long paths widened `/dev/learn` past 390px in the browser review.
