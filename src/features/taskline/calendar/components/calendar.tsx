@@ -296,7 +296,8 @@ function CalendarTask({
 			<PriorityIcon priority={task.priority} />
 			{(task.number > 0 ? props.renderOpen : draft)(
 				task,
-				<span className={cn("min-w-0 truncate", closed && "line-through")}>
+				// A block, so `truncate` clips a long title with an ellipsis; the full title shows on hover.
+				<span title={task.title} className={cn("block min-w-0 truncate", closed && "line-through")}>
 					<span className="sr-only">{`${task.ref} `}</span>
 					{task.title}
 				</span>,

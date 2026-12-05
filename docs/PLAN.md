@@ -22,7 +22,7 @@ A browser tour of every login and logout (production build, e2e harness, 2026-12
 | 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | done (0396) |
 | 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | done (0397) |
 | 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | done (0398) |
-| 6 | Taskline calendar: long titles clip with an ellipsis | low | none | todo |
+| 6 | Taskline calendar: long titles clip with an ellipsis | low | none | done |
 
 ## Task 1: Board drag error
 
@@ -64,6 +64,8 @@ The owner also saw Stop as "a black box only": the pill's and the task's Stop ar
 
 Check with the dev log's `queries` and `ms` before and after. The owner confirmed (2026-12-05) that the timer did start, only late.
 
-## Task 6: Calendar long titles
+## Task 6: Calendar long titles (done)
 
-`calendar.tsx`: the title's `truncate` is on an inline `<span>` inside the inline link, so nothing clips. Titles run into the next day ("Fix the broken contact form", "Write the homepage copy" in the seeded sandbox), and in "No date" they are cut without an ellipsis. Make the link and the span block-level with `min-w-0`, so `truncate` clips with an ellipsis, and give the full title in a `title` attribute. Check at 1400 px and 390 px, with Nepali titles too.
+The title span in `calendar.tsx` is now `block min-w-0 truncate` with `title={task.title}`, and the calendar page's `TaskSheetLink` is `block min-w-0 flex-1`, so a long title clips with an ellipsis inside its day and in "No date". Checked in the guest sandbox at 1400 px and 390 px, English and Nepali: "Fix the broken contact form" and "Sketch the mobile menu" no longer run into the next day. No decision: a plain CSS fix.
+
+Left for the owner: at 1400 px a day cell shows only three or four letters of a title after the handle and two icons. If that reads too short, a two-line clamp (`line-clamp-2`) would show more; say so and it is a small follow-up.

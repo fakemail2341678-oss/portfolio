@@ -164,7 +164,7 @@ export function CalendarPage() {
 						view="calendar"
 						ws={ws}
 						taskRef={task.ref}
-						className="min-w-0 rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+						className="block min-w-0 flex-1 rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
 						data-testid="calendar-task-open"
 					>
 						{children}
