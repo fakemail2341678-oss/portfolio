@@ -22,6 +22,8 @@ import type {
 import { zodInput } from "@/functions/_lib/validator";
 import type { Paged } from "@/lib/list/paging";
 import { requireTasklineUser, withTasklineServices } from "@/middleware/taskline";
+import { getLocale } from "@/paraglide/runtime";
+import * as assist from "@/server/taskline/assist/service";
 import * as tasks from "@/server/taskline/tasks/service";
 
 /** Taskline's tasks: a project's tasks, one task, and every change to one. */
@@ -104,3 +106,20 @@ export const getTasklineProjectRev = createServerFn({ method: "GET" })
 	.middleware([requireTasklineUser, withTasklineServices])
 	.validator(zodInput(projectInputSchema))
 	.handler(({ data, context }): Promise<ProjectRev> => tasks.getProjectRev(context, data.ws, data.key));
+
+/*
+ * The AI helpers on a task (decision 0378), each on a member's click: POST, as each spends the
+ * app's daily allowance. Neither saves anything.
+ */
+
+/** A few sentences on where the task stands, from its fields, history and conversation. */
+export const getTasklineTaskSummary = createServerFn({ method: "POST" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.validator(zodInput(taskInputSchema))
+	.handler(({ data, context }): Promise<string> => assist.summarizeTask(context, data.ws, data.ref, getLocale()));
+
+/** Subtasks the task could be broken into (titles only: the member adds the ones they keep). */
+export const getTasklineSubtaskSuggestions = createServerFn({ method: "POST" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.validator(zodInput(taskInputSchema))
+	.handler(({ data, context }): Promise<string[]> => assist.suggestSubtasks(context, data.ws, data.ref, getLocale()));

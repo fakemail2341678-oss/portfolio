@@ -339,6 +339,19 @@ describe("blocks", () => {
 		expect((await list()).total).toBe(0);
 		expect(await auditOf("chaal.block.delete")).toHaveLength(1);
 	});
+
+	it("a search finds the reason, the Lichess id or the user, a close spelling too (decision 0377)", async () => {
+		await blocks.createBlock(admin(), { kind: "lichess", target: "member_li", reason: "Harassment in chat" });
+		await blocks.createBlock(admin(), { kind: "user", target: "other@example.com", reason: "spam" });
+		const found = async (q: string) =>
+			(await blocks.listBlocks(admin(), { ...chaalBlockList.defaults, pageSize: 25, q })).items.map(
+				(row) => row.target,
+			);
+		expect(await found("harasment")).toEqual(["member_li"]);
+		expect(await found("member_li")).toEqual(["member_li"]);
+		expect(await found("other@example")).toEqual(["Name other"]);
+		expect(await found("Name spam")).toEqual([]);
+	});
 });
 
 describe("call stats and health", () => {

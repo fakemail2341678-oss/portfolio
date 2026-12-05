@@ -1,9 +1,9 @@
-import { PGlite } from "@electric-sql/pglite";
 import { hashPassword } from "better-auth/crypto";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, describe, expect, it } from "vitest";
 import { MIGRATIONS_DIR, migrationsUntil, migrationTags } from "../../scripts/lib/migrations.ts";
+import { newPglite } from "../../scripts/lib/pglite.ts";
 import { DEMO_SEEDS } from "../../scripts/seed/index.ts";
 import { runSeed } from "../../scripts/seed/kit.ts";
 import { tableColumns, tableStates } from "../utils/table-state";
@@ -23,7 +23,7 @@ const CHANGES: Readonly<Record<string, ReadonlyArray<string>>> = {};
 describe("upgrade to the newest migration", async () => {
 	const tags = migrationTags();
 	const newest = tags.at(-1) ?? "";
-	const client = new PGlite();
+	const client = newPglite();
 	const db = drizzle({ client });
 	afterAll(() => client.close());
 

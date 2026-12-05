@@ -70,6 +70,8 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"src/functions/portfolio-sections.ts",
 			"src/functions/portfolio-messages.ts",
 			"src/functions/portfolio-public.ts",
+			// "Ask about my work" (decision 0378).
+			"src/routes/api/portfolio",
 			"src/functions/media.ts",
 			"src/server/portfolio",
 			"src/server/media",
@@ -88,6 +90,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/unit/portfolio-og.test.ts",
 			"tests/server/portfolio-admin.test.ts",
 			"tests/server/portfolio-public.test.ts",
+			"tests/server/portfolio-ask.test.ts",
 			"e2e/flows/portfolio.spec.ts",
 			"docs/guides/portfolio.md",
 			"docs/design/portfolio.md",

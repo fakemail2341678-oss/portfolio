@@ -64,7 +64,7 @@ export function listPosts(db: Db, input: PostListInput, store: ImageStore | null
 				sql`${portfolioPost.title}->>'en'`,
 				sql`${portfolioPost.title}->>'ne'`,
 				portfolioPost.slug,
-				sql`array_to_string(${portfolioPost.tags}, ' ')`,
+				portfolioPost.tagsText,
 			]),
 		),
 		sort: { columns: SORT_COLUMNS, fallback: "published" },

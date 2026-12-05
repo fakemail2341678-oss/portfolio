@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
-import { account, attachment, role, session, testCrud, user, userRole } from "@/server/db/schema";
+import { account, attachment, passkey, role, session, testCrud, user, userRole } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 
 /**
@@ -32,7 +32,10 @@ export async function queuePendingUploads(db: Db, userId: string, now: Date): Pr
 	return rows.length;
 }
 
-/** Everything stored about one user, without secrets (no password hashes, tokens or 2FA secrets). */
+/**
+ * Everything stored about one user, without secrets (no password hashes, tokens or 2FA secrets).
+ * Passkeys go without their keys and credential ids (decision 0374): what they are, not how to use them.
+ */
 export async function collectUserData(db: Db, userId: string) {
 	const [profile] = await db
 		.select({
@@ -49,12 +52,22 @@ export async function collectUserData(db: Db, userId: string) {
 		.from(user)
 		.where(eq(user.id, userId));
 	if (!profile) return null;
-	const [signInMethods, sessions, roles, uploads, items] = await Promise.all([
+	const [signInMethods, passkeys, sessions, roles, uploads, items] = await Promise.all([
 		db
 			.select({ providerId: account.providerId, createdAt: account.createdAt })
 			.from(account)
 			.where(eq(account.userId, userId))
 			.orderBy(asc(account.createdAt)),
+		db
+			.select({
+				name: passkey.name,
+				deviceType: passkey.deviceType,
+				backedUp: passkey.backedUp,
+				createdAt: passkey.createdAt,
+			})
+			.from(passkey)
+			.where(eq(passkey.userId, userId))
+			.orderBy(asc(passkey.createdAt)),
 		db
 			.select({
 				createdAt: session.createdAt,
@@ -98,5 +111,5 @@ export async function collectUserData(db: Db, userId: string) {
 			.where(eq(testCrud.createdBy, userId))
 			.orderBy(asc(testCrud.createdAt)),
 	]);
-	return { profile, signInMethods, sessions, roles, uploads, items };
+	return { profile, signInMethods, passkeys, sessions, roles, uploads, items };
 }

@@ -1,3 +1,4 @@
+import { fakeText } from "@tanstack/ai/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { taskList } from "@/features/taskline/search";
@@ -6,6 +7,7 @@ import { APP_TIME_ZONE } from "@/lib/i18n/intl";
 import * as schema from "@/server/db/schema";
 import { runInRequestScope } from "@/server/http/request-scope";
 import { resolveProject, type TasklineServices } from "@/server/taskline/access";
+import * as assist from "@/server/taskline/assist/service";
 import * as automations from "@/server/taskline/automations/service";
 import * as collab from "@/server/taskline/collab/service";
 import * as fields from "@/server/taskline/fields/service";
@@ -142,6 +144,12 @@ const otherMember = async ({ ws, owner }: Context) => {
 	if (!found) throw new Error("no other member");
 	return found.id;
 };
+/** The caller with a fake model that gives `answer` once (decision 0378). */
+const withAi = (caller: TasklineServices, answer: object): assist.AssistServices => {
+	const ai = fakeText();
+	ai.setResponses([{ text: JSON.stringify(answer) }]);
+	return { ...caller, ai };
+};
 let counter = 0;
 const unique = (prefix: string) => `${prefix} ${++counter}`;
 
@@ -187,6 +195,24 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 		name: "getTask",
 		need: "read",
 		run: async (context, caller) => tasks.getTask(caller, context.ws, (await ownerTask(context)).ref),
+	},
+	// Decision 0378: the AI helpers, over a fake model.
+	{
+		name: "summarizeTask",
+		need: "read",
+		run: async (context, caller) =>
+			assist.summarizeTask(withAi(caller, { summary: "On track." }), context.ws, (await ownerTask(context)).ref, "en"),
+	},
+	{
+		name: "suggestSubtasks",
+		need: "edit",
+		run: async (context, caller) =>
+			assist.suggestSubtasks(
+				withAi(caller, { subtasks: ["Write the copy"] }),
+				context.ws,
+				(await ownerTask(context)).ref,
+				"en",
+			),
 	},
 	// Editing tasks
 	{

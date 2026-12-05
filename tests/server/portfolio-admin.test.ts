@@ -242,6 +242,22 @@ describe("journal posts", () => {
 			code: "FORBIDDEN",
 		});
 	});
+
+	it("are searched by title in both languages, slug and tags, a close spelling too (decision 0377)", async () => {
+		await posts.create(services(), post());
+		await posts.create(
+			services(),
+			post({ slug: "edge-caching", title: text("Caching at the edge"), tags: ["Performance", "CDN"] }),
+		);
+		const found = async (q: string) =>
+			(await posts.list(services(), postList.input.parse({ q, pageSize: 20 }))).items.map((item) => item.slug);
+		expect(await found("perform")).toEqual(["edge-caching"]);
+		expect(await found("PostgreSQL")).toEqual(["postgres-is-enough"]);
+		expect(await found("Postgress")).toEqual(["postgres-is-enough"]);
+		expect(await found("पर्याप्त")).toEqual(["postgres-is-enough"]);
+		expect(await found("Perfomance cdn")).toEqual(["edge-caching"]);
+		expect(await found("cdn postgres")).toEqual([]);
+	});
 });
 
 describe("testimonials", () => {

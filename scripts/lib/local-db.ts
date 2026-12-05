@@ -9,12 +9,12 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { hashPassword } from "better-auth/crypto"; // @taskline
 import { E2E } from "../../e2e/harness/config.ts";
 import { prepareDatabase } from "../../e2e/harness/database.ts";
 import { servePglite } from "../../e2e/harness/pglite-server.ts";
 import { seedTaskline } from "../seed/taskline.ts"; // @taskline
+import { newPglite } from "./pglite.ts";
 
 /** Where `pnpm dev:local` keeps its PGlite database between runs. */
 export const LOCAL_DB_DIR = ".data/pglite";
@@ -47,7 +47,7 @@ const openFailure = () => {
 export async function startLocalDatabase({ port = Number(process.env.LOCAL_DB_PORT ?? 54320) } = {}) {
 	const fresh = !existsSync(LOCAL_DB_DIR) || !existsSync(SEEDED_MARK);
 	mkdirSync(".data", { recursive: true });
-	const db = new PGlite(LOCAL_DB_DIR);
+	const db = newPglite({ dataDir: LOCAL_DB_DIR });
 	await db.waitReady.catch((error: unknown) => {
 		throw new Error(openFailure(), { cause: error });
 	});

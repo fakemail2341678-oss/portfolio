@@ -7,7 +7,8 @@ const SAMPLE_BACKUP_CODES = ["a1b2c-d3e4f", "g5h6i-j7k8l", "m9n0o-p1q2r", "s3t4u
 /**
  * Stand-in for src/lib/auth-client.ts (Better Auth). No network: every call
  * resolves locally. signIn.email rejects "wrong@example.com" so stories can show
- * the error path, and answers "2fa@example.com" with the two-factor step.
+ * the error path, and answers "2fa@example.com" with the two-factor step. A passkey
+ * named "Cancelled" stands for a prompt the person closed.
  */
 export const authClient = {
 	signIn: {
@@ -21,6 +22,7 @@ export const authClient = {
 		).mockName("authClient.signIn.email"),
 		emailOtp: fn(ok).mockName("authClient.signIn.emailOtp"),
 		social: fn(ok).mockName("authClient.signIn.social"),
+		passkey: fn(ok).mockName("authClient.signIn.passkey"),
 	},
 	signUp: { email: fn(ok).mockName("authClient.signUp.email") },
 	signOut: fn(ok).mockName("authClient.signOut"),
@@ -36,6 +38,15 @@ export const authClient = {
 	linkSocial: fn(ok).mockName("authClient.linkSocial"),
 	unlinkAccount: fn(ok).mockName("authClient.unlinkAccount"),
 	deleteUser: fn(ok).mockName("authClient.deleteUser"),
+	passkey: {
+		addPasskey: fn(
+			async ({ name }: { name?: string } = {}): Promise<Result> =>
+				name === "Cancelled"
+					? { data: null, error: { code: "ERROR_CEREMONY_ABORTED", status: 400 } }
+					: { data: { id: "passkey-new", name }, error: null },
+		).mockName("authClient.passkey.addPasskey"),
+		deletePasskey: fn(ok).mockName("authClient.passkey.deletePasskey"),
+	},
 	twoFactor: {
 		enable: fn(
 			async (): Promise<Result> => ({

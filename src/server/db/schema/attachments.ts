@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { EMPTY_LOCALIZED, localizedText } from "./columns";
+import { EMPTY_LOCALIZED, localizedText, trigramIndex } from "./columns";
 
 /**
  * Files stored in Cloudinary (decision 0098). A row exists only for an
@@ -44,6 +44,10 @@ export const attachment = pgTable(
 		index("attachment_library_idx")
 			.on(table.entityType, table.createdAt.desc().nullsFirst(), table.id)
 			.where(sql`${table.deletedAt} is null`),
+		// The media library's search (`textSearch`, decision 0377): both languages of the alt text and the id.
+		trigramIndex("attachment_alt_en_trgm_idx", sql`${table.alt}->>'en'`),
+		trigramIndex("attachment_alt_ne_trgm_idx", sql`${table.alt}->>'ne'`),
+		trigramIndex("attachment_public_id_trgm_idx", table.publicId),
 	],
 );
 

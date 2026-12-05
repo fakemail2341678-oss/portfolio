@@ -5,6 +5,7 @@ import { m } from "@/paraglide/messages";
 import { cssVars } from "../../lib/css-vars";
 import { aboutQueryOptions, profileQueryOptions } from "../../queries";
 import type { Experience } from "../../types";
+import { AskSection } from "../ask/ask-section";
 import { ArchivalFigure } from "../primitives/archival-image";
 import { SectionHeading } from "../primitives/section-header";
 import { ContactSection } from "../sections/contact-section";
@@ -24,7 +25,7 @@ function Period({ entry }: { entry: Experience }) {
 	);
 }
 
-/** /about: who the owner is, what they hold to, where they have worked, what they work with, and what people say. */
+/** /about: who the owner is, what they hold to, where they have worked, what they work with, a question box (when AI is on), and what people say. */
 export function AboutPage() {
 	const { data: profile } = useSuspenseQuery(profileQueryOptions());
 	const { data: about } = useSuspenseQuery(aboutQueryOptions());
@@ -107,6 +108,7 @@ export function AboutPage() {
 			<div className="hm-field-ridge">
 				<SkillsSection skills={about.skills} toolbox={profile.toolbox} />
 			</div>
+			{about.ask ? <AskSection name={profile.name} /> : null}
 			<VoicesSection testimonials={about.testimonials} />
 			<ContactSection profile={profile} />
 		</>

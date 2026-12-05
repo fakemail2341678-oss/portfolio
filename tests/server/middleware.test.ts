@@ -202,7 +202,7 @@ describe("security headers middleware", () => {
 		vi.stubEnv("PROD", true);
 		vi.resetModules();
 		const { securityHeadersMiddleware } = await import("@/middleware/security-headers");
-		const csp = async (path: string) => {
+		const headersAt = async (path: string) => {
 			const result = (await stepOf(
 				securityHeadersMiddleware,
 				"server",
@@ -210,8 +210,9 @@ describe("security headers middleware", () => {
 				request: new Request(`https://app.example${path}`),
 				next: async () => ({ response: new Response("<html></html>", { headers: { "content-type": "text/html" } }) }),
 			})) as { response: Response };
-			return result.response.headers.get("content-security-policy") ?? "";
+			return result.response.headers;
 		};
+		const csp = async (path: string) => (await headersAt(path)).get("content-security-policy") ?? "";
 		/** A directive's sources, by name. */
 		const directives = (policy: string) =>
 			Object.fromEntries(
@@ -232,6 +233,10 @@ describe("security headers middleware", () => {
 				expect(strict[name] ?? [], `${path} ${name}`).not.toContain("https:");
 			expect(strict["worker-src"], path).toBeUndefined();
 		}
+		// Monetag's scripts write strings to sinks no policy can vet: no Trusted Types there (decision 0375).
+		const reportOnly = "content-security-policy-report-only";
+		expect((await headersAt("/ne/app/marquee/search")).get(reportOnly)).toBeNull();
+		expect((await headersAt("/app/marquee/watch/movie/550")).get(reportOnly)).toContain("require-trusted-types-for");
 		vi.doUnmock("@/server/marquee/player/csp");
 	});
 	// marquee:end
@@ -297,6 +302,42 @@ describe("security headers middleware", () => {
 		} finally {
 			settable.TURNSTILE_SITE_KEY = before;
 			vi.doUnmock("@/server/attachments/store");
+			vi.resetModules();
+		}
+	});
+
+	it("tries Trusted Types out report-only by default, and enforces or drops them by CSP_TRUSTED_TYPES (decision 0375)", async () => {
+		vi.stubEnv("PROD", true);
+		const headersIn = async (mode: "report" | "enforce" | "off") => {
+			vi.resetModules();
+			// The parsed environment is read-only to the app; a test sets the one value it varies.
+			((await import("@/server/env")).serverEnv as { CSP_TRUSTED_TYPES: string }).CSP_TRUSTED_TYPES = mode;
+			const { securityHeadersMiddleware } = await import("@/middleware/security-headers");
+			const result = (await stepOf(
+				securityHeadersMiddleware,
+				"server",
+			)({
+				request: new Request("https://app.example/apps/notes"),
+				next: async () => ({ response: new Response("<html></html>", { headers: { "content-type": "text/html" } }) }),
+			})) as { response: Response };
+			const headers = result.response.headers;
+			return {
+				csp: headers.get("content-security-policy") ?? "",
+				reportOnly: headers.get("content-security-policy-report-only"),
+			};
+		};
+		try {
+			const report = await headersIn("report");
+			expect(report.reportOnly).toContain("require-trusted-types-for 'script'; trusted-types default safe-html");
+			expect(report.reportOnly).toContain("report-uri https://app.example/api/csp-report; report-to csp");
+			expect(report.csp).not.toContain("trusted-types");
+			const enforce = await headersIn("enforce");
+			expect(enforce.reportOnly).toBeNull();
+			expect(enforce.csp).toContain("require-trusted-types-for 'script'");
+			const off = await headersIn("off");
+			expect(off.reportOnly).toBeNull();
+			expect(off.csp).not.toContain("trusted-types");
+		} finally {
 			vi.resetModules();
 		}
 	});

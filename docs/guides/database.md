@@ -66,8 +66,10 @@ A service call should send a fixed number of queries whatever the page size: one
 
 `pnpm db:explain` (`scripts/db-explain.ts` running `tests/server/db-explain.test.ts`) fills PGlite with every seed and `--volume` (20,000 rows a list; `--size` changes it), runs each list of `tests/utils/db-lists.ts`, the same lists searched, Taskline's task search and Kharcha's Spend, and puts every query they send through `explain (analyze, format json)`. It prints each query's time and the big tables it read whole, and fails when:
 
-- a query takes more than 100 ms (PGlite is Postgres in WebAssembly, slower than Neon; at 20,000 rows the slowest, a contains-search's count, takes about 40 ms);
-- a **page** (a query with a `LIMIT`) reads a table holding half the volume or more from end to end, and `SCANS` in the test gives no reason. That is a missing index. A total or a sum reads the rows it counts, and a contains-search (`ilike '%…%'`, the lists' `q`) reads every row, so neither fails this rule; their times are still budgeted.
+- a query takes more than 100 ms (PGlite is Postgres in WebAssembly, slower than Neon; at 20,000 rows the slowest, a typo search of Taskline's inbox, takes about 70 ms);
+- a **page** (a query with a `LIMIT`) reads a table holding half the volume or more from end to end, and `SCANS` in the test gives no reason. That is a missing index. A total or a sum reads the rows it counts, and a search (the lists' `q`) may read every row, so neither fails this rule; their times are still budgeted.
+
+Each list is searched twice: for `volume 12`, which nearly every volume row contains, and for `Kathmndu`, a close spelling no row holds (0377). The second is the costly one: every row the trigram indexes don't rule out is measured for similarity, which took 120 to 290 ms on the big lists before their indexes and takes under 1 ms with them. A list over 100 ms there needs `trigramIndex` on every column its search reads.
 
 `pnpm test` runs the same test on 2,000 rows a list and checks only the plans. A new list or search adds its case; a new index goes in the schema with its migration ("Migrations").
 
@@ -121,6 +123,9 @@ One entry, `pnpm db:seed <name|all>` (`scripts/db-seed.ts`), over the seeds in `
 ## Pitfalls already solved
 
 - **Drizzle's `.desc()` in an index makes `DESC NULLS LAST`; a query's `desc(column)` sends plain `DESC`, which is NULLS FIRST.** Postgres can't serve one order from the other, so the audit log's and Taskline's team activity's indexes were never used for their pages (`pnpm db:explain` found it, 0303). An index for a newest-first page is `.on(table.createdAt.desc().nullsFirst(), table.id)`.
+- **A GIN index keeps rows written after it was made in a pending list until a vacuum,** and the planner, costing that list, reads the table instead: on the volume seed the typo searches read every table whole with their trigram indexes in place. Autovacuum empties the list in production; `pnpm db:explain` runs `vacuum analyze` after the seeds for the same reason (0377).
+- **An index or a generated column needs an immutable expression:** `array_to_string` is stable (it formats any element type), so the posts' search reads `portfolio_post.tags_text`, a stored column of `array_words(tags)`, the same function declared immutable for `text[]` (migration 0069). Not an index on `array_words(tags)` itself: Postgres doesn't inline a function whose body is less immutable than it says, so a search that reads the table would call it once a row (the posts' search went from 30 to 85 ms at 20,000 rows).
+- **PGlite needs its extensions at every start:** `pg_trgm` is passed in `newPglite()` (`scripts/lib/pglite.ts`), which the tests, `pnpm dev:local`, `dev:offline` and the e2e harness use. A `new PGlite()` fails at migration 0069, or later at a search, on a data directory that has the extension.
 - **`archived_at is null` can't lead an index that orders a page:** the planner orders only past equality conditions. The contact inbox orders by `created_at desc, id` and filters the archive.
 - **An index on `user` goes in a migration's SQL, not `src/server/db/schema/auth.ts`:** `pnpm auth:schema` writes that file again from Better Auth's config (`user_created_idx`, migration 0059).
 - **`statement_timeout` in the pool's config fails on Neon's pooler** ("unsupported startup parameter"): it is sent only to a direct connection; the pooled role carries its own (above).

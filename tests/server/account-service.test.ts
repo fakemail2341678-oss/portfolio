@@ -88,6 +88,17 @@ describe("exportAccountData", () => {
 			backupCodes: "codes-that-must-not-leak",
 		});
 		await db.insert(schema.attachment).values(upload("photo"));
+		await db.insert(schema.passkey).values({
+			id: "passkey-1",
+			userId: "sita",
+			name: "Laptop",
+			publicKey: "key-that-must-not-leak",
+			credentialID: "credential-that-must-not-leak",
+			counter: 0,
+			deviceType: "multiDevice",
+			backedUp: true,
+			createdAt: created,
+		});
 
 		const data = await exportAccountData(db, "sita", new Date("2026-10-19T12:00:00Z"));
 		expect(data).toMatchObject({
@@ -95,6 +106,7 @@ describe("exportAccountData", () => {
 			exportedAt: "2026-10-19T12:00:00.000Z",
 			profile: { id: "sita", email: "sita@example.com", name: "Sita" },
 			signInMethods: [{ providerId: "credential" }],
+			passkeys: [{ name: "Laptop", deviceType: "multiDevice", backedUp: true }],
 			sessions: [{ userAgent: "Firefox" }],
 			uploads: [{ publicId: "portfolio/test-crud/photo" }],
 			roles: [],
@@ -103,5 +115,6 @@ describe("exportAccountData", () => {
 		expect(JSON.stringify(data)).not.toMatch(/must-not-leak/);
 		expect(await exportAccountData(db, "nobody")).toBeNull();
 		await db.delete(schema.twoFactor);
+		await db.delete(schema.passkey);
 	});
 });

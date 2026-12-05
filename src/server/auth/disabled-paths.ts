@@ -52,6 +52,14 @@ export const DISABLED_EMAIL_CODE_PATHS = [
 ];
 
 /**
+ * The passkey plugin's endpoints that no page calls, turned off over HTTP (decision 0374):
+ * the account page lists passkeys through `getAccountSecurity` (`auth.api.listPasskeys`), and a
+ * passkey keeps the name it was added with. Adding, removing and signing in stay open.
+ * tests/server/auth-disabled-paths.test.ts fails if an upgrade adds one.
+ */
+export const DISABLED_PASSKEY_PATHS = ["/passkey/list-user-passkeys", "/passkey/update-passkey"];
+
+/**
  * Better Auth's own endpoints that no page calls, turned off over HTTP (decision 0355):
  * each one is something a stolen session could use. `auth.api.*` still reaches the ones the
  * server calls (listing accounts, revoking a session by its token).

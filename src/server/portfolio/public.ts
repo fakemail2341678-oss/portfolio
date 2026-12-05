@@ -18,6 +18,7 @@ import type {
 import { resolveLocalized } from "@/lib/i18n/localized";
 import type { SafeHtml } from "@/lib/safe-html";
 import type { Locale } from "@/paraglide/runtime";
+import { aiConfigured } from "@/server/ai/client";
 import type { ImageStore } from "@/server/attachments/cloudinary";
 import { notFound } from "@/server/db/crud";
 import {
@@ -352,7 +353,7 @@ export async function getAbout({ db }: PublicServices, { locale }: Reader): Prom
 		skills(db, locale),
 		testimonials(db, locale),
 	]);
-	return { experience: experienceRows, skills: skillRows, testimonials: testimonialRows };
+	return { experience: experienceRows, skills: skillRows, testimonials: testimonialRows, ask: aiConfigured() };
 }
 
 /** Every published slug with its last change, and the profile's, for the sitemap. */

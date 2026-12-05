@@ -1,3 +1,4 @@
+import { passkeyClient } from "@better-auth/passkey/client";
 import { adminClient, anonymousClient, emailOTPClient, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { getLocale } from "@/paraglide/runtime";
@@ -17,5 +18,6 @@ export const authClient = createAuthClient({
 	},
 	// twoFactorClient without a redirect: the login form shows the code step itself.
 	// anonymousClient: guest sessions for the showcase apps (decision 0185).
-	plugins: [adminClient(), emailOTPClient(), twoFactorClient(), anonymousClient()],
+	// passkeyClient: sign-in and the account's passkeys (decision 0374).
+	plugins: [adminClient(), emailOTPClient(), twoFactorClient(), anonymousClient(), passkeyClient()],
 });

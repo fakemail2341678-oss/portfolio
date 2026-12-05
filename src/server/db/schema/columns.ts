@@ -1,4 +1,14 @@
-import { jsonb } from "drizzle-orm/pg-core";
+import { is, SQL, sql } from "drizzle-orm";
+import { type ExtraConfigColumn, index, jsonb } from "drizzle-orm/pg-core";
+
+/**
+ * A GIN trigram index (pg_trgm, migration 0069, decision 0377) on a column or an expression a list
+ * searches: it serves `textSearch`'s "contains" and close spelling alike. An expression must be the
+ * same SQL the repository searches (`sql`${table.title}->>'en'``), or the planner won't use it.
+ * Every column a list's search ORs together needs one, or the search reads the table whole anyway.
+ */
+export const trigramIndex = (name: string, target: ExtraConfigColumn | SQL) =>
+	index(name).using("gin", is(target, SQL) ? sql`(${target}) gin_trgm_ops` : target.op("gin_trgm_ops"));
 
 /** Text in both languages, as LocalizedField edits it (src/lib/i18n/localized.ts; no imports here, for drizzle-kit). */
 export type LocalizedJson = { en: string; ne: string };

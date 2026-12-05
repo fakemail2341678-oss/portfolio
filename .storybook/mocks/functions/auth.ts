@@ -16,6 +16,7 @@ export const getAccountSecurity = fn(
 		google: { available: false, accountId: null },
 		twoFactorEnabled: false,
 		twoFactorRequired: false,
+		passkeys: [],
 	}),
 ).mockName("getAccountSecurity");
 export const setMyPassword = fn(async () => undefined).mockName("setMyPassword");

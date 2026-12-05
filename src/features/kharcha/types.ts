@@ -1,4 +1,5 @@
 import type { ImageAsset } from "@/features/attachments/schema";
+import type { CurrencyCode } from "@/lib/i18n/currency";
 import type { IsoDate, IsoMonth } from "@/lib/i18n/date-only";
 import type { BudgetPeriod, BudgetState } from "./budgets/lib/period";
 import type { NotificationData, NotifyEmail, NotifyKind, NotifyTarget, Reaction, ThreadKey } from "./lib/notifications";
@@ -383,6 +384,16 @@ export type ImportResult = { inserted: number; categories: number; tags: number;
 
 /** A receipt uploaded before its details (Home's to-do). */
 export type ReceiptDraftView = { id: string; createdAt: string; receipts: ImageAsset[] };
+
+/** What the AI read off a receipt (decision 0378), for the expense dialog to fill: each null where it couldn't. */
+export type ReceiptReading = {
+	merchant: string | null;
+	title: string | null;
+	/** The total in major units (12.50), in the currency's digits. */
+	amount: number | null;
+	currency: CurrencyCode | null;
+	spentOn: IsoDate | null;
+};
 
 export type CategoryView = CategoryChip & {
 	/** The built-in it started as; null for one of the caller's own. */

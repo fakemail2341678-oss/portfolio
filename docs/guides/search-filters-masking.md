@@ -64,6 +64,8 @@ number that doesn't give back its own text: `?tags=1.50` stays `"1.50"`, not `1.
    );
    ```
 
+   `textSearch(q, columns)` needs every word of `q` (split at spaces, at most 8) in one of the columns: contained, in any case, or, for a word of four characters or more, spelled closely (pg_trgm's strict word similarity, 0377: "Kathmndu" finds Kathmandu, a typo counts in words of about six letters and up). A list whose table grows gives each column it searches a GIN trigram index, `trigramIndex(name, column)` in the schema (`src/server/db/schema/columns.ts`): with one column left out, the search reads the whole table and measures every row for similarity. A search across two tables (a row's user) is a `union` of each table's half, as Chaal's blocks do (`src/server/chaal/admin/blocks.ts`).
+
    Test every filter on PGlite, as in `tests/server/test-crud-repository.test.ts` ("listTestCrud filters").
 
 3. **Route:**

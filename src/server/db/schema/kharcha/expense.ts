@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { Split } from "@/features/kharcha/money/lib/split";
 import type { ExpenseKind } from "@/features/kharcha/types";
+import { trigramIndex } from "../columns";
 import { khGroup } from "./group";
 import { khCategory, khMethod, khTag } from "./lists";
 import { khPerson } from "./person";
@@ -70,6 +71,9 @@ export const khExpense = pgTable(
 	},
 	(table) => [
 		index("kh_expense_search_idx").using("gin", table.search),
+		// A title or merchant spelled closely, beside the words of `search` (Spend, decision 0377).
+		trigramIndex("kh_expense_title_trgm_idx", table.title),
+		trigramIndex("kh_expense_merchant_trgm_idx", table.merchant),
 		index("kh_expense_group_idx").on(table.groupId, table.spentOn),
 		index("kh_expense_created_by_idx").on(table.createdBy),
 		uniqueIndex("kh_expense_recurring_unique")

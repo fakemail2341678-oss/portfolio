@@ -1,3 +1,4 @@
+import { fakeText } from "@tanstack/ai/testing";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { notFound } from "@/server/db/crud";
 import * as budgets from "@/server/kharcha/budgets/service";
@@ -13,6 +14,7 @@ import * as lists from "@/server/kharcha/lists/service";
 import * as me from "@/server/kharcha/me/service";
 import * as inbox from "@/server/kharcha/notify/inbox";
 import * as payments from "@/server/kharcha/payments/service";
+import * as reader from "@/server/kharcha/reader/service";
 import * as receipts from "@/server/kharcha/receipts/service";
 import * as recurring from "@/server/kharcha/recurring/service";
 import * as settle from "@/server/kharcha/settle/service";
@@ -80,6 +82,8 @@ type World = {
 	rule: string;
 	upload: string;
 	draft: string;
+	/** The receipt on the draft (decision 0378 reads it). */
+	draftReceipt: string;
 	/** The owner's saved search (Task 93). */
 	search: string;
 	/** The owner's budget, and their personal expense repeating monthly (Task 94). */
@@ -193,7 +197,8 @@ async function buildWorld(): Promise<World> {
 			})
 		).rules[0]?.id ?? "";
 	const upload = await uploadReceipt(as("owner"), cloudinary);
-	const draft = (await receipts.createDraft(as("owner"), [await uploadReceipt(as("owner"), cloudinary)])).id;
+	const draftReceipt = await uploadReceipt(as("owner"), cloudinary);
+	const draft = (await receipts.createDraft(as("owner"), [draftReceipt])).id;
 	const search = (await saved.saveSearch(as("owner"), { name: "Big", query: "amount>100" }))[0]?.id ?? "";
 	const budget =
 		(
@@ -221,6 +226,7 @@ async function buildWorld(): Promise<World> {
 		rule,
 		upload,
 		draft,
+		draftReceipt,
 		personal,
 		shared,
 		trashed,
@@ -258,6 +264,28 @@ type Operation = { name: string; run: (w: World, by: Caller) => Promise<unknown>
 /** A bulk action that changed nothing, as the matrix reads it: NOT_FOUND. */
 const changed = async (result: Promise<{ changed: number }>) => {
 	if ((await result).changed === 0) throw notFound("Expense");
+};
+
+/** A receipt read by a fake model (decision 0378), its picture from a fake delivery host. */
+const reading = (by: Caller): reader.ReaderServices => {
+	const ai = fakeText();
+	ai.setResponses([
+		{
+			text: JSON.stringify({
+				isReceipt: true,
+				merchant: "Bhat-Bhateni",
+				title: "Groceries",
+				total: 1250.5,
+				currency: "NPR",
+				date: today,
+			}),
+		},
+	]);
+	return {
+		...as(by),
+		ai,
+		fetcher: async () => new Response(new Uint8Array([255, 216, 255]), { headers: { "content-type": "image/jpeg" } }),
+	};
 };
 
 /** Everyone not named gets NOT_FOUND. */
@@ -532,6 +560,17 @@ const OPERATIONS: Operation[] = [
 	{
 		name: "deleteDraft: the owner's",
 		run: (w, by) => receipts.deleteDraft(as(by), w.draft),
+		expect: only({ owner: "ok" }),
+	},
+	// Decision 0378: the AI reads a receipt the caller can see.
+	{
+		name: "readReceipt: the owner's upload",
+		run: (w, by) => reader.readReceipt(reading(by), w.upload),
+		expect: only({ owner: "ok" }),
+	},
+	{
+		name: "readReceipt: on the owner's draft",
+		run: (w, by) => reader.readReceipt(reading(by), w.draftReceipt),
 		expect: only({ owner: "ok" }),
 	},
 	{

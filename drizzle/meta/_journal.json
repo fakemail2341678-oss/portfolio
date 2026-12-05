@@ -477,6 +477,20 @@
 			"when": 1795972712401,
 			"tag": "0067_marquee_ads_switch",
 			"breakpoints": true
+		},
+		{
+			"idx": 68,
+			"version": "7",
+			"when": 1796403012006,
+			"tag": "0068_core_passkeys",
+			"breakpoints": true
+		},
+		{
+			"idx": 69,
+			"version": "7",
+			"when": 1796406227781,
+			"tag": "0069_core_trigram_search",
+			"breakpoints": true
 		}
 	]
 }

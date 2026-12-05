@@ -119,3 +119,48 @@ test("delete the account through the emailed link", async ({ page, context, harn
 	await enterPassword(page, user.email, user.password);
 	await expect(page.getByText("Incorrect email or password.")).toBeVisible();
 });
+
+test("add a passkey, sign in with it, then remove it", async ({ page, context, harness, guard }) => {
+	// Signing in with the removed passkey is refused with a 401.
+	guard.allow(RESOURCE_STATUS(401));
+	// Chromium's virtual authenticator stands in for the device: a resident key with its unlock, always approved.
+	const cdp = await context.newCDPSession(page);
+	await cdp.send("WebAuthn.enable");
+	await cdp.send("WebAuthn.addVirtualAuthenticator", {
+		options: {
+			protocol: "ctap2",
+			transport: "internal",
+			hasResidentKey: true,
+			hasUserVerification: true,
+			isUserVerified: true,
+			automaticPresenceSimulation: true,
+		},
+	});
+	const user = await createVerifiedUser(harness, "passkey");
+	await enterPassword(page, user.email, user.password);
+	await atAccount(page);
+
+	const section = page.locator("#passkeys");
+	await section.getByLabel("Name").fill("Test device");
+	await section.getByRole("button", { name: "Add a passkey" }).click();
+	await expect(section.getByText("Passkey added. You can sign in with it next time.")).toBeVisible();
+	await expect(section.getByTestId("passkey-list")).toContainText("Test device");
+	expect((await harness.nextEmail(user.email, "security-notice")).text).toContain("A passkey was added");
+
+	// No address, no password, no code.
+	await context.clearCookies();
+	await open(page, "/login?redirect=/account");
+	await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+	await atAccount(page);
+
+	await section.getByRole("button", { name: "Remove the passkey Test device" }).click();
+	await expect(section.getByText("The passkey was removed.")).toBeVisible();
+	expect((await harness.nextEmail(user.email, "security-notice")).text).toContain("A passkey was removed");
+
+	// The device still offers it; the site no longer knows it.
+	await context.clearCookies();
+	await open(page, "/login?redirect=/account");
+	await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+	await expect(page.getByText("This passkey isn't linked to an account here any more.")).toBeVisible();
+	await expect(page).toHaveURL(/\/login/);
+});

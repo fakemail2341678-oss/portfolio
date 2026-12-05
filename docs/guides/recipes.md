@@ -18,7 +18,7 @@ Things many projects need but the base doesn't ship in every app (Part 3 rule: w
 | [Changelog](#changelog) | `scripts/check-commit-msg.ts` |
 | [Organizations and billing](#organizations-and-billing) | Guide only (0150) |
 
-Also recipes, documented with their area: idempotency keys ([routing-data.md](routing-data.md), 0125), last login method and passkeys ([security.md](security.md), 0131), impersonation ([rbac.md](rbac.md), 0134), the admin command palette and view transitions ([conventions.md](conventions.md), 0140).
+Also recipes, documented with their area: idempotency keys ([routing-data.md](routing-data.md), 0125), last login method ([security.md](security.md), 0131; passkeys are in the base since 0374), impersonation ([rbac.md](rbac.md), 0134), the admin command palette and view transitions ([conventions.md](conventions.md), 0140).
 
 ## Background jobs
 

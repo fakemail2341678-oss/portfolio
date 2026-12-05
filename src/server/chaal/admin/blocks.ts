@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
+import { eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { ChaalAdminBlock, ChaalAdminBlockPage, ChaalBlockInput } from "@/features/chaal/admin/schema";
 import type { ChaalBlockListInput } from "@/features/chaal/admin/search";
 import { AppError } from "@/lib/errors";
@@ -50,14 +50,19 @@ async function toAdmin(db: Db | Tx, rows: ReadonlyArray<Row>): Promise<ChaalAdmi
 	});
 }
 
-/** A search finds the reason, the Lichess username, or the site user's name or email. */
+/**
+ * A search finds the reason, the Lichess username, or the site user's name or email: the blocks
+ * either half matches, each half read through its own trigram indexes (decision 0377). An `or`
+ * across the two tables can't use them, and measures every block for similarity.
+ */
 function search(q: string): SQL | undefined {
-	if (!q) return undefined;
+	const text = textSearch(q, [chBlock.reason, chBlock.lichessId]);
 	const person = textSearch(q, [user.name, user.email]);
-	return or(
-		textSearch(q, [chBlock.reason, chBlock.lichessId]),
-		sql`exists (select 1 from ${user} where ${user.id} = ${chBlock.userId} and ${person})`,
-	);
+	if (!text || !person) return undefined;
+	return sql`${chBlock.id} in (
+		select ${chBlock.id} from ${chBlock} where ${text}
+		union select ${chBlock.id} from ${chBlock} inner join ${user} on ${user.id} = ${chBlock.userId} where ${person}
+	)`;
 }
 
 export function listBlocks({ db }: { db: Db }, input: ChaalBlockListInput): Promise<ChaalAdminBlockPage> {

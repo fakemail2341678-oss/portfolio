@@ -50,6 +50,8 @@ const FONT_BUDGET_KB = 150;
 /** Code that must never be preloaded by every page, found by a string it always contains: its pages load it. */
 const NOT_IN_ENTRY: ReadonlyArray<{ name: string; contains: string }> = [
 	{ name: "TanStack DB", contains: "[Live Query Error]" },
+	// The about page's "Ask about my work" loads it on intent (decision 0378).
+	{ name: "TanStack AI", contains: "Connection adapter is required" },
 ];
 
 /**

@@ -57,6 +57,16 @@ export const SignsIn: Story = {
 	},
 };
 
+/** A passkey instead of the password (decision 0374): no address, no code step. */
+export const SignsInWithPasskey: Story = {
+	play: async ({ canvas, userEvent, args }) => {
+		await userEvent.click(canvas.getByRole("button", { name: m.auth_passkey_sign_in() }));
+		await waitFor(() => expect(args.onSignedIn).toHaveBeenCalledOnce());
+		await expect(authClient.signIn.passkey).toHaveBeenCalledOnce();
+		await expect(authClient.signIn.email).not.toHaveBeenCalled();
+	},
+};
+
 /** Two-factor on (the mock answers 2fa@example.com that way): the code step replaces the form. */
 export const TwoFactorStep: Story = {
 	play: async ({ canvas, userEvent, args }) => {

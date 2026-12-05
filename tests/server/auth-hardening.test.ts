@@ -344,10 +344,26 @@ describe("account changes from an impersonated session (decision 0134)", () => {
 	});
 
 	it("covers the account endpoints, by exact path or prefix", () => {
-		for (const path of ["/change-password", "/delete-user", "/delete-user/callback", "/two-factor/disable"]) {
+		for (const path of [
+			"/change-password",
+			"/delete-user",
+			"/delete-user/callback",
+			"/two-factor/disable",
+			"/passkey/generate-register-options",
+			"/passkey/verify-registration",
+			"/passkey/delete-passkey",
+		]) {
 			expect(isOwnerOnlyPath(path), path).toBe(true);
 		}
-		for (const path of ["/get-session", "/sign-out", "/change-passwords", "/list-sessions"]) {
+		// Signing in with a passkey replaces the session; it changes no account (0374).
+		for (const path of [
+			"/get-session",
+			"/sign-out",
+			"/change-passwords",
+			"/list-sessions",
+			"/passkey/generate-authenticate-options",
+			"/passkey/verify-authentication",
+		]) {
 			expect(isOwnerOnlyPath(path), path).toBe(false);
 		}
 	});

@@ -136,4 +136,10 @@ export type HomeContent = {
 };
 
 /** The about page's read. */
-export type AboutContent = { experience: Experience[]; skills: Skill[]; testimonials: Testimonial[] };
+export type AboutContent = {
+	experience: Experience[];
+	skills: Skill[];
+	testimonials: Testimonial[];
+	/** Whether "Ask about my work" is on: the server has a Gemini key (decision 0378). */
+	ask: boolean;
+};

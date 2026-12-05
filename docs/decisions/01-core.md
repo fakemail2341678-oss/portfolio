@@ -1534,6 +1534,8 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 
 ## 0131: Last login method and passkeys are recipes
 
+*Passkeys superseded by 0374: they are in the base (sign-in, the account page, the offer after sign-up). Last login method is still a recipe.*
+
 - **What:** `docs/guides/security.md` ("Recipes: last login method, passkeys") shows how to add Better Auth's `lastLoginMethod` plugin (a "last used" hint on the login page) and `@better-auth/passkey` (WebAuthn sign-in, with its own table and two-factor interplay).
 - **Why a recipe:** last login method is a convenience with a cookie or an extra column; passkeys need a new dependency, a table, a migration and per-browser testing that not every project wants on day one. Both are a guide section only, with the exact code: a dev example would need the dependency and schema in every project, which is what the recipe avoids.
 - **Alternatives considered:** shipping passkeys in the base (most templates built on this won't use them, and they change the sign-in UI's shape).

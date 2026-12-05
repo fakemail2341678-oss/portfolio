@@ -1,4 +1,5 @@
 import type { SafeHtml } from "@/lib/safe-html";
+import { trustedSafeHtml } from "@/lib/trusted-types";
 import { cn } from "@/lib/utils";
 
 /** Typography for editor output; shared by the editor surface and the read-only view so they look the same. */
@@ -18,7 +19,8 @@ export const richTextClass = cn(
 /**
  * Renders sanitized rich text. The prop only accepts SafeHtml, which only
  * sanitizeRichText() on the server can produce, so this is the single
- * innerHTML sink in the app and it never receives raw input.
+ * innerHTML sink in the app and it never receives raw input. In the browser
+ * it passes as TrustedHTML through the `safe-html` policy (decision 0375).
  */
 export function RichTextContent({
 	html,
@@ -34,7 +36,7 @@ export function RichTextContent({
 		<div
 			className={unstyled ? className : cn(richTextClass, className)}
 			// biome-ignore lint/security/noDangerouslySetInnerHtml: html is SafeHtml, produced only by the server-side sanitizer (src/server/rich-text/sanitize.ts).
-			dangerouslySetInnerHTML={{ __html: html }}
+			dangerouslySetInnerHTML={{ __html: trustedSafeHtml(html) }}
 		/>
 	);
 }

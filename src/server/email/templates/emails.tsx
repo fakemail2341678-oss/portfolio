@@ -105,6 +105,8 @@ export const SECURITY_NOTICE_KINDS = [
 	"password-set",
 	"google-linked",
 	"google-unlinked",
+	"passkey-added",
+	"passkey-removed",
 ] as const;
 export type SecurityNoticeKind = (typeof SECURITY_NOTICE_KINDS)[number];
 export type SecurityNoticeProps = EmailBaseProps & WithName & WithUrl & { kind: SecurityNoticeKind };
@@ -144,6 +146,10 @@ const noticeText = (kind: SecurityNoticeKind, locale: EmailBaseProps["locale"]) 
 			return m.email_notice_google_linked({}, { locale });
 		case "google-unlinked":
 			return m.email_notice_google_unlinked({}, { locale });
+		case "passkey-added":
+			return m.email_notice_passkey_added({}, { locale });
+		case "passkey-removed":
+			return m.email_notice_passkey_removed({}, { locale });
 	}
 };
 

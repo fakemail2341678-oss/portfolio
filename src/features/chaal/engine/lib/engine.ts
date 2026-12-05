@@ -1,3 +1,4 @@
+import { trustedScriptUrl } from "@/lib/trusted-types";
 import { turnOf } from "../../chess/lib/rules";
 import { ENGINE_SCRIPT, ENGINE_WASM_BYTES } from "./files";
 import { type EngineInfo, levelOf, readBestMove, readInfo } from "./uci";
@@ -68,7 +69,7 @@ type Job = {
 const READY_TIMEOUT_MS = 30_000;
 
 // The DOM's Worker types its handlers with `this` and an ErrorEvent only: the client's own shape takes any Event, as its fakes send.
-const browserWorker = (): EngineWorker => new Worker(ENGINE_SCRIPT) as unknown as EngineWorker;
+const browserWorker = (): EngineWorker => new Worker(trustedScriptUrl(ENGINE_SCRIPT)) as unknown as EngineWorker;
 
 export function createEngine({
 	createWorker = browserWorker,

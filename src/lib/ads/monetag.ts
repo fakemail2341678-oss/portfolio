@@ -1,4 +1,5 @@
 import { clientEnv } from "@/lib/env/client";
+import { trustedScriptUrl } from "@/lib/trusted-types";
 
 /**
  * Monetag's MultiTag (decision 0301): one script that runs the formats chosen in Monetag's
@@ -47,7 +48,7 @@ export function loadAds(): void {
 	added = true;
 	const add = () => {
 		const script = document.createElement("script");
-		script.src = tagUrl ?? "";
+		script.src = trustedScriptUrl(tagUrl ?? "");
 		script.async = true;
 		script.dataset.zone = zone ?? "";
 		script.dataset.cfasync = "false";

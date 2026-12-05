@@ -101,6 +101,9 @@ describe("search", () => {
 		expect(memberSees.items[2]?.closed).toBe(true);
 		expect(memberSees.items[1]?.excerpt).toContain("homepage design");
 		expect(memberSees.total).toBe(3);
+		// A close spelling finds a title, not a description (decision 0377).
+		const misspelt = await search.searchTasks(as("member"), { ws, q: "homepge", page: 1 });
+		expect(misspelt.items.map((task) => task.ref)).toEqual([design.ref]);
 		const leadSees = await search.searchTasks(as("lead"), { ws, q: "design", page: 1 });
 		expect(leadSees.items.map((task) => task.project.key)).toContain("SEC");
 		expect(await code(search.searchTasks(as("outsider"), { ws, q: "design", page: 1 }))).toBe("NOT_FOUND");

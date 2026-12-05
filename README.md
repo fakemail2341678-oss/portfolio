@@ -59,6 +59,7 @@ Everything is validated at startup with T3 Env (`src/server/env.ts` and `src/lib
 | `AUTH_REQUIRE_ADMIN_2FA` | no | `true` requires two-factor for everyone with an admin permission before they can use `/admin` (default `false`). |
 | `AUTH_BREACHED_PASSWORD_CHECK` | no | `false` turns off the Have I Been Pwned check on new passwords (default `true`). |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | no | Cloudflare Turnstile on register, forgot-password and sign-in-code (both or neither). |
+| `CSP_TRUSTED_TYPES` | no | Trusted Types in the CSP: `report` (default), `enforce` or `off` (0375). |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | no | Defaults for `pnpm db:seed admin`. |
 | `DEMO_PASSWORD` | no | Default password for `pnpm db:seed demo`'s users. |
 | `VITE_SENTRY_DSN` | no | Turns Sentry on (browser + server). |
@@ -76,6 +77,7 @@ Everything is validated at startup with T3 Env (`src/server/env.ts` and `src/lib
 | `CHAAL_TOKEN_KEY` | no | Seals Chaal's Lichess tokens at rest (32 random bytes, base64; comma-separated to rotate). Unset, connecting Lichess is off. <!-- @chaal --> |
 | `LICHESS_CLIENT_ID` | no | The OAuth client id Chaal shows Lichess (default `chaal`). <!-- @chaal --> |
 | `LICHESS_APP_TOKEN` | no | A Lichess personal token with no scopes, server only: the opening explorer refuses calls without one. <!-- @chaal --> |
+| `GEMINI_API_KEY` | no | Google AI Studio key (aistudio.google.com/apikey, the free tier): turns on "Ask about my work", Kharcha's receipt reading and Taskline's summaries and suggested subtasks (0378); unset, they are hidden. `AI_DAILY_LIMIT` (200) caps the calls a day; 0 turns them off. |
 | `CRON_SECRET` | no | Bearer token for `/api/cron/*`: Coolify's scheduled tasks send it through `node cron.mjs <job>`, Vercel Cron through `vercel.json`; unset, the routes answer 404. |
 | `REQUEST_TIMEOUT_MS` | no | How long a server function or route may take before it answers `TIMEOUT` (default 30000; 0: no limit). Keep it under the host's function limit. |
 | `VITE_MONETAG_TAG_URL`, `VITE_MONETAG_ZONE` | no | Monetag's MultiTag (script URL and `data-zone`): ads in Marquee only, after consent, never for a kids' profile (0301). |

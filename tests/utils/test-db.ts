@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
 import type { Logger } from "drizzle-orm/logger";
 import { drizzle } from "drizzle-orm/pglite";
 import { expect, inject } from "vitest";
 import * as schema from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
+import { newPglite } from "../../scripts/lib/pglite.ts";
 
 /**
  * An in-process Postgres (PGlite) with the committed migrations applied and one
@@ -16,7 +16,7 @@ import type { Db } from "@/server/db/types";
  * runs again after every reset().
  */
 export async function createTestDb(adminId = "admin-1", seed?: (db: Db) => Promise<unknown>) {
-	const client = new PGlite({ loadDataDir: new Blob([readFileSync(inject("pgliteSnapshot"))]) });
+	const client = newPglite({ loadDataDir: new Blob([readFileSync(inject("pgliteSnapshot"))]) });
 	/** The SQL sent while countQueries runs; nothing is kept outside it. */
 	let sent: string[] | undefined;
 	/** The same queries with their parameters, for `pnpm db:explain` (tests/server/db-explain.test.ts). */

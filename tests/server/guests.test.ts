@@ -64,13 +64,24 @@ describe("guest permissions", () => {
 		).toEqual([]);
 	});
 
-	it("refuses account changes, but not two-factor's sign-in steps", () => {
-		for (const path of ["/change-email", "/change-password", "/delete-user", "/link-social", "/two-factor/enable"]) {
+	it("refuses account changes, but not two-factor's or a passkey's sign-in steps", () => {
+		for (const path of [
+			"/change-email",
+			"/change-password",
+			"/delete-user",
+			"/link-social",
+			"/two-factor/enable",
+			"/passkey/generate-register-options",
+			"/passkey/verify-registration",
+			"/passkey/delete-passkey",
+		]) {
 			expect(isGuestRefusedPath(path), path).toBe(true);
 		}
 		for (const path of [
 			"/two-factor/verify-totp",
 			"/two-factor/verify-backup-code",
+			"/passkey/generate-authenticate-options",
+			"/passkey/verify-authentication",
 			"/sign-in/email",
 			"/sign-up/email",
 		]) {

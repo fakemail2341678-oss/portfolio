@@ -46,8 +46,10 @@ import type {
 	KharchaMe,
 	KharchaPerson,
 	ReceiptDraftView,
+	ReceiptReading,
 } from "../../types";
 import { buildSplit, draftFrom, newDraft, type SplitDraft, withPeople } from "../lib/split-model";
+import { ReceiptReadButton } from "./receipt-read-button";
 import { ReceiptsField } from "./receipts-field";
 import { SplitField } from "./split-field";
 
@@ -403,6 +405,21 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 		if (rule?.methodId && !chosen.current.method) form.setFieldValue("methodId", rule.methodId);
 	};
 
+	/** The AI read a receipt (decision 0378): what it found replaces what is there, and its merchant brings its helpers. */
+	const applyReading = (reading: ReceiptReading) => {
+		if (reading.currency && currencies.includes(reading.currency)) {
+			form.setFieldValue("currency", reading.currency);
+			chosen.current.currency = true;
+		}
+		if (reading.amount !== null) form.setFieldValue("amount", reading.amount);
+		if (reading.spentOn) form.setFieldValue("spentOn", reading.spentOn);
+		if (reading.title) form.setFieldValue("title", reading.title);
+		if (reading.merchant) {
+			form.setFieldValue("merchant", reading.merchant);
+			helpWith(reading.merchant);
+		}
+	};
+
 	/** "Split with" changed: a group brings its currency until the caller picks one. */
 	const chooseSplit = (value: string) => {
 		if (value === NONE) setSplitWith({ kind: "none" });
@@ -622,6 +639,9 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 						/>
 					)}
 				</form.AppField>
+				<form.Subscribe selector={(state) => state.values.receipts[0]}>
+					{(first) => <ReceiptReadButton receipt={first} onRead={applyReading} />}
+				</form.Subscribe>
 				<form.AppField name="notes">
 					{(field) => <field.TextareaField label={m.kharcha_field_notes()} optional maxLength={NOTES_MAX} rows={3} />}
 				</form.AppField>

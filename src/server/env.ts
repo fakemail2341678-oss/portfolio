@@ -71,6 +71,9 @@ export const serverEnvSchema = {
 	// Set both or neither; unset, there's no captcha (the honeypot field still applies).
 	TURNSTILE_SITE_KEY: z.string().trim().min(1).optional(),
 	TURNSTILE_SECRET_KEY: z.string().trim().min(1).optional(),
+	// Trusted Types in the CSP (0375): "report" sends them report-only (violations reach
+	// /api/csp-report, nothing is blocked), "enforce" blocks a string at a script sink, "off" sends none.
+	CSP_TRUSTED_TYPES: z.enum(["report", "enforce", "off"]).default("report"),
 	// Optional defaults for `pnpm db:seed admin` (CLI flags override them).
 	ADMIN_EMAIL: z.email().optional(),
 	ADMIN_PASSWORD: z.string().min(12, "Use at least 12 characters for the admin password.").optional(),
@@ -119,6 +122,17 @@ export const serverEnvSchema = {
 		.optional(),
 	/** Bearer token for scheduled jobs (/api/cron/*): Vercel Cron or the Docker image's cron.mjs sends it. Unset: the routes answer 404. */
 	CRON_SECRET: z.string().trim().min(16).optional(),
+	/**
+	 * Gemini's API key from Google AI Studio (decision 0378): the AI features (the portfolio's
+	 * "Ask about my work", Kharcha's receipt reading, Taskline's summary and subtasks). The free
+	 * tier works; Google may use what is sent on it, so private data goes only on a person's click.
+	 * Unset: every AI control is hidden and its functions refuse.
+	 */
+	GEMINI_API_KEY: z.string().trim().min(20, "Use the API key from aistudio.google.com/apikey.").optional(),
+	/** Gemini's host; override only for a proxy or a local stand-in. */
+	GEMINI_API_BASE: z.url().default("https://generativelanguage.googleapis.com"),
+	/** The most AI calls the whole app makes in a day, under the free tier's requests per day. 0: none. */
+	AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(200),
 	/**
 	 * Monetag's push notifications (decision 0301): the service worker served at /sw.js, from the
 	 * `sw.js` Monetag gives for the push zone (`self.options = { domain, zoneId }`). Both or neither;

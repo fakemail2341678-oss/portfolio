@@ -19,8 +19,9 @@ export const CAPTCHA_PATHS = ["/sign-up/email", "/request-password-reset", "/ema
 /**
  * Better Auth endpoints that change how an account signs in, or delete it. An
  * impersonated session can't call them (decision 0134): an admin viewing the
- * app as someone must not take over or delete their account. Entries ending in
- * "/" are prefixes.
+ * app as someone must not take over or delete their account. Adding or removing
+ * a passkey is one (0374); signing in with one is not. Entries ending in "/" are
+ * prefixes.
  */
 export const OWNER_ONLY_PATHS = [
 	"/change-password",
@@ -33,6 +34,9 @@ export const OWNER_ONLY_PATHS = [
 	"/revoke-sessions",
 	"/revoke-other-sessions",
 	"/two-factor/",
+	"/passkey/generate-register-options",
+	"/passkey/verify-registration",
+	"/passkey/delete-passkey",
 ] as const;
 
 const matches = (entries: ReadonlyArray<string>, path: string) =>
@@ -44,7 +48,7 @@ export const isOwnerOnlyPath = (path: string) => matches(OWNER_ONLY_PATHS, path)
 
 /**
  * Better Auth endpoints a guest session can't call (decision 0185): changing the
- * email, name or password, two-factor, linked accounts, other sessions, deletion.
+ * email, name or password, two-factor, passkeys, linked accounts, other sessions, deletion.
  * A guest has no real address and nothing to secure; they sign up to get an account.
  * Two-factor's sign-in steps (`/two-factor/verify-*`, `/two-factor/send-otp`) stay
  * open: they run on the two-factor cookie of someone signing in, never on a guest's

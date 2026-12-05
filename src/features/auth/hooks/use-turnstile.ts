@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef, useState } from "react";
+import { trustedScriptUrl } from "@/lib/trusted-types";
 import { getLocale } from "@/paraglide/runtime";
 
 type TurnstileApi = {
@@ -19,7 +20,7 @@ let scriptLoading: Promise<TurnstileApi> | undefined;
 const loadTurnstile = () => {
 	scriptLoading ??= new Promise<TurnstileApi>((resolve, reject) => {
 		const script = document.createElement("script");
-		script.src = SCRIPT_URL;
+		script.src = trustedScriptUrl(SCRIPT_URL);
 		script.async = true;
 		script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile missing")));
 		script.onerror = () => {

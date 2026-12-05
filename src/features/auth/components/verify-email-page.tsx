@@ -4,6 +4,7 @@ import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { AuthField, FormMessage } from "@/features/auth/components/auth-field";
 import { CheckEmail } from "@/features/auth/components/check-email-card";
+import { PasskeyOfferCard } from "@/features/auth/components/passkey-offer-card";
 import { claimGuestDataQuietly } from "@/features/auth/hooks/use-auth-actions";
 import { field, validateEmail } from "@/features/auth/lib/validation";
 import { m } from "@/paraglide/messages";
@@ -16,7 +17,8 @@ import { localizeHref } from "@/paraglide/runtime";
  * signed in (decision 0354); another one is asked to log in. Public, because the
  * first arrives signed in. A guest who signed up here keeps their data (decision
  * 0186): the anonymous plugin moves it when the link opens in the same browser, and
- * this page asks once more in case that browser had lost the guest's session.
+ * this page asks once more in case that browser had lost the guest's session. Signed in, it
+ * offers a passkey (decision 0374).
  */
 
 const route = getRouteApi("/_public/verify-email");
@@ -86,6 +88,7 @@ export function VerifyEmailPage() {
 							<Link to="/account">{m.auth_continue()}</Link>
 						)}
 					</Button>
+					<PasskeyOfferCard />
 				</>
 			)}
 		</main>

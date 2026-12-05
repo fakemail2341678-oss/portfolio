@@ -1,6 +1,7 @@
 import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { AuditValues } from "@/features/audit/schema";
 import { user } from "./auth";
+import { trigramIndex } from "./columns";
 
 /**
  * The audit log (decision 0132): one row per admin action, written by
@@ -37,5 +38,9 @@ export const auditEvent = pgTable(
 		index("audit_event_recent_idx").on(table.createdAt.desc().nullsFirst(), table.id),
 		index("audit_event_actor_idx").on(table.actorId),
 		index("audit_event_target_idx").on(table.targetType, table.targetId),
+		// The log's search (`textSearch`, decision 0377): every column it reads.
+		trigramIndex("audit_event_target_label_trgm_idx", table.targetLabel),
+		trigramIndex("audit_event_target_id_trgm_idx", table.targetId),
+		trigramIndex("audit_event_request_id_trgm_idx", table.requestId),
 	],
 );

@@ -30,6 +30,7 @@ import { generateKeysBetween } from "@/lib/fractional-index";
 import { addDays, todayInZone } from "@/lib/i18n/date-only";
 import type { Paged } from "@/lib/list/paging";
 import { m } from "@/paraglide/messages";
+import { aiConfigured } from "@/server/ai/client";
 import type { ImageStore } from "@/server/attachments/cloudinary";
 import { notFound, saveVersioned } from "@/server/db/crud";
 import { lockQuota } from "@/server/db/quota";
@@ -139,6 +140,7 @@ export async function taskDetail(
 		watcherIds,
 		time,
 		dependencies,
+		assist: aiConfigured(),
 	};
 }
 

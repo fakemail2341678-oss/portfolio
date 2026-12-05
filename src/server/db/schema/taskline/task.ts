@@ -23,6 +23,7 @@ import type {
 	TaskFieldValues,
 	TaskType,
 } from "../../../../features/taskline/types";
+import { trigramIndex } from "../columns";
 import { tlMilestone } from "./milestone";
 import { tlLabel, tlProject, tlStatus } from "./project";
 import { tlSprint } from "./sprint";
@@ -98,6 +99,8 @@ export const tlTask = pgTable(
 		index("tl_task_parent_idx").on(table.parentId),
 		index("tl_task_workspace_due_idx").on(table.workspaceId, table.dueOn),
 		index("tl_task_search_idx").using("gin", table.search),
+		// A title spelled closely, beside the words of `search` (find and the palette, decision 0377).
+		trigramIndex("tl_task_title_trgm_idx", table.title),
 		index("tl_task_sprint_idx").on(table.sprintId),
 		index("tl_task_milestone_idx").on(table.milestoneId),
 		/** The fields' filters: `?` (has a value) and `@>` (has this value) use it. */

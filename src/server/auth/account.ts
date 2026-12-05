@@ -1,7 +1,8 @@
 import "@tanstack/react-start/server-only";
+import { getAuthenticatorName } from "@better-auth/passkey";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { isPasswordCompromised } from "better-auth/plugins/haveibeenpwned";
-import type { AccountSecurity, AccountSession } from "@/features/auth/schema";
+import { type AccountSecurity, type AccountSession, accountPasskeySchema } from "@/features/auth/schema";
 import { db } from "../db/client";
 import { serverEnv } from "../env";
 import * as rbac from "../rbac/service";
@@ -53,18 +54,33 @@ export const revokeSession = (userId: string, id: string): Promise<void> =>
 		id,
 	);
 
-/** How the caller signs in (password, Google, two-factor). */
+/** How the caller signs in (password, Google, two-factor, passkeys). */
 export async function security(
 	user: { twoFactorEnabled: boolean },
 	twoFactorRequired: boolean,
 ): Promise<AccountSecurity> {
-	const accounts = await auth.api.listUserAccounts({ headers: getRequestHeaders() });
+	const headers = getRequestHeaders();
+	const [accounts, passkeys] = await Promise.all([
+		auth.api.listUserAccounts({ headers }),
+		auth.api.listPasskeys({ headers }),
+	]);
 	const google = accounts.find((account) => account.providerId === "google");
 	return {
 		hasPassword: accounts.some((account) => account.providerId === "credential"),
 		google: { available: authFeatures.google, accountId: google?.id ?? null },
 		twoFactorEnabled: user.twoFactorEnabled,
 		twoFactorRequired,
+		passkeys: [...passkeys]
+			.sort((a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0))
+			.map((passkey) =>
+				accountPasskeySchema.parse({
+					...passkey,
+					name: passkey.name ?? null,
+					synced: passkey.deviceType === "multiDevice",
+					provider: getAuthenticatorName(passkey.aaguid) ?? null,
+					createdAt: passkey.createdAt ?? null,
+				}),
+			),
 	};
 }
 

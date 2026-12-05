@@ -83,7 +83,12 @@ import {
 	restoreKharchaPayment,
 	updateKharchaPayment,
 } from "@/functions/kharcha/payments";
-import { createKharchaDraft, deleteKharchaDraft, getKharchaUploadSettings } from "@/functions/kharcha/receipts";
+import {
+	createKharchaDraft,
+	deleteKharchaDraft,
+	getKharchaReceiptReading,
+	getKharchaUploadSettings,
+} from "@/functions/kharcha/receipts";
 import {
 	createKharchaRecurring,
 	deleteKharchaRecurring,
@@ -230,7 +235,7 @@ export const kharchaPaymentQueryOptions = (userId: string, paymentId: string) =>
 export const kharchaJoinQueryOptions = (token: string) =>
 	queryOptions({ queryKey: kharchaKeys.join(token), queryFn: () => getKharchaInvite({ data: { token } }) });
 
-/** Whether receipts can be uploaded here (Cloudinary is configured). */
+/** Whether receipts can be uploaded here (Cloudinary is configured), and read by the AI (Gemini too, decision 0378). */
 export const kharchaUploadsQueryOptions = () =>
 	queryOptions({
 		queryKey: [...kharchaKeys.all, "uploads"],
@@ -392,6 +397,8 @@ export const kharchaMutations = {
 	createDraft: () => mutationOptions({ mutationFn: (data: CreateDraftInput) => createKharchaDraft({ data }) }),
 	deleteDraft: () =>
 		mutationOptions({ mutationFn: (id: string) => deleteKharchaDraft({ data: { id } }).catch(deletedAlready) }),
+	/** "Read the receipt" (decision 0378): the AI's reading of one receipt, for the dialog to fill. Nothing is saved. */
+	readReceipt: () => mutationOptions({ mutationFn: (id: string) => getKharchaReceiptReading({ data: { id } }) }),
 	updateFriend: () => mutationOptions({ mutationFn: (data: UpdateFriendInput) => updateKharchaFriend({ data }) }),
 	setFriendEmail: () => mutationOptions({ mutationFn: (data: FriendEmailInput) => setKharchaFriendEmail({ data }) }),
 	invite: () => mutationOptions({ mutationFn: (data: InviteInput) => inviteKharchaFriend({ data }) }),

@@ -57,7 +57,7 @@ export async function searchTasks(
 	const empty = { items: [], total: 0, page: input.page, pageSize: SEARCH_PAGE_SIZE, jump };
 	if (!query || !summary) return empty;
 	const byId = new Map(projects.map((project) => [project.id, project]));
-	const { rows, total } = await repo.searchTasks(db, [...byId.keys()], query, {
+	const { rows, total } = await repo.searchTasks(db, [...byId.keys()], input.q, {
 		limit: SEARCH_PAGE_SIZE,
 		offset: (input.page - 1) * SEARCH_PAGE_SIZE,
 	});
@@ -80,7 +80,7 @@ export async function findTasks(services: TasklineServices, input: { q: string }
 		if (exact) exacts.push(found(exact.row, where(exact.project), summary));
 		if (!query) continue;
 		const byId = new Map(projects.map((project) => [project.id, project]));
-		const { rows } = await repo.searchTasks(db, [...byId.keys()], query, { limit: PALETTE_RESULTS, offset: 0 });
+		const { rows } = await repo.searchTasks(db, [...byId.keys()], input.q, { limit: PALETTE_RESULTS, offset: 0 });
 		for (const row of rows) {
 			const project = byId.get(row.projectId);
 			if (project) results.push(found(row, where(project), summary));

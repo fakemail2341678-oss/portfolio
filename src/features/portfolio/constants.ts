@@ -79,3 +79,6 @@ export const MESSAGES_TABLE_ID = "portfolio-messages";
 /** The messages inbox's views: everything not archived, only unread, the archive, or all. */
 export const MESSAGE_STATES_FILTER = ["inbox", "unread", "archived", "all"] as const;
 export type MessageStateFilter = (typeof MESSAGE_STATES_FILTER)[number];
+
+/** The longest question "Ask about my work" takes (decision 0378): the form's limit and the route's. */
+export const ASK_QUESTION_MAX = 500;

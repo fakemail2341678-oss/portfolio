@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (371 entries)</summary>
+<summary>Index (377 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -385,5 +385,11 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0370](10-after-the-plan.md#0370-sentry-1123-posthog-js-1457-and-the-inlang-cli-39): Sentry 11.23, posthog-js 1.457 and the inlang CLI 3.9
 - [0371](10-after-the-plan.md#0371-posthog-node-6-and-a-flag-request-is-never-retried): posthog-node 6, and a flag request is never retried
 - [0372](10-after-the-plan.md#0372-pglite-06-postgres-19-and-jest-dom-8-babel-stays-7): PGlite 0.6 (Postgres 19) and jest-dom 8; Babel stays 7
+- [0373](10-after-the-plan.md#0373-tanstack-db-10s-release-candidate-pinned-exactly): TanStack DB 1.0's release candidate, pinned exactly
+- [0374](10-after-the-plan.md#0374-passkeys-in-the-base-as-a-second-way-in-that-is-two-factors-on-its-own): Passkeys in the base, as a second way in that is two factors on its own
+- [0375](10-after-the-plan.md#0375-trusted-types-report-only-first-with-a-policy-for-each-of-the-apps-sinks): Trusted Types, report-only first, with a policy for each of the app's sinks
+- [0376](10-after-the-plan.md#0376-reacts-viewtransition-waits-for-the-router-navigations-keep-the-routers-view-transitions): React's `<ViewTransition>` waits for the router; navigations keep the router's view transitions
+- [0377](10-after-the-plan.md#0377-typo-tolerant-search-with-pg_trgm-every-word-contained-or-spelled-closely-and-trigram-indexes-where-lists-grow): Typo-tolerant search with pg_trgm: every word contained or spelled closely, and trigram indexes where lists grow
+- [0378](10-after-the-plan.md#0378-ai-with-tanstack-ai-and-google-geminis-free-tier-ask-the-portfolio-read-a-receipt-sum-up-a-task-private-data-only-on-a-click): AI with TanStack AI and Google Gemini's free tier: ask the portfolio, read a receipt, sum up a task; private data only on a click
 
 </details>

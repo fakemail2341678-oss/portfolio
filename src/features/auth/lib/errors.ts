@@ -38,6 +38,16 @@ const byCode: Readonly<Record<string, () => string>> = {
 	// Guest sessions (decision 0185).
 	GUEST_ACCOUNT: m.auth_error_guest,
 	ALREADY_SIGNED_IN: m.auth_error_already_signed_in,
+	// Passkeys (decision 0374). The browser's own answers come first: a prompt closed or timed
+	// out is an abort or, more often, a NotAllowedError, which SimpleWebAuthn passes through.
+	AUTH_CANCELLED: m.auth_error_passkey_cancelled,
+	ERROR_CEREMONY_ABORTED: m.auth_error_passkey_cancelled,
+	ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY: m.auth_error_passkey_cancelled,
+	ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: m.account_passkeys_already_added,
+	PASSKEY_NOT_FOUND: m.auth_error_passkey_unknown,
+	AUTHENTICATION_FAILED: m.auth_error_passkey_failed,
+	CHALLENGE_NOT_FOUND: m.auth_error_passkey_failed,
+	FAILED_TO_VERIFY_REGISTRATION: m.auth_error_passkey_failed,
 };
 
 /** Turnstile refused the request (no token, or a token that didn't verify). */

@@ -485,6 +485,7 @@ export const sampleTaskDetail: TaskDetail = {
 	attachments: [],
 	watching: true,
 	watcherIds: ["m-asha", "m-bikash"],
+	assist: true,
 	estimateMinutes: 360,
 	dependencies: {
 		blockedBy: [

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, CSP_REPORT_GROUP, originOf, reportingEndpoints, STATIC_SECURITY_HEADERS } from "@/lib/http/csp";
+import {
+	buildCsp,
+	buildTrustedTypesReportOnly,
+	CSP_REPORT_GROUP,
+	originOf,
+	reportingEndpoints,
+	STATIC_SECURITY_HEADERS,
+} from "@/lib/http/csp";
+import { TRUSTED_TYPES_POLICIES } from "@/lib/trusted-types";
 
 const directives = (policy: string) =>
 	Object.fromEntries(
@@ -58,6 +66,23 @@ describe("buildCsp", () => {
 		expect(reportingEndpoints("https://app.example/api/csp-report")).toBe(
 			`${CSP_REPORT_GROUP}="https://app.example/api/csp-report"`,
 		);
+	});
+
+	it("enforces Trusted Types only when asked, allowing the app's policies by name (decision 0375)", () => {
+		expect(buildCsp({ nonce: "n" })).not.toMatch(/trusted-types/);
+		const csp = directives(buildCsp({ nonce: "n", trustedTypes: true }));
+		expect(csp["require-trusted-types-for"]).toEqual(["'script'"]);
+		expect(csp["trusted-types"]).toEqual([...TRUSTED_TYPES_POLICIES]);
+		expect(csp["trusted-types"]).not.toContain("'allow-duplicates'");
+		expect(csp["script-src"]).toEqual(["'nonce-n'", "'strict-dynamic'"]);
+	});
+
+	it("tries Trusted Types out in a report-only policy of their own, reported like the rest", () => {
+		const csp = directives(buildTrustedTypesReportOnly("https://app.example/api/csp-report"));
+		expect(Object.keys(csp)).toEqual(["require-trusted-types-for", "trusted-types", "report-uri", "report-to"]);
+		expect(csp["require-trusted-types-for"]).toEqual(["'script'"]);
+		expect(csp["report-uri"]).toEqual(["https://app.example/api/csp-report"]);
+		expect(csp["report-to"]).toEqual([CSP_REPORT_GROUP]);
 	});
 
 	it("upgrades insecure requests only when asked (production)", () => {

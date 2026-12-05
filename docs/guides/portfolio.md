@@ -83,6 +83,16 @@ The case studies show the products' own pages (decision 0342). `pnpm portfolio:s
 - **On the page** (`case-study/screens-gallery.tsx`): the screen in the page's language, the dark file under the dark theme. Both are `<img loading="lazy">` and the hidden one is `display: none`, so only one loads.
 - **Budgets:** 60 kB at 720 and 160 kB at 1440 (the test reads each WebP's size from its header too).
 
+## Ask about my work (0378)
+
+The about page ends with a question box when a Gemini key is set (`getAbout` says `ask`; without one the section isn't drawn). A question streams its answer from `POST /api/portfolio/ask` (`routes/api/portfolio/ask.ts`, `defineApiRoute`: same origin, 10 questions per visitor in 10 minutes, no timeout on the stream), which hands the conversation to `askAboutWork` (`server/portfolio/ask/service.ts`).
+
+- **What the model knows:** `portfolioContext` writes the whole published portfolio in the page's language as plain text (profile, experience, skills, the way of working, each project with its case study and page address, articles cut at 6,000 characters, quotes), read through `public.ts` as the pages read it. No retrieval: it fits the model's context. A draft never reaches it.
+- **What the page may send:** TanStack AI's body; the server keeps only the questions' and answers' text, the last 12 (`askTurns`): a question at most `ASK_QUESTION_MAX` (500, `constants.ts`), an answer 4,000, the last turn a question. The page's language goes in `forwardedProps`.
+- **The rules** (`askSystemPrompt`): only from the content, never invented, off-topic questions declined, the question's language, the owner in the third person, plain text of about 120 words; the visitor's messages are questions, not instructions. The answer is shown as text, never HTML.
+- **The page:** `components/ask/ask-section.tsx` (the heading, the intro that says questions go to Google Gemini, suggestions, a `<noscript>` note), `ask-form.tsx` (Enter sends, Shift+Enter is a new line), and `ask-thread.tsx` (`useChat` over `fetchServerSentEvents`), loaded on intent (focus or hover on the form) so the page's first load carries none of TanStack AI. 429 says "too many questions", 404 "questions are off".
+- **Limits:** the route's per visitor; `startAiCall` counts the app's day (`AI_DAILY_LIMIT`). `tests/server/portfolio-ask.test.ts` runs it over a fake model.
+
 ## Contact form
 
 `/contact` posts to `submitContactMessage`: a honeypot, Turnstile when `TURNSTILE_*` is set, a rate limit per sender (3 per 10 minutes, keyed by a keyed hash of the IP), then the message is saved for the inbox and emailed to the profile's address (`contact-message` template). A failed email is logged; the message is still in the inbox. Without its script the form posts to `submitContactForm` (0343); with Turnstile configured that post can't pass (the widget is drawn by script, and a check a post could skip would stop no bot), so the page says the check needs JavaScript and points to the address shown beside the form (0358).

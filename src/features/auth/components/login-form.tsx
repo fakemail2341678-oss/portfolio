@@ -13,12 +13,14 @@ import {
 } from "../lib/validation";
 import { AuthField, FormMessage } from "./auth-field";
 import { Honeypot, isBot } from "./bot-check-field";
+import { PasskeyButton } from "./passkey-button";
 
 /**
  * Email + password sign-in. Validates locally, then calls Better Auth; failures
  * show a localized message, success calls `onSignedIn` (the route navigates).
  * Accounts with two-factor on get a second step: a code from the authenticator
- * app, or one of the backup codes.
+ * app, or one of the backup codes. Under the form, signing in with a passkey
+ * instead (decision 0374).
  */
 export function LoginForm({ onSignedIn }: { onSignedIn: () => Promise<void> | void }) {
 	const [errors, setErrors] = useState<FieldErrors<"email" | "password">>({});
@@ -53,21 +55,24 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => Promise<void> | vo
 	if (secondStep) return <TwoFactorStep onSignedIn={onSignedIn} onRestart={() => setSecondStep(false)} />;
 
 	return (
-		<form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-4" data-testid="login-form">
-			{formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
-			<AuthField name="email" type="email" autoComplete="email" label={m.auth_email_label()} error={errors.email} />
-			<AuthField
-				name="password"
-				type="password"
-				autoComplete="current-password"
-				label={m.auth_password_label()}
-				error={errors.password}
-			/>
-			<Honeypot />
-			<Button type="submit" disabled={pending}>
-				{pending ? m.auth_submitting() : m.auth_submit_login()}
-			</Button>
-		</form>
+		<div className="flex flex-col gap-4">
+			<form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-4" data-testid="login-form">
+				{formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
+				<AuthField name="email" type="email" autoComplete="email" label={m.auth_email_label()} error={errors.email} />
+				<AuthField
+					name="password"
+					type="password"
+					autoComplete="current-password"
+					label={m.auth_password_label()}
+					error={errors.password}
+				/>
+				<Honeypot />
+				<Button type="submit" disabled={pending}>
+					{pending ? m.auth_submitting() : m.auth_submit_login()}
+				</Button>
+			</form>
+			<PasskeyButton onSignedIn={onSignedIn} />
+		</div>
 	);
 }
 

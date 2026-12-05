@@ -1,3 +1,5 @@
+import { getSchema } from "@tiptap/core";
+import { DOMParser as DocumentParser, type Schema } from "@tiptap/pm/model";
 import { EditorContent, Extension, type Editor as TiptapEditor, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
@@ -19,6 +21,7 @@ import { richTextClass } from "@/components/rich-text-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { parseInertHtml } from "@/lib/trusted-types";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { useFieldContext } from "../contexts";
@@ -47,6 +50,13 @@ const EXTENSIONS = [
 		}),
 	}),
 ];
+
+/**
+ * The editor's document from the field's HTML. Given the string, Tiptap would parse it with
+ * DOMParser, a Trusted Types sink that refuses a string: the inert-html policy parses it here (decision 0375).
+ */
+const toDocument = (html: string, schema: Schema) =>
+	DocumentParser.fromSchema(schema).parse(parseInertHtml(html)).toJSON();
 
 type Action = {
 	key: string;
@@ -327,13 +337,14 @@ export default function RichTextEditor({ id, labelId, describedBy, invalid, ment
 	const [extensions] = useState(() =>
 		mentions ? [...EXTENSIONS, mentionExtension(() => people.current ?? [])] : EXTENSIONS,
 	);
+	const [initial] = useState(() => toDocument(value, getSchema(extensions)));
 
 	const editor = useEditor({
 		// Required for SSR setups: never create the editor during render.
 		immediatelyRender: false,
 		extensions,
 		// Only read when the editor is created; later changes go through the resync effect below.
-		content: value,
+		content: initial,
 		// Without deps, useEditor re-applies these options on every render, so the
 		// aria attributes on the contenteditable follow the validation state.
 		editorProps: {
@@ -355,7 +366,7 @@ export default function RichTextEditor({ id, labelId, describedBy, invalid, ment
 	useEffect(() => {
 		if (!editor) return;
 		const current = editor.isEmpty ? "" : editor.getHTML();
-		if (current !== value) editor.commands.setContent(value, { emitUpdate: false });
+		if (current !== value) editor.commands.setContent(toDocument(value, editor.schema), { emitUpdate: false });
 	}, [editor, value]);
 
 	return (

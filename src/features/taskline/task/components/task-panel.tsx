@@ -55,7 +55,9 @@ import {
 import { useLiveTask, useSubtaskCreate, useTaskSave, useTaskTrash, useTaskWrites } from "../hooks/use-task-writes";
 import { activityItems } from "./activity-row";
 import { Comments, TaskFiles, WatchButton } from "./conversation-thread";
+import { SubtaskIdeasList } from "./subtask-ideas-list";
 import { LabelChip, StatusName } from "./task-badge";
+import { TaskSummaryPanel } from "./task-summary-panel";
 
 /**
  * A task, the same in the sheet over a view and on its own page: the
@@ -196,7 +198,8 @@ export function TaskPanel({ task: given, project, userId, ws, variant, onTrashed
 								<TaskTime task={task} userId={userId} ws={ws} me={me} project={project.project} heading={Heading} />
 							</TabsContent>
 						) : null}
-						<TabsContent value="activity" className="pt-2" data-testid="task-activity">
+						<TabsContent value="activity" className="flex flex-col gap-4 pt-2" data-testid="task-activity">
+							{task.assist && !task.deletedAt ? <TaskSummaryPanel ws={ws} taskRef={task.ref} /> : null}
 							<Timeline now={now} items={activityItems(task.activity, project)} />
 						</TabsContent>
 					</Tabs>
@@ -678,6 +681,7 @@ function Subtasks({
 					</Button>
 				</form>
 			) : null}
+			{editable && task.assist ? <SubtaskIdeasList ws={ws} taskRef={task.ref} onAdd={create} /> : null}
 		</section>
 	);
 }

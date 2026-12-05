@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { index, numeric, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { TEST_CRUD_STATUSES } from "../../../features/test-crud/constants";
 import { user } from "./auth";
+import { trigramIndex } from "./columns";
 
 export const testCrudStatus = pgEnum("test_crud_status", TEST_CRUD_STATUSES);
 
@@ -35,5 +36,9 @@ export const testCrud = pgTable(
 		// List filters: tags (any of, `&&`) and price range.
 		index("test_crud_tags_idx").using("gin", table.tags),
 		index("test_crud_price_idx").on(table.price),
+		// The list's search (`textSearch`, decision 0377): every column it reads.
+		trigramIndex("test_crud_title_trgm_idx", table.title),
+		trigramIndex("test_crud_slug_trgm_idx", table.slug),
+		trigramIndex("test_crud_summary_trgm_idx", table.summary),
 	],
 );

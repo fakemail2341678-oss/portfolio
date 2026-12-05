@@ -22,7 +22,7 @@ import {
 import type { CaseStudyBlockRecord, MetricRecord } from "../../../features/portfolio/schema";
 import { attachment } from "./attachments";
 import { user } from "./auth";
-import { EMPTY_LOCALIZED, type LocalizedJson, localizedText } from "./columns";
+import { EMPTY_LOCALIZED, type LocalizedJson, localizedText, trigramIndex } from "./columns";
 
 /**
  * The portfolio's content (decision 0176), edited under /admin/portfolio and
@@ -130,6 +130,12 @@ export const portfolioPost = pgTable(
 		/** Sanitized rich-text HTML per language (sanitizeRichText), never stored raw. */
 		body: localizedText().notNull(),
 		tags: text().array().notNull().default(sql`'{}'::text[]`),
+		/**
+		 * The tags as one text, what the admin's search reads (decision 0377). `array_words` is `array_to_string`
+		 * declared immutable (migration 0069): a generated column and an index take only an immutable
+		 * expression, and `array_to_string` is stable, since it formats any element type.
+		 */
+		tagsText: text().generatedAlwaysAs(sql`array_words(tags)`),
 		coverId: media(),
 		status: portfolioStatus().notNull().default("draft"),
 		publishedAt: timestamp({ withTimezone: true }),
@@ -144,6 +150,11 @@ export const portfolioPost = pgTable(
 			sql`(coalesce(${table.publishedAt}, 'infinity'::timestamptz)) desc nulls first`,
 			table.id,
 		),
+		// The admin's search (`textSearch`, decision 0377): every column it reads.
+		trigramIndex("portfolio_post_title_en_trgm_idx", sql`${table.title}->>'en'`),
+		trigramIndex("portfolio_post_title_ne_trgm_idx", sql`${table.title}->>'ne'`),
+		trigramIndex("portfolio_post_slug_trgm_idx", table.slug),
+		trigramIndex("portfolio_post_tags_trgm_idx", table.tagsText),
 	],
 );
 
@@ -207,7 +218,13 @@ export const portfolioContactMessage = pgTable(
 	},
 	// The inbox's page order (`created_at desc, id`), in and out of the archive: `archived_at is null`
 	// can't lead an index that orders a page, so it is a filter on this one (decision 0303).
-	(table) => [index("portfolio_contact_message_recent_idx").on(table.createdAt.desc().nullsFirst(), table.id)],
+	(table) => [
+		index("portfolio_contact_message_recent_idx").on(table.createdAt.desc().nullsFirst(), table.id),
+		// The inbox's search (`textSearch`, decision 0377): every column it reads.
+		trigramIndex("portfolio_contact_message_name_trgm_idx", table.name),
+		trigramIndex("portfolio_contact_message_email_trgm_idx", table.email),
+		trigramIndex("portfolio_contact_message_message_trgm_idx", table.message),
+	],
 );
 
 export type PortfolioProfileRow = typeof portfolioProfile.$inferSelect;

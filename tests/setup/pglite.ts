@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import type { TestProject } from "vitest/node";
+import { newPglite } from "../../scripts/lib/pglite.ts";
 
 /**
  * Global setup of the unit project: one migrated PGlite data directory for the
@@ -47,7 +47,7 @@ const snapshotHash = () => {
 export default async function setup(project: TestProject) {
 	const snapshot = join(CACHE_DIR, `migrated-${snapshotHash()}.tar.gz`);
 	if (!existsSync(snapshot)) {
-		const client = new PGlite();
+		const client = newPglite();
 		await migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS });
 		const dump = await client.dumpDataDir("gzip");
 		await client.close();

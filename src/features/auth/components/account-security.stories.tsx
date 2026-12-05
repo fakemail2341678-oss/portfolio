@@ -4,10 +4,11 @@ import { setMyPassword } from "@/functions/auth";
 import { authClient } from "@/lib/auth-client";
 import { m } from "@/paraglide/messages";
 import { AccountDataSection } from "./account-data-section";
+import { PasskeysSection } from "./passkeys-section";
 import { SignInMethodsSection } from "./sign-in-methods-section";
 import { TwoFactorSection } from "./two-factor-section";
 
-/** The account page's security sections: two-factor, sign-in methods, and your data. */
+/** The account page's security sections: two-factor, sign-in methods, passkeys, and your data. */
 const meta = {
 	title: "Auth/Account security",
 	component: TwoFactorSection,
@@ -64,6 +65,7 @@ export const GoogleOnly: Story = {
 				google: { available: true, accountId: "acc-google" },
 				twoFactorEnabled: false,
 				twoFactorRequired: false,
+				passkeys: [],
 			}}
 		/>
 	),
@@ -85,12 +87,53 @@ export const PasswordAndGoogle: Story = {
 				google: { available: true, accountId: "acc-google" },
 				twoFactorEnabled: true,
 				twoFactorRequired: false,
+				passkeys: [],
 			}}
 		/>
 	),
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: m.account_methods_google_unlink() }));
 		await expect(authClient.unlinkAccount).toHaveBeenCalledWith({ accountId: "acc-google" });
+	},
+};
+
+/** No passkey yet: one added under the name typed in, then the list reloads. */
+export const PasskeysNone: Story = {
+	render: () => <PasskeysSection passkeys={[]} />,
+	play: async ({ canvas, userEvent }) => {
+		await expect(canvas.getByText(m.account_passkeys_none())).toBeVisible();
+		await userEvent.type(canvas.getByLabelText(m.account_passkeys_name_label()), "Work laptop");
+		await userEvent.click(canvas.getByRole("button", { name: m.account_passkeys_add() }));
+		await waitFor(() => expect(authClient.passkey.addPasskey).toHaveBeenCalledWith({ name: "Work laptop" }));
+		await expect(await canvas.findByText(m.account_passkeys_added())).toBeVisible();
+	},
+};
+
+/** Two passkeys, one synced and named, one on a security key; removing one by its own button. */
+export const PasskeysListed: Story = {
+	render: () => (
+		<PasskeysSection
+			passkeys={[
+				{ id: "pk-1", name: "Phone", synced: true, provider: null, createdAt: "2026-11-01T09:00:00.000Z" },
+				{ id: "pk-2", name: null, synced: false, provider: "Windows Hello", createdAt: "2026-11-20T09:00:00.000Z" },
+			]}
+		/>
+	),
+	play: async ({ canvas, userEvent }) => {
+		await expect(canvas.getByTestId("passkey-list")).toHaveTextContent("Windows Hello");
+		await userEvent.click(canvas.getByRole("button", { name: m.account_passkeys_remove_label({ name: "Phone" }) }));
+		await waitFor(() => expect(authClient.passkey.deletePasskey).toHaveBeenCalledWith({ id: "pk-1" }));
+		await expect(await canvas.findByText(m.account_passkeys_removed())).toBeVisible();
+	},
+};
+
+/** The browser's prompt closed (the mock's "Cancelled"): the localized message, no reload. */
+export const PasskeyCancelled: Story = {
+	render: () => <PasskeysSection passkeys={[]} />,
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.type(canvas.getByLabelText(m.account_passkeys_name_label()), "Cancelled");
+		await userEvent.click(canvas.getByRole("button", { name: m.account_passkeys_add() }));
+		await expect(await canvas.findByText(m.auth_error_passkey_cancelled())).toBeVisible();
 	},
 };
 

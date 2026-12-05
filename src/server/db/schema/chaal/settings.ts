@@ -19,7 +19,7 @@ import type { PuzzleLimits } from "@/features/chaal/puzzles/lib/limits";
 import type { ChaalDefaults } from "@/features/chaal/settings/lib/preferences";
 import type { WatchLimits } from "@/features/chaal/watch/lib/limits";
 import { user } from "../auth";
-import { localizedText } from "../columns";
+import { localizedText, trigramIndex } from "../columns";
 
 /**
  * Chaal's controls (decision 0254): one settings row, read at most every 5 s per
@@ -108,5 +108,8 @@ export const chBlock = pgTable(
 		uniqueIndex("ch_block_lichess_unique").on(table.lichessId),
 		/** The admin's blocks in pages of `created_at desc, id` (decision 0303). */
 		index("ch_block_recent_idx").on(table.createdAt.desc().nullsFirst(), table.id),
+		// The admin's search (`textSearch`, decision 0377): the reason and the Lichess id.
+		trigramIndex("ch_block_reason_trgm_idx", table.reason),
+		trigramIndex("ch_block_lichess_id_trgm_idx", table.lichessId),
 	],
 );

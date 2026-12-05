@@ -1,7 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/server/db/types";
-import { prefixQuery, searchTasks } from "@/server/taskline/search/repository"; // @taskline
+import { searchTasks } from "@/server/taskline/search/repository"; // @taskline
 import { DEMO_SEEDS } from "../../scripts/seed/index.ts";
 import { runSeed, type SeedQuery } from "../../scripts/seed/kit.ts";
 import { LISTS } from "../utils/db-lists";
@@ -11,9 +11,9 @@ import { createTestDb } from "../utils/test-db";
  * `pnpm db:explain` (decision 0303): every list's and search's SQL, run with EXPLAIN ANALYZE on the
  * volume seed. A query fails when it takes longer than its time budget, or when it is a page (it has
  * a LIMIT) and reads a big table from end to end (a sequential scan) that `SCANS` doesn't allow with
- * a reason: the index it needs is missing. A total or a sum reads the rows it counts, and a
- * contains-search (`ilike '%…%'`, the lists' `q`) reads every row, so neither is a page's problem;
- * their times are still budgeted. `pnpm test` runs it on 2,000 rows a list and checks the plans;
+ * a reason: the index it needs is missing. A total or a sum reads the rows it counts, and a search
+ * (the lists' `q`) may read every row, so neither is a page's problem; their times are still
+ * budgeted, and a typo search over 100 ms is a list missing its trigram indexes (decision 0377). `pnpm test` runs it on 2,000 rows a list and checks the plans;
  * `pnpm db:explain` runs it on 20,000, checks the times too and prints every query's time.
  */
 const SIZE = Number(process.env.DB_EXPLAIN_SIZE ?? 2_000);
@@ -54,6 +54,8 @@ describe(`the lists' and searches' plans on ${SIZE.toLocaleString("en")} rows a 
 	const cases: Case[] = [
 		...LISTS.map((list) => ({ name: list.name, run: (db: Db) => list.run(db, 50) })),
 		...LISTS.map((list) => ({ name: `${list.name} search`, run: (db: Db) => list.run(db, 50, "volume 12") })),
+		// A misspelt word no row holds (decision 0377): every row is measured for similarity unless an index narrows them.
+		...LISTS.map((list) => ({ name: `${list.name} typo search`, run: (db: Db) => list.run(db, 50, "Kathmndu") })),
 	];
 
 	beforeAll(async () => {
@@ -64,7 +66,9 @@ describe(`the lists' and searches' plans on ${SIZE.toLocaleString("en")} rows a 
 		};
 		const passwordHash = await hashPassword("explain-password-123");
 		for (const seed of DEMO_SEEDS) await runSeed(seed, { query, passwordHash }, { volume: SIZE });
-		await testDb.client.exec("analyze");
+		// A vacuum too, as autovacuum would: rows written after a GIN index was made wait in its pending
+		// list until one, and the planner, costing that list, reads the table instead (decision 0377).
+		await testDb.client.exec("vacuum analyze");
 		const { rows } = await testDb.client.query<{ name: string }>(
 			"select relname as name from pg_stat_user_tables where n_live_tup >= $1",
 			[SIZE / 2],
@@ -75,7 +79,11 @@ describe(`the lists' and searches' plans on ${SIZE.toLocaleString("en")} rows a 
 		const projectId = project.rows[0]?.id ?? "";
 		cases.push({
 			name: "taskline task search",
-			run: (db) => searchTasks(db, [projectId], prefixQuery("volume 12") ?? "", { limit: 20, offset: 0 }),
+			run: (db) => searchTasks(db, [projectId], "volume 12", { limit: 20, offset: 0 }),
+		});
+		cases.push({
+			name: "taskline task typo search",
+			run: (db) => searchTasks(db, [projectId], "Kathmndu", { limit: 20, offset: 0 }),
 		});
 		// taskline:end
 	}, 300_000);

@@ -30,15 +30,47 @@ import type { Db } from "./types";
 /** Escapes LIKE wildcards so a search for "100%" means the literal text. */
 export const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 
+/** The words of a search: split at spaces, at most 8 (a pasted paragraph is not a search). */
+export const searchWords = (q: string) => q.trim().split(/\s+/u).filter(Boolean).slice(0, 8);
+
 /**
- * Case-insensitive "contains" over any of `columns`; undefined (no filter) for an
- * empty search. A column can be an expression too: one language of a localized
- * jsonb column (`sql`${table.title}->>'en'``).
+ * Words shorter than this are only ever contained: a word of three characters or fewer reaches the
+ * similarity threshold only when it is spelled exactly, which "contains" finds anyway.
+ */
+const CLOSE_SPELLING_MIN = 4;
+
+/** Whether `closeSpelling` can find anything for `word` that "contains" doesn't (`CLOSE_SPELLING_MIN`). */
+export const canBeMisspelled = (word: string) => [...word].length >= CLOSE_SPELLING_MIN;
+
+/**
+ * `word` as a close spelling of a word of `column` (pg_trgm's strict word similarity, at its
+ * threshold of 0.5): "Kathmndu" finds "Kathmandu". A typo counts in a word of about six letters
+ * or more; a shorter one has to be spelled out. One word at a time: a query's best-matching
+ * stretch can be one of its words, so "kathmandu 2024" as a whole would find every row naming
+ * Kathmandu. A GIN index with `gin_trgm_ops` on the column serves it and a "contains" alike
+ * (decision 0377). The column goes in parentheses: `<<%` and `->>` bind alike, so
+ * `word <<% title ->> 'en'` would read the match's `'en'`.
+ */
+export const closeSpelling = (word: string, column: AnyColumn | SQL): SQL => sql`${word} <<% (${column})`;
+
+/**
+ * Every word of `q` (`searchWords`) in any of `columns`, contained case-insensitively or, from
+ * four characters, spelled closely (`closeSpelling`); undefined (no filter) for an empty search.
+ * A column can be an expression too: one language of a localized jsonb column
+ * (`sql`${table.title}->>'en'``). Every "contains" comes before the first close spelling, so a row
+ * that contains the word is never measured for similarity, the costly check.
  */
 export function textSearch(q: string, columns: ReadonlyArray<AnyColumn | SQL>): SQL | undefined {
-	if (!q || columns.length === 0) return undefined;
-	const pattern = likePattern(q);
-	return or(...columns.map((column) => ilike(column, pattern)));
+	const words = searchWords(q);
+	if (words.length === 0 || columns.length === 0) return undefined;
+	return and(
+		...words.map((word) =>
+			or(
+				...columns.map((column) => ilike(column, likePattern(word))),
+				...(canBeMisspelled(word) ? columns.map((column) => closeSpelling(word, column)) : []),
+			),
+		),
+	);
 }
 
 /** AND of the given filters, skipping the absent ones; undefined when there are none. */

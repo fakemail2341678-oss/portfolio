@@ -65,6 +65,7 @@ import { Route as SiteJournalSlugRouteImport } from './routes/_site/journal/$slu
 import { Route as SiteWorkIndexRouteImport } from './routes/_site/work/index'
 import { Route as SiteWorkSlugRouteImport } from './routes/_site/work/$slug'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
+import { Route as ApiPortfolioAskRouteImport } from './routes/api/portfolio/ask'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as DevExamplesIndexRouteImport } from './routes/dev/examples/index'
 import { Route as DevExamplesAnalyticsRouteImport } from './routes/dev/examples/analytics'
@@ -543,6 +544,11 @@ const SiteWorkSlugRoute = SiteWorkSlugRouteImport.update({
 const ApiAccountExportRoute = ApiAccountExportRouteImport.update({
   id: '/api/account/export',
   path: '/api/account/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPortfolioAskRoute = ApiPortfolioAskRouteImport.update({
+  id: '/api/portfolio/ask',
+  path: '/api/portfolio/ask',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -1763,6 +1769,7 @@ export interface FileRoutesByFullPath {
   '/journal/$slug': typeof SiteJournalSlugRoute
   '/work/$slug': typeof SiteWorkSlugRoute
   '/api/account/export': typeof ApiAccountExportRoute
+  '/api/portfolio/ask': typeof ApiPortfolioAskRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/dev/examples/analytics': typeof DevExamplesAnalyticsRoute
   '/dev/examples/attachments': typeof DevExamplesAttachmentsRoute
@@ -2006,6 +2013,7 @@ export interface FileRoutesByTo {
   '/journal/$slug': typeof SiteJournalSlugRoute
   '/work/$slug': typeof SiteWorkSlugRoute
   '/api/account/export': typeof ApiAccountExportRoute
+  '/api/portfolio/ask': typeof ApiPortfolioAskRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/dev/examples/analytics': typeof DevExamplesAnalyticsRoute
   '/dev/examples/attachments': typeof DevExamplesAttachmentsRoute
@@ -2260,6 +2268,7 @@ export interface FileRoutesById {
   '/_site/journal/$slug': typeof SiteJournalSlugRoute
   '/_site/work/$slug': typeof SiteWorkSlugRoute
   '/api/account/export': typeof ApiAccountExportRoute
+  '/api/portfolio/ask': typeof ApiPortfolioAskRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/dev/examples/analytics': typeof DevExamplesAnalyticsRoute
   '/dev/examples/attachments': typeof DevExamplesAttachmentsRoute
@@ -2519,6 +2528,7 @@ export interface FileRouteTypes {
     | '/journal/$slug'
     | '/work/$slug'
     | '/api/account/export'
+    | '/api/portfolio/ask'
     | '/api/auth/$'
     | '/dev/examples/analytics'
     | '/dev/examples/attachments'
@@ -2762,6 +2772,7 @@ export interface FileRouteTypes {
     | '/journal/$slug'
     | '/work/$slug'
     | '/api/account/export'
+    | '/api/portfolio/ask'
     | '/api/auth/$'
     | '/dev/examples/analytics'
     | '/dev/examples/attachments'
@@ -3015,6 +3026,7 @@ export interface FileRouteTypes {
     | '/_site/journal/$slug'
     | '/_site/work/$slug'
     | '/api/account/export'
+    | '/api/portfolio/ask'
     | '/api/auth/$'
     | '/dev/examples/analytics'
     | '/dev/examples/attachments'
@@ -3249,6 +3261,7 @@ export interface RootRouteChildren {
   FSlugRoute: typeof FSlugRoute
   LSlugRoute: typeof LSlugRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
+  ApiPortfolioAskRoute: typeof ApiPortfolioAskRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -3644,6 +3657,13 @@ declare module '@tanstack/react-router' {
       path: '/api/account/export'
       fullPath: '/api/account/export'
       preLoaderRoute: typeof ApiAccountExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/portfolio/ask': {
+      id: '/api/portfolio/ask'
+      path: '/api/portfolio/ask'
+      fullPath: '/api/portfolio/ask'
+      preLoaderRoute: typeof ApiPortfolioAskRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -6071,6 +6091,7 @@ const rootRouteChildren: RootRouteChildren = {
   FSlugRoute: FSlugRoute,
   LSlugRoute: LSlugRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
+  ApiPortfolioAskRoute: ApiPortfolioAskRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

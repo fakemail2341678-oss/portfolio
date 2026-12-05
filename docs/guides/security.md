@@ -36,6 +36,10 @@ What the app guards, from whom, and where. Each line names the place that holds 
   - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog (its host and its assets host) and Cloudinary when they're configured;
   - `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`;
   - `report-uri` and `report-to` pointing at `/api/csp-report` (with a `Reporting-Endpoints` header).
+- **Trusted Types (0375):** `require-trusted-types-for 'script'`, so a string can't reach a DOM sink that runs script (`innerHTML`, `DOMParser`, a script's `src`, `new Worker()`). `CSP_TRUSTED_TYPES` says how: `report` (default, a `Content-Security-Policy-Report-Only` header), `enforce`, or `off`. Not on Marquee's ad pages when ads are configured.
+  - **A sink in the app's code goes through `src/lib/trusted-types.ts`:** `trustedSafeHtml(safe)` for sanitized rich text, `parseInertHtml(html)` to read HTML without showing it, `trustedScriptUrl(url)` for a script's or a worker's URL. A new kind of sink gets a new policy there, its name in `TRUSTED_TYPES_POLICIES` and a line in the decision; never a pass-through.
+  - **Library code meets the `default` policy** (`src/client.tsx`): HTML without `<` and React's `<script></script>`, script URLs from this origin and PostHog's hosts, no script text. It never throws (an exception reaches the sink even report-only).
+  - **The e2e suite fails on a report-only violation** like any other: a flow that reaches a sink with a string shows it before production does.
 - **Violation reports (0139):** `/api/csp-report` takes both report formats, strips query strings, drops extension noise, allows 10 reports a minute per IP and 100 per server instance, and turns each one into a `warn` log line and a Sentry warning grouped by directive and blocked resource. A new third-party origin that shows up there needs adding to `buildCsp`'s options, not a looser policy.
 - **Dev has no CSP,** because Vite and the devtools inject inline scripts. Check CSP on a production build.
 - **Zod** probes `eval` when a schema is created, so the app imports `"zod"`, which resolves to `src/lib/zod.ts` (jitless). Never import `zod/v4` in app code (0086).
@@ -73,13 +77,14 @@ What the app guards, from whom, and where. Each line names the place that holds 
 - **Two-factor (0126):** TOTP with backup codes (Better Auth `twoFactor`), turned on from the account page; the login form asks for the code after the password. `AUTH_REQUIRE_ADMIN_2FA=true` (default off) holds back every admin permission until it's on: the session comes back with `permissions: []` and `twoFactorRequired`, so every `requirePermission` refuses and `/admin` redirects to the account page. Email-code sign-in is refused for accounts with two-factor on (`src/server/auth/hooks.ts`), and the code plugin's other endpoints are off (`DISABLED_EMAIL_CODE_PATHS`, 0354); Google sign-in relies on Google's own second factor.
 - **Breached passwords (0127):** sign-up, reset, change and set-password refuse passwords found in Have I Been Pwned (only 5 hash characters leave the server). `AUTH_BREACHED_PASSWORD_CHECK=false` turns it off (the e2e harness does).
 - **Bot protection (0128):** with `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` set, register, forgot-password and sign-in-code need a Turnstile token (`CAPTCHA_PATHS`, `src/server/auth/policy.ts`) and the CSP allows Cloudflare's challenge frame. Every auth form has a honeypot field (`hooks/use-turnstile.ts`).
+- **Passkeys (0374):** "Sign in with a passkey" under every sign-in page's password form, a Passkeys section on the account page (list, add, remove) and an offer on `/verify-email` after sign-up (`@better-auth/passkey`, the `passkey` table). A passkey sign-in skips the TOTP step, so the plugin requires user verification (the device and its unlock) and resident keys (no address first). Adding and removing are owner-only paths (no impersonated session, no guest), adding needs a sign-in from the last day, and each emails a `security-notice`; listing and renaming are off over HTTP (`DISABLED_PASSKEY_PATHS`). The relying party is `BETTER_AUTH_URL`'s host, so a passkey made on a preview address doesn't open production. `AUTH_REQUIRE_ADMIN_2FA` still asks admins for TOTP. A passkey isn't an `account` row: it doesn't count as the last way in.
 - **Account lifecycle (0129, 0130):** deleting an account always takes an emailed link to `/account/delete`; the last active admin can't be deleted; unsaved uploads are queued for cleanup. `GET /api/account/export` returns the user's own data (never hashes, tokens or 2FA secrets). Users can add a password, link and unlink Google, but never remove their last way in. Each change to how someone signs in emails a `security-notice`.
-- **Rate limits for each endpoint** are in `src/server/auth/auth.ts` (`customRules`): two-factor 10 a minute, account deletion 3, linking and unlinking 5, guest sign-in 30 an hour per address (`GUEST_SIGN_INS_PER_HOUR`, unlimited in dev builds; 0201).
+- **Rate limits for each endpoint** are in `src/server/auth/auth.ts` (`customRules`): two-factor 10 a minute, passkeys 10 (0374), account deletion 3, linking and unlinking 5, guest sign-in 30 an hour per address (`GUEST_SIGN_INS_PER_HOUR`, unlimited in dev builds; 0201).
 - **Guest sessions (0185, 0186):** visitors try the apps as guests (Better Auth's `anonymous` plugin). A guest holds no permissions, `requireUser` refuses them (the apps use `requireAppsUser`), Better Auth refuses them every account change (`GUEST_REFUSED_PATHS`), no email goes to their `.invalid` address, analytics never identifies them, and they never publish anything public. Signing up or in moves their data to the account (`onLinkAccount`, then the signed `guest_claim` cookie); the daily cleanup deletes them after 7 days. See [apps.md](apps.md).
 
-## Recipes: last login method, passkeys
+## Recipe: last login method
 
-Not in the base (0131). Both are Better Auth plugins; add them to `src/server/auth/auth.ts` before `tanstackStartCookies()`, which stays last.
+Not in the base (0131). A Better Auth plugin; add it to `src/server/auth/auth.ts` before `tanstackStartCookies()`, which stays last.
 
 **Last login method** ("you last used Google" on the login page):
 
@@ -98,35 +103,16 @@ const last = authClient.getLastUsedLoginMethod();
 
 It's a cookie by default, so read it in an effect (the server-rendered page can't know it) and show a small badge that doesn't move the layout. `lastLoginMethod({ storeInDatabase: true })` keeps it on the user row instead: run `pnpm auth:schema` and `pnpm db:generate` for the new column.
 
-**Passkeys** (WebAuthn):
-
-```ts
-// pnpm add @better-auth/passkey
-// src/server/auth/auth.ts
-import { passkey } from "@better-auth/passkey";
-plugins: [/* … */ passkey({ rpID: new URL(serverEnv.BETTER_AUTH_URL).hostname, rpName: clientEnv.VITE_APP_TITLE }), tanstackStartCookies()],
-
-// src/lib/auth-client.ts
-import { passkeyClient } from "@better-auth/passkey/client";
-plugins: [/* … */ passkeyClient()],
-
-// account page: register one for the signed-in user
-await authClient.passkey.addPasskey({ name: "This device" });
-// login page
-await authClient.signIn.passkey();
-```
-
-Then `pnpm auth:schema` + `pnpm db:generate` (a `passkey` table), messages in both languages, rate limits for `/passkey/*`, and a decision on how passkeys relate to two-factor: a passkey sign-in doesn't go through the TOTP step, which is fine (a passkey is already two factors: the device and its unlock) but should be written down, together with whether a passkey counts as a "way in" when unlinking Google. `rpID` must be the site's domain, so passkeys made on a preview URL don't work in production.
-
 ## Content
 
-- **Rich text:** sanitized on the server before storing and again before sending (`sanitizeRichText`). Pages render it only through `RichTextContent`, which accepts only the sanitizer's `SafeHtml` type.
+- **Rich text:** sanitized on the server before storing and again before sending (`sanitizeRichText`). Pages render it only through `RichTextContent`, which accepts only the sanitizer's `SafeHtml` type and hands it to React as TrustedHTML. The editor reads its value through `parseInertHtml`, never Tiptap's string parser (0375).
 - **Images:**
   - **Uploads:** they go to Cloudinary with a signature the server makes. The signature fixes where the file goes and which formats are allowed.
   - **Verification:** the server checks each asset's format and size through Cloudinary's Admin API before recording it.
   - **Linking:** only your own pending uploads can be linked to a record ([attachments.md](attachments.md)).
 - **What is public:** a guest's or a banned account's forms, shared notes and short links answer "not found" (`mayPublish`, 0355). Publishing, from a list or by a save, takes the feature's publish permission (`test-crud:publish`, `portfolio:publish`).
 - **JSON-LD** is escaped (`<`, `>` and `&`), so content can't close the script tag.
+- **AI (0378):** with `GEMINI_API_KEY`, text and pictures go to Google Gemini's free tier, whose terms let Google use them. The portfolio sends only published content and the visitor's question; Kharcha's receipt and Taskline's task go only when their owner presses the button, whose note names Google Gemini. Each call resolves access first, then a per-caller limit and the app's `AI_DAILY_LIMIT`. The prompts treat the data as data, the model has no tools, and its answer is shown as text or fills fields the person checks before saving.
 - **Forms** handled in JavaScript use `method="post"`, so a submit before hydration never puts values (passwords) in the URL (0104).
 
 ## Secrets
@@ -159,4 +145,5 @@ Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don'
 - **A return path is resolved before it is checked** (0355): `sameSitePath` first, then any prefix test on its result; an encoded `%2e%2e` climbs out of a prefix checked on the raw text.
 - **A public row joins its owner's `user` row** and asks `mayPublish` (0355), or a banned account keeps publishing.
 - **CSP reports** go to `/api/csp-report` (0139). A violation in Sentry means a missing origin in `buildCsp`'s options or a real injection; never loosen `script-src` to silence it.
+- **A Trusted Types report** (`require-trusted-types-for`) names the sink as what was blocked; the value's text is dropped (0375). Find the code that writes a string there and give it a policy in `src/lib/trusted-types.ts`; never widen the default policy to a pass-through.
 - **Zod and the CSP:** Zod 4 probes eval when a `z.object` is created. Always import `"zod"` (aliased), never `zod/v4` in app code (0086).

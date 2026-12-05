@@ -26,12 +26,13 @@ import { accountSecurityQueryOptions, accountSessionsQueryOptions, authKeys } fr
 import { AccountDataSection } from "./account-data-section";
 import { AccountSection as Section, type Status } from "./account-section";
 import { AuthField, FormMessage } from "./auth-field";
+import { PasskeysSection } from "./passkeys-section";
 import { SignInMethodsSection } from "./sign-in-methods-section";
 import { TwoFactorSection } from "./two-factor-section";
 
 /**
  * The account page (/account): profile, email, password, two-factor, sign-in
- * methods, sessions and the account's data, the full width of the page with the
+ * methods, passkeys, sessions and the account's data, the full width of the page with the
  * sections in a side navigation (decision 0309, as the admin's profile page). The
  * route loads the sessions and security state and passes in what came from the URL.
  */
@@ -57,6 +58,7 @@ export function AccountPage({
 		...(security.hasPassword ? [{ id: "password", title: m.account_password_title }] : []),
 		{ id: "two-factor", title: m.account_2fa_title },
 		{ id: "sign-in-methods", title: m.account_methods_title },
+		{ id: "passkeys", title: m.account_passkeys_title },
 		{ id: "sessions", title: m.account_sessions_title },
 		{ id: "data", title: m.account_data_title },
 	];
@@ -115,6 +117,7 @@ export function AccountSections({
 				hasPassword={security.hasPassword}
 			/>
 			<SignInMethodsSection security={security} />
+			<PasskeysSection passkeys={security.passkeys} />
 			<SessionsSection />
 			<AccountDataSection email={user.email} />
 		</>

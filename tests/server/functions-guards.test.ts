@@ -436,6 +436,8 @@ const TASKLINE_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"purgeTasklineTask",
 		"listTasklineProjectActivity",
 		"getTasklineProjectRev",
+		"getTasklineTaskSummary",
+		"getTasklineSubtaskSuggestions",
 	],
 	// @new-feature:taskline-functions
 };
@@ -646,6 +648,7 @@ const KHARCHA_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"discardKharchaUpload",
 		"createKharchaDraft",
 		"deleteKharchaDraft",
+		"getKharchaReceiptReading",
 	],
 	"kharcha/payments.ts": [
 		"getKharchaPayment",

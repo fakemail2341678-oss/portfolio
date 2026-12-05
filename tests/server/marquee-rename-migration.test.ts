@@ -1,8 +1,9 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrationsUntil } from "../../scripts/lib/migrations";
+import { newPglite } from "../../scripts/lib/pglite.ts";
 
 /**
  * Parda renamed Marquee (decision 0345): a database as it was before `0066_marquee_rename`, with
@@ -17,7 +18,7 @@ const rows = async <T>(sql: string) => (await client.query<T>(sql)).rows;
 
 beforeAll(async () => {
 	copy = migrationsUntil(MIGRATION);
-	client = new PGlite();
+	client = newPglite();
 	await migrate(drizzle({ client }), { migrationsFolder: copy.folder });
 	await client.exec(`
 		insert into role (id, key, name) values ('aaaaaaaa-0000-4000-8000-000000000001', 'curator', 'Curator');

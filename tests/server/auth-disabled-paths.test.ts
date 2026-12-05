@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { admin, anonymous, emailOTP, twoFactor } from "better-auth/plugins";
 import { describe, expect, it } from "vitest";
@@ -5,6 +6,7 @@ import {
 	DISABLED_ADMIN_PATHS,
 	DISABLED_EMAIL_CODE_PATHS,
 	DISABLED_GUEST_PATHS,
+	DISABLED_PASSKEY_PATHS,
 	DISABLED_UNUSED_PATHS,
 } from "@/server/auth/disabled-paths";
 
@@ -34,6 +36,20 @@ describe("Better Auth email-code endpoints", () => {
 	});
 });
 
+describe("Better Auth passkey endpoints", () => {
+	it("keep signing in, adding and removing, and disable listing and renaming (decision 0374)", () => {
+		const paths: string[] = Object.values(passkey().endpoints).map((endpoint) => endpoint.path);
+		expect(paths.filter((path) => !DISABLED_PASSKEY_PATHS.includes(path)).sort()).toEqual([
+			"/passkey/delete-passkey",
+			"/passkey/generate-authenticate-options",
+			"/passkey/generate-register-options",
+			"/passkey/verify-authentication",
+			"/passkey/verify-registration",
+		]);
+		expect(DISABLED_PASSKEY_PATHS.every((path) => paths.includes(path))).toBe(true);
+	});
+});
+
 describe("Better Auth's endpoints over HTTP", () => {
 	it("are only the ones the app uses: a new one is a decision (0355)", () => {
 		const auth = betterAuth({
@@ -45,6 +61,7 @@ describe("Better Auth's endpoints over HTTP", () => {
 				emailOTP({ sendVerificationOTP: async () => {} }),
 				twoFactor(),
 				anonymous(),
+				passkey(),
 				// The captcha, breach check and cookie plugins add no endpoints.
 			],
 		});
@@ -52,6 +69,7 @@ describe("Better Auth's endpoints over HTTP", () => {
 			...DISABLED_ADMIN_PATHS,
 			...DISABLED_GUEST_PATHS,
 			...DISABLED_EMAIL_CODE_PATHS,
+			...DISABLED_PASSKEY_PATHS,
 			...DISABLED_UNUSED_PATHS,
 		];
 		const paths = Object.values(auth.api).flatMap((endpoint) => {
@@ -69,6 +87,11 @@ describe("Better Auth's endpoints over HTTP", () => {
 			"/get-session",
 			"/link-social",
 			"/ok",
+			"/passkey/delete-passkey",
+			"/passkey/generate-authenticate-options",
+			"/passkey/generate-register-options",
+			"/passkey/verify-authentication",
+			"/passkey/verify-registration",
 			"/request-password-reset",
 			"/reset-password",
 			"/reset-password/:token",

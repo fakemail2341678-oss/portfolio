@@ -1,12 +1,14 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { TaskPriority } from "@/features/taskline/types";
+import { canBeMisspelled, closeSpelling, searchWords } from "@/server/db/list";
 import { tlStatus, tlTask } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 
 /**
  * Search (Task 51): the tasks' `search` tsvector (`simple`: the title weighted A, the
- * description's text B; a GIN index) against a prefix query, ranked.
+ * description's text B; a GIN index) against a prefix query, ranked; and a title spelled
+ * closely (pg_trgm, decision 0377).
  */
 
 /**
@@ -24,9 +26,25 @@ export function prefixQuery(q: string): string | null {
 	return words.length === 0 ? null : words.map((word) => `${word}:*`).join(" & ");
 }
 
-const matchOf = (query: string): { where: SQL; rank: SQL } => {
-	const tsquery = sql`to_tsquery('simple', ${query})`;
-	return { where: sql`${tlTask.search} @@ ${tsquery}`, rank: sql`ts_rank(${tlTask.search}, ${tsquery})` };
+/**
+ * Every word of `q` starts a word of the title or description, or (from four characters) is a
+ * close spelling of a word of the title (decision 0377: "desgin" finds "Design the home page"
+ * through tl_task_title_trgm_idx). The rank adds the title's similarity to the words' rank, so a
+ * misspelt search still puts the closest titles first. Null when `q` has no words.
+ */
+const matchOf = (q: string): { where: SQL; rank: SQL } | null => {
+	const all = prefixQuery(q);
+	const where = and(
+		...searchWords(q).flatMap((word) => {
+			const prefix = prefixQuery(word);
+			if (!prefix) return [];
+			const text = sql`${tlTask.search} @@ to_tsquery('simple', ${prefix})`;
+			return [canBeMisspelled(word) ? or(text, closeSpelling(word, tlTask.title)) : text];
+		}),
+	);
+	if (!all || !where) return null;
+	const rank = sql`ts_rank(${tlTask.search}, to_tsquery('simple', ${all})) + strict_word_similarity(${q}, ${tlTask.title})`;
+	return { where, rank };
 };
 
 const FOUND = {
@@ -50,15 +68,16 @@ type Selected = Awaited<ReturnType<typeof selectFound>>[number];
 export type FoundRow = Omit<Selected, "priority"> & { priority: TaskPriority };
 const typed = (row: Selected): FoundRow => ({ ...row, priority: row.priority as TaskPriority });
 
-/** One page of matching tasks (outside the trash) in `projectIds`, best first, and how many match in all. */
+/** One page of the tasks (outside the trash) in `projectIds` that `q` matches, best first, and how many match in all. */
 export async function searchTasks(
 	db: Db,
 	projectIds: string[],
-	query: string,
+	q: string,
 	{ limit, offset }: { limit: number; offset: number },
 ) {
-	if (projectIds.length === 0) return { rows: [], total: 0 };
-	const { where, rank } = matchOf(query);
+	const match = matchOf(q);
+	if (projectIds.length === 0 || !match) return { rows: [], total: 0 };
+	const { where, rank } = match;
 	const filter = and(inArray(tlTask.projectId, projectIds), isNull(tlTask.deletedAt), where);
 	const [rows, [total]] = await Promise.all([
 		selectFound(db, filter)

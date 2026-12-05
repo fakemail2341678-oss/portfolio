@@ -3,7 +3,16 @@ import { StartClient } from "@tanstack/react-start/client";
 import { StrictMode, startTransition } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { isAppError } from "./lib/errors";
+import { originOf } from "./lib/http/csp";
+import { analyticsAssetsHostOf, analyticsHost, analyticsKey } from "./lib/observability/analytics";
 import { loadSentry } from "./lib/observability/sentry-client";
+import { installTrustedTypes } from "./lib/trusted-types";
+
+// First, before anything renders: a library that writes a string to a script sink meets the
+// Trusted Types default policy (decision 0375). PostHog loads its own scripts from its hosts.
+installTrustedTypes(
+	analyticsKey ? [analyticsHost, analyticsAssetsHostOf(analyticsHost)].flatMap((url) => originOf(url) ?? []) : [],
+);
 
 // Browser Sentry downloads in parallel with hydration instead of being part of the
 // entry chunk; errors before it's ready are buffered (src/lib/observability/sentry-client.ts).
@@ -26,7 +35,7 @@ const onCaughtError = (error: unknown, info: { componentStack?: string | undefin
 	console.error(error, info.componentStack ?? "");
 };
 
-/** Custom client entry (TanStack Start's default plus the Sentry loader and error filter above). */
+/** Custom client entry (TanStack Start's default plus Trusted Types, the Sentry loader and the error filter above). */
 startTransition(() => {
 	hydrateRoot(
 		document,

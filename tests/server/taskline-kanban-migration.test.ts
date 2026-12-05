@@ -1,10 +1,11 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { newPglite } from "../../scripts/lib/pglite.ts";
 
 /**
  * Kanban's data moved into Taskline (decision 0210): the database as it was before
@@ -44,7 +45,7 @@ beforeAll(async () => {
 		journal.entries.findIndex((entry) => entry.tag === MIGRATION),
 	);
 	writeFileSync(journalPath, JSON.stringify(journal));
-	client = new PGlite();
+	client = newPglite();
 	await migrate(drizzle({ client }), { migrationsFolder: folder });
 
 	await client.exec(`

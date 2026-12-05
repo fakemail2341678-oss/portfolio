@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * The account's server side over Better Auth (src/server/auth/account.ts and invite.ts, decisions
  * 0133 and 0300): each call takes this request's headers, the current session first in the list,
- * how the caller signs in, and an invitation's link and expiry (Part 9 Task 123). Better Auth is
+ * how the caller signs in (passkeys too, 0374), and an invitation's link and expiry (Part 9 Task 123). Better Auth is
  * stood in for; its own rules are its tests', ours are sessions.ts's and password.ts's.
  */
 
@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => ({
 	headers: new Headers({ cookie: "better-auth.session_token=abc" }),
 	sessions: [] as Array<{ id: string; createdAt: Date; userAgent: string | null }>,
 	accounts: [] as Array<{ id: string; providerId: string }>,
+	passkeys: [] as Array<Record<string, unknown>>,
 	verifications: [] as Array<{ identifier: string; value: string; expiresAt: Date }>,
 	emails: [] as Array<{ to: string; template: string; data: Record<string, unknown> }>,
 	getSession: vi.fn(async () => ({ session: { id: "s2" } })),
@@ -39,6 +40,7 @@ vi.mock("@/server/auth/auth", () => ({
 		api: {
 			getSession: fake.getSession,
 			listUserAccounts: async () => fake.accounts,
+			listPasskeys: async () => fake.passkeys,
 		},
 	},
 	deliver: (sending: Promise<unknown>) => void sending,
@@ -76,12 +78,39 @@ describe("the account", () => {
 			{ id: "a1", providerId: "credential" },
 			{ id: "a2", providerId: "google" },
 		];
+		const key = { publicKey: "key", credentialID: "credential", counter: 0, userId: "u1", transports: "internal" };
+		fake.passkeys = [
+			{
+				...key,
+				id: "p2",
+				name: null,
+				deviceType: "singleDevice",
+				backedUp: false,
+				aaguid: "08987058-cadc-4b81-b6e1-30de50dcbe96",
+				createdAt: new Date("2026-11-20T00:00:00Z"),
+			},
+			{
+				...key,
+				id: "p1",
+				name: "Laptop",
+				deviceType: "multiDevice",
+				backedUp: true,
+				aaguid: "00000000-0000-0000-0000-000000000000",
+				createdAt: new Date("2026-11-01T00:00:00Z"),
+			},
+		];
 		expect(await account.security({ twoFactorEnabled: true }, false)).toEqual({
 			hasPassword: true,
 			google: { available: true, accountId: "a2" },
 			twoFactorEnabled: true,
 			twoFactorRequired: false,
+			// Oldest first, without their keys; who made one only when its AAGUID says so.
+			passkeys: [
+				{ id: "p1", name: "Laptop", synced: true, provider: null, createdAt: "2026-11-01T00:00:00.000Z" },
+				{ id: "p2", name: null, synced: false, provider: "Windows Hello", createdAt: "2026-11-20T00:00:00.000Z" },
+			],
 		});
+		fake.passkeys = [];
 		fake.accounts = [];
 		expect(await account.security({ twoFactorEnabled: false }, true)).toMatchObject({
 			hasPassword: false,

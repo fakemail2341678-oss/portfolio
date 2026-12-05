@@ -59,6 +59,7 @@ export function MarqueeAccountPage() {
 		...(security.hasPassword ? [{ id: "password", title: m.account_password_title }] : []),
 		{ id: "two-factor", title: m.account_2fa_title },
 		{ id: "sign-in-methods", title: m.account_methods_title },
+		{ id: "passkeys", title: m.account_passkeys_title },
 		{ id: "sessions", title: m.account_sessions_title },
 		{ id: "data", title: m.account_data_title },
 	];

@@ -1,7 +1,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { adsConfigured } from "@/lib/ads/monetag"; // @marquee
 import { clientEnv } from "@/lib/env/client";
-import { buildCsp, CSP_REPORT_PATH, originOf, reportingEndpoints } from "@/lib/http/csp";
+import { buildCsp, buildTrustedTypesReportOnly, CSP_REPORT_PATH, originOf, reportingEndpoints } from "@/lib/http/csp";
 import { analyticsAssetsHostOf, analyticsHost, analyticsKey } from "@/lib/observability/analytics";
 
 /** Sentry ingest and PostHog hosts (events and remote config), only when those services are configured. */
@@ -76,6 +76,13 @@ const reportUrlFor = async (requestUrl: string): Promise<string> => {
 	return url.href;
 };
 
+/** CSP_TRUSTED_TYPES (decision 0375): report-only, enforced, or not sent. */
+let trustedTypesMode: Promise<"report" | "enforce" | "off"> | undefined;
+const loadTrustedTypesMode = () => {
+	trustedTypesMode ??= import("@/server/env").then(({ serverEnv }) => serverEnv.CSP_TRUSTED_TYPES);
+	return trustedTypesMode;
+};
+
 const createNonce = () => {
 	const bytes = new Uint8Array(16);
 	crypto.getRandomValues(bytes);
@@ -96,13 +103,20 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 	const nonce = createNonce();
 	const result = await next({ context: { nonce } });
 	if (import.meta.env.PROD && result.response.headers.get("content-type")?.includes("text/html")) {
-		const [cloudinary, frameOrigins, reportUrl] = await Promise.all([
+		const [cloudinary, frameOrigins, reportUrl, trustedTypes] = await Promise.all([
 			loadCloudinaryOrigins(),
 			loadTurnstileOrigins(),
 			reportUrlFor(request.url),
+			loadTrustedTypesMode(),
 		]);
 		// What one section's pages add: other pages keep the strict policy.
-		const section = { embed: [] as string[], img: [] as string[], connect: [] as string[], worker: [] as string[] };
+		const section = {
+			embed: [] as string[],
+			img: [] as string[],
+			connect: [] as string[],
+			worker: [] as string[],
+			trustedTypes,
+		};
 		// marquee:start
 		const { pathname } = new URL(request.url);
 		if (MARQUEE_PAGE.test(pathname)) {
@@ -119,6 +133,8 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 				section.img = [...section.img, "https:"];
 				section.connect = [...section.connect, "https:"];
 				section.worker = [...section.worker, "'self'"];
+				// Its scripts write strings to script sinks from hosts that rotate: no policy can vet them.
+				section.trustedTypes = "off";
 			}
 		}
 		// marquee:end
@@ -129,6 +145,9 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 		}
 		// chaal:end
 		result.response.headers.set("reporting-endpoints", reportingEndpoints(reportUrl));
+		if (section.trustedTypes === "report") {
+			result.response.headers.set("content-security-policy-report-only", buildTrustedTypesReportOnly(reportUrl));
+		}
 		result.response.headers.set(
 			"content-security-policy",
 			buildCsp({
@@ -140,6 +159,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 				workerOrigins: section.worker,
 				upgradeInsecureRequests: true,
 				reportUrl,
+				trustedTypes: section.trustedTypes === "enforce",
 			}),
 		);
 	}

@@ -7,8 +7,11 @@
  * PostHog and Cloudinary upload hosts. Images: same origin plus Cloudinary delivery. Frames: none, or
  * Cloudflare Turnstile's challenge when a captcha is configured. Styles allow inline style attributes (Radix positions popovers
  * with them); stylesheets themselves are same-origin. Violations are reported to
- * CSP_REPORT_PATH when a report URL is given (production, decision 0139).
+ * CSP_REPORT_PATH when a report URL is given (production, decision 0139). Trusted Types
+ * (decision 0375) are sent report-only, or enforced, by CSP_TRUSTED_TYPES.
  */
+
+import { TRUSTED_TYPES_POLICIES } from "@/lib/trusted-types";
 
 /** The endpoint browsers send violation reports to (src/routes/api/csp-report.ts). */
 export const CSP_REPORT_PATH = "/api/csp-report";
@@ -41,7 +44,22 @@ export type CspOptions = {
 	 * Reporting-Endpoints header) and report-uri for browsers without it.
 	 */
 	reportUrl?: string;
+	/** Enforces Trusted Types in this policy (CSP_TRUSTED_TYPES=enforce): a string can't reach a script sink. */
+	trustedTypes?: boolean;
 };
+
+/** Trusted Types: script sinks take only what a policy made, and only the app's policies may be made. */
+const TRUSTED_TYPES_DIRECTIVES = [
+	"require-trusted-types-for 'script'",
+	`trusted-types ${TRUSTED_TYPES_POLICIES.join(" ")}`,
+];
+
+/** Where violations are reported: report-to (Reporting API) and report-uri for browsers without it. */
+const reportDirectives = (reportUrl: string) => [`report-uri ${reportUrl}`, `report-to ${CSP_REPORT_GROUP}`];
+
+/** The Content-Security-Policy-Report-Only header that tries Trusted Types out (CSP_TRUSTED_TYPES=report). */
+export const buildTrustedTypesReportOnly = (reportUrl: string): string =>
+	[...TRUSTED_TYPES_DIRECTIVES, ...reportDirectives(reportUrl)].join("; ");
 
 /** A URL's origin, or null when it is missing or invalid. */
 export const originOf = (url: string | undefined): string | null => {
@@ -63,6 +81,7 @@ export function buildCsp({
 	workerOrigins = [],
 	upgradeInsecureRequests = false,
 	reportUrl,
+	trustedTypes = false,
 }: CspOptions): string {
 	const framed = [...new Set([...frameOrigins, ...embedOrigins])];
 	const directives: Record<string, ReadonlyArray<string>> = {
@@ -82,8 +101,9 @@ export function buildCsp({
 	};
 	const policy = Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`);
 	if (upgradeInsecureRequests) policy.push("upgrade-insecure-requests");
+	if (trustedTypes) policy.push(...TRUSTED_TYPES_DIRECTIVES);
 	// Browsers that know report-to ignore report-uri when both are present.
-	if (reportUrl) policy.push(`report-uri ${reportUrl}`, `report-to ${CSP_REPORT_GROUP}`);
+	if (reportUrl) policy.push(...reportDirectives(reportUrl));
 	return policy.join("; ");
 }
 

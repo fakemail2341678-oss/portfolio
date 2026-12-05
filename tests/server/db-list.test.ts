@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	allOf,
@@ -57,8 +57,27 @@ describe("textSearch", () => {
 		expect(await titles(textSearch("n_tea", [testCrud.summary]))).toEqual(["Tea"]);
 	});
 
+	it("finds a close spelling of a long word, not of a short one (decision 0377)", async () => {
+		expect(await titles(textSearch("Dumplngs", [testCrud.title, testCrud.summary]))).toEqual(["Momo"]);
+		expect(await titles(textSearch("himalyan", [testCrud.summary]))).toEqual(["Tea"]);
+		expect(await titles(textSearch("Toi", [testCrud.title]))).toEqual([]);
+	});
+
+	it("needs every word, each in any of the columns", async () => {
+		expect(await titles(textSearch("momo handmade", [testCrud.title, testCrud.summary]))).toEqual(["Momo"]);
+		expect(await titles(textSearch("dumplings 200", [testCrud.title, testCrud.summary]))).toEqual([]);
+		expect(await titles(textSearch("  dhaka   topi ", [testCrud.title]))).toEqual(["Dhaka Topi"]);
+	});
+
+	it("matches a word of one language of a jsonb column", async () => {
+		const title = sql`jsonb_build_object('en', ${testCrud.title})->>'en'`;
+		expect(await titles(textSearch("Dhaak", [title]))).toEqual([]);
+		expect(await titles(textSearch("Dhaka", [title]))).toEqual(["Dhaka Topi"]);
+	});
+
 	it("an empty search is no filter", () => {
 		expect(textSearch("", [testCrud.title])).toBeUndefined();
+		expect(textSearch("   ", [testCrud.title])).toBeUndefined();
 	});
 });
 

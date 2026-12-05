@@ -7,12 +7,14 @@
  *   optional Turnstile captcha, and account deletion confirmed by email
  *   (decisions 0126–0129).
  * - Guest sessions for the showcase apps (the anonymous plugin, decisions 0185–0186).
+ * - Passkeys (WebAuthn): sign-in without a password, added on the account page (decision 0374).
  * - Every email goes through the Phase 6a email system in the user's language
  *   (see resolveEmailLocale).
  * - `tanstackStartCookies()` must stay the LAST plugin (official integration).
  */
 import "@tanstack/react-start/server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { passkey } from "@better-auth/passkey";
 import { waitUntil } from "@vercel/functions";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
@@ -38,6 +40,7 @@ import {
 	DISABLED_ADMIN_PATHS,
 	DISABLED_EMAIL_CODE_PATHS,
 	DISABLED_GUEST_PATHS,
+	DISABLED_PASSKEY_PATHS,
 	DISABLED_UNUSED_PATHS,
 } from "./disabled-paths";
 import {
@@ -132,6 +135,13 @@ const notify = (user: { email: string; name: string }, kind: SecurityNoticeKind,
 	);
 };
 
+/** The notice a passkey endpoint's success sends (decision 0374), or null for any other path. */
+const passkeyNoticeFor = (path: string): SecurityNoticeKind | null => {
+	if (path === "/passkey/verify-registration") return "passkey-added";
+	if (path === "/passkey/delete-passkey") return "passkey-removed";
+	return null;
+};
+
 const googleConfigured = Boolean(serverEnv.GOOGLE_CLIENT_ID && serverEnv.GOOGLE_CLIENT_SECRET);
 const turnstile =
 	serverEnv.TURNSTILE_SITE_KEY && serverEnv.TURNSTILE_SECRET_KEY
@@ -148,6 +158,7 @@ export const auth = betterAuth({
 		...DISABLED_ADMIN_PATHS,
 		...DISABLED_GUEST_PATHS,
 		...DISABLED_EMAIL_CODE_PATHS,
+		...DISABLED_PASSKEY_PATHS,
 		...DISABLED_UNUSED_PATHS,
 	],
 
@@ -335,6 +346,10 @@ export const auth = betterAuth({
 			if (ctx.path === "/unlink-account" && !isAPIError(ctx.context.returned) && ctx.context.session) {
 				notify(ctx.context.session.user, "google-unlinked", ctx.request);
 			}
+			const passkeyNotice = passkeyNoticeFor(ctx.path);
+			if (passkeyNotice && !isAPIError(ctx.context.returned) && ctx.context.session) {
+				notify(ctx.context.session.user, passkeyNotice, ctx.request);
+			}
 			return hideSessionToken(ctx);
 		}),
 	},
@@ -376,6 +391,8 @@ export const auth = betterAuth({
 			// `?.`: Better Auth's CLI (pnpm auth:schema, db:seed admin) loads this file outside Vite.
 			[GUEST_SIGN_IN_PATH]: { window: 60 * 60, max: import.meta.env?.DEV ? 10_000 : GUEST_SIGN_INS_PER_HOUR },
 			"/unlink-account": { window: 60, max: 5 },
+			// Each ceremony's options write a challenge row; adding and removing are rare (decision 0374).
+			"/passkey/*": { window: 60, max: 10 },
 		},
 	},
 
@@ -415,6 +432,15 @@ export const auth = betterAuth({
 			allowPasswordless: true,
 		}),
 		haveIBeenPwned({ enabled: serverEnv.AUTH_BREACHED_PASSWORD_CHECK, paths: [...BREACHED_PASSWORD_PATHS] }),
+		// Passkeys (decision 0374). A passkey sign-in skips the TOTP step, so it must be two factors on
+		// its own: the device and its unlock (`userVerification`). Resident keys only: the sign-in button
+		// asks for any of the site's passkeys, without an address first. The relying party is
+		// BETTER_AUTH_URL's host, so a passkey made on a preview address doesn't open production.
+		passkey({
+			rpID: new URL(serverEnv.BETTER_AUTH_URL).hostname,
+			rpName: clientEnv.VITE_APP_TITLE,
+			authenticatorSelection: { residentKey: "required", userVerification: "required" },
+		}),
 		// Guest sessions (decisions 0185, 0186). After twoFactor: a password sign-in that stops for the
 		// second factor has dropped the session by the time this plugin's hook looks, so nothing is
 		// claimed before the code is checked. The guest is deleted by the claim (in its transaction),

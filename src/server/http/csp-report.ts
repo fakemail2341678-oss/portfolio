@@ -16,7 +16,10 @@ const MAX_BODY_BYTES = 64 * 1024;
 /** One CSP violation, normalized from either report format. */
 export type CspViolation = {
 	directive: string;
-	/** "inline", "eval", a scheme ("data") or the blocked URL's origin + path. */
+	/**
+	 * "inline", "eval", a scheme ("data") or the blocked URL's origin + path; for Trusted Types,
+	 * the sink ("Element innerHTML") or the policy name.
+	 */
 	blocked: string;
 	/** Page the violation happened on (origin + path; no query or hash). */
 	document: string;
@@ -48,6 +51,9 @@ export const stripUrl = (value: string | undefined): string | undefined => {
 	}
 };
 
+/** Trusted Types' directives (decision 0375): the sample names the sink or the policy. */
+const TRUSTED_TYPES_DIRECTIVES = new Set(["require-trusted-types-for", "trusted-types"]);
+
 const violation = (fields: {
 	directive: unknown;
 	blocked: unknown;
@@ -64,10 +70,13 @@ const violation = (fields: {
 	const source = stripUrl(text(fields.source));
 	const line = integer(fields.line);
 	const column = integer(fields.column);
-	const sample = text(fields.sample)?.slice(0, 120);
+	// A Trusted Types sample is "<sink>|<the value's first characters>": the value is the page's
+	// text (a note, a name), so only the sink is kept, as what was blocked.
+	const sink = TRUSTED_TYPES_DIRECTIVES.has(directive) ? text(fields.sample)?.split("|")[0] : undefined;
+	const sample = sink === undefined ? text(fields.sample)?.slice(0, 120) : undefined;
 	return {
 		directive,
-		blocked: stripUrl(text(fields.blocked)) ?? "inline",
+		blocked: sink ?? stripUrl(text(fields.blocked)) ?? "inline",
 		document,
 		...(source ? { source } : {}),
 		...(line !== undefined ? { line } : {}),

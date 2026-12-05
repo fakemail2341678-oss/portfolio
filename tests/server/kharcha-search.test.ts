@@ -186,6 +186,9 @@ describe("Spend's search: every field", () => {
 		expect(await titles("maya", '"lakeside momo"')).toEqual(["Dinner"]);
 		expect(await titles("maya", '"momo lakeside"')).toEqual([]);
 		expect(await titles("maya", "bhat -store")).toEqual(["Rice"]);
+		// A merchant or title spelled closely; a phrase stays exact (decision 0377).
+		expect(await titles("maya", "bhatbhatni")).toEqual(["Bhatbhateni Store", "Rice"]);
+		expect(await titles("maya", '"bhatbhatni"')).toEqual([]);
 		expect(await titles("maya", "-is:shared -is:duplicate")).toEqual(["Daraz return"]);
 		// A term the bar marks as not understood is left out, not an error.
 		expect(await titles("maya", "amount>abc is:whatever category:groceries")).toEqual(["Rice"]);

@@ -5,7 +5,7 @@ import type { FieldTerm, QueryTerm, SpendQuery } from "@/features/kharcha/spend/
 import { dateRange, parseQueryAmount, parseQueryCurrency, usableTerms } from "@/features/kharcha/spend/lib/query/check";
 import { CURRENCIES, minorDigits } from "@/lib/i18n/currency";
 import type { IsoDate } from "@/lib/i18n/date-only";
-import { likePattern } from "@/server/db/list";
+import { canBeMisspelled, closeSpelling, likePattern } from "@/server/db/list";
 import {
 	attachment,
 	khCategory,
@@ -159,11 +159,22 @@ export function tsQueryOf(value: string, phrase: boolean): string | null {
 	return phrase && words.length > 1 ? words.join(" <-> ") : words.map((word) => `${word}:*`).join(" & ");
 }
 
+/**
+ * A word starts a word of the title, merchant or notes, or (an unquoted word of four characters
+ * or more) is a close spelling of a word of the title or merchant (decision 0377: "bhatbhatni"
+ * finds Bhatbhateni, through kh_expense_title_trgm_idx and kh_expense_merchant_trgm_idx). A
+ * quoted phrase is exact.
+ */
 function textPair(term: Extract<QueryTerm, { kind: "text" }>): Pair | null {
 	const query = tsQueryOf(term.value, term.quoted);
 	if (!query) return null;
+	const words = sql`${khExpense.search} @@ to_tsquery('simple', ${query})`;
+	const word = term.value.trim();
 	return {
-		expense: sql`${khExpense.search} @@ to_tsquery('simple', ${query})`,
+		expense:
+			term.quoted || !canBeMisspelled(word)
+				? words
+				: anyOf([words, closeSpelling(word, khExpense.title), closeSpelling(word, khExpense.merchant)]),
 		payment: ilike(khPayment.note, likePattern(term.value.trim())),
 	};
 }

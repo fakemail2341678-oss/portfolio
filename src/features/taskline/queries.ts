@@ -59,7 +59,9 @@ import {
 import {
 	createTasklineTask,
 	getTasklineProjectRev,
+	getTasklineSubtaskSuggestions,
 	getTasklineTask,
+	getTasklineTaskSummary,
 	listTasklineProjectActivity,
 	listTasklineTaskPage,
 	listTasklineTasks,
@@ -352,6 +354,10 @@ export const tasklineMutations = {
 	restoreTask: () => engineWrite((input: { ws: string; ref: string }) => restoreTasklineTask({ data: input })),
 	purgeTask: () => engineWrite((input: { ws: string; ref: string }) => purgeTasklineTask({ data: input })),
 	bulk: () => engineWrite((input: BulkTasksInput) => updateTasklineTasks({ data: input })),
+	/** Decision 0378: the AI's summary of a task, and subtasks it drafts (nothing is saved). */
+	summarizeTask: () => engineWrite((input: { ws: string; ref: string }) => getTasklineTaskSummary({ data: input })),
+	suggestSubtasks: () =>
+		engineWrite((input: { ws: string; ref: string }) => getTasklineSubtaskSuggestions({ data: input })),
 	updateProject: () => engineWrite((input: UpdateProjectInput) => updateTasklineProject({ data: input })),
 	setProjectState: () => engineWrite((input: SetProjectStateInput) => setTasklineProjectState({ data: input })),
 	postProjectUpdate: () => engineWrite((input: PostProjectUpdateInput) => createTasklineProjectUpdate({ data: input })),

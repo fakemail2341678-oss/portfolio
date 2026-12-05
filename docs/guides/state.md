@@ -76,6 +76,7 @@ const tasks = useLiveRows(useCrudCollection(projectTaskRows(userId, ws, key)), p
 - **Where it's available (0189):** only below `<DbScope>` (`src/components/layout/db-scope.tsx`): the admin's layout (`src/routes/_admin.tsx`), the `_apps`, Taskline and Kharcha layouts (Kharcha's since 0328), Marquee's and Chaal's frames (0333, 0336) and `/dev/examples/optimistic` mount it. The router doesn't, so DB's runtime isn't in other pages' JavaScript; `scripts/check-bundle.ts` fails if it ever is. A route file must not import a collection module (route options are in every page, 0151): keep what a loader needs in `queries.ts`.
 - **A row a write names by something else** (Taskline's writes send a task's reference, not its id): the hook finds the row in the collection (`tasks.toArray.filter((row) => row.ref === ref)`), as `useProjectTaskWrites` does.
 - **Per request:** one DbClient per QueryClient (`dbClientFor`, `src/lib/tanstack-db.ts`), so server requests never share rows; `DbScope` cleans it up when the server render ends.
+- **A collection comes from the client** (`useCrudCollection`, or `db.collection(…)` inside a write), never from `createCollection`. TanStack DB 1.0 renders a live query's rows on the server only when its collection was materialized through `DbClient.collection`, and throws otherwise ("SSR cannot render server-only live-query rows", 0373); `tests/components/crud/use-crud-collection-ssr.test.tsx` renders a list on the server.
 
 ## Pacing (debounce, throttle, queue)
 

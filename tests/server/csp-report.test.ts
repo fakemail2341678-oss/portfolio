@@ -76,6 +76,46 @@ describe("parseCspReports", () => {
 		]);
 	});
 
+	it("keeps a Trusted Types sample's sink as what was blocked, never the value's text (decision 0375)", () => {
+		const report = (effectiveDirective: string, blockedURL: string, sample: string) =>
+			JSON.stringify([
+				{
+					type: "csp-violation",
+					url: "https://app.example/apps/notes",
+					body: {
+						documentURL: "https://app.example/apps/notes",
+						blockedURL,
+						effectiveDirective,
+						disposition: "report",
+						sample,
+					},
+				},
+			]);
+		expect(
+			parseCspReports(
+				"application/reports+json",
+				report("require-trusted-types-for", "trusted-types-sink", "Element innerHTML|<p>My private note</p>"),
+			),
+		).toEqual([
+			{
+				directive: "require-trusted-types-for",
+				blocked: "Element innerHTML",
+				document: "https://app.example/apps/notes",
+				disposition: "report",
+			},
+		]);
+		expect(
+			parseCspReports("application/reports+json", report("trusted-types", "trusted-types-policy", "lit-html")),
+		).toEqual([
+			{
+				directive: "trusted-types",
+				blocked: "lit-html",
+				document: "https://app.example/apps/notes",
+				disposition: "report",
+			},
+		]);
+	});
+
 	it("drops violations caused by browser extensions", () => {
 		const body = JSON.stringify({
 			"csp-report": {

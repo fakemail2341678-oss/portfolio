@@ -344,6 +344,8 @@ export type TaskDetail = TaskSummary & {
 	time: TaskTime;
 	/** Task 54: what blocks it and what it blocks. */
 	dependencies: TaskDependencies;
+	/** Decision 0378: the AI helpers are offered (a Gemini key is set). */
+	assist: boolean;
 };
 
 /** A project's tasks with what draws them: the board, the list and the task sheet start from it. */

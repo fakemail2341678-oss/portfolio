@@ -12,13 +12,13 @@
  * Sign in as admin@example.com with the e2e password (e2e/harness/config.ts).
  */
 import { spawn } from "node:child_process";
-import { PGlite } from "@electric-sql/pglite";
 import { E2E } from "../e2e/harness/config.ts";
 import { prepareDatabase } from "../e2e/harness/database.ts";
 import { servePglite } from "../e2e/harness/pglite-server.ts";
 import { ensureDevMessages } from "./lib/dev-messages.ts";
+import { newPglite } from "./lib/pglite.ts";
 
-const served = await servePglite(new PGlite(), { port: Number(process.env.OFFLINE_DB_PORT ?? 0) });
+const served = await servePglite(newPglite(), { port: Number(process.env.OFFLINE_DB_PORT ?? 0) });
 const databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${served.port}/postgres`;
 const database = await prepareDatabase(databaseUrl, { reset: false });
 await database.close();

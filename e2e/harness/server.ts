@@ -14,7 +14,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { createServer } from "node:net";
-import { PGlite } from "@electric-sql/pglite";
+import { newPglite } from "../../scripts/lib/pglite.ts";
 import { buildCache } from "./build-hash.ts";
 import { FAKE_CLOUDINARY } from "./cloudinary.ts";
 import { E2E, E2E_PUBLIC_ENV } from "./config.ts";
@@ -81,7 +81,7 @@ if (databaseUrl) {
 	}
 	log(`database: ${name} (Postgres)`);
 } else {
-	const served = await servePglite(new PGlite(), { port: E2E.pglitePort });
+	const served = await servePglite(newPglite(), { port: E2E.pglitePort });
 	stopPglite = served.stop;
 	databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${served.port}/postgres`;
 	log(`database: in-memory PGlite on port ${served.port}`);
