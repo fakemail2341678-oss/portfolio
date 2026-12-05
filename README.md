@@ -1,7 +1,7 @@
 # Portfolio
 
 A bilingual (English + Nepali), server-rendered portfolio app built on TanStack Start.
-
+test
 Public pages render fully on the server (and without JavaScript), every string, email, validation message, meta tag and formatted value exists in both languages, and an admin area manages content. **Test CRUD** is the reference feature to copy for new ones.
 
 What it holds, each a removable layer (`pnpm strip-demo`, [docs/guides/new-project.md](docs/guides/new-project.md)): <!-- @strip-demo -->
