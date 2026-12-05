@@ -69,7 +69,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 2 | G33 API and HTTP contract suite | high | context7 | done |
 | 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | done |
 | 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | done |
-| 5 | G32 Lighthouse CI with budgets | medium | context7 | todo |
+| 5 | G32 Lighthouse CI with budgets | medium | context7 | done |
 | 6 | G35 k6 load, soak, spike | high | context7 | todo |
 | 7 | G36 ZAP baseline | medium | none | todo |
 | 8 | G37 Semgrep and G38 osv-scanner | medium | none | todo |
@@ -122,7 +122,12 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checked:** typecheck, check, knip, standard; the server project on PGlite and on Postgres (all green), G34 and G39 through the runner, the decisions, learn and strip-marker tests.
 - **Not run yet:** CI (G34 is "nightly"; Task 15 wires it, on the runner's Docker), the template rows, coverage floors, the full gates.
 
-## Task 5: Lighthouse (G32)
+## Task 5: Lighthouse (G32) (done)
+
+- **Done:** `pnpm test:lighthouse` (`scripts/gates/lighthouse.ts`, G32 in the registry) runs `@lhci/cli` 0.16.1 (Lighthouse 13.6) through an HTTP/2 brotli proxy (`scripts/gates/lighthouse-proxy.ts`) on 9 pages × en/ne × phone/desktop (36 URLs): accessibility and SEO 100, best practices ≥ 95, a performance floor per page and device; noindex pages without `is-crawlable`. Decision 0403; testing.md and learn.md (script, package) follow.
+- **Before/after:** G32 "not built" → passes through `pnpm gates --only=G32`: 3 runs a page in 22 min 26 s, every page 100 in accessibility, best practices and SEO; performance 95–100 on every page but Marquee's landing (phone 71–77, desktop 96–97). One run a page (the default) is about 7 minutes.
+- **Not run yet:** CI (G32 is "PR"; Task 15 wires it and checks the floors on a runner), the template rows, the full gates.
+
 
 - `@lhci/cli` against the production build: the portfolio's home, a project, `/apps`, each product's home, log-in, a published form, in en and ne, mobile and desktop.
 - Budgets: accessibility 100, SEO 100, best practices ≥ 95, performance set just under what is measured (recorded in the decision).

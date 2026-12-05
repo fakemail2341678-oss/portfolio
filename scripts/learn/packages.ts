@@ -133,6 +133,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	knip: "Unused files, exports and dependencies (`pnpm knip`)",
 	lefthook: "Git hooks: Biome before a commit, typecheck before a push",
 	vitest: "Unit, component, server and story tests",
+	"@lhci/cli": "Lighthouse CI: every landing's scores against their floors for `pnpm test:lighthouse` (G32)",
 	"@vitest/browser": "Vitest in a real browser (stories)",
 	"@vitest/browser-playwright": "Vitest's browser through Playwright",
 	"@vitest/coverage-v8": "Coverage (`pnpm test:coverage`)",
