@@ -7,7 +7,7 @@ CI run 47516789770 (commit 736f44f) failed in 10 jobs. The owner asked to keep p
 | 1 | Template rows: the AI module and the Learn page survive strip-demo | medium | none | done (cd132d7, all 7 rows green) |
 | 2 | Timing and layout: portal checks wait in stories, `/dev/learn` at 390px, e2e waits for hydration | medium | none | done |
 | 3 | Coverage floors: tests for the new code under the floors | high | none | done (all floors met locally) |
-| 4 | Push, read CI, fix what is left until every job passes | high | none | in progress |
+| 4 | Push, read CI, fix what is left until every job passes | high | none | done (35cb599: 17 of 17 jobs green) |
 
 ## Task 1: Template rows
 
@@ -29,6 +29,13 @@ Fix:
 
 `pnpm test:coverage` failed on `src/server/*.ts` (lines 93.97 < 94, branches 83.48 < 85), `src/lib/**` (branches 84.76 < 85) and `src/features/portfolio/**` (lines 39.98 < 41, branches 31.95 < 33). Find the new untested code from the per-file summary and test it. Floors stay as they are (NEVER 9).
 
-## Task 4: Push and watch
+## Task 4: Done
 
-Push `main`, read each failed job's log, fix, repeat until green.
+CI run 47524234480 on `35cb599`: all 17 jobs green. Four pushes:
+
+- `cd132d7`: template rows green (7 of 7).
+- `9cb6528`: coverage floors met, e2e learn review fixed; Storybook's reduced-motion attempt broke other stories.
+- `57e586f`: reduced motion reverted; 17 portal checks in 11 story files wait with `waitFor`. Storybook green.
+- `35cb599`: e2e runs 3 workers on CI's 4 processors (was 4), `hydrated(page)` before key presses, URL-writing selects and the offline click. E2E shard 1 went from 3 failed and 4 flaky to green; shards took 11 to 18 min (were 14 to 19).
+
+Left for the owner: two tests were flaky once and passed on retry (`e2e/flows/test-crud.spec.ts` "create, edit, publish and delete an item", and the review of `/app/marquee/sign-up` light 390 en). Nothing failed.
