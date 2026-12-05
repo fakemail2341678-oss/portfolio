@@ -30,10 +30,10 @@ describe("workersFor: how many workers a suite may start (decision 0296)", () =>
 		}
 	});
 
-	it("keeps one processor for Vitest's main thread, and gives e2e all of them (CI's four)", () => {
+	it("keeps one processor for Vitest's main thread, and one for e2e's server and harness (CI's four)", () => {
 		machine(16, 4);
 		expect(workersFor("server")).toBe(3);
-		expect(workersFor("e2e")).toBe(4);
+		expect(workersFor("e2e")).toBe(3);
 	});
 
 	it("takes GATE_WORKERS over everything", () => {

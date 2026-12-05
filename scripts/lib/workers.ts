@@ -35,7 +35,7 @@ const COST: Record<Suite, { base: number; each: number; most: number }> = {
 	// 374 MB, and a story failed for it.
 	storybook: { base: 2700, each: 900, most: 3 },
 	// e2e: the production server 510, the harness 270 and the runner 250; a worker is a Node process
-	// (up to 650) and its Chrome (700). Four is what CI's runners have processors for.
+	// (up to 650) and its Chrome (700). At most four; by processors, see workersFor.
 	e2e: { base: 1000, each: 1150, most: 4 },
 };
 
@@ -48,8 +48,10 @@ export function workersFor(suite: Suite): number {
 	if (Number.isInteger(forced) && forced >= 1) return forced;
 	const { base, each, most } = COST[suite];
 	const byMemory = Math.floor((os.freemem() / MB - KEEP_FREE_MB - base) / each);
-	// Vitest's main thread transforms what its workers import, so one processor stays with it. An e2e
-	// worker waits on its browser most of the time: CI's four processors run four.
-	const byProcessors = suite === "e2e" ? os.availableParallelism() : os.availableParallelism() - 1;
+	// Vitest's main thread transforms what its workers import, so one processor stays with it. In e2e
+	// one stays with the production server and the harness: with four workers on CI's four processors,
+	// pages hydrated late and keys, clicks and selects sent before were lost in a different spec each
+	// run (decision 0392).
+	const byProcessors = os.availableParallelism() - 1;
 	return Math.max(1, Math.min(byMemory, byProcessors, most));
 }

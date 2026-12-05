@@ -182,9 +182,11 @@ test.describe("Marquee's search", () => {
 
 	test("the overlay opens with Ctrl K, lists hits, and Enter opens every result", async ({ page }) => {
 		await page.goto("/app/marquee", { waitUntil: "networkidle" });
+		await hydrated(page);
 		await page.keyboard.press("Control+k");
 		const overlay = page.getByTestId("marquee-search-overlay");
-		await expect(overlay).toBeVisible();
+		// The overlay's code loads on first use.
+		await expect(overlay).toBeVisible({ timeout: 20_000 });
 		// Empty, it suggests what's trending.
 		await expect(overlay.getByTestId("marquee-search-trending")).toBeVisible();
 		await page.getByTestId("marquee-search-input").fill("star");
@@ -250,6 +252,7 @@ test.describe("Marquee's Discover", () => {
 	test("filters through the address, and a chip removes a filter", async ({ page }) => {
 		await page.goto("/app/marquee/discover", { waitUntil: "networkidle" });
 		await expect(page.getByTestId("marquee-discover-results").getByRole("link").first()).toBeVisible();
+		await hydrated(page);
 		await page.getByLabel("Type").selectOption("series");
 		await expect(page).toHaveURL(/type=series/);
 		await page.getByLabel("Sort by").selectOption("rating");
@@ -1434,7 +1437,8 @@ test.describe("Marquee by keyboard only (Task 123a)", () => {
 		await hydrated(page);
 		await page.keyboard.press("/");
 		const overlay = page.getByTestId("marquee-search-overlay");
-		await expect(overlay).toBeVisible();
+		// The overlay's code loads on first use.
+		await expect(overlay).toBeVisible({ timeout: 20_000 });
 		await page.keyboard.type("star");
 		const first = overlay.getByTestId("marquee-search-titles").getByRole("option").first();
 		await expect(first).toBeVisible();

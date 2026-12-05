@@ -2,7 +2,7 @@
  * The status pages (decision 0308): the request id on a server-rendered one, offline from a
  * failed navigation, and the static 404 and 500 pages under the review's checks.
  */
-import { expect, RESOURCE_STATUS, test } from "../support/fixtures.ts";
+import { expect, hydrated, RESOURCE_STATUS, test } from "../support/fixtures.ts";
 import { reviewPage } from "../support/review.ts";
 
 test("a server-rendered 404 shows the request's id, and keeps it once hydrated", async ({ page, guard }) => {
@@ -21,6 +21,8 @@ test("a navigation that fails with no network shows the offline page, and Try ag
 }) => {
 	guard.allow(/Failed to fetch|ERR_INTERNET_DISCONNECTED|net::/);
 	await page.goto("/dev/examples/errors", { waitUntil: "networkidle" });
+	// Hydrated first: before it, the click is a full page load, which offline is Chrome's own error page.
+	await hydrated(page);
 	await page.context().setOffline(true);
 	await page.getByTestId("error-forbidden").click();
 	const offline = page.getByTestId("error-page");

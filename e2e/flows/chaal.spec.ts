@@ -1086,6 +1086,7 @@ test.describe("Chaal's players and games for a visitor (Task 81)", () => {
 		const rows = page.getByTestId("chaal-player-games").getByTestId("chaal-game-row");
 		expect(await rows.count()).toBe(20);
 		await expect(page.getByTestId("chaal-player-games-older")).toBeVisible();
+		await hydrated(page);
 		// A filter changes the URL at once (the fake has recorded only the first page without one).
 		await page.locator('select[name="result"]').selectOption("win");
 		await expect(page).toHaveURL(/tab=games.*result=win|result=win.*tab=games/);
