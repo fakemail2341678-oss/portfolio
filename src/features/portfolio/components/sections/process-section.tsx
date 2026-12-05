@@ -15,7 +15,9 @@ import { SectionHeading } from "../primitives/section-header";
 export function ProcessSection({ steps }: { steps: ReadonlyArray<ProcessStep> }) {
 	if (steps.length === 0) return null;
 	return (
-		<section id="process" aria-labelledby="process-title" className="hm-field-pine hm-section">
+		// Never `id="process"`: an element's id is a global, and in development Vite's env would
+		// write Start's values onto this section, gone on the next page (decision 0393).
+		<section id="approach" aria-labelledby="process-title" className="hm-field-pine hm-section">
 			<div className="hm-container hm-grid gap-y-16">
 				<SectionHeading
 					id="process-title"

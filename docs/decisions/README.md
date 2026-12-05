@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (391 entries)</summary>
+<summary>Index (392 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -405,5 +405,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0390](10-after-the-plan.md#0390-in-development-the-browser-entry-imports-viteenv-first): In development the browser entry imports `/@vite/env` first
 - [0391](10-after-the-plan.md#0391-tasklines-sandbox-goes-only-to-guests-started-from-taskline-and-is-seeded-in-one-statement-per-table): Taskline's sandbox goes only to guests started from Taskline, and is seeded in one statement per table
 - [0392](10-after-the-plan.md#0392-cis-template-rows-the-ai-module-is-shared-code-the-learn-page-follows-what-strip-demo-removed): CI's template rows: the AI module is shared code, the Learn page follows what strip-demo removed
+- [0393](10-after-the-plan.md#0393-no-elements-id-is-process): No element's id is `process`
 
 </details>
