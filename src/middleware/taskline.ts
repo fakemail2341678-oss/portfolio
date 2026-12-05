@@ -5,7 +5,7 @@ import { withSession } from "./auth";
 
 /**
  * Taskline's gate (docs/guides/taskline.md, decision 0204): anyone signed in, guests
- * included (they have a sandbox). Rejects anonymous calls with UNAUTHORIZED; adds
+ * included (one started from Taskline has a sandbox; another starts it from Home, 0391). Rejects anonymous calls with UNAUTHORIZED; adds
  * `context.tasklineUser`: the caller's id, whether they are a guest, and their RBAC
  * permissions (`taskline:read` and `taskline:manage` reach into team projects).
  * Which workspace and project they may touch is the service's question, answered by

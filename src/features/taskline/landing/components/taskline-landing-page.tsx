@@ -11,12 +11,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/components/errors/error-page";
 import { Page } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthNavigation } from "@/features/auth/hooks/use-auth-actions";
 import { authErrorMessage } from "@/features/auth/lib/errors";
-import { GUEST_LIFETIME_DAYS } from "@/lib/guests";
+import { GUEST_LIFETIME_DAYS, setGuestScope } from "@/lib/guests";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { tasklineLinks } from "../../links";
@@ -87,25 +88,32 @@ export function TasklineLanding() {
 }
 
 /**
- * "Try the sandbox": a guest session (decision 0185) whose sandbox is seeded in the
- * page's language; the landing then sends the new guest to Home. Rate limited per address.
+ * "Try the sandbox": a guest session (decision 0185) scoped to Taskline (0236, 0391), so its
+ * sandbox is seeded in the page's language; the landing then sends the new guest to Home.
+ * Rate limited per address.
  */
 function TrySandboxButton() {
 	const [pending, setPending] = useState(false);
 	const { refresh } = useAuthNavigation();
 	const start = async () => {
 		setPending(true);
-		// Loaded on demand: most visitors never press it.
-		const { authClient } = await import("@/lib/auth-client");
-		const { error } = await authClient.signIn.anonymous();
-		if (error) {
+		try {
+			// Loaded on demand: most visitors never press it.
+			const { authClient } = await import("@/lib/auth-client");
+			setGuestScope("taskline");
+			const { error } = await authClient.signIn.anonymous();
+			if (error) {
+				toast.error(error.status === 429 ? m.taskline_try_rate_limited() : authErrorMessage(error));
+				return;
+			}
+			// Re-runs the landing's guard, which sends the new guest to Home.
+			await refresh();
+		} catch (error) {
+			// Offline, or the chunk didn't load: the button comes back to be pressed again.
+			toast.error(errorMessage(error));
+		} finally {
 			setPending(false);
-			toast.error(error.status === 429 ? m.taskline_try_rate_limited() : authErrorMessage(error));
-			return;
 		}
-		// Re-runs the landing's guard, which sends the new guest to Home.
-		await refresh();
-		setPending(false);
 	};
 	return (
 		<Button size="lg" onClick={() => void start()} disabled={pending} aria-busy={pending} data-testid="try-sandbox">

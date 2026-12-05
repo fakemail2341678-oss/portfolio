@@ -324,7 +324,7 @@ const APP_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 // taskline:start
 /**
  * Taskline's app files (docs/guides/taskline.md, decision 0204): every function runs
- * `requireTasklineUser` then `withTasklineServices` first (guests have a sandbox), and
+ * `requireTasklineUser` then `withTasklineServices` first (guests included: they may have a sandbox), and
  * its service resolves the workspace and project before anything else (the access
  * matrix: tests/server/taskline-access.test.ts). Its admin files (taskline-admin/) are
  * guarded by permission, in GUARDED_FUNCTIONS.

@@ -185,6 +185,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/taskline-automations.test.ts",
 			"tests/server/taskline-templates.test.ts",
 			"tests/server/taskline-wrap-up.test.ts",
+			"tests/server/taskline-live.test.ts",
 			"tests/unit/taskline-moves.test.ts",
 			"tests/unit/taskline-calendar.test.ts",
 			"tests/unit/taskline-import.test.ts",

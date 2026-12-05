@@ -1,6 +1,7 @@
 import { PlayIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthNavigation } from "@/features/auth/hooks/use-auth-actions";
@@ -17,17 +18,22 @@ export function TryAppButton() {
 	const { refresh } = useAuthNavigation();
 	const start = async () => {
 		setPending(true);
-		// Loaded on demand, like sign-out: most visitors never press it.
-		const { authClient } = await import("@/lib/auth-client");
-		const { error } = await authClient.signIn.anonymous();
-		if (error) {
+		try {
+			// Loaded on demand, like sign-out: most visitors never press it.
+			const { authClient } = await import("@/lib/auth-client");
+			const { error } = await authClient.signIn.anonymous();
+			if (error) {
+				// The limit is per address and per hour, not "a moment" (decision 0201).
+				toast.error(error.status === 429 ? m.apps_try_rate_limited() : authErrorMessage(error));
+				return;
+			}
+			await refresh();
+		} catch (error) {
+			// Offline, or the chunk didn't load: the button comes back to be pressed again.
+			toast.error(errorMessage(error));
+		} finally {
 			setPending(false);
-			// The limit is per address and per hour, not "a moment" (decision 0201).
-			toast.error(error.status === 429 ? m.apps_try_rate_limited() : authErrorMessage(error));
-			return;
 		}
-		await refresh();
-		setPending(false);
 	};
 	return (
 		<Button size="lg" onClick={() => void start()} disabled={pending} aria-busy={pending} data-testid="try-app">

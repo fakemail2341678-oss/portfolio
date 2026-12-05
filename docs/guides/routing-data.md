@@ -203,6 +203,7 @@ Modules that use Start runtime helpers (`createIsomorphicFn`, e.g. `src/lib/star
 
 Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don't reintroduce them.
 
+- **"process is not defined" in `createClientRpc` on the first page after `pnpm dev` starts** (0390): in development the browser's `process.env.TSS_*` values are globals set by `/@vite/env`, which Start's dev entry didn't import. `vite/vite-env-first.ts` makes it the entry's first import; keep it in `vite.config.ts`.
 - **The root `beforeLoad` and `matches`:** reading `matches` there makes the route tree's types circular (`match.routeId` turns `unknown` everywhere). Its return type is written out (`Promise<{ session: Session | null }>`) to break the cycle (0161).
 - **Nitro routes** (`vite.config.ts` → `nitro.routes`) are for endpoints outside Start, e.g. the cron job and the web manifest. Nitro's dev server hands requests whose `Sec-Fetch-Dest` isn't a document (`image`, `manifest`…) to Vite unless a Nitro route matches, so a Start server route fetched that way is a 404 in dev only (0067, 0103). Its default export is `defineApiRoute({ … }).nitro`, a plain `(event) => Response` that h3 takes as it is.
 - **Start's helpers need Start's request** (`getRequest`, `getCookie`, `getRequestIP`): a Nitro route has none, so `defineApiRoute` passes the request and the socket's address itself (`clientIpOf`). A test that calls a Start route's handler runs it in `inStartEvent` (`tests/utils/start-event.ts`).

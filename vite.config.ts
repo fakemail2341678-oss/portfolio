@@ -12,6 +12,7 @@ import { STATIC_PAGE_CSP, STATIC_SECURITY_HEADERS } from "./src/lib/http/csp.ts"
 import { emailPreviewPlugin } from "./vite/email-preview-plugin.ts";
 import { entryPreloads } from "./vite/entry-preloads.ts";
 import { learnPlugin } from "./vite/learn-plugin.ts";
+import { viteEnvFirst } from "./vite/vite-env-first.ts";
 import { zodAlias } from "./vite/zod-alias.ts";
 
 /**
@@ -145,6 +146,8 @@ export default defineConfig(async ({ command, mode }) => {
 			}),
 			// Dev server only (apply: "serve"): /dev/emails. Never part of a build.
 			emailPreviewPlugin(),
+			// Dev server only: the browser's `process.env.TSS_*` globals before any module (decision 0390).
+			viteEnvFirst(),
 			// /dev/learn's data, built from the source (decision 0316); empty in a build without /dev.
 			learnPlugin({ enabled: command === "serve" || process.env.VITE_DEV_ROUTES === "true" }),
 			preloads.plugin,

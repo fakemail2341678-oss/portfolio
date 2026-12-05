@@ -9,9 +9,9 @@ import { TryDemoButton } from "./try-demo-button";
  * A case study's ways into Taskline, for a project whose "App" field says `taskline`:
  * Taskline isn't an /apps app (decision 0208), so it has links of its own. "Try the live app"
  * opens its landing (or, signed in, the visitor's own Home); "Try it with demo data" opens the
- * sandbox's projects, seeded with WEB and its tasks: a new guest's comes with the guest, and
- * someone signed in (a guest started in another product has none) starts theirs. Part of the
- * taskline layer (strip-demo removes it with Taskline).
+ * sandbox's projects, seeded with WEB and its tasks: a new guest, scoped to Taskline (0391), gets it
+ * as they start, and someone signed in (a guest started elsewhere has none) starts theirs. Part of
+ * the taskline layer (strip-demo removes it with Taskline).
  */
 export function TasklineLink() {
 	// Waits (a session's workspace): the page it opens is the one the server seeds. A second start returns the first.
@@ -29,6 +29,7 @@ export function TasklineLink() {
 			</ButtonLink>
 			<TryDemoButton
 				to={tasklineLinks.projects("sandbox")}
+				scope="taskline"
 				prepare={() => sandbox.mutateAsync(undefined)}
 				data-testid="case-demo-taskline"
 			/>

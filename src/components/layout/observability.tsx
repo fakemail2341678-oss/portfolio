@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMatches, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,8 @@ export function ConsentBanner() {
 	const consent = usePreferences((preferences) => preferences.analyticsConsent);
 	const store = usePreferencesStore();
 	// A section's admin may have switched its ads off (ADS_SWITCH_KEY): then the banner says nothing of them.
-	const { data: adsSwitch } = useQuery({ queryKey: ADS_SWITCH_KEY, enabled: false });
+	// It only reads the cache: skipToken says so (with no queryFn, React Query warns on every render in dev).
+	const { data: adsSwitch } = useQuery({ queryKey: ADS_SWITCH_KEY, queryFn: skipToken, enabled: false });
 	const switchedOff = adsSwitch === false;
 	const adsHere = useMatches({ select: sectionShowsAds }) && !switchedOff;
 	if (consent !== "unset" || !(analyticsKey || adsHere)) return null;

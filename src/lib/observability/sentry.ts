@@ -1,7 +1,7 @@
 import type { ErrorEvent, EventHint } from "@sentry/tanstackstart-react";
 import { clientEnv } from "@/lib/env/client";
 import { isAppError } from "@/lib/errors";
-import { scrubBreadcrumb, scrubSentryEvent } from "./scrub";
+import { scrubBreadcrumb, scrubSentryEvent, scrubStreamedSpan } from "./scrub";
 
 /**
  * Shared Sentry options for the browser (sentry-client.ts) and the
@@ -38,10 +38,21 @@ export const sentryOptions = (dsn: string) => ({
 	// 10% of traces in production (adjust to your traffic and quota). None in development unless
 	// VITE_SENTRY_DEV_TRACING=true: tracing every dev request and navigation slows `pnpm dev` down.
 	tracesSampleRate: import.meta.env.PROD ? 0.1 : clientEnv.VITE_SENTRY_DEV_TRACING === "true" ? 1 : 0,
-	// No IP addresses, cookies or request bodies. The user id is set explicitly (ObservabilitySync).
-	sendDefaultPii: false,
+	// No IP addresses, cookies, request bodies, queries, database parameters (decision 0355), local
+	// variables or AI prompts. Sentry 11 has no `sendDefaultPii`: `dataCollection` says what it
+	// collects, and collects all of it when left out (decision 0389). The user id is set explicitly (ObservabilitySync).
+	dataCollection: {
+		userInfo: false,
+		cookies: false,
+		httpBodies: [],
+		urlQueryParams: false,
+		databaseQueryData: false,
+		stackFrameVariables: false,
+		genAI: { inputs: false, outputs: false },
+	},
 	beforeSend: dropExpectedErrors,
-	// Traces and breadcrumbs carry URLs too: paths only (decision 0354).
-	beforeSendTransaction: scrubSentryEvent,
+	// Spans and breadcrumbs carry URLs too: paths only (decision 0354). Sentry 11 streams spans and
+	// never calls `beforeSendTransaction`: `beforeSendSpan` is called in both lifecycles (decision 0389).
+	beforeSendSpan: scrubStreamedSpan,
 	beforeBreadcrumb: scrubBreadcrumb,
 });

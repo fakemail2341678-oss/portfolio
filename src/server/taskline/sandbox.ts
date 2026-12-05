@@ -22,11 +22,14 @@ import {
 	tlInvitation,
 	tlLabel,
 	tlMember,
+	tlMilestone,
 	tlNotification,
 	tlProject,
 	tlProjectMember,
 	tlProjectUpdate,
 	tlSavedView,
+	tlSprint,
+	tlSprintSnapshot,
 	tlStar,
 	tlTask,
 	tlTaskDependency,
@@ -37,16 +40,13 @@ import {
 } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import type { GuestData } from "@/server/guests/data";
-import type { ProjectAccess, WorkspaceAccess } from "./access";
-import { recordActivity } from "./activity";
-import * as fieldRepo from "./fields/repository";
+import type { WorkspaceAccess } from "./access";
+import { type ActivityEntry, recordActivity } from "./activity";
 import * as projects from "./projects/repository";
 import { insertProjectWithWorkflow } from "./projects/service";
-import { nextTaskNumber } from "./rev";
+import { reserveTaskNumbers } from "./rev";
 import { richText } from "./rules";
-import * as sprints from "./sprints/repository";
 import * as tasks from "./tasks/repository";
-import * as timeline from "./timeline/repository";
 import * as workflow from "./workflow/repository";
 import * as workspaces from "./workspace/repository";
 
@@ -225,9 +225,18 @@ const SPRINTS = [
 	{ start: 6, end: 19, committed: null, doneOn: null },
 ] as const;
 
+/** The sample tasks that carry a part of their own: the contact form's automation run, the blog post's recurrence. */
+const CONTACT_FORM_TASK = 5;
+const BLOG_TASK = 8;
+
 /**
  * The user's sandbox, created and seeded if they have none (in the caller's
  * transaction), or the one they have.
+ *
+ * A guest's start waits for it, so it sends one statement per table (decision 0391):
+ * the ids are made here, and each task is inserted with its sprint, milestone, field
+ * values and recurrence. Row by row it took 144 statements, which over a distant
+ * database outlasted the request (a guest who pressed "Try" got a 504).
  */
 export async function seedSandbox(tx: Tx, userId: string, locale: Locale): Promise<TlWorkspaceRow> {
 	const existing = await workspaces.sandboxOf(tx, userId);
@@ -268,8 +277,10 @@ export async function seedSandbox(tx: Tx, userId: string, locale: Locale): Promi
 		locale,
 	);
 	const project = created.project;
-	for (const mate of teammates) {
-		await tx.insert(tlProjectMember).values({ projectId: project.id, memberId: mate.id, role: "member" });
+	if (teammates.length > 0) {
+		await tx
+			.insert(tlProjectMember)
+			.values(teammates.map((mate) => ({ projectId: project.id, memberId: mate.id, role: "member" as const })));
 	}
 	const statuses = await workflow.listStatuses(tx, project.id);
 	const labels = await workflow.insertLabels(
@@ -282,78 +293,105 @@ export async function seedSandbox(tx: Tx, userId: string, locale: Locale): Promi
 		})),
 	);
 	const today = todayInZone(APP_TIME_ZONE);
+	const scope = { workspaceId: workspace.id, projectId: project.id };
+	// What a task points at is made before the tasks.
+	const fields = await seedFields(tx, scope, t);
+	const milestoneIds = await seedMilestones(tx, project.id, today, t);
+	const sprintRows = await seedSprints(tx, project.id, today, t);
+
 	const memberFor = (index: number | null) => (index === null ? null : index === -1 ? owner.id : teammates[index]?.id);
 	const positions = new Map<string, string[]>();
 	for (const status of statuses) {
 		const count = TASKS.filter((task) => statuses[task.status]?.id === status.id).length;
 		positions.set(status.id, generateKeysBetween(null, null, count));
 	}
-	const ids: string[] = [];
+	const fallback = statuses[0];
+	const planned = fallback
+		? TASKS.map((sample) => ({ sample, status: statuses[sample.status] ?? fallback, id: crypto.randomUUID() }))
+		: [];
+	const ids = planned.map((task) => task.id);
+	const firstNumber = await reserveTaskNumbers(tx, project.id, planned.length);
+	// Each new task went after the last one in the backlog: the same keys, made at once.
+	const ranks = await tasks.endRanks(tx, project.id, planned.length);
 	const daysFromNow = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-	for (const sample of TASKS) {
-		const status = statuses[sample.status] ?? statuses[0];
-		if (!status) break;
+	const rows = planned.map(({ sample, status, id }, index) => {
 		const closed = status.category === "completed" || status.category === "canceled";
 		const past = sample.history;
-		const task = await tasks.insertTask(tx, {
+		return {
+			id,
 			workspaceId: workspace.id,
 			projectId: project.id,
-			number: await nextTaskNumber(tx, project.id),
+			number: firstNumber + index,
 			title: sample.title(t),
 			type: sample.type ?? "task",
 			statusId: status.id,
 			position: positions.get(status.id)?.shift() ?? "a0",
+			rank: ranks[index] ?? "a0",
 			priority: sample.priority,
 			assigneeId: memberFor(sample.assignee) ?? null,
 			reporterId: owner.id,
-			parentId: sample.parent === undefined ? null : (ids[sample.parent] ?? null),
+			parentId: sample.parent === undefined ? null : (planned[sample.parent]?.id ?? null),
 			startOn: sample.start === undefined ? null : addDays(today, sample.start),
 			dueOn: sample.due === undefined ? null : addDays(today, sample.due),
-			checklist: (sample.checklist ?? []).map((text, index) => ({
+			checklist: (sample.checklist ?? []).map((text, at) => ({
 				id: crypto.randomUUID(),
 				text: text(t),
-				done: index === 0,
+				done: at === 0,
 			})),
 			completedAt: past ? daysFromNow(past.completed) : closed ? new Date() : null,
 			...(past ? { createdAt: daysFromNow(past.created) } : {}),
 			points: sample.points ?? null,
 			estimateMinutes: sample.estimate === undefined ? null : sample.estimate * 60,
-		});
-		ids.push(task.id);
-		await tasks.setLabels(
-			tx,
-			task.id,
-			(sample.labels ?? []).flatMap((index) => (labels[index] ? [labels[index].id] : [])),
-		);
-		await tasks.addWatchers(tx, task.id, [owner.id, task.assigneeId]);
-		if (!past) {
-			await recordActivity(tx, created, { kind: "task.created", taskId: task.id, data: { title: task.title } });
-			continue;
-		}
-		// Task 58: its life so far, with the days it happened (to do, in progress, done).
-		const [toDo, inProgress] = [statuses[1]?.id ?? status.id, statuses[2]?.id ?? status.id];
-		const entry = { workspaceId: workspace.id, projectId: project.id, taskId: task.id, actorId: task.assigneeId };
-		await tx.insert(tlActivity).values([
-			{ ...entry, kind: "task.created", data: { title: task.title }, at: daysFromNow(past.created) },
-			{ ...entry, kind: "task.moved", data: { from: toDo, to: inProgress }, at: daysFromNow(past.started) },
-			{ ...entry, kind: "task.moved", data: { from: inProgress, to: status.id }, at: daysFromNow(past.completed) },
-		]);
-	}
-	await seedConversation(tx, { workspaceId: workspace.id, projectId: project.id, owner, teammates, taskIds: ids, t });
-	await seedSprints(tx, created, ids, today, t);
-	await seedTime(tx, { workspaceId: workspace.id, projectId: project.id, owner, teammates, taskIds: ids, today, t });
-	await seedTimeline(tx, project.id, ids, today, t);
-	await seedFields(tx, { workspaceId: workspace.id, projectId: project.id, teammates, taskIds: ids, t });
-	await seedAutomations(tx, {
-		workspaceId: workspace.id,
-		projectId: project.id,
-		owner,
-		teammates,
-		labelIds: labels.map((label) => label.id),
-		taskIds: ids,
-		today,
-		t,
+			sprintId: sample.sprint === undefined ? null : (sprintRows[sample.sprint]?.id ?? null),
+			milestoneId: sample.milestone === undefined ? null : (milestoneIds[sample.milestone] ?? null),
+			fields: fieldValues(fields, teammates, index),
+			// Task 56: the blog post repeats every month.
+			...(index === BLOG_TASK ? { recurrence: storedRecurrence({ freq: "monthly", interval: 1 }, today) } : {}),
+		};
 	});
+	await tasks.insertTasks(tx, rows);
+	await tasks.linkTasks(
+		tx,
+		planned.flatMap(({ sample, id }) =>
+			(sample.labels ?? []).flatMap((at) => (labels[at] ? [{ taskId: id, labelId: labels[at].id }] : [])),
+		),
+		rows.flatMap((task) =>
+			[...new Set([owner.id, task.assigneeId])].flatMap((memberId) =>
+				memberId ? [{ taskId: task.id, memberId }] : [],
+			),
+		),
+	);
+	// The owner's activity (the tasks they made, the sprints) at once; Task 58's done tasks have their past.
+	const sprintDays = sprintHistory(sprintRows, today);
+	await recordActivity(
+		tx,
+		created,
+		...rows.flatMap((task, index) =>
+			planned[index]?.sample.history
+				? []
+				: [{ kind: "task.created" as const, taskId: task.id, data: { title: task.title } }],
+		),
+		...sprintDays.activity,
+	);
+	const [toDo, inProgress] = [statuses[1]?.id, statuses[2]?.id];
+	const histories = rows.flatMap((task, index): Array<typeof tlActivity.$inferInsert> => {
+		const past = planned[index]?.sample.history;
+		if (!past) return [];
+		// Task 58: its life so far, with the days it happened (to do, in progress, done).
+		const entry = { ...scope, taskId: task.id, actorId: task.assigneeId };
+		const [from, to] = [toDo ?? task.statusId, inProgress ?? task.statusId];
+		return [
+			{ ...entry, kind: "task.created" as const, data: { title: task.title }, at: daysFromNow(past.created) },
+			{ ...entry, kind: "task.moved" as const, data: { from, to }, at: daysFromNow(past.started) },
+			{ ...entry, kind: "task.moved" as const, data: { from: to, to: task.statusId }, at: daysFromNow(past.completed) },
+		];
+	});
+	if (histories.length > 0) await tx.insert(tlActivity).values(histories);
+	if (sprintDays.snapshots.length > 0) await tx.insert(tlSprintSnapshot).values(sprintDays.snapshots);
+	await seedConversation(tx, { workspaceId: workspace.id, project, owner, teammates, tasks: rows, t });
+	await seedTime(tx, { ...scope, owner, teammates, taskIds: ids, today, t });
+	await seedDependencies(tx, ids);
+	await seedAutomations(tx, { ...scope, owner, teammates, labelIds: labels.map((label) => label.id), taskIds: ids, t });
 	// Task 51: a view Asha shared with the project (the list, due this week, soonest first).
 	const asha = teammates[0];
 	if (asha) {
@@ -366,10 +404,8 @@ export async function seedSandbox(tx: Tx, userId: string, locale: Locale): Promi
 			bodyHtml: `<p>${escapeHtml(update)}</p>`,
 			bodyText: update,
 		});
-		await tx.update(tlProject).set({ health: "on_track" }).where(eq(tlProject.id, project.id));
 		await tx.insert(tlSavedView).values({
-			workspaceId: workspace.id,
-			projectId: project.id,
+			...scope,
 			memberId: asha.id,
 			name: m.taskline_seed_view_due({}, t),
 			view: "list",
@@ -377,24 +413,29 @@ export async function seedSandbox(tx: Tx, userId: string, locale: Locale): Promi
 			shared: true,
 		});
 	}
+	// Task 52: sprints on; Task 57: the health Asha's update set.
+	await tx
+		.update(tlProject)
+		.set({ settings: { sprints: true }, ...(asha ? { health: "on_track" as const } : {}) })
+		.where(eq(tlProject.id, project.id));
 	return workspace;
 }
 
+/** A sample sprint as inserted: its id, name and state, for its tasks and its days. */
+type SeededSprint = { id: string; name: string };
+
 /**
- * The project's sprints (Task 52): sprints on, a completed sprint with its numbers and
- * days, the active one with the days so far, and the next one planned.
+ * The project's sprints (Task 52): a completed sprint with its numbers, the active one,
+ * and the next one planned. Their tasks are inserted with them; their days and activity
+ * are `sprintHistory`'s.
  */
-async function seedSprints(tx: Tx, access: ProjectAccess, taskIds: string[], today: string, t: { locale: Locale }) {
-	const projectId = access.project.id;
-	await tx
-		.update(tlProject)
-		.set({ settings: { sprints: true } })
-		.where(eq(tlProject.id, projectId));
+async function seedSprints(tx: Tx, projectId: string, today: string, t: { locale: Locale }): Promise<SeededSprint[]> {
 	const goals = [m.taskline_seed_sprint_goal_1, m.taskline_seed_sprint_goal_2, m.taskline_seed_sprint_goal_3];
-	for (const [index, plan] of SPRINTS.entries()) {
+	const rows = SPRINTS.map((plan, index) => {
 		const state = index === 0 ? "completed" : index === 1 ? "active" : "planned";
 		const startOn = addDays(today, plan.start);
-		const sprint = await sprints.insertSprint(tx, {
+		return {
+			id: crypto.randomUUID(),
 			projectId,
 			name: m.taskline_sprint_default_name({ number: formatNumber(index + 1, {}, t.locale) }, t),
 			goal: goals[index]?.({}, t) ?? "",
@@ -407,36 +448,47 @@ async function seedSprints(tx: Tx, access: ProjectAccess, taskIds: string[], tod
 			committedTasks: plan.committed?.tasks ?? null,
 			completedPoints: state === "completed" ? 8 : null,
 			completedTasks: state === "completed" ? 1 : null,
-		});
-		const mine = TASKS.flatMap((sample, at) => (sample.sprint === index && taskIds[at] ? [taskIds[at]] : []));
-		if (mine.length > 0) await tx.update(tlTask).set({ sprintId: sprint.id }).where(inArray(tlTask.id, mine));
-		if (!plan.committed || plan.doneOn === null) continue;
-		// The days: the commitment until `doneOn`, then what's done in it (the logo, or the mobile menu).
+		} satisfies typeof tlSprint.$inferInsert;
+	});
+	await tx.insert(tlSprint).values(rows);
+	return rows;
+}
+
+/**
+ * The burndown's days of the completed and the active sprint (the commitment until
+ * `doneOn`, then what's done in it: the logo, or the mobile menu), and the activity
+ * saying one completed and the other started.
+ */
+function sprintHistory(
+	seeded: ReadonlyArray<SeededSprint>,
+	today: string,
+): { snapshots: Array<typeof tlSprintSnapshot.$inferInsert>; activity: ActivityEntry[] } {
+	const snapshots: Array<typeof tlSprintSnapshot.$inferInsert> = [];
+	const activity: ActivityEntry[] = [];
+	for (const [index, plan] of SPRINTS.entries()) {
+		const sprint = seeded[index];
+		if (!sprint || !plan.committed || plan.doneOn === null) continue;
 		const done = index === 0 ? { points: 8, tasks: 1 } : { points: 2, tasks: 1 };
 		const last = Math.min(plan.end, -1);
 		for (let day = plan.start - 1; day <= last; day++) {
 			const finished = day >= plan.doneOn;
-			const scope = plan.committed;
-			await sprints.writeSnapshot(
-				tx,
-				sprint.id,
-				addDays(today, day),
-				{
-					scopePoints: scope.points,
-					scopeTasks: scope.tasks,
-					donePoints: finished ? done.points : 0,
-					doneTasks: finished ? done.tasks : 0,
-					scopeMinutes: 0,
-					doneMinutes: 0,
-				},
-				{ replace: true },
-			);
+			snapshots.push({
+				sprintId: sprint.id,
+				day: addDays(today, day),
+				scopePoints: plan.committed.points,
+				scopeTasks: plan.committed.tasks,
+				donePoints: finished ? done.points : 0,
+				doneTasks: finished ? done.tasks : 0,
+				scopeMinutes: 0,
+				doneMinutes: 0,
+			});
 		}
-		await recordActivity(tx, access, {
+		activity.push({
 			kind: index === 0 ? "sprint.completed" : "sprint.started",
 			data: { sprintId: sprint.id, name: sprint.name, points: index === 0 ? done.points : plan.committed.points },
 		});
 	}
+	return { snapshots, activity };
 }
 
 /**
@@ -511,25 +563,24 @@ async function seedTime(
 	if (values.length > 0) await tx.insert(tlTimeEntry).values(values);
 }
 
-/** Task 54: the project's milestones with their tasks, and the dependencies between the sample tasks. */
-async function seedTimeline(tx: Tx, projectId: string, taskIds: string[], today: string, t: { locale: Locale }) {
+/** Task 54: the project's milestones, before their tasks (which are inserted with them): their ids, in order. */
+async function seedMilestones(tx: Tx, projectId: string, today: string, t: { locale: Locale }): Promise<string[]> {
 	const keys = generateKeysBetween(null, null, MILESTONES.length);
-	const milestones: string[] = [];
-	for (const [index, sample] of MILESTONES.entries()) {
-		const milestone = await timeline.insertMilestone(tx, {
-			projectId,
-			name: sample.name({}, t),
-			description: index === 1 ? m.taskline_seed_milestone_launch_description({}, t) : "",
-			dueOn: addDays(today, sample.due),
-			completedAt: sample.completed ? new Date(`${addDays(today, sample.due)}T12:00:00Z`) : null,
-			position: keys[index] ?? "a0",
-		});
-		milestones.push(milestone.id);
-	}
-	for (const [index, milestoneId] of milestones.entries()) {
-		const mine = TASKS.flatMap((sample, at) => (sample.milestone === index && taskIds[at] ? [taskIds[at]] : []));
-		if (mine.length > 0) await tx.update(tlTask).set({ milestoneId }).where(inArray(tlTask.id, mine));
-	}
+	const rows = MILESTONES.map((sample, index) => ({
+		id: crypto.randomUUID(),
+		projectId,
+		name: sample.name({}, t),
+		description: index === 1 ? m.taskline_seed_milestone_launch_description({}, t) : "",
+		dueOn: addDays(today, sample.due),
+		completedAt: sample.completed ? new Date(`${addDays(today, sample.due)}T12:00:00Z`) : null,
+		position: keys[index] ?? "a0",
+	}));
+	await tx.insert(tlMilestone).values(rows);
+	return rows.map((row) => row.id);
+}
+
+/** Task 54: the dependencies between the sample tasks. */
+async function seedDependencies(tx: Tx, taskIds: string[]) {
 	const pairs = DEPENDENCIES.flatMap(([blocker, blocked]) => {
 		const blockerId = taskIds[blocker];
 		const blockedId = taskIds[blocked];
@@ -553,23 +604,26 @@ async function seedConversation(
 	tx: Tx,
 	{
 		workspaceId,
-		projectId,
+		project,
 		owner,
 		teammates,
-		taskIds,
+		tasks: seeded,
 		t,
 	}: {
 		workspaceId: string;
-		projectId: string;
+		project: { id: string; key: string; name: string };
 		owner: TlMemberRow;
 		teammates: TlMemberRow[];
-		taskIds: string[];
+		/** The sample tasks as inserted: the first two are the conversation's. */
+		tasks: ReadonlyArray<{ id: string; number: number; title: string }>;
 		t: { locale: Locale };
 	},
 ): Promise<void> {
 	const [asha, , sita] = teammates;
-	const [first, second] = taskIds;
-	if (!asha || !sita || !first || !second || !owner.userId) return;
+	const [firstTask, secondTask] = seeded;
+	if (!asha || !sita || !firstTask || !secondTask || !owner.userId) return;
+	const projectId = project.id;
+	const [first, second] = [firstTask.id, secondTask.id];
 	const ownerName = owner.displayName || m.taskline_seed_you({}, t);
 	const mention = `<span data-type="mention" class="mention" data-id="${owner.id}" data-label="${escapeHtml(ownerName)}">@${escapeHtml(ownerName)}</span>`;
 	const comments = [
@@ -583,24 +637,21 @@ async function seedConversation(
 		{ author: sita, html: `<p>${m.taskline_seed_comment_reply({}, t)}</p>`, mentions: [] as string[], minutes: 30 },
 	];
 	const now = Date.now();
-	for (const comment of comments) {
-		const safe = richText(comment.html);
-		await tx.insert(tlComment).values({
-			projectId,
-			taskId: second,
-			authorId: comment.author.id,
-			bodyHtml: safe.html,
-			bodyText: safe.text,
-			mentions: comment.mentions,
-			createdAt: new Date(now - comment.minutes * 60_000),
-		});
-	}
-	// One after another: a transaction's one connection runs one query at a time (pg 9 refuses more).
-	const secondTask = await tasks.getById(tx, projectId, second);
-	const firstTask = await tasks.getById(tx, projectId, first);
-	const project = await tx.select().from(tlProject).where(eq(tlProject.id, projectId));
-	const key = project[0]?.key ?? SAMPLE_KEY;
-	const name = project[0]?.name ?? "";
+	await tx.insert(tlComment).values(
+		comments.map((comment) => {
+			const safe = richText(comment.html);
+			return {
+				projectId,
+				taskId: second,
+				authorId: comment.author.id,
+				bodyHtml: safe.html,
+				bodyText: safe.text,
+				mentions: comment.mentions,
+				createdAt: new Date(now - comment.minutes * 60_000),
+			};
+		}),
+	);
+	const { key, name } = project;
 	await tx.insert(tlNotification).values([
 		{
 			userId: owner.userId,
@@ -611,8 +662,8 @@ async function seedConversation(
 			kind: "mentioned",
 			data: {
 				actor: asha.displayName,
-				ref: tasks.taskRef(key, secondTask?.number ?? 2),
-				title: secondTask?.title ?? "",
+				ref: tasks.taskRef(key, secondTask.number),
+				title: secondTask.title,
 				project: name,
 				excerpt: `@${ownerName} ${m.taskline_seed_comment_mention({}, t)}`,
 			},
@@ -628,8 +679,8 @@ async function seedConversation(
 			kind: "assigned",
 			data: {
 				actor: asha.displayName,
-				ref: tasks.taskRef(key, firstTask?.number ?? 1),
-				title: firstTask?.title ?? "",
+				ref: tasks.taskRef(key, firstTask.number),
+				title: firstTask.title,
 				project: name,
 			},
 			email: "none",
@@ -654,62 +705,42 @@ export function freeProjectKey(base: string, taken: ReadonlySet<string>): string
  */
 async function seedFields(
 	tx: Tx,
-	{
-		workspaceId,
-		projectId,
-		teammates,
-		taskIds,
-		t,
-	}: {
-		workspaceId: string;
-		projectId: string;
-		teammates: ReadonlyArray<{ id: string }>;
-		taskIds: string[];
-		t: { locale: Locale };
-	},
-) {
+	scope: { workspaceId: string; projectId: string },
+	t: { locale: Locale },
+): Promise<SeededFields> {
 	const options = [
 		{ id: newOptionId(), name: m.taskline_seed_option_design({}, t), color: "violet" as const },
 		{ id: newOptionId(), name: m.taskline_seed_option_content({}, t), color: "amber" as const },
 		{ id: newOptionId(), name: m.taskline_seed_option_engineering({}, t), color: "blue" as const },
 	];
-	const scope = { workspaceId, projectId };
-	const area = await fieldRepo.insertField(tx, {
-		...scope,
-		name: m.taskline_seed_field_area({}, t),
-		type: "select",
-		options,
-		position: "a0",
-	});
-	const reviewer = await fieldRepo.insertField(tx, {
-		...scope,
-		name: m.taskline_seed_field_reviewer({}, t),
-		type: "member",
-		position: "a1",
-	});
-	const signedOff = await fieldRepo.insertField(tx, {
-		...scope,
-		name: m.taskline_seed_field_signed_off({}, t),
-		type: "checkbox",
-		position: "a2",
-	});
-	for (const [index, taskId] of taskIds.entries()) {
-		const sample = TASKS[index];
-		const values: TaskFieldValues = {};
-		const option = options[index % options.length];
-		if (option && index < 8) values[area.id] = option.id;
-		const mate = teammates[index % teammates.length];
-		if (mate && index % 3 === 0) values[reviewer.id] = mate.id;
-		if (sample?.status === 3) values[signedOff.id] = true;
-		if (Object.keys(values).length > 0) await tx.update(tlTask).set({ fields: values }).where(eq(tlTask.id, taskId));
-	}
+	const ids = { area: crypto.randomUUID(), reviewer: crypto.randomUUID(), signedOff: crypto.randomUUID() };
+	await tx.insert(tlField).values([
+		{ id: ids.area, ...scope, name: m.taskline_seed_field_area({}, t), type: "select", options, position: "a0" },
+		{ id: ids.reviewer, ...scope, name: m.taskline_seed_field_reviewer({}, t), type: "member", position: "a1" },
+		{ id: ids.signedOff, ...scope, name: m.taskline_seed_field_signed_off({}, t), type: "checkbox", position: "a2" },
+	]);
+	return { ...ids, optionIds: options.map((option) => option.id) };
+}
+
+/** The project's fields as inserted: their ids, and the area's options. */
+type SeededFields = { area: string; reviewer: string; signedOff: string; optionIds: string[] };
+
+/** A sample task's field values (most have an area, every third a reviewer, the done ones are signed off). */
+function fieldValues(fields: SeededFields, teammates: ReadonlyArray<{ id: string }>, index: number): TaskFieldValues {
+	const values: TaskFieldValues = {};
+	const option = fields.optionIds[index % fields.optionIds.length];
+	if (option && index < 8) values[fields.area] = option;
+	const mate = teammates[index % teammates.length];
+	if (mate && index % 3 === 0) values[fields.reviewer] = mate.id;
+	if (TASKS[index]?.status === 3) values[fields.signedOff] = true;
+	return values;
 }
 
 /**
  * Task 56: three of WEB's own rules in the guest's language (a parent closes when its
  * subtasks are done; new bugs go to Bikash with the Bug label, with one run already in
- * the log, on the contact form; a reminder two days before a task is due), and the blog
- * post repeating every month.
+ * the log, on the contact form; a reminder two days before a task is due). The blog
+ * post's recurrence is set as it is inserted.
  */
 async function seedAutomations(
 	tx: Tx,
@@ -720,7 +751,6 @@ async function seedAutomations(
 		teammates,
 		labelIds,
 		taskIds,
-		today,
 		t,
 	}: {
 		workspaceId: string;
@@ -729,7 +759,6 @@ async function seedAutomations(
 		teammates: ReadonlyArray<{ id: string }>;
 		labelIds: ReadonlyArray<string>;
 		taskIds: ReadonlyArray<string>;
-		today: string;
 		t: { locale: Locale };
 	},
 ) {
@@ -765,7 +794,7 @@ async function seedAutomations(
 			},
 		])
 		.returning({ id: tlAutomation.id });
-	const contactForm = taskIds[5];
+	const contactForm = taskIds[CONTACT_FORM_TASK];
 	if (bugs && contactForm) {
 		await tx.insert(tlAutomationRun).values({
 			automationId: bugs.id,
@@ -774,13 +803,6 @@ async function seedAutomations(
 			detail: { applied: 2 },
 			at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
 		});
-	}
-	const blog = taskIds[8];
-	if (blog) {
-		await tx
-			.update(tlTask)
-			.set({ recurrence: storedRecurrence({ freq: "monthly", interval: 1 }, today) })
-			.where(eq(tlTask.id, blog));
 	}
 }
 
@@ -928,9 +950,14 @@ async function mergeWorkspaceLabels(tx: Tx, fromWorkspaceId: string, toWorkspace
 	}
 }
 
-/** Taskline's entry in `GUEST_DATA` (src/server/guests/data.ts): a guest's sandbox and its claim. */
+/**
+ * Taskline's entry in `GUEST_DATA` (src/server/guests/data.ts): a guest's sandbox and its claim.
+ * Only a guest started from Taskline's landing gets it as they start (decision 0391); one started
+ * elsewhere starts it from Home, or the case study's demo link does.
+ */
 export const TASKLINE_GUEST_DATA: GuestData = {
 	slug: "taskline",
+	section: "taskline",
 	seedGuestData: async (tx, userId, locale) => {
 		await seedSandbox(tx, userId, locale);
 	},

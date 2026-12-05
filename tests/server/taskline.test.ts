@@ -5,7 +5,7 @@ import { isStaleError } from "@/lib/concurrency";
 import { newId } from "@/lib/crud/write";
 import { isAppError } from "@/lib/errors";
 import * as schema from "@/server/db/schema";
-import { GUEST_DATA } from "@/server/guests/data";
+import { GUEST_DATA, guestOwnersFor } from "@/server/guests/data";
 import { claimGuest, seedGuest } from "@/server/guests/service";
 import type { TasklineServices } from "@/server/taskline/access";
 import * as projects from "@/server/taskline/projects/service";
@@ -17,7 +17,7 @@ import * as workflow from "@/server/taskline/workflow/service";
 import * as workspaceRepo from "@/server/taskline/workspace/repository";
 import * as workspaces from "@/server/taskline/workspace/service";
 import { code } from "../utils/outcome";
-import { createTestDb } from "../utils/test-db";
+import { createTestDb, expectQueries } from "../utils/test-db";
 
 /**
  * Taskline's core on PGlite (docs/guides/taskline.md): task numbers, status categories
@@ -475,6 +475,14 @@ describe("the sandbox", () => {
 		// Seeding again (another app's retry, an account starting one) keeps what's there.
 		await env.db.transaction((tx) => seedSandbox(tx, "guest", "en"));
 		expect(await workspaces.listWorkspaces(as("guest"))).toHaveLength(1);
+	});
+
+	it("is seeded in one statement per table, for guests started from Taskline only (decision 0391)", async () => {
+		// A guest's start waits for it: row by row it took 144 statements, past the request's timeout on a distant database.
+		await expectQueries(env, 33, () => env.db.transaction((tx) => seedSandbox(tx, "guest", "en")));
+		expect((await tasks.listTasks(as("guest"), "sandbox", "WEB")).tasks).toHaveLength(10);
+		expect(guestOwnersFor("taskline").map((owner) => owner.slug)).toEqual(["taskline"]);
+		expect(guestOwnersFor(null).map((owner) => owner.slug)).not.toContain("taskline");
 	});
 
 	it("starts for an account on request, once", async () => {

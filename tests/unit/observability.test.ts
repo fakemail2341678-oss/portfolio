@@ -5,6 +5,7 @@ import {
 	scrubBreadcrumb,
 	scrubPostHogEvent,
 	scrubSentryEvent,
+	scrubStreamedSpan,
 	withoutQuery,
 	withoutQueryParams,
 } from "@/lib/observability/scrub";
@@ -37,9 +38,17 @@ describe("Sentry beforeSend", () => {
 		expect(dropExpectedErrors(event(), { originalException: new TypeError("x") })).not.toBeNull();
 	});
 
-	it("sends no default PII and, in development, no traces unless asked to", () => {
+	it("collects no personal data (decision 0389) and, in development, no traces unless asked to", () => {
 		const options = sentryOptions("https://key@o1.ingest.sentry.io/1");
-		expect(options.sendDefaultPii).toBe(false);
+		expect(options.dataCollection).toMatchObject({
+			userInfo: false,
+			cookies: false,
+			httpBodies: [],
+			urlQueryParams: false,
+			databaseQueryData: false,
+			stackFrameVariables: false,
+			genAI: { inputs: false, outputs: false },
+		});
 		expect(options.tracesSampleRate).toBe(0);
 		expect(options.beforeSend).toBe(dropExpectedErrors);
 	});
@@ -100,8 +109,36 @@ describe("URLs sent to the vendors (decision 0354)", () => {
 		expect(crumb.data).toEqual({ from: "https://site.example/ne/reset-password", to: "/account" });
 
 		const options = sentryOptions("https://key@o1.ingest.sentry.io/1");
-		expect(options.beforeSendTransaction).toBe(scrubSentryEvent);
+		expect(options.beforeSendSpan).toBe(scrubStreamedSpan);
 		expect(options.beforeBreadcrumb).toBe(scrubBreadcrumb);
+	});
+
+	it("reach Sentry in a streamed span without a token: a URL, a header's list, a value with its unit (decision 0389)", () => {
+		const span = {
+			trace_id: "t",
+			span_id: "s",
+			name: "GET /ne/reset-password",
+			start_timestamp: 1,
+			status: "ok" as const,
+			is_segment: true,
+			attributes: {
+				"url.full": reset,
+				"url.query": "token=secret-token",
+				"http.fragment": "top",
+				"http.request.header.referer": [reset],
+				"http.url": { value: reset },
+				"http.request.method": "GET",
+			},
+		};
+		const sent = scrubStreamedSpan(span);
+		expect(JSON.stringify(sent)).not.toContain("secret-token");
+		expect(sent.attributes).toEqual({
+			"url.full": "https://site.example/ne/reset-password",
+			"http.request.header.referer": ["https://site.example/ne/reset-password"],
+			"http.url": { value: "https://site.example/ne/reset-password" },
+			"http.request.method": "GET",
+		});
+		expect(sent.name).toBe("GET /ne/reset-password");
 	});
 
 	it("reach Sentry from the server without a token: Node's lowercase referer, and a transaction's spans", () => {

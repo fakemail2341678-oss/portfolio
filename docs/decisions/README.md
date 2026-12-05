@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (387 entries)</summary>
+<summary>Index (390 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -401,5 +401,8 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0386](10-after-the-plan.md#0386-the-learn-page-shows-the-guides-sections-every-script-package-rule-and-test-file): The Learn page shows the guides' sections, every script, package, rule and test file
 - [0387](10-after-the-plan.md#0387-ask-about-my-work-keeps-its-content-text-until-the-content-changes): "Ask about my work" keeps its content text until the content changes
 - [0388](10-after-the-plan.md#0388-a-taskline-tasks-panel-changes-its-task-in-the-views-behind-the-sheet-too-one-id-in-several-collections-is-one-row-to-the-engine): A Taskline task's panel changes its task in the views behind the sheet too; one id in several collections is one row to the engine
+- [0389](10-after-the-plan.md#0389-sentry-11s-privacy-is-datacollection-and-a-traces-urls-are-scrubbed-in-beforesendspan): Sentry 11's privacy is `dataCollection`, and a trace's URLs are scrubbed in `beforeSendSpan`
+- [0390](10-after-the-plan.md#0390-in-development-the-browser-entry-imports-viteenv-first): In development the browser entry imports `/@vite/env` first
+- [0391](10-after-the-plan.md#0391-tasklines-sandbox-goes-only-to-guests-started-from-taskline-and-is-seeded-in-one-statement-per-table): Taskline's sandbox goes only to guests started from Taskline, and is seeded in one statement per table
 
 </details>

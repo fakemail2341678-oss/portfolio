@@ -1,6 +1,6 @@
 import type { AnyRouter } from "@tanstack/react-router";
+import { clientEnv } from "@/lib/env/client";
 import type { ClientErrorSource } from "./client-errors";
-import { sentryDsn, sentryOptions } from "./sentry";
 
 /**
  * Browser Sentry, loaded off the critical path (decision 0152).
@@ -13,6 +13,12 @@ import { sentryDsn, sentryOptions } from "./sentry";
  * are captured by src/sentry.server.ts and normalizeServerError).
  */
 type Sdk = typeof import("@sentry/tanstackstart-react");
+
+/**
+ * Read here, not from ./sentry: its options and the scrubbers they name load with the SDK
+ * (decision 0389), so every page's JavaScript carries only this.
+ */
+const sentryDsn = clientEnv.VITE_SENTRY_DSN;
 
 let sdk: Promise<Sdk | undefined> | undefined;
 
@@ -69,7 +75,7 @@ export const loadSentry = (): Promise<Sdk | undefined> | undefined => {
 		return undefined;
 	}
 	sdk ??= bufferEarlyErrors(
-		import("@sentry/tanstackstart-react").then((Sentry) => {
+		Promise.all([import("@sentry/tanstackstart-react"), import("./sentry")]).then(([Sentry, { sentryOptions }]) => {
 			Sentry.init(sentryOptions(dsn));
 			return Sentry;
 		}),

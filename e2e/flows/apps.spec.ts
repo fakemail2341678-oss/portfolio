@@ -38,6 +38,20 @@ test("a guest can't enter the admin area or change an account", async ({ page, g
 	expect(refused.body).toContain("GUEST_ACCOUNT");
 });
 
+// taskline:start
+test("a guest started in the apps gets Taskline's sandbox from its Home (decision 0391)", async ({ page }) => {
+	await open(page, "/apps/notes");
+	await page.getByTestId("try-app").click();
+	await expect(page.getByTestId("guest-banner")).toBeVisible();
+	// The sandbox goes only to guests started from Taskline: Home offers it, with no team to ask.
+	await open(page, "/app/taskline");
+	await expect(page.getByTestId("taskline-home-empty")).toContainText("Try the sandbox");
+	await page.getByTestId("start-sandbox").click();
+	await expect(page).toHaveURL(/\/app\/taskline\/sandbox\/projects$/);
+	await expect(page.getByText("Website relaunch").first()).toBeVisible();
+});
+// taskline:end
+
 test("the gallery lists the products at their own addresses, and the keys reach every app (Task 111a)", async ({
 	page,
 }) => {

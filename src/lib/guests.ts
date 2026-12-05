@@ -18,7 +18,7 @@ export const parseGuestScope = (value: string | null | undefined) =>
 
 /**
  * Sets the scope for the guest about to start (a minute is plenty for one sign-in).
- * Marquee and Kharcha call it; a project without those layers keeps it as core (0244).
+ * Taskline, Marquee, Chaal and Kharcha call it; a project without those layers keeps it as core (0244).
  *
  * @public
  */

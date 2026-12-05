@@ -103,6 +103,33 @@ export function scrubSentryEvent<T extends { request?: SentryRequest } & SentryE
 	return { ...event, request };
 }
 
+/** The request header a streamed span names a URL in: the page the request was made from. */
+const SPAN_URL_HEADER_FIELDS = ["http.request.header.referer"] as const;
+
+/** An attribute's URL cut to its path: a string, a header's list of strings, or either with its unit. */
+function attributeWithoutQuery(value: unknown): unknown {
+	if (typeof value === "string") return withoutQuery(value);
+	if (Array.isArray(value)) return value.map(attributeWithoutQuery);
+	if (value && typeof value === "object" && "value" in value)
+		return { ...value, value: attributeWithoutQuery(value.value) };
+	return value;
+}
+
+/**
+ * Sentry's `beforeSendSpan` (decision 0389): the span with its URLs, and the Referer of the request
+ * it served, cut to their paths and its query and fragment fields gone. Sentry 11 streams spans
+ * (`traceLifecycle: "stream"`) and never calls `beforeSendTransaction`, so this is where a trace's
+ * URLs are scrubbed.
+ */
+export function scrubStreamedSpan<T extends { attributes: Record<string, unknown> }>(span: T): T {
+	const attributes = { ...span.attributes };
+	for (const field of [...SPAN_URL_FIELDS, ...SPAN_URL_HEADER_FIELDS]) {
+		if (field in attributes) attributes[field] = attributeWithoutQuery(attributes[field]);
+	}
+	for (const field of SPAN_QUERY_FIELDS) delete attributes[field];
+	return { ...span, attributes };
+}
+
 /** The fields of a Sentry breadcrumb's data that hold a URL (fetch and XHR, navigations). */
 const BREADCRUMB_URL_FIELDS = ["url", "from", "to"] as const;
 

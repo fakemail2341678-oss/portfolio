@@ -7,6 +7,7 @@ import { Page, PageHeader } from "@/components/page/page";
 import { PageTab, PageTabs } from "@/components/page/page-tabs";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { GUEST_LIFETIME_DAYS } from "@/lib/guests";
 import { isoDateInstant } from "@/lib/i18n/date-only";
 import { formatDate, formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
@@ -62,13 +63,21 @@ export function TasklineHome() {
 	const hasSandbox = nav.workspaces.some((workspace) => workspace.kind === "sandbox");
 
 	if (nav.workspaces.length === 0) {
+		// A guest who started elsewhere (the apps) has no sandbox yet, and no team to ask (decision 0391).
 		return (
 			<Page width="full" data-testid="taskline-home">
-				<PageHeader title={m.taskline_home_welcome()} description={m.taskline_home_welcome_body()} />
+				<PageHeader
+					title={m.taskline_home_welcome()}
+					description={guest ? undefined : m.taskline_home_welcome_body()}
+				/>
 				<EmptyState
-					icon={UsersIcon}
-					title={m.taskline_home_no_team()}
-					description={m.taskline_home_no_team_body()}
+					icon={guest ? FlaskConicalIcon : UsersIcon}
+					title={guest ? m.taskline_try() : m.taskline_home_no_team()}
+					description={
+						guest
+							? m.taskline_landing_sandbox_note({ days: formatNumber(GUEST_LIFETIME_DAYS) })
+							: m.taskline_home_no_team_body()
+					}
 					primaryAction={<StartSandboxButton userId={userId} />}
 					data-testid="taskline-home-empty"
 				/>

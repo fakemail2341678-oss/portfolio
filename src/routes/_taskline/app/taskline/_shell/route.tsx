@@ -5,7 +5,7 @@ import { ensureQuery } from "@/lib/query";
 
 /**
  * Taskline's signed-in app: its shell (sidebar, topbar, palette) around every page.
- * Anyone signed in may enter, a guest too (they have a sandbox); visitors go to
+ * Anyone signed in may enter, a guest too (with a sandbox, or Home to start one: 0391); visitors go to
  * Taskline's sign-in with a way back. What each page shows is the server's call
  * (the resolver, decision 0204).
  */
