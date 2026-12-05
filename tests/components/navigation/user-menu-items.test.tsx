@@ -39,17 +39,24 @@ describe("the user menu's items", () => {
 		expect(screen.getByText("Guest").parentElement?.children).toHaveLength(1);
 	});
 
-	it("offers a member their account and a guest the sign-up that keeps their data", async () => {
+	it("offers a member their account and a guest the sign-up that keeps their data, or the sign-in", async () => {
+		const signIn = { to: "/login", search: { redirect: "/app/x?tab=1" } } as const;
 		await openMenu(
 			<>
-				<AccountMenuItem guest={false} account={{ to: "/account" }} signUp={{ to: "/upgrade" }} />
-				<AccountMenuItem guest account={{ to: "/account" }} signUp={{ to: "/upgrade" }} />
+				<AccountMenuItem guest={false} account={{ to: "/account" }} signUp={{ to: "/upgrade" }} signIn={signIn} />
+				<AccountMenuItem guest account={{ to: "/account" }} signUp={{ to: "/upgrade" }} signIn={signIn} />
 			</>,
 		);
 		expect(screen.getByTestId("nav-account")).toHaveAttribute("href", "/account");
 		expect(screen.getByTestId("nav-account")).toHaveTextContent("Account");
 		expect(screen.getByTestId("nav-upgrade")).toHaveAttribute("href", "/upgrade");
 		expect(screen.getByTestId("nav-upgrade")).toHaveTextContent("Create an account");
+		// Only the guest's item offers the sign-in, back to this page.
+		expect(screen.getAllByTestId("nav-sign-in")).toHaveLength(1);
+		expect(screen.getByTestId("nav-sign-in")).toHaveTextContent("Log in");
+		expect(decodeURIComponent(screen.getByTestId("nav-sign-in").getAttribute("href") ?? "")).toBe(
+			"/login?redirect=/app/x?tab=1",
+		);
 	});
 
 	it("links the other language to this page, a full load the server renders", async () => {

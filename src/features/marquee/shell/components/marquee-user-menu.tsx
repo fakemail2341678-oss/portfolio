@@ -92,7 +92,12 @@ export function MarqueeUserMenu() {
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
-					<AccountMenuItem guest={guest} account={marqueeLinks.account()} signUp={marqueeLinks.signUp(back)} />
+					<AccountMenuItem
+						guest={guest}
+						account={marqueeLinks.account()}
+						signUp={marqueeLinks.signUp(back)}
+						signIn={marqueeLinks.signIn(back)}
+					/>
 					{canEnterAdmin(session.permissions) ? <AdminMenuItem /> : null}
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />

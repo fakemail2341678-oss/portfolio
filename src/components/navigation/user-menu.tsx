@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronsUpDownIcon, PaletteIcon } from "lucide-react";
 import { UserAvatar } from "@/components/data-display/user-avatar";
 import {
@@ -37,6 +37,7 @@ export function UserMenu({
 }) {
 	const session = useSession();
 	const signOut = useSignOut({ signedOutTo });
+	const here = useLocation({ select: (location) => location.href });
 	if (!session) return null;
 	const guest = session.isAnonymous === true;
 	// A guest's placeholder address means nothing to them.
@@ -70,7 +71,12 @@ export function UserMenu({
 				<UserMenuLabel name={name || email} detail={email} />
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
-					<AccountMenuItem guest={guest} account={{ to: "/account" }} signUp={{ to: "/upgrade" }} />
+					<AccountMenuItem
+						guest={guest}
+						account={{ to: "/account" }}
+						signUp={{ to: "/upgrade" }}
+						signIn={{ to: "/login", search: { redirect: here } }}
+					/>
 					{admin ? (
 						<>
 							<AdminMenuItem />

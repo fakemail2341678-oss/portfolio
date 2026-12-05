@@ -3,8 +3,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type LinkOptions, useNavigate } from "@tanstack/react-router";
 import { ClockIcon, HistoryIcon, SearchIcon, TrendingUpIcon, UserRoundIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PreferenceCommands } from "@/components/navigation/command-palette";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useSession } from "@/hooks/use-session";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { isAppError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
@@ -12,7 +15,7 @@ import type { HubTitle } from "../../home/types";
 import { formatYear } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
 import { tmdbImage } from "../../kit/lib/image";
-import { marqueeLinks } from "../../links";
+import { MARQUEE_PATHS, marqueeLinks } from "../../links";
 import { marqueeRailQueryOptions } from "../../queries";
 import { QUERY_MAX } from "../../search";
 import { departmentLabel } from "../../title/labels";
@@ -71,7 +74,8 @@ const viewedLink = (item: RecentlyViewed): LinkOptions =>
  * Marquee's search overlay (Task 66, decision 0239), opened by the header's Search, Ctrl/⌘ K
  * or `/`. Empty, it shows this browser's recent searches and titles, and what's trending;
  * typed, the first hits of TMDB's multi search after a pause, with "See all results" first,
- * so Enter opens the search page. The arrow keys move through everything (cmdk).
+ * so Enter opens the search page. The arrow keys move through everything (cmdk). Empty, it
+ * ends with the preferences every palette has: theme, language and signing out (0397).
  * Loaded only when first opened.
  */
 export default function SearchOverlay({
@@ -82,6 +86,8 @@ export default function SearchOverlay({
 	onOpenChange: (open: boolean) => void;
 }) {
 	const navigate = useNavigate();
+	const session = useSession();
+	const signOut = useSignOut({ signedOutTo: MARQUEE_PATHS.home });
 	const locale = getLocale();
 	const [typed, setTyped] = useState("");
 	const [q] = useDebouncedValue(typed.trim(), { wait: 250 });
@@ -106,6 +112,10 @@ export default function SearchOverlay({
 	const go = (link: LinkOptions) => {
 		close();
 		void navigate(link);
+	};
+	const run = (action: () => void) => {
+		close();
+		action();
 	};
 	const searchFor = (query: string) => {
 		if (owner !== null) rememberSearch(owner, query);
@@ -258,6 +268,7 @@ export default function SearchOverlay({
 										))}
 									</CommandGroup>
 								) : null}
+								<PreferenceCommands run={run} onSignOut={session ? signOut : undefined} />
 							</>
 						)}
 					</CommandList>

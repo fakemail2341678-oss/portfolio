@@ -67,6 +67,7 @@ export function TasklineUserMenu({ variant = "compact" }: { variant?: "compact" 
 						guest={guest}
 						account={tasklineLinks.account()}
 						signUp={tasklineLinks.signUp(location.href)}
+						signIn={tasklineLinks.signIn(location.href)}
 					/>
 					<DropdownMenuItem asChild>
 						<Link {...tasklineLinks.mySettings()} data-testid="nav-my-settings">

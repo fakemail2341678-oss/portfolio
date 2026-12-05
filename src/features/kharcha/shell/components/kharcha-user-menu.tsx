@@ -59,7 +59,12 @@ export function KharchaUserMenu({ person, place }: { person: KharchaPerson | und
 				<UserMenuLabel name={name} detail={email} />
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
-					<AccountMenuItem guest={guest} account={kharchaLinks.account()} signUp={kharchaLinks.signUp(location.href)} />
+					<AccountMenuItem
+						guest={guest}
+						account={kharchaLinks.account()}
+						signUp={kharchaLinks.signUp(location.href)}
+						signIn={kharchaLinks.signIn(location.href)}
+					/>
 					<DropdownMenuItem asChild>
 						<Link {...kharchaLinks.settings("categories")} data-testid="nav-settings">
 							<SettingsIcon aria-hidden />

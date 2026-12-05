@@ -1,5 +1,5 @@
 import { Link, type LinkOptions, useLocation } from "@tanstack/react-router";
-import { LanguagesIcon, LayoutDashboardIcon, LogOutIcon, UserIcon, UserPlusIcon } from "lucide-react";
+import { LanguagesIcon, LayoutDashboardIcon, LogInIcon, LogOutIcon, UserIcon, UserPlusIcon } from "lucide-react";
 import { isTheme, THEME_ICONS, THEME_LABELS } from "@/components/layout/theme";
 import {
 	DropdownMenuItem,
@@ -31,23 +31,36 @@ export function UserMenuLabel({ name, detail }: { name: string; detail?: string 
 	);
 }
 
-/** The account's page, or for a guest (0185) the sign-up that keeps their data. */
+/**
+ * The account's page, or for a guest (0185) the sign-up that keeps their data and the
+ * sign-in for a guest who already has an account (0397).
+ */
 export function AccountMenuItem({
 	guest,
 	account,
 	signUp,
+	signIn,
 }: {
 	guest: boolean;
 	account: LinkOptions;
 	signUp: LinkOptions;
+	signIn: LinkOptions;
 }) {
 	return guest ? (
-		<DropdownMenuItem asChild>
-			<Link {...signUp} data-testid="nav-upgrade">
-				<UserPlusIcon aria-hidden />
-				{m.guest_create_account()}
-			</Link>
-		</DropdownMenuItem>
+		<>
+			<DropdownMenuItem asChild>
+				<Link {...signUp} data-testid="nav-upgrade">
+					<UserPlusIcon aria-hidden />
+					{m.guest_create_account()}
+				</Link>
+			</DropdownMenuItem>
+			<DropdownMenuItem asChild>
+				<Link {...signIn} data-testid="nav-sign-in">
+					<LogInIcon aria-hidden />
+					{m.nav_login()}
+				</Link>
+			</DropdownMenuItem>
+		</>
 	) : (
 		<DropdownMenuItem asChild>
 			<Link {...account} data-testid="nav-account">

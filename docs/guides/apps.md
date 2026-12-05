@@ -6,7 +6,7 @@ Small, complete apps under `/apps/<slug>` that visitors try without an account (
 
 1. `/apps` lists the apps; `/apps/notes` is Notes' landing: what it does, **Try it now** and **Sign in**. Both pages are indexable and in the sitemap.
 2. **Try it now** calls `authClient.signIn.anonymous()`. Better Auth creates a guest (a user row with `is_anonymous`, the name "Guest", a `…@anonymous.placeholder.invalid` address) and a session; an after hook gives the guest every app's sample rows in the page's language and the signed `guest_claim` cookie (0186). The landing re-renders as the app.
-3. A banner on every app page says the guest's data is deleted after 7 days and links to sign-up. Account pages send a guest to `/upgrade`. Signing out of the apps lands on `/apps`, and signing in with no `?redirect=` lands there too unless the account may enter the admin (0396).
+3. A banner on every app page says the guest's data is deleted after 7 days and links to sign-up. The guest's menu offers "Create an account" and "Log in" (back to the page, 0397). Account pages send a guest to `/upgrade`. Signing out of the apps lands on `/apps`, and signing in with no `?redirect=` lands there too unless the account may enter the admin (0396).
 4. Signing up (and verifying) or signing in moves the guest's rows to the account: the anonymous plugin's `onLinkAccount` when the browser still holds the guest's session, otherwise `claimGuestData` with the cookie (after a two-factor sign-in, or on the verify-email landing). Both are one transaction, and idempotent.
 5. Guests nobody claimed are deleted by `GET /api/cron/guests` (daily), with their rows (foreign keys cascade) and uploads (through the attachments service).
 

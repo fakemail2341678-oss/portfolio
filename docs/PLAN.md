@@ -20,7 +20,7 @@ A browser tour of every login and logout (production build, e2e harness, 2026-12
 | 1 | Taskline board: no "useInsertionEffect must not schedule updates" on drag | high | none | done (0394) |
 | 2 | `pnpm dev:offline` starts with Sentry set in `.env` | low | none | done (0395) |
 | 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | done (0396) |
-| 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | todo |
+| 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | done (0397) |
 | 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | todo |
 | 6 | Taskline calendar: long titles clip with an ellipsis | low | none | todo |
 
@@ -39,7 +39,10 @@ Reproduce in `pnpm dev` (drag a card within a column and across columns). Find w
 - Tests: `tests/unit/session.test.ts` (the landing); `e2e/flows/auth.spec.ts` now expects `/apps` after a code sign-in and checks sign-out from the apps (`/apps`) and from `/account` (`/login`). Typecheck, Biome, `pnpm standard` clean; auth and account e2e 8/8.
 - Guides: routing-data.md (`_auth`), apps.md. Left for the owner: nothing.
 
-## Task 4: Marquee palette and the guest's menu
+## Task 4: Marquee palette and the guest's menu (done, 0397)
+
+Done: the search overlay (Marquee's palette) ends with `PreferenceCommands` when nothing is typed; `AccountMenuItem` takes a required `signIn` (apps: `/login?redirect=<here>`, products: their sign-in page). Chaal already had both. Typecheck, Biome, `pnpm standard`, `pnpm i18n:check` clean; `tests/components/navigation` 12/12. Guides: marquee.md, apps.md. Left for the owner: nothing.
+
 
 - Marquee's palette: the shared `PreferenceCommands` sign-out, landing on `/app/marquee` (as its menu does).
 - A guest's `UserMenu` (and the product menus that show a guest) gets "Log in" to `/login?redirect=<here>` (the product's sign-in page in a product), beside "Create an account". Both message files.
