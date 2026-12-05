@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (381 entries)</summary>
+<summary>Index (387 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -395,5 +395,11 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0380](10-after-the-plan.md#0380-web-push-for-taskline-and-kharcha-a-worker-per-product-a-subscription-per-sign-in-beside-the-emails): Web push for Taskline and Kharcha: a worker per product, a subscription per sign-in, beside the emails
 - [0381](10-after-the-plan.md#0381-react-server-components-wait-until-start-loads-the-flight-client-only-where-a-page-uses-it): React Server Components wait until Start loads the Flight client only where a page uses it
 - [0382](10-after-the-plan.md#0382-speculation-rules-prerender-only-the-portfolios-language-switch-analytics-waits-for-a-prerendered-page-to-be-shown): Speculation Rules prerender only the portfolio's language switch; analytics waits for a prerendered page to be shown
+- [0383](10-after-the-plan.md#0383-live-taskline-boards-over-ably-the-server-says-changed-after-the-request-the-page-asks-for-the-rev): Live Taskline boards over Ably: the server says "changed" after the request, the page asks for the rev
+- [0384](10-after-the-plan.md#0384-the-roadmap-is-removed-what-it-still-listed): The roadmap is removed; what it still listed
+- [0385](10-after-the-plan.md#0385-the-full-gates-after-0373-to-0384-a-close-spelling-only-for-a-word-of-letters-tasklines-component-tests-load-no-environment): The full gates after 0373 to 0384: a close spelling only for a word of letters, Taskline's component tests load no environment
+- [0386](10-after-the-plan.md#0386-the-learn-page-shows-the-guides-sections-every-script-package-rule-and-test-file): The Learn page shows the guides' sections, every script, package, rule and test file
+- [0387](10-after-the-plan.md#0387-ask-about-my-work-keeps-its-content-text-until-the-content-changes): "Ask about my work" keeps its content text until the content changes
+- [0388](10-after-the-plan.md#0388-a-taskline-tasks-panel-changes-its-task-in-the-views-behind-the-sheet-too-one-id-in-several-collections-is-one-row-to-the-engine): A Taskline task's panel changes its task in the views behind the sheet too; one id in several collections is one row to the engine
 
 </details>

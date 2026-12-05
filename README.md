@@ -70,6 +70,7 @@ Everything is validated at startup with T3 Env (`src/server/env.ts` and `src/lib
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | no | Upload source maps to Sentry during `pnpm build` (all three or none). |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no | Image uploads (all three or none; server-only). Without them items have no images. See [docs/guides/attachments.md](docs/guides/attachments.md). |
 | `CLOUDINARY_FOLDER` | no | public_id prefix for uploads (default `portfolio`). |
+| `TASKLINE_REALTIME_KEY` | no | Ably API key for Taskline's live boards (Marquee's key may be the same); unset, open project pages poll every 10 s. <!-- @taskline --> |
 | `TMDB_READ_TOKEN` | no | TMDB's API read token: Marquee's catalogue. Non-commercial use only. <!-- @marquee --> |
 | `MARQUEE_PLAYER_BASE` | no | Where Marquee's relative source templates live, path included, when this app doesn't serve the player. <!-- @marquee --> |
 | `MARQUEE_PROBE_SECRET` | no | Bearer token for Marquee's daily source probe (`/api/marquee/probe`, `.github/workflows/marquee-probe.yml`); unset, the route answers 404. <!-- @marquee --> |

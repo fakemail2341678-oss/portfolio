@@ -56,6 +56,18 @@ const loadPushConfigured = () => {
 	return pushConfigured;
 };
 
+// taskline:start
+/** Taskline's pages may open their project's live channel (decision 0383), while TASKLINE_REALTIME_KEY is set. */
+const TASKLINE_PAGE = /^(?:\/ne)?\/app\/taskline(?:\/|$)/;
+let tasklineLiveOrigins: Promise<string[]> | undefined;
+const loadTasklineLiveOrigins = () => {
+	tasklineLiveOrigins ??= Promise.all([import("@/server/env"), import("@/server/realtime/ably")]).then(
+		([{ serverEnv }, { ABLY_ORIGINS }]) => (serverEnv.TASKLINE_REALTIME_KEY ? [...ABLY_ORIGINS] : []),
+	);
+	return tasklineLiveOrigins;
+};
+// taskline:end
+
 // marquee:start
 /** Marquee's pages may frame its enabled sources; the player lab also its disabled ones (decision 0230). */
 const MARQUEE_PAGE = /^(?:\/ne)?\/(?:app|admin)\/marquee(?:\/|$)/;
@@ -161,6 +173,9 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 		}
 		// chaal:end
 		const path = new URL(request.url).pathname;
+		// taskline:start
+		if (TASKLINE_PAGE.test(path)) section.connect.push(...(await loadTasklineLiveOrigins()));
+		// taskline:end
 		if (PUSH_PAGES.some((page) => page.test(path)) && (await loadPushConfigured())) section.worker.push("'self'");
 		result.response.headers.set("reporting-endpoints", reportingEndpoints(reportUrl));
 		if (section.trustedTypes === "report") {

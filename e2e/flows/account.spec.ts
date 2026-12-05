@@ -155,7 +155,8 @@ test("add a passkey, sign in with it, then remove it", async ({ page, context, h
 
 	await section.getByRole("button", { name: "Remove the passkey Test device" }).click();
 	await expect(section.getByText("The passkey was removed.")).toBeVisible();
-	expect((await harness.nextEmail(user.email, "security-notice")).text).toContain("A passkey was removed");
+	// The second notice: the first, "added", is still in the outbox.
+	expect((await harness.nextEmail(user.email, "security-notice", 1)).text).toContain("A passkey was removed");
 
 	// The device still offers it; the site no longer knows it.
 	await context.clearCookies();

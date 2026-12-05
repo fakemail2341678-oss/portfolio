@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { buildLearn, LEARN_ROOTS, type Learn, learnTree } from "../scripts/learn/learn.ts";
+import { buildLearn, LEARN_FILES, LEARN_ROOTS, type Learn, learnTree } from "../scripts/learn/learn.ts";
 import { buildPages } from "../scripts/learn/pages.ts";
 
 /**
@@ -35,10 +35,12 @@ export function learnPlugin({ enabled }: { enabled: boolean }): Plugin {
 			return undefined;
 		},
 		configureServer(server) {
-			const watched = LEARN_ROOTS.map((root) => `${server.config.root}/${root}/`.replace(/\\/g, "/"));
+			const base = server.config.root.replace(/\\/g, "/");
+			const watched = LEARN_ROOTS.map((root) => `${base}/${root}/`);
+			const files = LEARN_FILES.map((name) => `${base}/${name}`);
 			server.watcher.on("change", (path) => {
 				const file = path.replace(/\\/g, "/");
-				if (!watched.some((root) => file.startsWith(root))) return;
+				if (!watched.some((root) => file.startsWith(root)) && !files.includes(file)) return;
 				for (const environment of Object.values(server.environments)) {
 					for (const resolved of [RESOLVED, PAGES_RESOLVED]) {
 						const module = environment.moduleGraph.getModuleById(resolved);

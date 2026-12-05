@@ -41,6 +41,9 @@ vi.mock("@/functions/taskline/workspaces", () => ({}));
 vi.mock("@/functions/taskline/home", () => ({}));
 vi.mock("@/functions/taskline/collab", () => ({}));
 vi.mock("@/functions/taskline/inbox", () => ({}));
+vi.mock("@/functions/taskline/time", () => ({}));
+vi.mock("@/functions/taskline/timeline", () => ({}));
+vi.mock("@/functions/taskline/reports", () => ({}));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }) }));
 
 const USER = "asha-1";

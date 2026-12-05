@@ -34,6 +34,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * How long a write may take to reach its server function. The default second was too short in the
+ * full run's first pass, on a machine still busy from the unit tests: four stories saw no call.
+ */
+const WRITE_SENT = { timeout: 5_000 };
+
 /** Its fields, the versioned title and description, the checklist and subtasks; a field change saves at once. */
 export const Editing: Story = {
 	play: async ({ canvas, userEvent }) => {
@@ -41,8 +47,9 @@ export const Editing: Story = {
 		await expect(canvas.getByTestId("task-status")).toHaveValue("st-doing");
 		await expect(canvas.getByTestId("task-checklist")).toHaveTextContent("Reproduce it on a phone");
 		await userEvent.selectOptions(canvas.getByTestId("task-priority"), "3");
-		await waitFor(() =>
-			expect(setTasklineTaskField).toHaveBeenCalledWith({ data: { ws: "team", ref: "WEB-4", priority: 3 } }),
+		await waitFor(
+			() => expect(setTasklineTaskField).toHaveBeenCalledWith({ data: { ws: "team", ref: "WEB-4", priority: 3 } }),
+			WRITE_SENT,
 		);
 	},
 };
@@ -88,10 +95,12 @@ export const Time: Story = {
 		await userEvent.click(canvas.getByTestId("time-log-open"));
 		await userEvent.type(canvas.getByTestId("time-duration"), "45m");
 		await userEvent.click(canvas.getByTestId("time-submit"));
-		await waitFor(() =>
-			expect(recordTasklineTime).toHaveBeenCalledWith({
-				data: expect.objectContaining({ ws: "team", ref: "WEB-4", minutes: 45 }),
-			}),
+		await waitFor(
+			() =>
+				expect(recordTasklineTime).toHaveBeenCalledWith({
+					data: expect.objectContaining({ ws: "team", ref: "WEB-4", minutes: 45 }),
+				}),
+			WRITE_SENT,
 		);
 	},
 };
@@ -105,10 +114,12 @@ export const Dependencies: Story = {
 		await expect(section.getByTestId("task-blocked-rule")).toBeVisible();
 		await expect(canvas.getByTestId("task-milestone")).toBeVisible();
 		await userEvent.click(section.getByRole("button", { name: m.taskline_dependencies_remove({ task: "OPS-3" }) }));
-		await waitFor(() =>
-			expect(removeTasklineDependency).toHaveBeenCalledWith({
-				data: { ws: "team", ref: "WEB-4", relation: "blocks", other: "OPS-3" },
-			}),
+		await waitFor(
+			() =>
+				expect(removeTasklineDependency).toHaveBeenCalledWith({
+					data: { ws: "team", ref: "WEB-4", relation: "blocks", other: "OPS-3" },
+				}),
+			WRITE_SENT,
 		);
 	},
 };
@@ -121,10 +132,12 @@ export const CustomFields: Story = {
 		await expect(section.getByLabelText("Severity")).toHaveValue("omed001");
 		await expect(section.getByText(m.taskline_field_needed())).toBeVisible();
 		await userEvent.selectOptions(section.getByLabelText("Severity"), "ohigh01");
-		await waitFor(() =>
-			expect(setTasklineTaskField).toHaveBeenCalledWith({
-				data: { ws: "team", ref: "WEB-4", fields: { [FIELD_SEVERITY]: "ohigh01" } },
-			}),
+		await waitFor(
+			() =>
+				expect(setTasklineTaskField).toHaveBeenCalledWith({
+					data: { ws: "team", ref: "WEB-4", fields: { [FIELD_SEVERITY]: "ohigh01" } },
+				}),
+			WRITE_SENT,
 		);
 		await expect(section.getByRole("checkbox")).toHaveAttribute("id", expect.stringContaining(FIELD_SIGNED_OFF));
 	},
@@ -141,10 +154,12 @@ export const Repeat: Story = {
 		await userEvent.click(field.getByTestId("task-repeat-edit"));
 		const dialog = within(await within(document.body).findByTestId("recurrence-dialog", {}, { timeout: 25_000 }));
 		await userEvent.click(dialog.getByRole("button", { name: m.crud_save() }));
-		await waitFor(() =>
-			expect(setTasklineTaskField).toHaveBeenCalledWith({
-				data: { ws: "team", ref: "WEB-4", recurrence: { freq: "weekly", interval: 1, weekdays: [0, 3] } },
-			}),
+		await waitFor(
+			() =>
+				expect(setTasklineTaskField).toHaveBeenCalledWith({
+					data: { ws: "team", ref: "WEB-4", recurrence: { freq: "weekly", interval: 1, weekdays: [0, 3] } },
+				}),
+			WRITE_SENT,
 		);
 	},
 };

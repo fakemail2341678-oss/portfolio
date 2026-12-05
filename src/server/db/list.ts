@@ -39,8 +39,19 @@ export const searchWords = (q: string) => q.trim().split(/\s+/u).filter(Boolean)
  */
 const CLOSE_SPELLING_MIN = 4;
 
-/** Whether `closeSpelling` can find anything for `word` that "contains" doesn't (`CLOSE_SPELLING_MIN`). */
-export const canBeMisspelled = (word: string) => [...word].length >= CLOSE_SPELLING_MIN;
+/**
+ * Letters alone, their marks included (Devanagari's vowel signs). pg_trgm splits a word at anything
+ * else, so "item-3" is "item" and "3", and the long half alone passes the threshold: every
+ * "item-…" would match. A word with a digit or a sign is an id, a code or an address, found only
+ * as written.
+ */
+const LETTERS_ONLY = /^[\p{L}\p{M}]+$/u;
+
+/**
+ * Whether `closeSpelling` can find anything for `word` that "contains" doesn't, and should: a word
+ * of `CLOSE_SPELLING_MIN` characters or more, of letters only (`LETTERS_ONLY`).
+ */
+export const canBeMisspelled = (word: string) => [...word].length >= CLOSE_SPELLING_MIN && LETTERS_ONLY.test(word);
 
 /**
  * `word` as a close spelling of a word of `column` (pg_trgm's strict word similarity, at its
@@ -54,8 +65,9 @@ export const canBeMisspelled = (word: string) => [...word].length >= CLOSE_SPELL
 export const closeSpelling = (word: string, column: AnyColumn | SQL): SQL => sql`${word} <<% (${column})`;
 
 /**
- * Every word of `q` (`searchWords`) in any of `columns`, contained case-insensitively or, from
- * four characters, spelled closely (`closeSpelling`); undefined (no filter) for an empty search.
+ * Every word of `q` (`searchWords`) in any of `columns`, contained case-insensitively or, for a
+ * word of four letters or more (`canBeMisspelled`), spelled closely (`closeSpelling`); undefined
+ * (no filter) for an empty search.
  * A column can be an expression too: one language of a localized jsonb column
  * (`sql`${table.title}->>'en'``). Every "contains" comes before the first close spelling, so a row
  * that contains the word is never measured for similarity, the costly check.

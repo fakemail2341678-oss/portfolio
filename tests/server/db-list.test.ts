@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	allOf,
+	canBeMisspelled,
 	countRows,
 	dateRange,
 	likePattern,
@@ -61,6 +62,17 @@ describe("textSearch", () => {
 		expect(await titles(textSearch("Dumplngs", [testCrud.title, testCrud.summary]))).toEqual(["Momo"]);
 		expect(await titles(textSearch("himalyan", [testCrud.summary]))).toEqual(["Tea"]);
 		expect(await titles(textSearch("Toi", [testCrud.title]))).toEqual([]);
+	});
+
+	it("spells closely only a word of letters: an id, a code or an address is found as written", () => {
+		expect(canBeMisspelled("Kathmndu")).toBe(true);
+		expect(canBeMisspelled("पर्याप्त")).toBe(true);
+		expect(canBeMisspelled("Toi")).toBe(false);
+		expect(canBeMisspelled("item-3")).toBe(false);
+		expect(canBeMisspelled("req-a")).toBe(false);
+		expect(canBeMisspelled("WEB-12")).toBe(false);
+		expect(canBeMisspelled("2024")).toBe(false);
+		expect(canBeMisspelled("other@example")).toBe(false);
 	});
 
 	it("needs every word, each in any of the columns", async () => {

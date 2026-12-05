@@ -9,9 +9,10 @@ import { projectTaskRows } from "../../board/collection";
 import { DRAFT_RANK, draftTask } from "../../board/lib/draft";
 import { tasklineKeys } from "../../keys";
 import { applyFieldPatch } from "../../lib/fields";
+import { taskPageRows } from "../../list/collection";
 import { tasklineMutations } from "../../queries";
 import type { PatchTaskInput, UpdateTaskInput } from "../../schema";
-import type { ChecklistItem, ProjectTasks, TaskDetail } from "../../types";
+import type { ChecklistItem, ProjectTasks, TaskDetail, TaskSummary } from "../../types";
 import { taskDetailRows } from "../collection";
 
 /** The task as its collection has it now: with the changes still on their way to the server. */
@@ -19,6 +20,35 @@ export function useLiveTask(userId: string, ws: string, task: TaskDetail): TaskD
 	const tasks = useCrudCollection(taskDetailRows(userId, ws));
 	// A task no cached query holds (a story's) is the one given.
 	return useLiveRows(tasks, [task])[0] ?? task;
+}
+
+/**
+ * The task's rows: in the panel, and in its project's views behind the sheet (the board, the
+ * calendar, the timeline and the backlog over the project's tasks; the list's pages). A
+ * change of the panel changes every one of them, so the card behind the sheet moves with it
+ * instead of waiting for the lists to be read again, and a write from a view and one from
+ * the panel go through the same queue (each row's, decision 0305).
+ */
+function useTaskRows(userId: string, ws: string, projectKey: string) {
+	const panel = useCrudCollection(taskDetailRows(userId, ws));
+	const views = useCrudCollection(projectTaskRows(userId, ws, projectKey));
+	const pages = useCrudCollection(taskPageRows(userId, ws, projectKey));
+	return {
+		/** `edit` on the task's row everywhere; `detail` on the panel's only (what a view's row doesn't have). */
+		change: (id: string, edit: (row: TaskSummary) => void, detail?: (row: TaskDetail) => void) => {
+			updateRows(panel, [id], (row) => {
+				edit(row);
+				detail?.(row);
+			});
+			updateRows(views, [id], edit);
+			updateRows(pages, [id], edit);
+		},
+		/** The rows leave the views (the panel keeps its task, shown as trashed). */
+		leave: (ids: ReadonlyArray<string>) => {
+			deleteRows(views, ids);
+			deleteRows(pages, ids);
+		},
+	};
 }
 
 /** How a write of the task ends when the server refuses it: the rows are back, and this says why. */
@@ -32,10 +62,11 @@ type Failure = (error: Error) => void;
  * predecessor. A refusal puts the task back and `onFailure` says why; a lost answer is
  * tried again (the fields are last-write-wins, the title and description versioned).
  */
-export function useTaskWrites(userId: string, ws: string, task: TaskDetail, onFailure: Failure) {
-	const tasks = useCrudCollection(taskDetailRows(userId, ws));
+export function useTaskWrites(userId: string, ws: string, projectKey: string, task: TaskDetail, onFailure: Failure) {
+	const rows = useTaskRows(userId, ws, projectKey);
 	const invalidate = [tasklineKeys.user(userId)];
-	const change = (edit: (row: TaskDetail) => void) => updateRows(tasks, [task.id], edit);
+	const change = (edit: (row: TaskSummary) => void, detail?: (row: TaskDetail) => void) =>
+		rows.change(task.id, edit, detail);
 
 	const patch = useCrudMutation(tasklineMutations.patchTask(), {
 		invalidate,
@@ -59,10 +90,14 @@ export function useTaskWrites(userId: string, ws: string, task: TaskDetail, onFa
 	const checklist = useCrudMutation(tasklineMutations.setChecklist(), {
 		invalidate,
 		optimistic: ({ checklist: items }) =>
-			change((row) => {
-				row.checklistItems = items;
-				row.checklist = { done: items.filter((item) => item.done).length, total: items.length };
-			}),
+			change(
+				(row) => {
+					row.checklist = { done: items.filter((item) => item.done).length, total: items.length };
+				},
+				(row) => {
+					row.checklistItems = items;
+				},
+			),
 		onFailure,
 	});
 	return {
@@ -77,15 +112,20 @@ export function useTaskWrites(userId: string, ws: string, task: TaskDetail, onFa
  * queued behind the task's other writes. `onFailure` gets a refusal (a stale version, a
  * field error) for the form to show.
  */
-export function useTaskSave(userId: string, ws: string, task: TaskDetail, onFailure: Failure) {
-	const tasks = useCrudCollection(taskDetailRows(userId, ws));
+export function useTaskSave(userId: string, ws: string, projectKey: string, task: TaskDetail, onFailure: Failure) {
+	const rows = useTaskRows(userId, ws, projectKey);
 	const save = useCrudMutation(tasklineMutations.updateTask(), {
 		invalidate: [tasklineKeys.user(userId)],
 		optimistic: ({ title, description }: UpdateTaskInput) =>
-			updateRows(tasks, [task.id], (row) => {
-				row.title = title;
-				row.description = description;
-			}),
+			rows.change(
+				task.id,
+				(row) => {
+					row.title = title;
+				},
+				(row) => {
+					row.description = description;
+				},
+			),
 		onFailure,
 	});
 	return (values: Pick<UpdateTaskInput, "title" | "description">) =>
@@ -101,7 +141,7 @@ export function useTaskSave(userId: string, ws: string, task: TaskDetail, onFail
  */
 export function useTaskTrash(userId: string, ws: string, projectKey: string, task: TaskDetail, onTrashed: () => void) {
 	const tasks = useCrudCollection(taskDetailRows(userId, ws));
-	const views = useCrudCollection(projectTaskRows(userId, ws, projectKey));
+	const rows = useTaskRows(userId, ws, projectKey);
 	const invalidate = [tasklineKeys.user(userId)];
 	const onFailure = (error: Error) => toast.error(m.taskline_rolled_back(), { description: errorMessage(error) });
 	const trash = useCrudMutation(tasklineMutations.trashTask(), {
@@ -110,7 +150,7 @@ export function useTaskTrash(userId: string, ws: string, projectKey: string, tas
 			updateRows(tasks, [task.id], (row) => {
 				row.deletedAt = new Date().toISOString();
 			});
-			deleteRows(views, [task.id, ...task.subtasks.map((subtask) => subtask.id)]);
+			rows.leave([task.id, ...task.subtasks.map((subtask) => subtask.id)]);
 		},
 		onChange: onTrashed,
 		undo: () => m.taskline_trashed({ task: task.ref }),

@@ -80,6 +80,7 @@ const services: Array<[string, string[]]> = [
 	["Cloudinary (uploads)", ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"]],
 	["Turnstile (captcha)", ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]],
 	["Google sign-in", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]],
+	["Taskline's live boards", ["TASKLINE_REALTIME_KEY"]], // @taskline
 	["TMDB (Marquee's catalogue)", ["TMDB_READ_TOKEN"]], // @marquee
 	["Marquee's source probe", ["MARQUEE_PROBE_SECRET"]], // @marquee
 	["Marquee's watch parties", ["MARQUEE_REALTIME_KEY"]], // @marquee

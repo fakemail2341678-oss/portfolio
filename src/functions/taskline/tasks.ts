@@ -101,7 +101,10 @@ export const listTasklineProjectActivity = createServerFn({ method: "GET" })
 	.validator(zodInput(projectInputSchema))
 	.handler(({ data, context }): Promise<ProjectActivity[]> => tasks.listProjectActivity(context, data.ws, data.key));
 
-/** Polled by open pages every 10 s (decision 0209): a changed rev refetches the page's data. */
+/**
+ * Polled by open pages (decision 0209): a changed rev refetches the page's data. With the realtime
+ * service it carries the page's live channel and token too, and a page that hears `changed` asks it again (0383).
+ */
 export const getTasklineProjectRev = createServerFn({ method: "GET" })
 	.middleware([requireTasklineUser, withTasklineServices])
 	.validator(zodInput(projectInputSchema))

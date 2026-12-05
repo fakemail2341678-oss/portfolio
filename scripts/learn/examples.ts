@@ -49,6 +49,8 @@ export const NO_EXAMPLE: Readonly<Record<string, string>> = {
 	"src/lib/dev-routes": "the switch that serves /dev at all: every page here depends on it",
 	"src/lib/fonts": "the fonts each page preloads: every page's <head>",
 	"src/lib/guests": "guest sessions: the /apps pages",
+	"src/lib/push":
+		"web push needs a product's service worker and the VAPID keys: Taskline's and Kharcha's notification settings",
 	"src/lib/section-brand": "a branded section's look: the portfolio and the products",
 	"src/lib/session-scope": "routes that skip the session: the root route and /api",
 	"src/lib/zod": "the jitless Zod that `zod` resolves to (decision 0086): every schema",

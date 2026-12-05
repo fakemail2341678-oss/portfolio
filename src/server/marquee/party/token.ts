@@ -1,11 +1,11 @@
 import "@tanstack/react-start/server-only";
-import { createHmac } from "node:crypto";
 import type { PartyConnection } from "@/features/marquee/party/types";
 import { serverEnv } from "@/server/env";
+import { mintAblyToken } from "@/server/realtime/ably";
 
 /**
- * The party's channel token (decision 0243): an Ably JWT, signed here
- * with the key's secret, so the key stays on the server and no server SDK is needed. It can
+ * The party's channel token (decision 0243): an Ably JWT, signed here with the key's secret
+ * (`mintAblyToken`, src/server/realtime/ably.ts), so the key stays on the server. It can
  * only reach this party's channel, under the member's id, for half an hour; renewing it
  * goes through the server, which checks the party is still alive and the caller still in it.
  */
@@ -27,21 +27,16 @@ export function partyRealtime(): PartyRealtime | null {
 
 export const partyChannel = (code: string) => `marquee-party:${code}`;
 
-const encoded = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-
-export function mintPartyToken(key: string, party: { code: string; memberId: string }, now = Date.now()): string {
-	const [keyName = "", secret = ""] = key.split(":");
-	const issued = Math.floor(now / 1000);
-	const head = encoded({ typ: "JWT", alg: "HS256", kid: keyName });
-	const claims = encoded({
-		iat: issued,
-		exp: issued + PARTY_TOKEN_TTL_S,
-		"x-ably-capability": JSON.stringify({ [partyChannel(party.code)]: ["publish", "subscribe", "presence"] }),
-		"x-ably-clientId": party.memberId,
-	});
-	const signature = createHmac("sha256", secret).update(`${head}.${claims}`).digest("base64url");
-	return `${head}.${claims}.${signature}`;
-}
+export const mintPartyToken = (key: string, party: { code: string; memberId: string }, now = Date.now()): string =>
+	mintAblyToken(
+		key,
+		{
+			capability: { [partyChannel(party.code)]: ["publish", "subscribe", "presence"] },
+			clientId: party.memberId,
+			ttlS: PARTY_TOKEN_TTL_S,
+		},
+		now,
+	);
 
 export const partyConnection = (
 	realtime: PartyRealtime,

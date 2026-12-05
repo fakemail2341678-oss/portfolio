@@ -77,7 +77,7 @@ messages/              en.json, ne.json        drizzle/   SQL migrations        
 tests/                 unit/, server/, components/, i18n/, email/, setup/ (env, dom, PGlite snapshot), utils/ (test-db, fake-cloudinary)
 e2e/                   Playwright: review.spec.ts, flows/, harness/ (build + PGlite + fake Resend + server), support/
 scripts/               setup-local, diagnose, dev-local, dev-offline, check-bundle, seeds, new-feature, strip-demo (TypeScript run by Node)
-docs/                  decisions/ (one file per Part, README.md the index), roadmap.md, guides/, design/, learn.md, recipes/
+docs/                  decisions/ (one file per Part, README.md the index), guides/, design/, learn.md, recipes/
 PRODUCT.md, DESIGN.md  the portfolio's product record and design system for the design tools (impeccable); .impeccable/ holds the direction contract <!-- @portfolio -->
 .github/               CI workflow, Dependabot        lefthook.yml   git hooks        knip.json   dead-code config
 ```
@@ -280,11 +280,12 @@ The list is complete, and a test says so (decision 0317): every module of the sh
 
 ## The Learn page
 
-`/dev/learn` (`pnpm dev`, decision 0316) is the path through the repository for a developer or an AI session: run it, the map, a request end to end, a feature built step by step, then tables, forms, writes, state, errors, i18n, auth, tests, the packages, the layers, checklists and the rules for AI sessions. Its text is `docs/learn.md`. `/dev/learn/reference` lists every export of the shared folders with its signature, doc comment, first use, guide and live example, by folder (`?area=`) or by search (`?q=`, which searches the path too); every section and export has an anchor and every block of code a copy button.
+`/dev/learn` (`pnpm dev`, decision 0316) is the path through the repository for a developer or an AI session: run it, every script with its parameters, CLAUDE.md's MUST and NEVER rules, the file structure, the standard (names, verbs, the one way, every rule `pnpm standard` checks), a request end to end, a feature built step by step, the kit's components, then tables, forms, writes, state, errors, i18n, auth, the tests (which goes where, how to write them, every test file), every package, the layers, checklists and the rules for AI sessions. Its text is `docs/learn.md`. `/dev/learn/reference` lists every export of the shared folders with its signature, doc comment, first use, guide and live example, by folder (`?area=`) or by search (`?q=`, which searches the path too); every section and export has an anchor and every block of code a copy button.
 
 Nothing on it is written twice, so nothing goes stale:
 
 - **The path's code comes from the real files.** A line `<!-- code: <file>#<name> -->` in `docs/learn.md` shows the lines between `// learn:start <name>` and `// learn:end <name>` in that file (Test CRUD's, mostly); `<!-- code: <file> -->` shows a whole file. Keep the markers when you edit those files: a missing one fails `tests/unit/learn.test.ts`.
+- **The guides' sections are shown, not copied** (decision 0386). `<!-- doc: <file>#<heading> -->` shows a guide's section (or `CLAUDE.md`'s) as written there; renaming a heading it names fails the test. `<!-- table: packages -->`, `<!-- table: standard -->` and `<!-- table: tests -->` are built from `package.json`, the standard's `RULES` and the test files. A new package needs its line in `PACKAGE_USES` (`scripts/learn/packages.ts`), a new script its row in "Every script", a new test file a comment at its top that says what it pins down.
 - **The reference is built from the source** by `scripts/learn/` (the standard's `Tree`, the TypeScript parser) when the server first asks for it. `vite/learn-plugin.ts` serves it as `virtual:learn` to `src/server/learn/service.ts`, again after a source file changes in dev, and empty in a build without the `/dev` pages. Which guide a folder gets is `AREA_GUIDES` in `scripts/learn/areas.ts`.
 - **A shared export without a comment fails the standard** (`documented-export`), so the reference always says what each one is for.
 

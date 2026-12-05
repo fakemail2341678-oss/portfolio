@@ -635,6 +635,7 @@ export const NOT_REVIEWED: Readonly<Record<string, string>> = {
 	"/app/taskline/$ws": "a redirect to the workspace's projects (checked by e2e/flows/taskline.spec.ts)", // @taskline
 	"/app/marquee/surprise": "a redirect to a random title (checked by e2e/flows/marquee.spec.ts)", // @marquee
 	"/app/taskline/$ws/p/$key/settings": "a redirect to the settings' first section", // @taskline
+	"/api/portfolio/ask": "POST endpoint streaming the chat's answer (checked by tests/server/portfolio-ask.test.ts)", // @portfolio
 	// @new-feature:not-reviewed
 };
 

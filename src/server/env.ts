@@ -185,6 +185,17 @@ export const serverEnvSchema = {
 	SERVER_TIMING: z.stringbool().optional(),
 	/** A request slower than this many ms (to its response's head) leaves a "slow request" log line. 0: never. */
 	SLOW_REQUEST_MS: z.coerce.number().int().min(0).default(2_000),
+	// taskline:start
+	/**
+	 * Live Taskline boards (decision 0383): an Ably API key (`appId.keyId:secret`; Marquee's may be
+	 * the same). Unset: open project pages poll the project's rev every 10 s instead.
+	 */
+	TASKLINE_REALTIME_KEY: z
+		.string()
+		.trim()
+		.regex(/^[^:\s]+:\S+$/, "Use the whole key, name and secret, from Ably's dashboard.")
+		.optional(),
+	// taskline:end
 	// marquee:start
 	// TMDB's API read token: Marquee's catalogue. Without it the catalogue is "not configured".
 	TMDB_READ_TOKEN: z.string().trim().min(20, "Use the API read access token from your TMDB settings.").optional(),

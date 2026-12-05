@@ -58,6 +58,7 @@ const OFF = [
 	"POSTHOG_SECRET_KEY",
 	"VITE_SENTRY_DSN",
 	"VITE_SENTRY_DEV_TRACING",
+	"TASKLINE_REALTIME_KEY", // @taskline
 	"TMDB_READ_TOKEN", // @marquee
 	"MARQUEE_PLAYER_BASE", // @marquee
 	"MARQUEE_PROBE_SECRET", // @marquee

@@ -51,7 +51,7 @@ export const listTasklineProjectActivity = fn(async (): Promise<ProjectActivity[
 	"listTasklineProjectActivity",
 );
 export const getTasklineProjectRev = fn(
-	async (): Promise<ProjectRev> => ({ rev: sampleProjectTasks.project.rev }),
+	async (): Promise<ProjectRev> => ({ rev: sampleProjectTasks.project.rev, live: null }),
 ).mockName("getTasklineProjectRev");
 export const getTasklineTaskSummary = fn(
 	async (_options: { data: unknown }): Promise<string> =>

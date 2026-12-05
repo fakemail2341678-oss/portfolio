@@ -379,8 +379,14 @@ export type TrashedTask = { id: string; ref: string; title: string; deletedAt: s
 /** An entry of a project's feed (the overview): the task it's about, when it still exists. */
 export type ProjectActivity = TaskActivity & { task: { ref: string; title: string } | null };
 
-/** What open pages poll (decision 0209): the project's `rev`, which every change moves. */
-export type ProjectRev = { rev: number };
+/** A page's connection to its project's live channel (decision 0383): a subscribe-only token, for an hour. */
+export type ProjectLive = { token: string; channel: string };
+
+/**
+ * What open pages poll (decision 0209): the project's `rev`, which every change moves, and the
+ * live channel that says when it did (0383); null without the realtime service.
+ */
+export type ProjectRev = { rev: number; live: ProjectLive | null };
 
 /** A bulk change's outcome: how many tasks it changed. */
 export type BulkResult = { count: number };

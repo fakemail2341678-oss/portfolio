@@ -18,7 +18,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
  *   review holds to each page's budget (Task 124);
  * - a memo for work every part of the request would otherwise repeat (requestMemo),
  *   such as resolving the session: the root route, the admin gate and each server
- *   function called during SSR share one lookup (decision 0153).
+ *   function called during SSR share one lookup (decision 0153);
+ * - work for once it has its answer, when its writes have committed (afterRequest, decision
+ *   0383), such as telling Taskline's open boards that a project changed.
  */
 export const REQUEST_ID_HEADER = "x-request-id";
 /** The header the request's timings go out in. */
@@ -39,6 +41,7 @@ type RequestScope = {
 	locale: string | undefined;
 	timings: Timing[];
 	queries: number;
+	after: Map<string, { value: unknown; run: (value: unknown) => void }>;
 };
 
 const storage = new AsyncLocalStorage<RequestScope>();
@@ -125,6 +128,26 @@ export const readMemo = <T>(key: string, compute: () => Promise<T>): Promise<T> 
 	return method === "GET" || method === "HEAD" ? requestMemo(key, compute) : compute();
 };
 
+/**
+ * Work for once the request has its answer, by when its writes have committed (decision 0383). The
+ * first call for `key` in a request keeps `init()`'s value and `run`; every call for `key` gets
+ * that value back to add to. `run(value)` runs once, after the handler answered (a refusal it
+ * turned into a response included, not a throw). `run` must not make the answer wait: hand async
+ * work to `waitUntil`. Outside a request (scripts, tests) nothing runs, and it returns undefined.
+ *
+ *   afterRequest("taskline:live", () => new Set<string>(), publishChanges)?.add(projectId);
+ */
+export const afterRequest = <T>(key: string, init: () => T, run: (value: T) => void): T | undefined => {
+	const scope = storage.getStore();
+	if (!scope) return undefined;
+	let entry = scope.after.get(key);
+	if (!entry) {
+		entry = { value: init(), run: run as (value: unknown) => void };
+		scope.after.set(key, entry);
+	}
+	return entry.value as T;
+};
+
 /** Drops a memoized value, for a request that changes it (e.g. leaving an impersonated session). */
 export const forgetRequestMemo = (key: string) => {
 	storage.getStore()?.memo.delete(key);
@@ -187,12 +210,22 @@ export const runInRequestScope = async (
 		locale: undefined,
 		timings: [],
 		queries: 0,
+		after: new Map(),
 	};
 	const response = await storage.run(scope, () => handle(scope.id));
 	const ms = Math.round(performance.now() - scope.startedAt);
 	// Loaded here, not at the top: the log reads this file's scope, and the environment must not
 	// load with a file that component tests reach (jsdom has a window, which env.ts refuses).
-	const [{ serverEnv }, { log }] = await Promise.all([import("../env"), import("../log")]);
+	const [{ serverEnv }, { errorFields, log }] = await Promise.all([import("../env"), import("../log")]);
+	for (const [key, { value, run }] of scope.after) {
+		storage.run(scope, () => {
+			try {
+				run(value);
+			} catch (error) {
+				log("error", "after-request work failed", { key, ...errorFields(error, { stack: true }) });
+			}
+		});
+	}
 	const slow = serverEnv.SLOW_REQUEST_MS;
 	if (slow > 0 && ms >= slow) {
 		storage.run(scope, () =>

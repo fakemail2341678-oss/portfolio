@@ -4,9 +4,12 @@ import type { LearnRoutePage } from "@/features/learn/schema";
 import { AREA_GUIDES, guideOf, inReference } from "../../scripts/learn/areas";
 import { buildLearn, learnTree } from "../../scripts/learn/learn";
 import { parseInline, parseMarkdown } from "../../scripts/learn/markdown";
+import { manifestPackages, PACKAGE_USES } from "../../scripts/learn/packages";
 import { buildPages, optionText, PAGE_GUIDES, routeFiles } from "../../scripts/learn/pages";
-import { excerpt } from "../../scripts/learn/path";
+import { excerpt, guideSection } from "../../scripts/learn/path";
 import { buildReference, entryId, importPath } from "../../scripts/learn/reference";
+import { testPurpose } from "../../scripts/learn/tests";
+import { RULES } from "../../scripts/standard/rules";
 import { memoryTree } from "../../scripts/standard/tree";
 
 /**
@@ -77,6 +80,77 @@ describe("markdown", () => {
 			code: target,
 		}));
 		expect(blocks).toEqual([{ kind: "code", lang: "ts", code: "a.ts#x" }]);
+	});
+
+	it("hands doc and table directives to embed, and refuses them without one", () => {
+		const seen: string[] = [];
+		const blocks = parseMarkdown("<!-- doc: a.md#b -->\n<!-- table: c -->", noInclude, (kind, target) => {
+			seen.push(`${kind} ${target}`);
+			return [{ kind: "paragraph", text: [{ kind: "text", text: target }] }];
+		});
+		expect(seen).toEqual(["doc a.md#b", "table c"]);
+		expect(blocks).toHaveLength(2);
+		expect(() => parseMarkdown("<!-- table: c -->", noInclude)).toThrow("no embed");
+	});
+});
+
+describe("a guide's section", () => {
+	const tree = memoryTree({
+		"docs/guides/a.md": [
+			"# A",
+			"## First",
+			"Before.",
+			"## Second",
+			"See [crud](crud.md) and [web](https://example.com).",
+			"### Inside",
+			"| x |",
+			"| --- |",
+			"| [up](../learn.md) |",
+			"## Third",
+			"After.",
+		].join("\n"),
+	});
+
+	it("takes the blocks under a heading up to the next of its level, links from the root", () => {
+		const blocks = guideSection(tree, "docs/guides/a.md#second");
+		expect(blocks.map((block) => block.kind)).toEqual(["paragraph", "heading", "table"]);
+		expect(blocks[0]).toMatchObject({
+			text: [
+				{ text: "See " },
+				{ href: "docs/guides/crud.md" },
+				{ text: " and " },
+				{ href: "https://example.com" },
+				{ text: "." },
+			],
+		});
+		expect(blocks[1]).toMatchObject({ level: 3, text: "Inside" });
+		expect(blocks[2]).toMatchObject({ rows: [[[{ href: "docs/learn.md" }]]] });
+	});
+
+	it("throws for a file or heading that is not there", () => {
+		expect(() => guideSection(tree, "docs/guides/b.md#second")).toThrow("no file");
+		expect(() => guideSection(tree, "docs/guides/a.md#fourth")).toThrow("no heading");
+	});
+});
+
+describe("a test file's purpose", () => {
+	it("is the first paragraph of the comment before the first test", () => {
+		const source = [
+			"// @vitest-environment jsdom",
+			'import { a } from "a";',
+			"/**",
+			" * What a does,",
+			" * on two lines.",
+			" *",
+			" * More detail.",
+			" */",
+			'describe("a", () => {});',
+		].join("\n");
+		expect(testPurpose(source)).toBe("What a does, on two lines.");
+	});
+
+	it("falls back to the first describe", () => {
+		expect(testPurpose('import x from "x";\ndescribe("makeThing", () => {});')).toBe("makeThing");
 	});
 });
 
@@ -170,6 +244,38 @@ describe("the repository's Learn page", () => {
 		const code = learn.sections.flatMap((section) => section.blocks).filter((block) => block.kind === "code");
 		expect(code.filter((block) => block.source).length).toBeGreaterThanOrEqual(10);
 		for (const block of code) expect(block.code.trim(), block.source).not.toBe("");
+	});
+
+	it("has one anchor per heading", () => {
+		const ids = learn.sections.flatMap((section) => [
+			section.id,
+			...section.blocks.flatMap((block) => (block.kind === "heading" ? [block.id] : [])),
+		]);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	it("says what every package is for, and no package that is gone", () => {
+		const names = manifestPackages(learnTree()).map((entry) => entry.name);
+		expect(names.filter((name) => !PACKAGE_USES[name])).toEqual([]);
+		expect(Object.keys(PACKAGE_USES).filter((name) => !names.includes(name))).toEqual([]);
+	});
+
+	it("names every script of package.json in its Every script section", () => {
+		const scripts = learn.sections.find((section) => section.id === "every-script");
+		const text = JSON.stringify(scripts?.blocks);
+		const manifest = JSON.parse(learnTree().read("package.json")) as { scripts: Record<string, string> };
+		const missing = Object.keys(manifest.scripts).filter(
+			(name) => !text.includes(`"pnpm ${name}"`) && !text.includes(`"pnpm ${name} `) && !text.includes(`"${name}"`),
+		);
+		expect(missing).toEqual([]);
+	});
+
+	it("lists every rule of the standard and every test file", () => {
+		const text = JSON.stringify(learn.sections);
+		for (const rule of RULES) expect(text, rule.id).toContain(`"pnpm standard --list ${rule.id}"`);
+		const tests = learn.sections.find((section) => section.id === "every-test-file");
+		const rows = tests?.blocks.flatMap((block) => (block.kind === "table" ? block.rows : [])) ?? [];
+		expect(rows.length).toBeGreaterThan(300);
 	});
 
 	it("documents every export it lists (the standard's documented-export rule)", () => {

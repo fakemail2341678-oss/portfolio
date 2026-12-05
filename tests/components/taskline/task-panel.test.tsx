@@ -53,6 +53,10 @@ vi.mock("@/functions/taskline/collab", () => ({
 	getTasklineUploadSettings: async () => ({ enabled: false }),
 }));
 vi.mock("@/functions/taskline/inbox", () => ({}));
+vi.mock("@/functions/taskline/sprints", () => ({}));
+vi.mock("@/functions/taskline/time", () => ({}));
+vi.mock("@/functions/taskline/timeline", () => ({}));
+vi.mock("@/functions/taskline/reports", () => ({}));
 vi.mock("@/functions/attachments", () => ({}));
 
 async function renderPanel(task: TaskDetail) {

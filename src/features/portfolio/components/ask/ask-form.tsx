@@ -44,7 +44,13 @@ export function AskForm({ busy, onAsk, onStop, onIntent, suggestions = [] }: Ask
 	};
 
 	return (
-		<form onSubmit={onSubmit} className="flex flex-col gap-4" onFocus={onIntent} onPointerEnter={onIntent}>
+		<form
+			method="post"
+			onSubmit={onSubmit}
+			className="flex flex-col gap-4"
+			onFocus={onIntent}
+			onPointerEnter={onIntent}
+		>
 			<label htmlFor={`${id}-question`} className="font-semibold">
 				{m.portfolio_ask_label()}
 			</label>

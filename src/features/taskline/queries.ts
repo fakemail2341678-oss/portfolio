@@ -309,16 +309,20 @@ export const taskQueryOptions = (userId: string, ws: string, ref: string) =>
 		queryFn: () => getTasklineTask({ data: { ws, ref } }),
 	});
 
+/** How often an open project page polls its rev (decision 0209): 10 s, or a minute while its live channel is connected (0383). */
+const REV_POLL_MS = 10_000;
+const REV_POLL_LIVE_MS = 60_000;
+
 /**
- * The project's rev, polled while the page is visible (decision 0209): 10 s, and on
- * focus. It's the question "did anything change?"; the server render's answer holds
- * until the first tick (0306).
+ * The project's rev, polled while the page is visible (decision 0209), and on focus. It's the
+ * question "did anything change?"; the server render's answer holds until the first tick (0306).
+ * With the realtime service, the live channel asks it the moment something did (0383).
  */
-export const projectRevQueryOptions = (userId: string, ws: string, key: string) =>
+export const projectRevQueryOptions = (userId: string, ws: string, key: string, live = false) =>
 	queryOptions({
 		queryKey: [...tasklineKeys.project(userId, ws, key), "rev"],
 		queryFn: () => getTasklineProjectRev({ data: { ws, key } }),
-		...poll(10_000),
+		...poll(live ? REV_POLL_LIVE_MS : REV_POLL_MS),
 	});
 
 /**

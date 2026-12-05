@@ -8,6 +8,7 @@ import { type TlProjectRow, type TlWorkspaceRow, tlActivity, tlProject, tlWorksp
 import type { Db, Tx } from "@/server/db/types";
 import type { Services } from "@/server/services";
 import type { TasklineServices, TasklineUser } from "../access";
+import { noteProjectChange } from "../live";
 import * as members from "../workspace/repository";
 
 /**
@@ -81,7 +82,7 @@ export async function recordTeamActivity(
 	);
 }
 
-/** Bumps `rev` of the given projects, so their open pages refetch (decision 0209). */
+/** Bumps `rev` of the given projects, so their open pages refetch (decisions 0209, 0383). */
 export async function bumpRevs(tx: Tx, projectIds: ReadonlyArray<string>): Promise<void> {
 	if (projectIds.length === 0) return;
 	await tx
@@ -89,6 +90,7 @@ export async function bumpRevs(tx: Tx, projectIds: ReadonlyArray<string>): Promi
 		// Bookkeeping: `updated_at` stays (as bumpRev's, src/server/taskline/rev.ts).
 		.set({ rev: sql`${tlProject.rev} + 1`, updatedAt: sql`${tlProject.updatedAt}` })
 		.where(inArray(tlProject.id, [...projectIds]));
+	noteProjectChange(projectIds);
 }
 
 export const projectTarget = (project: Pick<TlProjectRow, "id" | "key" | "name">): AuditEntry["target"] => ({

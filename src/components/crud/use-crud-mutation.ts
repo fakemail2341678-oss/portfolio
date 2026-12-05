@@ -99,8 +99,12 @@ export function useCrudMutation<TData, TVariables>(
 			for (;;) {
 				// An earlier write on these rows was refused or discarded: this one was built on it.
 				if (change?.undone) throw new WriteDropped();
-				const [only] = change?.rows.length === 1 ? change.rows : [];
-				const sent = only ? chainVersion(variables, previousAnswer(only)) : variables;
+				// One row, in one collection or several (each holds its own queue of answers): the
+				// newest version any of them was given.
+				const oneRow = change?.ids.length === 1;
+				const sent = oneRow
+					? change.rows.reduce((each, row) => chainVersion(each, previousAnswer(row)), variables)
+					: variables;
 				if (!change) return write(sent, context);
 				try {
 					const data = await sendWithRetry(() => write(sent, context), retry);

@@ -2,7 +2,7 @@ import { streamToText } from "@tanstack/ai";
 import { fakeText } from "@tanstack/ai/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ASK_QUESTION_MAX } from "@/features/portfolio/constants";
-import { askAboutWork, askTurns, portfolioContext } from "@/server/portfolio/ask/service";
+import { askAboutWork, askTurns, cachedPortfolioContext, portfolioContext } from "@/server/portfolio/ask/service";
 import { PORTFOLIO_FIXTURES } from "../../scripts/lib/portfolio-fixtures.ts";
 import { seedPortfolio } from "../../scripts/seed/portfolio.ts";
 import { code } from "../utils/outcome";
@@ -78,6 +78,26 @@ describe("portfolioContext", () => {
 		const ne = await portfolioContext(testDb.db, "ne");
 		expect(ne).toContain("Name: अमृत कुइकेल");
 		expect(ne).toMatch(/page \/ne\/work\/[a-z0-9-]+/);
+	});
+});
+
+describe("cachedPortfolioContext", () => {
+	it("is built once while the content stays, and again after an edit or a delete (0387)", async () => {
+		const first = await cachedPortfolioContext(testDb.db, "en");
+		expect(await cachedPortfolioContext(testDb.db, "en")).toBe(first);
+		expect(first).not.toContain("Renamed in the admin");
+
+		await testDb.client.query(
+			`update "portfolio_project" set "title" = 'Renamed in the admin', "updated_at" = now() + interval '1 minute'
+			 where "id" = (select "id" from "portfolio_project" where "status" = 'published' order by "sort_order" limit 1)`,
+		);
+		const edited = await cachedPortfolioContext(testDb.db, "en");
+		expect(edited).toContain("Renamed in the admin");
+
+		await testDb.client.query(`delete from "portfolio_testimonial"`);
+		await testDb.client.query(`delete from "portfolio_post" where "slug" = (select min("slug") from "portfolio_post")`);
+		expect(await cachedPortfolioContext(testDb.db, "en")).not.toBe(edited);
+		expect(await cachedPortfolioContext(testDb.db, "en")).toBe(await portfolioContext(testDb.db, "en"));
 	});
 });
 

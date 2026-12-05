@@ -47,6 +47,11 @@ export type OpenChange = {
 	/** The rows it changed, as mark keys (`markKey`), and the ones it inserted. */
 	rows: ReadonlyArray<string>;
 	created: ReadonlyArray<string>;
+	/**
+	 * The row ids it changed, whichever collections hold them: one id is one row, even when
+	 * the change shows it in several collections (a Taskline task in its panel and its views).
+	 */
+	ids: ReadonlyArray<string>;
 	/** True once DB rolled it back: by `undo`, or because an earlier write on its rows was undone. */
 	readonly undone: boolean;
 	/** The server's rows are in the collections: drop the change (they replace it). */
@@ -79,6 +84,7 @@ export function openChange(db: DbClient, change: () => void): OpenChange {
 	return {
 		rows: [...new Set(rows)],
 		created,
+		ids: [...new Set(transaction.mutations.map((mutation) => String(mutation.key)))],
 		get undone() {
 			return transaction.state === "failed";
 		},

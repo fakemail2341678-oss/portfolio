@@ -17,6 +17,15 @@ import type { TimesheetRow } from "@/features/taskline/types";
 import { createPreferencesStore, DEFAULT_PREFERENCES } from "@/lib/stores/preferences";
 import type { RouterContext } from "@/router";
 
+// Server functions this test never calls: in jsdom their services would load src/server/env.ts, which refuses a window.
+vi.mock("@/functions/taskline/tasks", () => ({}));
+vi.mock("@/functions/taskline/collab", () => ({}));
+vi.mock("@/functions/taskline/inbox", () => ({}));
+vi.mock("@/functions/taskline/sprints", () => ({}));
+vi.mock("@/functions/taskline/time", () => ({}));
+vi.mock("@/functions/taskline/timeline", () => ({}));
+vi.mock("@/functions/taskline/reports", () => ({}));
+
 /**
  * The timesheet from the keyboard (Task 53): arrows move between open cells (left and
  * right once the caret is at the edge), Enter saves and moves down, Escape puts the

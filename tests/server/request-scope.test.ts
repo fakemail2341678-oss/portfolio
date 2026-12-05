@@ -3,6 +3,7 @@ import { AppError } from "@/lib/errors";
 import { tagRequestId } from "@/lib/observability/sentry";
 import { normalizeServerError } from "@/server/http/errors";
 import {
+	afterRequest,
 	countQuery,
 	currentRequest,
 	currentRequestId,
@@ -262,5 +263,52 @@ describe("requestMemo", () => {
 		await requestMemo("session", compute);
 		await requestMemo("session", compute);
 		expect(compute).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("afterRequest (decision 0383)", () => {
+	it("keeps one value per key for the request, and runs its work once, after the answer", async () => {
+		const seen: string[][] = [];
+		const run = vi.fn((ids: Set<string>) => seen.push([...ids]));
+		let answered = false;
+		await runInRequestScope(async () => {
+			afterRequest("live", () => new Set<string>(), run)?.add("a");
+			afterRequest("live", () => new Set<string>(), run)?.add("b");
+			expect(run).not.toHaveBeenCalled();
+			answered = true;
+			return new Response("ok");
+		});
+		expect(answered).toBe(true);
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(seen).toEqual([["a", "b"]]);
+	});
+
+	it("runs nothing when the handler throws, and nothing outside a request", async () => {
+		const run = vi.fn();
+		await expect(
+			runInRequestScope(async () => {
+				afterRequest("live", () => new Set<string>(), run);
+				throw new Error("handler failed");
+			}),
+		).rejects.toThrow("handler failed");
+		expect(afterRequest("live", () => new Set<string>(), run)).toBeUndefined();
+		expect(run).not.toHaveBeenCalled();
+	});
+
+	it("logs work that throws, and still answers", async () => {
+		const lines = vi.spyOn(console, "error").mockImplementation(() => {});
+		const response = await runInRequestScope(async () => {
+			afterRequest(
+				"broken",
+				() => 0,
+				() => {
+					throw new Error("publish broke");
+				},
+			);
+			return new Response("ok");
+		});
+		expect(response.status).toBe(200);
+		expect(lines.mock.calls.flat().join(" ")).toContain("after-request work failed");
+		lines.mockRestore();
 	});
 });

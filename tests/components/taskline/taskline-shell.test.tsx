@@ -36,6 +36,14 @@ vi.mock("@/functions/taskline/find", async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
 	listTasklineFindResults: async () => found.tasks,
 }));
+// Server functions this test never calls: in jsdom their services would load src/server/env.ts, which refuses a window.
+vi.mock("@/functions/taskline/tasks", () => ({}));
+vi.mock("@/functions/taskline/collab", () => ({}));
+vi.mock("@/functions/taskline/inbox", () => ({}));
+vi.mock("@/functions/taskline/sprints", () => ({}));
+vi.mock("@/functions/taskline/time", () => ({}));
+vi.mock("@/functions/taskline/timeline", () => ({}));
+vi.mock("@/functions/taskline/reports", () => ({}));
 
 const foundTask = (ref: string, title: string): FoundTask => ({
 	id: ref,

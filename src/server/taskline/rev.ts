@@ -3,12 +3,14 @@ import { eq, sql } from "drizzle-orm";
 import { notFound } from "@/server/db/crud";
 import { tlProject } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
+import { noteProjectChange } from "./live";
 
 /**
  * A project's `rev` and the rows' `version`s (docs/guides/taskline.md, "Concurrency").
  *
  * - `rev` goes up with every change to a project or its tasks, in the change's
- *   transaction: open pages poll it and refetch when it moved (Task 48).
+ *   transaction: open pages poll it and refetch when it moved (Task 48), and, with
+ *   TASKLINE_REALTIME_KEY, hear at once that it did, after the commit (./live.ts, 0383).
  * - `version` goes up only when a form saves (a task's title and description, the
  *   project form, the settings): a save from an older version is refused as stale.
  *   Single-field changes (status, assignee, dates…) are last-write-wins and leave
@@ -26,6 +28,7 @@ export async function bumpRev(tx: Tx, projectId: string): Promise<void> {
 		.update(tlProject)
 		.set({ rev: sql`${tlProject.rev} + 1`, updatedAt: keepUpdatedAt() })
 		.where(eq(tlProject.id, projectId));
+	noteProjectChange([projectId]);
 }
 
 /**

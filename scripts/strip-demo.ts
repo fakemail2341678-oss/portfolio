@@ -463,6 +463,8 @@ const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/server/cache/lru.ts", "tests/unit/lru-cache.test.ts"], layers: ["marquee", "chaal"] },
 	// The segmented nav (Task 79) is core; only Marquee's, Chaal's and Kharcha's pages use it so far (Task 85's matrix).
 	{ paths: ["src/components/navigation/segment-nav.tsx"], layers: ["marquee", "chaal", "kharcha"] },
+	// The realtime service's token and publish (decision 0383): Taskline's live boards and Marquee's watch parties.
+	{ paths: ["src/server/realtime/ably.ts", "tests/unit/realtime-ably.test.ts"], layers: ["taskline", "marquee"] },
 	// The keyboard-only flows' helpers (Task 123a).
 	{ paths: ["e2e/support/keyboard.ts"], layers: ["taskline", "marquee"] },
 	// A case study's "Try it with demo data": the portfolio's, used only by the apps', Taskline's and Kharcha's links.

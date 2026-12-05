@@ -10,6 +10,7 @@ import { startAiCall } from "@/server/ai/service";
 import type { Db } from "@/server/db/types";
 import { richTextToText } from "@/server/rich-text/sanitize";
 import { getHome, getPost, getProfile, getProject, listPosts, listProjects } from "../public";
+import { contentStamp } from "./repository";
 
 /**
  * "Ask about my work" (decision 0378): a visitor's question answered by the model from the
@@ -116,6 +117,35 @@ function projectText(project: Project, prefix: string, locale: Locale): string {
 /** Longer articles are cut here: the questions are about the work, and the article's page has the rest. */
 const ARTICLE_MAX = 6_000;
 
+/** A built content text and the content's version it was built from. */
+type ContextEntry = { stamp: string; text: Promise<string> };
+
+/** Built content texts, per database (tests each have their own) and language. */
+const contexts = new WeakMap<Db, Map<Locale, ContextEntry>>();
+
+/**
+ * The content text, built again only when the content has changed (decision 0387).
+ * Building it reads every project and article (about 50 queries); the stamp is one, so a
+ * question waits for one round trip instead of ten. Questions that come while it is being
+ * built share the build, and a failed build is not kept.
+ */
+export async function cachedPortfolioContext(db: Db, locale: Locale): Promise<string> {
+	const stamp = await contentStamp(db);
+	let byLocale = contexts.get(db);
+	if (!byLocale) {
+		byLocale = new Map();
+		contexts.set(db, byLocale);
+	}
+	const cached = byLocale.get(locale);
+	if (cached && cached.stamp === stamp) return cached.text;
+	const entry: ContextEntry = { stamp, text: portfolioContext(db, locale) };
+	byLocale.set(locale, entry);
+	entry.text.catch(() => {
+		if (byLocale.get(locale) === entry) byLocale.delete(locale);
+	});
+	return entry.text;
+}
+
 /** The portfolio's published content in one language, as plain text for the model. */
 export async function portfolioContext(db: Db, locale: Locale): Promise<string> {
 	const services = { db, imageStore: null };
@@ -188,7 +218,7 @@ export type AskInput = {
 export async function askAboutWork({ db, ai }: AskServices, input: AskInput): Promise<AsyncIterable<StreamChunk>> {
 	const turns = askTurns(input.messages);
 	const model = await startAiCall(db, ai, null);
-	const context = await portfolioContext(db, input.locale);
+	const context = await cachedPortfolioContext(db, input.locale);
 	const name = context.match(/^Name: (.+)$/m)?.[1] ?? "the owner";
 	return chat({
 		adapter: model,

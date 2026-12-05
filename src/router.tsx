@@ -46,7 +46,7 @@ export function getRouter() {
 		parseSearch,
 		stringifySearch,
 		scrollRestoration: true,
-		defaultPreload: "intent",
+		defaultPreload: "render",
 		// Selected router state (useSearch, useLoaderData…) keeps its identity while unchanged, so
 		// components reading the same search after a navigation don't re-render (and the
 		// React Compiler's memoization holds). Selected values must be JSON-like (TypeScript checks).

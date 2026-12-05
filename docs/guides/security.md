@@ -34,7 +34,7 @@ What the app guards, from whom, and where. Each line names the place that holds 
   - scripts only with the nonce, plus `'strict-dynamic'` for their own chunks;
   - the portfolio's Speculation Rules (0382) are an inline `<script type="speculationrules">` in the layout's head, with the nonce the router gives every head script (`'inline-speculation-rules'` is not needed);
   - no `eval`;
-  - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog (its host and its assets host) and Cloudinary when they're configured;
+  - `connect-src` and `img-src` limited to the same origin plus Sentry, PostHog (its host and its assets host) and Cloudinary when they're configured; on a product's pages, what that product reaches (Taskline's and Marquee's Ably hosts while their realtime key is set, 0383 and 0243; Chaal's Lichess);
   - `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`;
   - `report-uri` and `report-to` pointing at `/api/csp-report` (with a `Reporting-Endpoints` header).
 - **Trusted Types (0375):** `require-trusted-types-for 'script'`, so a string can't reach a DOM sink that runs script (`innerHTML`, `DOMParser`, a script's `src`, `new Worker()`). `CSP_TRUSTED_TYPES` says how: `report` (default, a `Content-Security-Policy-Report-Only` header), `enforce`, or `off`. Not on Marquee's ad pages when ads are configured.

@@ -79,7 +79,7 @@ export type TaskPanelProps = {
 export function TaskPanel({ task: given, project, userId, ws, variant, onTrashed }: TaskPanelProps) {
 	// Its own changes show at once: the task as its collection has it (decision 0305).
 	const task = useLiveTask(userId, ws, given);
-	const writes = useTaskWrites(userId, ws, task, (error) =>
+	const writes = useTaskWrites(userId, ws, project.project.key, task, (error) =>
 		toast.error(m.taskline_rolled_back(), { description: errorMessage(error) }),
 	);
 	// To the trash with Undo, and back (decision 0324).
@@ -143,7 +143,13 @@ export function TaskPanel({ task: given, project, userId, ws, variant, onTrashed
 				/>
 				<div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
 					{editable ? (
-						<TaskForm key={`${task.id}@${task.version}`} task={task} userId={userId} ws={ws} />
+						<TaskForm
+							key={`${task.id}@${task.version}`}
+							task={task}
+							projectKey={project.project.key}
+							userId={userId}
+							ws={ws}
+						/>
 					) : (
 						<div className="flex flex-col gap-3">
 							{task.description ? (
@@ -215,12 +221,22 @@ const taskFormSchema = z.object({
 });
 
 /** The title and the description, saved with the version the edit started from. */
-function TaskForm({ task, userId, ws }: { task: TaskDetail; userId: string; ws: string }) {
+function TaskForm({
+	task,
+	projectKey,
+	userId,
+	ws,
+}: {
+	task: TaskDetail;
+	projectKey: string;
+	userId: string;
+	ws: string;
+}) {
 	const queryClient = useQueryClient();
 	const [stale, setStale] = useState(false);
 	// The form a refused save goes back to: its errors show on its fields (the text stays as typed).
 	const submitted = useRef<AnyFormApi | null>(null);
-	const save = useTaskSave(userId, ws, task, (error) => {
+	const save = useTaskSave(userId, ws, projectKey, task, (error) => {
 		if (submitted.current) handleSaveError(submitted.current, error, () => setStale(true));
 	});
 	const form = useAppForm({

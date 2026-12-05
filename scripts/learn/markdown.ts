@@ -54,11 +54,15 @@ const cells = (line: string) =>
 		.split(/(?<!\\)\|/)
 		.map((cell) => parseInline(cell.trim().replace(/\\\|/g, "|")));
 
+/** What a line `<!-- doc: <file>#<heading> -->` or `<!-- table: <name> -->` puts in the path. */
+export type Embed = (kind: "doc" | "table", target: string) => Block[];
+
 /**
  * The blocks of a Markdown text. `include` resolves a line `<!-- code: <file>#<marker> -->` into a
- * code block (the path's code comes from the real files, so it cannot go stale).
+ * code block (the path's code comes from the real files, so it cannot go stale); `embed` resolves
+ * `<!-- doc: … -->` (a guide's section) and `<!-- table: … -->` (a table built from the repository).
  */
-export function parseMarkdown(text: string, include: (target: string) => Block): Block[] {
+export function parseMarkdown(text: string, include: (target: string) => Block, embed?: Embed): Block[] {
 	// A layer's strip marker at a line's end (`<!-- @taskline -->`, for `pnpm strip-demo`) is not text.
 	const lines = text
 		.replace(/\r\n/g, "\n")
@@ -90,9 +94,12 @@ export function parseMarkdown(text: string, include: (target: string) => Block):
 			blocks.push({ kind: "code", lang: fence[1] || "text", code: body.join("\n") });
 			continue;
 		}
-		const directive = /^<!--\s*code:\s*(\S+)\s*-->$/.exec(line.trim());
+		const directive = /^<!--\s*(code|doc|table):\s*(\S+)\s*-->$/.exec(line.trim());
 		if (directive) {
-			blocks.push(include(directive[1] ?? ""));
+			const [, kind = "", target = ""] = directive;
+			if (kind === "code") blocks.push(include(target));
+			else if (embed) blocks.push(...embed(kind === "doc" ? "doc" : "table", target));
+			else throw new Error(`no embed for <!-- ${kind}: ${target} -->`);
 			index++;
 			continue;
 		}

@@ -348,7 +348,7 @@ Decision 0243. `/app/marquee/party/{code}`, noindex and never listed; the code i
 | --- | --- |
 | `src/server/db/schema/marquee/party.ts` | `pd_party` (the state saved for late joiners and reloads) and `pd_party_member` (who's in; the channel knows a member by this row's id, never a user id) |
 | `src/server/marquee/party/service.ts`, `repository.ts` | What only the server can keep: creating (rate limited, refused with playback off), seats (10), the host, ending, the pulse |
-| `src/server/marquee/party/token.ts` | `partyRealtime()` and the channel's token, an Ably JWT signed here, for this channel and member, 30 minutes |
+| `src/server/marquee/party/token.ts` | `partyRealtime()` and the channel's token, an Ably JWT signed here (the core's `mintAblyToken`, `src/server/realtime/ably.ts`, 0383), for this channel and member, 30 minutes |
 | `src/functions/marquee/party.ts`, `getMarqueeParty` in `watch.ts` | `requireMarqueeUser` → `withMarqueeServices`, each with its row in `tests/server/marquee-access.test.ts`; the page itself is `withMarqueePublic`, so the link shows what's playing before a session exists |
 | `src/features/marquee/party/lib/sync.ts` | **The pure reducer.** Events in; commands, messages and reloads out. Every rule below is here, and unit-tested |
 | `src/features/marquee/party/lib/channel.ts` | `PartyChannel`, the only provider code: Ably, or the e2e relay when `relayUrl` is set. Imported on the party's page only, so the SDK reaches no other page |
@@ -370,7 +370,7 @@ Decision 0243. `/app/marquee/party/{code}`, noindex and never listed; the code i
 
 **Testing:** a message to the placeholder rehearses a stall (`{ type: "marquee.command", action: "rehearse-stall", on }`), which a `?cue=` can't let go of. A source without commands is a row with the adapter `none` and `{start}` in its template, and `?cue=silent`.
 
-**Connecting Ably:** create an app, copy its API key (the whole `appId.keyId:secret`) to `MARQUEE_REALTIME_KEY`. `connect-src` gains Ably's hosts on Marquee's pages only then. Another service means another implementation in `lib/channel.ts`, its hosts in `player/csp.ts`, and its token format in `token.ts` and the relay.
+**Connecting Ably:** create an app, copy its API key (the whole `appId.keyId:secret`) to `MARQUEE_REALTIME_KEY`. `connect-src` gains Ably's hosts on Marquee's pages only then. Another service means another implementation in `lib/channel.ts`, its hosts in `player/csp.ts` (Ably's are the core's `ABLY_ORIGINS`), and its token format in `token.ts` and the relay.
 
 ## Ads (Monetag, decision 0301)
 

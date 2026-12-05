@@ -46,6 +46,7 @@ import { afterStatusChanges } from "../automations/hooks";
 import * as collab from "../collab/repository";
 import * as fieldRepo from "../fields/repository";
 import { assertFieldsComplete, checkValues, projectFields, valueChanges } from "../fields/rules";
+import { projectLive } from "../live";
 import { actorOf, type NotifyEvent, produce, taskData } from "../notify/produce";
 import * as projects from "../projects/repository";
 import { bumpRev, nextTaskNumber } from "../rev";
@@ -424,10 +425,10 @@ export async function listProjectActivity(
 	return hideUnseenTasks(db, access, await repo.projectActivity(db, access.project.id, access.project.key, 30));
 }
 
-/** What open pages poll (0209): one small read, resolved like any other. */
+/** What open pages poll (0209): one small read, resolved like any other, with the live channel (0383). */
 export async function getProjectRev({ db, user }: TasklineServices, ws: string, key: string): Promise<ProjectRev> {
 	const access = await resolveProject(db, user, ws, key);
-	return { rev: access.project.rev };
+	return { rev: access.project.rev, live: await projectLive(access.project.id) };
 }
 
 /** One task with its subtasks and history; a trashed one too (the trash opens it). */
