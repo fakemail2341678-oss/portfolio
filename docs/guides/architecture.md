@@ -18,7 +18,7 @@ How the app is put together and how a request flows through it. The file-by-file
 - **Validation, i18n, env:** Zod 4.6 (aliased, jitless), Paraglide 3.2, T3 Env.
 - **Data and auth:** Better Auth 1.7, Drizzle 0.45 + Neon Postgres (PGlite in tests).
 - **Services:** Cloudinary (REST, no SDK), React Email 6 + Resend, Sentry 11, PostHog.
-- **Tooling:** Vitest 5.1 + Storybook 10.6, Biome 2.6, Knip 6, lefthook 2, pnpm 10, Node 24 (`.nvmrc`, `engines`, the Docker image), Vite 8. CI: GitHub Actions; updates: Dependabot.
+- **Tooling:** Vitest 5.1 + Storybook 11.0, Biome 2.6, Knip 6, lefthook 2, pnpm 10, Node 24 (`.nvmrc`, `engines`, the Docker image), Vite 8. CI: GitHub Actions; updates: Dependabot.
 
 ## Layers
 

@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (377 entries)</summary>
+<summary>Index (378 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -391,5 +391,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0376](10-after-the-plan.md#0376-reacts-viewtransition-waits-for-the-router-navigations-keep-the-routers-view-transitions): React's `<ViewTransition>` waits for the router; navigations keep the router's view transitions
 - [0377](10-after-the-plan.md#0377-typo-tolerant-search-with-pg_trgm-every-word-contained-or-spelled-closely-and-trigram-indexes-where-lists-grow): Typo-tolerant search with pg_trgm: every word contained or spelled closely, and trigram indexes where lists grow
 - [0378](10-after-the-plan.md#0378-ai-with-tanstack-ai-and-google-geminis-free-tier-ask-the-portfolio-read-a-receipt-sum-up-a-task-private-data-only-on-a-click): AI with TanStack AI and Google Gemini's free tier: ask the portfolio, read a receipt, sum up a task; private data only on a click
+- [0379](10-after-the-plan.md#0379-storybook-11-stories-stay-csf-3-and-its-docgen-server-stays-off): Storybook 11, stories stay CSF 3, and its docgen server stays off
 
 </details>

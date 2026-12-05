@@ -32,7 +32,10 @@ const config: StorybookConfig = {
 	core: { disableTelemetry: true },
 	// No docgen (0280): it only infers the Controls panel's props, nothing here uses autodocs
 	// or argTypes, and it took 1,048 of a narrowed build's 1,052 seconds (2,859 modules).
+	// Storybook 11 adds a docgen server (TypeScript's compiler in a worker, on by default when
+	// `typescript` is installed) beside the builder's docgen: both stay off (0379).
 	typescript: { reactDocgen: false },
+	features: { docgenServer: false },
 	viteFinal: (config) => ({
 		...config,
 		build: {
@@ -41,6 +44,12 @@ const config: StorybookConfig = {
 			// TanStack DB, which the stories' providers mount as the admin layout does, 0294).
 			// It is a dev tool, never served to users, so the app's 500 kB budget doesn't apply.
 			chunkSizeWarningLimit: 2600,
+			// Rolldown's timings note names the React Compiler, Tailwind and Paraglide on every
+			// build, as in the app's vite.config.ts: nothing to act on.
+			rolldownOptions: {
+				...config.build?.rolldownOptions,
+				checks: { ...config.build?.rolldownOptions?.checks, pluginTimings: false },
+			},
 		},
 	}),
 };
