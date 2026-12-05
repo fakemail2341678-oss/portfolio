@@ -56,6 +56,7 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 | `pnpm test:e2e:ui` | The same in Playwright's UI mode | Passes on to `playwright test --ui` |
 | `pnpm test:visual` | Visual snapshots of the kit and the portfolio against the harness's build (not in CI; G23 of `pnpm gates --full`) | Passes on to Playwright (`--update-snapshots` after an intended change, `--repeat-each=3` to check they are stable) |
 | `pnpm test:mutation` | Stryker on the money code, the list contract and access (not in CI; G24 of `pnpm gates --full`) | `--mutate <glob>` narrows the run |
+| `pnpm test:api` | The HTTP contract of every server function and route against the harness's build (G33) | Vitest options (a file, `-t`); `E2E_SKIP_BUILD=1` takes an older build |
 | `pnpm test:load` | The hottest public endpoints against their p95 budgets. Start a server first (`node e2e/harness/server.ts`, or the one `pnpm test:e2e` left) | `--url=<origin>` (default the harness, port 3100; never production without its owner's word); `--requests=<n>` per endpoint (default 200); `--concurrency=<n>` (default 10) |
 
 ### Database

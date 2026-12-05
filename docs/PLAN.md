@@ -66,7 +66,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
 | 1 | `pnpm gates --full` runs every gate in the table (registry G1–G44, keep going, pass/fail/not-run report with reasons, Docker on demand, `pnpm tools:install` for pinned binaries); gates not built yet report "not built" | high | none | done |
-| 2 | G33 API and HTTP contract suite | high | context7 | todo |
+| 2 | G33 API and HTTP contract suite | high | context7 | done |
 | 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | todo |
 | 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | todo |
 | 5 | G32 Lighthouse CI with budgets | medium | context7 | todo |
@@ -95,6 +95,17 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - A Vitest `api` project against the built harness server: every `defineApiRoute` and `defineCron` route, and every server function over HTTP.
 - Each: signed-out and wrong-role refusals, CSRF (missing or wrong origin), a bad body (400 shape), rate limits, the security headers, and the error shape (no stack, no SQL).
 - A test fails when a new route or function has no row (the list is derived from the tree, per the robust-CI rules).
+- **How (found 2026-12-05 against the harness):** a server function is `/_serverFn/<sha256(file--name_createServerFn_handler)>`; the built resolver (`.output/server/*server-fn-resolver*.mjs`) maps names to ids, so the suite reads it rather than hashing. A call carries `x-tsr-serverFn: true` and a seroval body (`{data}`; GET in `?payload=`). A refusal answers HTTP 200 with the serialized AppError (`$TSR/t/app-error`: code, status, message, requestId), so the suite decodes it; the CSRF check answers a plain 403 to a call with no `Sec-Fetch-Site`/`Origin`, a cross-site one or another origin; the wrong method a 405 with `Allow`.
+- **Steps:**
+  1. `tests/utils/server-functions.ts`: the source parser `functions-contract.test.ts` has (files, declared functions, guard classes), shared by both suites.
+  2. `tests/api/` (a fourth test folder, so the standard's `test-place` rule and `.claude/rules/tests.md` change, by decision 0400), with `tests/setup/api.ts` as global setup: refuses to start without the harness, resets rate limits, signs in admin, member (no role) and a guest, reads the built manifest, and hands both to the tests.
+  3. `tests/api/functions-http.test.ts`: every declared function is in the build; each answers the wrong method 405, the three CSRF cases 403, signed out / guest / no role in the envelope as `functions-contract` expects, bad input as admin VALIDATION with field errors; every answer has the security headers and its `x-request-id`, no stack, no SQL.
+  4. `tests/api/routes-http.test.ts`: a row per server route (vite.config's Nitro routes and `src/routes/api/**`, compared with the tree both ways, layer rows marked); its options are read from its file: the secret (none → 401, wrong → 401), methods (405 + `Allow`), auth (401), same origin (403), body limit (400), bad JSON (400), rate limit (429 + `Retry-After`, then reset), problem JSON with the request id, security headers, no stack or SQL.
+  5. Vitest project `api` (not in `pnpm test`), `pnpm test:api`, G33 in the registry runs it; testing.md, learn.md, decision 0400.
+- **Checks at the end:** typecheck, check, knip, standard, `functions-contract` and the standard's tests, G33 through the runner against the harness.
+- **Done:** `pnpm test:api` (G33 in the registry) passes through `pnpm gates --only=G33`: 152 tests, every declared function and all 34 server routes, in about 5 s against a rebuilt harness. Typecheck, check, knip, standard, and the api-route, functions-contract, functions-guards, learn, decisions and standard tests pass.
+- **Found and fixed:** six Start API routes answered an unlisted method with 200 and an HTML page (Start rendered the URL); `defineApiRoute(…).handlers` now registers `ANY`, so they answer 405 with `Allow` (decision 0400, a unit test in `api-route.test.ts`).
+- **Not run yet:** CI (G33 is "PR" in the table; Task 15 wires it), the template rows with the new suite (its route rows carry layer markers; the functions are read from the tree), the full gates.
 
 ## Task 3: fuzzing (G39)
 

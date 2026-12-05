@@ -79,18 +79,20 @@ const serverFile: Rule = {
 			}),
 };
 
-const TEST_FOLDERS = ["tests/unit/", "tests/server/", "tests/components/"];
+// tests/api: the HTTP contract against the built server (G33, decision 0400).
+const TEST_FOLDERS = ["tests/unit/", "tests/server/", "tests/components/", "tests/api/"];
 const isTest = (file: string) => file.startsWith("tests/") && /\.test\.tsx?$/.test(file);
 
 const testPlace: Rule = {
 	id: "test-place",
-	rule: "Tests live in tests/unit, tests/server or tests/components.",
+	rule: "Tests live in tests/unit, tests/server, tests/components or tests/api.",
 	check: (tree) =>
 		tree.files
 			.filter((file) => isTest(file) && !TEST_FOLDERS.some((folder) => file.startsWith(folder)))
 			.map((file) => ({
 				key: file,
-				message: "move it to tests/unit (pure logic), tests/server (PGlite) or tests/components (jsdom)",
+				message:
+					"move it to tests/unit (pure logic), tests/server (PGlite), tests/components (jsdom) or tests/api (over HTTP)",
 			})),
 };
 

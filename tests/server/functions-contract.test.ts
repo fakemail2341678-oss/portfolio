@@ -1,12 +1,20 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { ALL_PERMISSIONS } from "@/features/rbac/lib/permissions";
 import { isAppError } from "@/lib/errors";
 import type { Session } from "@/lib/session";
 import { errorNormalizationMiddleware } from "@/middleware/errors";
 import { runInRequestScope } from "@/server/http/request-scope";
+import {
+	ACCOUNT_GUARDS,
+	declaredFunctions,
+	functionFiles,
+	functionsPath,
+	refusesAnonymous,
+	refusesNoRole,
+	writtenFunctions,
+} from "../utils/server-functions";
 
 /**
  * The contract of every server function (decision 0300), checked by calling
@@ -31,37 +39,6 @@ vi.mock("@/server/db/client", async () => {
 	const { createTestDb } = await import("../utils/test-db");
 	return { db: (await createTestDb()).db };
 });
-
-const FUNCTIONS_DIR = join(process.cwd(), "src", "functions");
-
-const functionFiles = (dir: string): string[] =>
-	readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const path = join(dir, entry.name);
-		if (entry.isDirectory()) return entry.name === "_lib" ? [] : functionFiles(path);
-		return entry.name.endsWith(".ts") ? [path] : [];
-	});
-
-type Declared = { name: string; guards: string[]; validated: boolean };
-
-/** Each `createServerFn` of a file: its name, its guards in order, and whether it validates input. */
-const declared = (source: string): Declared[] =>
-	[
-		...source.matchAll(
-			/export const (\w+) = createServerFn\(\{ method: "(?:GET|POST)" \}\)\s*\.middleware\(\[([\s\S]*?)\]\)(\s*\.validator\()?/g,
-		),
-	].map(([, name = "", list = "", validator]) => ({
-		name,
-		guards: list
-			.split(/,(?![^(]*\))/)
-			.map((guard) => guard.trim())
-			.filter(Boolean),
-		validated: Boolean(validator),
-	}));
-
-/** Guards that refuse an anonymous caller. `requireDev` refuses only in a production build. */
-const refusesAnonymous = (guard: string) => guard.startsWith("require") && guard !== "requireDev";
-/** Guards that need an account, not a guest's session (the core's; the products and the apps take guests). */
-const ACCOUNT_GUARDS = /^(requireUser|requireAccountOwner|requireAdminAccess|requirePermission\()/;
 
 const user = (overrides: Partial<Session["user"]> = {}): Session["user"] => ({
 	id: "admin-1",
@@ -123,32 +100,29 @@ const mismatch = (outcome: { error: unknown; requestId: string }, code: string):
 /** Inputs no schema of ours takes: a number where an object or a string goes, then an unknown key. */
 const BAD_INPUTS: unknown[] = [42, { __contract__: true }, [null]];
 
-const files = functionFiles(FUNCTIONS_DIR);
+const files = functionFiles();
 
 /** How many of each check ran, so a parse that finds nothing can't pass. */
 const ran = { functions: 0, anonymous: 0, guest: 0, noRole: 0, badInput: 0 };
 
 describe("every server function's contract", () => {
 	// Counted two ways, so the checks hold in a project strip-demo cut down (decision 0315).
-	const written = files.reduce(
-		(sum, file) => sum + (readFileSync(file, "utf8").match(/createServerFn\(/g)?.length ?? 0),
-		0,
-	);
+	const written = files.reduce((sum, file) => sum + writtenFunctions(readFileSync(file, "utf8")), 0);
 
 	it("finds the functions", () => {
 		expect(files.length).toBeGreaterThan(0);
-		expect(files.reduce((sum, file) => sum + declared(readFileSync(file, "utf8")).length, 0)).toBe(written);
+		expect(files.reduce((sum, file) => sum + declaredFunctions(readFileSync(file, "utf8")).length, 0)).toBe(written);
 	});
 
 	for (const file of files) {
-		const name = relative(FUNCTIONS_DIR, file).replaceAll("\\", "/");
+		const name = functionsPath(file);
 		it(`${name}: refusals and bad input in the envelope`, { timeout: 60_000 }, async () => {
 			vi.spyOn(console, "info").mockImplementation(() => {});
 			vi.spyOn(console, "warn").mockImplementation(() => {});
 			vi.spyOn(console, "error").mockImplementation(() => {});
 			const module = (await import(/* @vite-ignore */ file)) as Record<string, Runnable>;
 			const problems: string[] = [];
-			for (const { name: fnName, guards, validated } of declared(readFileSync(file, "utf8"))) {
+			for (const { name: fnName, guards, validated } of declaredFunctions(readFileSync(file, "utf8"))) {
 				const fn = module[fnName];
 				if (!fn?.__executeServer) {
 					problems.push(`${fnName}: not a server function`);
@@ -162,7 +136,7 @@ describe("every server function's contract", () => {
 				ran.functions += 1;
 				if (refusesAnonymous(first)) note("anonymous", mismatch(await invoke(fn, undefined, null), "UNAUTHORIZED"));
 				if (ACCOUNT_GUARDS.test(first)) note("guest", mismatch(await invoke(fn, undefined, GUEST), "UNAUTHORIZED"));
-				if (first.startsWith("requirePermission(") || first === "requireAdminAccess") {
+				if (refusesNoRole(first)) {
 					note("noRole", mismatch(await invoke(fn, undefined, NO_ROLE), "FORBIDDEN"));
 				}
 				if (validated) {

@@ -9,7 +9,7 @@ paths:
 
 Guide: `docs/guides/testing.md`. Running them: the `gates` skill.
 
-- A test file lives in `tests/unit` (pure logic), `tests/server` (PGlite) or `tests/components` (jsdom), and is named `<subject>[-<topic>].test.ts`, where the subject is the feature, module or file it tests.
+- A test file lives in `tests/unit` (pure logic), `tests/server` (PGlite), `tests/components` (jsdom) or `tests/api` (over HTTP against the harness, G33), and is named `<subject>[-<topic>].test.ts`, where the subject is the feature, module or file it tests.
 - Before moving or rewriting code that has no test, write the test.
 - Server tests use `tests/utils/test-db.ts` (`reset()`, `snapshot()`, `restore()`); a test that signs in calls `harness.resetRateLimits()` first.
 - A new server function MUST get its row in `tests/server/functions-guards.test.ts`, and a product's function its row in the product's access test. A module generated with `--in <product>` has its own matrix, `tests/server/<product>-<module>.test.ts` (decision 0314).

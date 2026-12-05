@@ -169,6 +169,21 @@ export default defineConfig({
 				},
 			},
 			{
+				// `pnpm test:api` (G33, decision 0400): the HTTP contract of every server function and route,
+				// against the e2e harness's production server. Not part of `pnpm test`: it needs that server.
+				extends: true,
+				test: {
+					name: "api",
+					include: ["tests/api/**/*.test.ts"],
+					environment: "node",
+					globalSetup: ["tests/setup/api.ts"],
+					// Each file's checks call the server one after another; the files run side by side.
+					testTimeout: 120_000,
+					maxConcurrency: 4,
+					sequence: { groupOrder: 4 },
+				},
+			},
+			{
 				// `pnpm test:storybook`: every story renders in a real browser; play functions run and
 				// the a11y addon fails the story on any violation. Twice, as two instances of one project:
 				// "storybook" (English, light) and "storybook-dark-ne" (Nepali, dark). The instances share

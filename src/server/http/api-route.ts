@@ -87,8 +87,11 @@ export type ApiRoute = {
 	fetch: (request: Request, info?: { ip?: string | undefined }) => Promise<Response>;
 	/** For a Nitro route's default export. */
 	nitro: (event: { req: Request & { ip?: string | undefined } }) => Promise<Response>;
-	/** For a Start route's `server.handlers`. */
-	handlers: Partial<Record<ApiMethod, (context: { request: Request }) => Promise<Response>>>;
+	/**
+	 * For a Start route's `server.handlers`: its methods, and `ANY` for the rest, so another method
+	 * gets the 405 too (without it, Start rendered the route's URL as a page: G33, decision 0400).
+	 */
+	handlers: Partial<Record<ApiMethod | "ANY", (context: { request: Request }) => Promise<Response>>>;
 };
 
 const DEFAULT_BODY_LIMIT = 64 * 1024;
@@ -267,7 +270,7 @@ export function defineApiRoute<TAuth extends ApiAuth = "public">(options: ApiRou
 		fetch,
 		nitro: (event) => fetch(event.req, { ip: clientIpOf(event.req, event.req.ip) }),
 		handlers: Object.fromEntries(
-			methods.map((method) => [
+			[...methods, "ANY"].map((method) => [
 				method,
 				({ request }: { request: Request }) => fetch(request, { ip: trustedClientIp(request) }),
 			]),

@@ -16,6 +16,11 @@ export const TEST_SUITES: ReadonlyArray<{ folder: string; title: string; command
 		command: "pnpm test",
 	},
 	{ folder: "tests/components", title: "Components: jsdom (Vitest project `components`)", command: "pnpm test" },
+	{
+		folder: "tests/api",
+		title: "API: every server function and route over HTTP, against the harness (Vitest project `api`, G33)",
+		command: "pnpm test:api",
+	},
 	{ folder: "e2e/flows", title: "End to end: the flows on a production build (Playwright)", command: "pnpm test:e2e" },
 	{
 		folder: "e2e",

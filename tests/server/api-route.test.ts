@@ -225,10 +225,15 @@ describe("defineApiRoute", () => {
 
 	it("serves a Start route's methods and a Nitro route alike", async () => {
 		const both = route({});
-		expect(Object.keys(both.handlers)).toEqual(["GET", "POST"]);
+		expect(Object.keys(both.handlers)).toEqual(["GET", "POST", "ANY"]);
 		const asked = request();
 		const viaStart = await inStartEvent(asked, () => both.handlers.GET?.({ request: asked }));
 		expect(viaStart?.status).toBe(200);
+		// Start hands every other method to ANY: the route answers it 405, not the page renderer.
+		const other = request("DELETE");
+		const refused = await inStartEvent(other, () => both.handlers.ANY?.({ request: other }));
+		expect(refused?.status).toBe(405);
+		expect(refused?.headers.get("allow")).toBe("GET, POST");
 		const viaNitro = await both.nitro({ req: Object.assign(request(), { ip: "127.0.0.1" }) });
 		expect(viaNitro.status).toBe(200);
 	});

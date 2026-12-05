@@ -12,6 +12,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `pnpm test:coverage` | The three projects of `pnpm test` with v8 coverage, failing under a floor (below), then a per-area table (`scripts/coverage-report.ts`). CI's test job and `pnpm gates --full` run this | `coverage/index.html` |
 | `pnpm test:mutation` | Stryker against money, the list contract and access ("Mutation, load and visual tests" below). Not in CI; G24 of `pnpm gates --full` | `reports/mutation/mutation.html` |
 | `pnpm test:load` | `scripts/load-test.ts`: the hottest public endpoints, each against its p95 budget | A running production server (the e2e harness's) |
+| `pnpm test:api` | `tests/api/`: the HTTP contract of every server function and server route (G33, decision 0400) | The e2e harness's server (`pnpm gates --only=G33` starts it; `E2E_SKIP_BUILD=1` takes an older build) |
 | `pnpm test:visual` | `e2e/visual/`: the first screen of a few pages against stored images | The e2e harness; images per platform |
 
 | Folder | For |
@@ -19,6 +20,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `tests/unit/` | Pure logic: schemas, list and search helpers, SEO and route-wide head rules, CSP, env, errors, intl; the messages (`i18n-message-parity`, `i18n-message-usage`, `i18n-locale-routing`) and every email template in both languages (`email-templates`) |
 | `tests/server/` | Code with a database or server: repositories and services on PGlite, middleware, guards, permissions, attachments, sitemap |
 | `tests/components/` | jsdom tests of fields, filters, breadcrumbs, masking, preferences UI, permissions UI, the attachments editor |
+| `tests/api/` | Over HTTP against the harness's build (G33): every server function (method, CSRF, refusals, bad input) and every server route (secret, method, auth, origin, body, rate limit); every answer's security headers and request id, no stack or SQL. A new route needs its row in `routes-http.test.ts` |
 | `e2e/` | Playwright: `review.spec.ts` (every page), `flows/` (auth, account, Test CRUD, edit conflicts, permissions, user management and the audit log, no-JS lists, health), `harness/` (the server it runs against), `support/` (fixtures, page list, checks) |
 
 ## The 44 gates
