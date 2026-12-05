@@ -4,10 +4,10 @@ CI run 47516789770 (commit 736f44f) failed in 10 jobs. The owner asked to keep p
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Template rows: the AI module and the Learn page survive strip-demo | medium | none | todo |
-| 2 | Timing and layout: Kharcha's + menu story, `/dev/learn` at 390px | low | none | todo |
-| 3 | Coverage floors: tests for the new code under the floors | high | none | todo |
-| 4 | Push, read CI, fix what is left until every job passes | high | none | todo |
+| 1 | Template rows: the AI module and the Learn page survive strip-demo | medium | none | done (cd132d7, all 7 rows green) |
+| 2 | Timing and layout: Storybook reduced motion, `/dev/learn` at 390px, e2e waits for hydration | medium | none | done |
+| 3 | Coverage floors: tests for the new code under the floors | high | none | done (all floors met locally) |
+| 4 | Push, read CI, fix what is left until every job passes | high | none | in progress |
 
 ## Task 1: Template rows
 

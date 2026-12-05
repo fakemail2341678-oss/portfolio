@@ -7,7 +7,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
 import { fixtureTitlePath, marqueeFixturePath, popularFixture } from "../harness/tmdb.ts";
-import { expect, type Harness, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
+import { expect, type Harness, hydrated, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
 import { goTo, pressTo } from "../support/keyboard.ts";
 
 test.describe("Marquee's placeholder player", () => {
@@ -1431,6 +1431,7 @@ test.describe("Marquee by keyboard only (Task 123a)", () => {
 
 	test("a visitor searches, opens a hit, goes to Movies and opens a title there", async ({ page }) => {
 		await page.goto("/app/marquee", { waitUntil: "networkidle" });
+		await hydrated(page);
 		await page.keyboard.press("/");
 		const overlay = page.getByTestId("marquee-search-overlay");
 		await expect(overlay).toBeVisible();

@@ -347,4 +347,13 @@ export const test = base.extend<{ guard: PageGuard; harness: Harness; as: E2EUse
 /** Test options for a browser signed in as `user`: `test.use(signedIn("admin"))`. */
 export const signedIn = (user: E2EUser) => ({ as: user });
 
+/**
+ * Waits until React has hydrated the page (`<html data-hydrated>`, src/components/layout/hydration-mark.tsx).
+ * Call it after a navigation and before pressing a key the page handles: `networkidle` comes
+ * before hydration on CI's slower runners, and a key pressed then is lost (decision 0392).
+ */
+export async function hydrated(page: Page): Promise<void> {
+	await expect(page.locator("html[data-hydrated]")).toHaveCount(1, { timeout: 15_000 });
+}
+
 export { expect };

@@ -7,6 +7,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { lazy, type ReactNode, Suspense } from "react";
 import { ErrorPage } from "@/components/errors/error-page";
 import { NotFoundPage } from "@/components/errors/not-found-page";
+import { HydrationMark } from "@/components/layout/hydration-mark";
 import { ConsentBanner, ObservabilitySync } from "@/components/layout/observability";
 import { PacingProvider } from "@/components/layout/pacing-provider";
 import { ShortcutsProvider } from "@/components/layout/shortcuts-provider";
@@ -136,6 +137,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 					</PacingProvider>
 				</div>
 				<ThemeSync theme={theme} />
+				<HydrationMark />
 				<ObservabilitySync />
 				<ConsentBanner />
 				{/* Vercel builds only (vite.config.ts `define`): elsewhere its script would 404. */}

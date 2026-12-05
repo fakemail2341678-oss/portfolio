@@ -4,11 +4,15 @@
  * a visible focus in a forced-colours theme.
  */
 import type { Page } from "@playwright/test";
-import { expect, signedIn, test } from "../support/fixtures.ts";
+import { expect, hydrated, signedIn, test } from "../support/fixtures.ts";
 
 test.use(signedIn("admin"));
 
-const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
+/** Opens a page and waits for hydration: every test here starts with a key. */
+const open = async (page: Page, path: string) => {
+	await page.goto(path, { waitUntil: "networkidle" });
+	await hydrated(page);
+};
 
 test("the list and the form from the keyboard, and the single-key switch", async ({ page }) => {
 	await open(page, "/admin/test-crud");
@@ -39,6 +43,7 @@ test("the list and the form from the keyboard, and the single-key switch", async
 
 	// The preference is a cookie: the server renders the next page with it.
 	await page.reload({ waitUntil: "networkidle" });
+	await hydrated(page);
 	await page.keyboard.press("j");
 	await expect(page.locator("tr[data-row-id]").first().locator(":focus")).toHaveCount(1);
 	await page.keyboard.press("j");

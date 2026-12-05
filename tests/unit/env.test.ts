@@ -227,6 +227,24 @@ describe("server env: auth", () => {
 		);
 	});
 
+	it("needs both halves of Turnstile, Monetag's push and web push, or neither", () => {
+		const pairs: Array<[string, string, string, string]> = [
+			["TURNSTILE_SITE_KEY", "site", "TURNSTILE_SECRET_KEY", "secret"],
+			["MONETAG_PUSH_DOMAIN", "3nbf4.com", "MONETAG_PUSH_ZONE", "12345"],
+			["VAPID_PUBLIC_KEY", "a".repeat(87), "VAPID_PRIVATE_KEY", "b".repeat(43)],
+		];
+		for (const [first, firstValue, second, secondValue] of pairs) {
+			expect(failure({ ...base, [first]: firstValue })).toMatch(new RegExp(`${second}: Set both`));
+			expect(failure({ ...base, [second]: secondValue })).toMatch(new RegExp(`${first}: Set both`));
+			expect(failure({ ...base, [first]: firstValue, [second]: secondValue })).toBe("");
+		}
+	});
+
+	it("needs Sentry's three upload values together, or none", () => {
+		expect(failure({ ...base, SENTRY_ORG: "org" })).toMatch(/SENTRY_AUTH_TOKEN: Set SENTRY_AUTH_TOKEN/);
+		expect(failure({ ...base, SENTRY_AUTH_TOKEN: "token", SENTRY_ORG: "org", SENTRY_PROJECT: "app" })).toBe("");
+	});
+
 	it("validates optional admin seed values", () => {
 		expect(failure({ ...base, ADMIN_PASSWORD: "too-short" })).toMatch(/ADMIN_PASSWORD/);
 		expect(failure({ ...base, ADMIN_EMAIL: "not-an-email" })).toMatch(/ADMIN_EMAIL/);

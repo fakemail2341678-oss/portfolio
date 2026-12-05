@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { defaultPolicyRules, parseInertHtml, trustedScriptUrl } from "@/lib/trusted-types";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SafeHtml } from "@/lib/safe-html";
+import {
+	defaultPolicyRules,
+	installTrustedTypes,
+	parseInertHtml,
+	trustedSafeHtml,
+	trustedScriptUrl,
+} from "@/lib/trusted-types";
 
 const PAGE = "https://app.example";
 const rules = defaultPolicyRules(["https://eu-assets.i.posthog.com"], PAGE);
@@ -45,5 +52,53 @@ describe("without Trusted Types (jsdom, older browsers)", () => {
 		const body = parseInertHtml("<p>One</p><p>Two</p>");
 		expect([...body.children].map((element) => element.textContent)).toEqual(["One", "Two"]);
 		expect(body.ownerDocument).not.toBe(document);
+	});
+});
+
+describe("with Trusted Types (a browser that has them)", () => {
+	type Rules = ReturnType<typeof defaultPolicyRules>;
+	/** A stand-in for window.trustedTypes: records the policies made and runs their rules as the browser would. */
+	const browser = () => {
+		const made: string[] = [];
+		const factory = {
+			defaultPolicy: null as unknown,
+			createPolicy: (name: string, rules: Rules) => {
+				made.push(name);
+				const policy = {
+					createHTML: (input: string) => `trusted:${rules.createHTML?.(input) ?? ""}`,
+					createScriptURL: (input: string) => rules.createScriptURL?.(input) ?? "",
+				};
+				if (name === "default") factory.defaultPolicy = policy;
+				return policy;
+			},
+		};
+		vi.stubGlobal("trustedTypes", factory);
+		return made;
+	};
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("makes the default policy once, before hydration", () => {
+		const made = browser();
+		installTrustedTypes(["https://eu-assets.i.posthog.com"]);
+		installTrustedTypes(["https://eu-assets.i.posthog.com"]);
+		expect(made).toEqual(["default"]);
+	});
+
+	it("passes the sanitizer's output and inert HTML through their named policies", () => {
+		const made = browser();
+		expect(trustedSafeHtml("<p>safe</p>" as SafeHtml)).toBe("trusted:<p>safe</p>");
+		expect(made).toContain("safe-html");
+		// jsdom's DOMParser reads the policy's value as a string.
+		expect(parseInertHtml("<p>One</p>").textContent).toBe("trusted:One");
+		expect(made).toContain("inert-html");
+	});
+
+	it("allows a script URL from this origin or https only", () => {
+		browser();
+		expect(trustedScriptUrl("/engine/sf.js")).toBe("/engine/sf.js");
+		expect(trustedScriptUrl("https://challenges.cloudflare.com/turnstile/v0/api.js")).toBe(
+			"https://challenges.cloudflare.com/turnstile/v0/api.js",
+		);
+		expect(trustedScriptUrl("data:text/javascript,alert(1)")).toBe("");
 	});
 });

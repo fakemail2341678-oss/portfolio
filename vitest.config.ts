@@ -192,7 +192,10 @@ export default defineConfig({
 						enabled: true,
 						headless: true,
 						// The installed Chrome: no Playwright browser download needed.
-						provider: playwright({ launchOptions: { channel: "chrome" } }),
+						// Reduced motion: the app's rule (src/styles/app.css) cuts every animation and transition to
+						// 0.01ms, so a play function never checks a dialog or menu mid fade-in (decision 0392; on CI's
+						// slower runners `toBeVisible()` caught them at opacity 0).
+						provider: playwright({ launchOptions: { channel: "chrome" }, contextOptions: { reducedMotion: "reduce" } }),
 						// `pnpm test:storybook` runs each instance in a process of its own (scripts/test-storybook.ts):
 						// a page holds about 1 GB, and in one process the first instance's pages stay open while
 						// the second runs.

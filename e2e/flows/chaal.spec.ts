@@ -23,7 +23,7 @@
  */
 import type { Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
-import { expect, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
+import { expect, hydrated, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
 import { reviewPage } from "../support/review.ts";
 
 const harness = (path: string, method: string, body?: unknown) =>
@@ -1114,6 +1114,7 @@ test.describe("Chaal's players and games for a visitor (Task 81)", () => {
 		await expect(page.getByTestId("chaal-replay-summary")).toBeVisible();
 		// The end: Black's rook mated on h4.
 		await expect(replayPiece(page, "h4", "bR")).toBeVisible();
+		await hydrated(page);
 		await page.keyboard.press("Home");
 		await expect(replayPiece(page, "c2", "wP")).toBeVisible();
 		await page.keyboard.press("ArrowRight");

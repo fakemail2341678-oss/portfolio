@@ -207,7 +207,9 @@ Ports: the app on `E2E_PORT` (3100), the harness on `E2E_HARNESS_PORT` (3101); P
 
 - Import `test`/`expect` from `e2e/support/fixtures.ts`, not `@playwright/test`, so the guard runs.
 - Sign in with `test.use(signedIn("admin"))`. The first test that needs a user signs in through the API and saves the state under `e2e/.auth/`, keyed by the harness run (each run has a new database); `signInState(user)` gives the file for a context you create yourself. Flows that change a user create one (`createVerifiedUser`), so seeded users stay as they are.
-- Wait for hydration before using a form handled in JavaScript: `page.goto(path, { waitUntil: "networkidle" })`.
+- Wait for hydration before using a form handled in JavaScript: `page.goto(path, { waitUntil: "networkidle" })`. Before pressing a key the page handles, also `await hydrated(page)`: it waits for `<html data-hydrated>` (`HydrationMark` in the root), which `networkidle` can come before on CI's runners (decision 0392).
+- Storybook's browser runs with reduced motion, so the app cuts every animation and a play function never catches a dialog or menu mid fade-in. In jsdom and e2e, check what opens with an auto-retrying `expect` or `waitFor`.
+- A test must hold in a project stripped of layers (CI's template rows): derive counts and lists from the tree, never a fixed number.
 - Auth endpoints are rate limited per IP and every test is 127.0.0.1: call `harness.resetRateLimits()` before tests that sign in.
 - Use roles and labels from `messages/en.json`; give an exact name when one label contains another ("Edit" vs "Quick edit").
 - A new page needs nothing beyond its `REVIEWED_PAGES` entry.
