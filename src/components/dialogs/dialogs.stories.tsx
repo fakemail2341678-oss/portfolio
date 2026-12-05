@@ -104,7 +104,7 @@ export const Dialog: Story = {
 		const body = within(canvasElement.ownerDocument.body);
 		await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
 		await userEvent.click(await body.findByRole("button", { name: "Save" }));
-		await expect(await body.findByTestId("form-error-summary")).toBeVisible();
+		await waitFor(async () => expect(await body.findByTestId("form-error-summary")).toBeVisible());
 		await userEvent.type(body.getByRole("textbox", { name: "Name" }), "Writers");
 		await userEvent.click(body.getByRole("button", { name: m.common_cancel() }));
 		await expect(await body.findByRole("alertdialog")).toHaveTextContent(m.unsaved_title());

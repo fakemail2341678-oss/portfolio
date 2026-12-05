@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { addDays } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
 import { daysMask } from "../lib/streaks";
@@ -49,7 +49,7 @@ export const NoDays: Story = {
 		await userEvent.type(within(dialog).getByLabelText(m.habits_field_name()), "Never");
 		for (const box of within(dialog).getAllByRole("checkbox")) await userEvent.click(box);
 		await userEvent.click(within(dialog).getByRole("button", { name: m.crud_create() }));
-		await expect(await within(dialog).findByText(m.habits_error_days())).toBeVisible();
+		await waitFor(async () => expect(await within(dialog).findByText(m.habits_error_days())).toBeVisible());
 		await expect(args.onSubmit).not.toHaveBeenCalled();
 	},
 };

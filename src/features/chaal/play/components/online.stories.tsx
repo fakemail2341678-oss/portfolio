@@ -360,7 +360,7 @@ export const MyGamesAndTheBell: Story = {
 		const bell = await canvas.findByTestId("chaal-bell");
 		await expect(bell).toHaveAttribute("data-count", "2");
 		await userEvent.click(bell);
-		await expect(await within(document.body).findByTestId("chaal-bell-panel")).toBeVisible();
+		await waitFor(async () => expect(await within(document.body).findByTestId("chaal-bell-panel")).toBeVisible());
 	},
 };
 

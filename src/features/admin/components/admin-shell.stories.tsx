@@ -83,6 +83,6 @@ export const UserMenuOpen: Story = {
 		const menu = await within(canvasElement.ownerDocument.body).findByRole("menu");
 		// The menu fades in: wait for the animation, not only for the element.
 		await waitFor(() => expect(within(menu).getByRole("menuitem", { name: m.admin_nav_appearance() })).toBeVisible());
-		await expect(within(menu).getByRole("menuitem", { name: m.nav_logout() })).toBeVisible();
+		await waitFor(() => expect(within(menu).getByRole("menuitem", { name: m.nav_logout() })).toBeVisible());
 	},
 };

@@ -77,7 +77,7 @@ export const Phone: Story = {
 		await expect(canvas.getAllByTestId("user-menu").at(-1)).toBeVisible();
 		await userEvent.click(canvas.getByRole("button", { name: m.sidebar_open() }));
 		const sheet = await within(canvasElement.ownerDocument.body).findByRole("dialog");
-		await expect(within(sheet).getByRole("link", { name: m.taskline_nav_home() })).toBeVisible();
+		await waitFor(() => expect(within(sheet).getByRole("link", { name: m.taskline_nav_home() })).toBeVisible());
 		await userEvent.keyboard("{Escape}");
 	},
 };

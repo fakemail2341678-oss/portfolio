@@ -66,7 +66,7 @@ export const AddExpense: Story = {
 		await waitFor(() =>
 			expect(within(dialog).getByRole("combobox", { name: m.kharcha_field_category() })).toHaveTextContent("Groceries"),
 		);
-		await expect(within(dialog).getByTestId("kharcha-receipts")).toBeVisible();
+		await waitFor(() => expect(within(dialog).getByTestId("kharcha-receipts")).toBeVisible());
 	},
 };
 

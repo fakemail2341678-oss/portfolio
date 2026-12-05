@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { StatusOf } from "@/components/data-display/status-badge";
 import { m } from "@/paraglide/messages";
 import { LINK_STATE } from "../labels";
@@ -50,8 +50,8 @@ export const Invalid: Story = {
 		await userEvent.type(within(dialog).getByLabelText(m.links_field_target()), "ftp://example.com");
 		await userEvent.type(within(dialog).getByLabelText(new RegExp(m.links_field_slug())), "admin");
 		await userEvent.click(within(dialog).getByRole("button", { name: m.crud_create() }));
-		await expect(await within(dialog).findByText(m.links_error_target_url())).toBeVisible();
-		await expect(within(dialog).getByText(m.links_error_slug_reserved())).toBeVisible();
+		await waitFor(async () => expect(await within(dialog).findByText(m.links_error_target_url())).toBeVisible());
+		await waitFor(() => expect(within(dialog).getByText(m.links_error_slug_reserved())).toBeVisible());
 		await expect(args.onSubmit).not.toHaveBeenCalled();
 	},
 };

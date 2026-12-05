@@ -74,12 +74,12 @@ export const NewProjectFromTemplate: Story = {
 	render: () => <CreateProjectDialog ws="team" userId="story" onClose={fn()} />,
 	play: async ({ canvasElement }) => {
 		const body = within(canvasElement.ownerDocument.body);
-		await expect(await body.findByTestId("create-project-dialog")).toBeVisible();
+		await waitFor(async () => expect(await body.findByTestId("create-project-dialog")).toBeVisible());
 		await userEvent.click(await body.findByRole("combobox", { name: m.taskline_template_field() }));
 		await userEvent.click(await body.findByRole("option", { name: "Scrum software" }));
 		// The list closes with an animation, and axe reads what is still there when the story ends.
 		await waitFor(() => expect(body.queryByRole("listbox")).toBeNull());
-		await expect(await body.findByTestId("template-summary")).toBeVisible();
-		await expect(body.getByLabelText(m.taskline_template_start())).toBeVisible();
+		await waitFor(async () => expect(await body.findByTestId("template-summary")).toBeVisible());
+		await waitFor(() => expect(body.getByLabelText(m.taskline_template_start())).toBeVisible());
 	},
 };

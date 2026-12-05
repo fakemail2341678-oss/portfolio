@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { m } from "@/paraglide/messages";
 import { getKharchaHome, getKharchaMe } from "../../../../../.storybook/mocks/functions/kharcha/me";
 import { sampleKharchaHome, sampleKharchaMe, sampleKharchaSession } from "../../../../../.storybook/mocks/kharcha";
@@ -93,7 +93,7 @@ export const NewBudget: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const dialog = await within(canvasElement.ownerDocument.body).findByTestId("kharcha-budget-dialog");
-		await expect(within(dialog).getByLabelText(m.kharcha_budget_amount())).toBeVisible();
+		await waitFor(() => expect(within(dialog).getByLabelText(m.kharcha_budget_amount())).toBeVisible());
 	},
 };
 

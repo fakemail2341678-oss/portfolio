@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Suspense } from "react";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { m } from "@/paraglide/messages";
 import { sampleAdmin } from "../../../../../.storybook/mocks/data";
 import { CHAAL_NAME } from "../../lib/brand";
@@ -47,7 +47,7 @@ export const BlockAccount: Story = {
 	play: async () => {
 		const dialog = within(document.body);
 		await expect(await dialog.findByLabelText(m.chaal_admin_block_username())).toHaveValue("pawnstorm");
-		await expect(dialog.getByLabelText(m.chaal_admin_col_reason())).toBeVisible();
+		await waitFor(() => expect(dialog.getByLabelText(m.chaal_admin_col_reason())).toBeVisible());
 	},
 };
 
@@ -120,7 +120,7 @@ export const FeatureTournament: Story = {
 	render: () => <FeaturedDialog section="tournaments" onClose={() => {}} />,
 	play: async () => {
 		const dialog = within(document.body);
-		await expect(await dialog.findByLabelText(m.chaal_admin_featured_ref())).toBeVisible();
-		await expect(dialog.getByRole("radio", { name: m.chaal_admin_featured_kind_swiss() })).toBeVisible();
+		await waitFor(async () => expect(await dialog.findByLabelText(m.chaal_admin_featured_ref())).toBeVisible());
+		await waitFor(() => expect(dialog.getByRole("radio", { name: m.chaal_admin_featured_kind_swiss() })).toBeVisible());
 	},
 };

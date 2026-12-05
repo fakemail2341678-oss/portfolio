@@ -56,7 +56,7 @@ export const QuickView: Story = {
 		// The dialog fades in: wait for the animation, not only for the element.
 		const heading = await dialog.findByRole("heading", { name: samplePublicCard.title });
 		await waitFor(() => expect(heading).toBeVisible());
-		await expect(dialog.getByRole("link", { name: m.test_crud_open_full_page() })).toBeVisible();
+		await waitFor(() => expect(dialog.getByRole("link", { name: m.test_crud_open_full_page() })).toBeVisible());
 	},
 };
 
@@ -130,7 +130,7 @@ export const EditDialog: Story = {
 		await expect(await dialog.findByRole("textbox", { name: m.test_crud_field_title() })).toHaveValue(
 			sampleDetail.title,
 		);
-		await expect(dialog.getByRole("button", { name: m.common_cancel() })).toBeVisible();
+		await waitFor(() => expect(dialog.getByRole("button", { name: m.common_cancel() })).toBeVisible());
 	},
 };
 
