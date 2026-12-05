@@ -11,7 +11,9 @@
  * (decision 0375) are sent report-only, or enforced, by CSP_TRUSTED_TYPES.
  */
 
-import { TRUSTED_TYPES_POLICIES } from "@/lib/trusted-types";
+// Relative, not `@/lib/…`: vite.config.ts imports this file, and Vite's config loader
+// doesn't resolve the tsconfig alias (it failed with "Cannot find package '@/lib'").
+import { TRUSTED_TYPES_POLICIES } from "../trusted-types";
 
 /** The endpoint browsers send violation reports to (src/routes/api/csp-report.ts). */
 export const CSP_REPORT_PATH = "/api/csp-report";

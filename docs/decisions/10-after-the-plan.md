@@ -162,6 +162,8 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 
 ## 0378: AI with TanStack AI and Google Gemini's free tier: ask the portfolio, read a receipt, sum up a task; private data only on a click
 
+*The import left for the owner is fixed (2026-12-05): `src/lib/http/csp.ts` imports `../trusted-types` relatively, and `vite.config.ts` loads again.*
+
 - **Date:** 2026-12-05. Roadmap 3.4. Guides: `docs/guides/portfolio.md` (Ask about my work), `docs/guides/kharcha.md` (Read the receipt), `docs/guides/taskline.md` (The AI helpers), `docs/guides/deployment.md` and `docs/guides/security.md` (the key, what leaves), `docs/guides/architecture.md` (the stack). Overrides 0283's "helpers without AI" for reading a receipt only.
 - **The provider is Google Gemini, not Claude** (the roadmap's line): the owner's choice, to run on Google AI Studio's free tier with no bill. `@tanstack/ai` 1.11 (stable now, not the roadmap's RC), `@tanstack/ai-gemini` 1.3 and `@tanstack/ai-react` 1.3; one model, `gemini-3.8-flash` (`AI_MODEL` in `src/server/ai/client.ts`), on the free tier as of 2026-12-04. Another provider is one adapter in `aiModel()`.
 - **Off without a key:** `GEMINI_API_KEY` unset (or `AI_DAILY_LIMIT=0`), every AI control is hidden (the about page's section, Kharcha's button, Taskline's two) and every AI call is NOT_FOUND. `GEMINI_API_BASE` is the API's address (tests and proxies). The adapter's fetch is `createOutbound` (service `gemini`, 60 s timeout): calls are logged and held to that host like every other call out.
