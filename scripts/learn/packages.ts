@@ -64,6 +64,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	recharts: "Charts (`AreaChart`, `BarChart`, `DonutChart`), loaded lazily",
 	"@dnd-kit/react": "Drag and drop: sortable lists, Taskline's board, the form builder",
 	"@dnd-kit/dom": "dnd-kit's DOM layer",
+	"@dnd-kit/helpers": "`move()`: several sortable lists reordered in React while a drag goes on (`useSortableGroups`)",
 	"@tiptap/core": "The rich text editor's core",
 	"@tiptap/react": "The rich text field",
 	"@tiptap/pm": "ProseMirror, under Tiptap",

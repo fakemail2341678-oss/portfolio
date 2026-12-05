@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { sampleProjectTasks } from "../../../../../.storybook/mocks/taskline";
@@ -84,6 +84,23 @@ export const KeyboardMove: Story = {
 		if (!doing) throw new Error("no column");
 		await expect(within(doing).getByText("Write the homepage copy")).toBeVisible();
 		await expect(canvas.getByTestId("taskline-announcement")).toHaveTextContent("Write the homepage copy");
+	},
+};
+
+/**
+ * dnd-kit's keyboard drag (Space, →, Space) carries a task into the next column. The board
+ * moves it in React while it goes, not in the DOM, so the drop renders without an error (0394).
+ */
+export const KeyboardDrag: Story = {
+	play: async ({ canvas, userEvent }) => {
+		canvas.getByRole("button", { name: m.taskline_move_task({ task: "Write the homepage copy" }) }).focus();
+		await userEvent.keyboard(" ");
+		await userEvent.keyboard("{ArrowRight}");
+		await userEvent.keyboard(" ");
+		const [todo, doing] = canvas.getAllByTestId("taskline-column");
+		if (!todo || !doing) throw new Error("no column");
+		await waitFor(() => expect(within(doing).getByText("Write the homepage copy")).toBeVisible());
+		await expect(within(todo).queryByText("Write the homepage copy")).toBeNull();
 	},
 };
 

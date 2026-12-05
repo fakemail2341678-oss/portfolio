@@ -6,7 +6,9 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useId, u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
+import { useSortableGroups, withoutOptimisticSorting } from "@/hooks/use-sortable-groups";
 import { formatNumber } from "@/lib/i18n/intl";
+import { arrangeGroup, groupOrder, groupPlace } from "@/lib/sortable-groups";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { TASK_TITLE_MAX } from "../../schema";
@@ -109,6 +111,21 @@ export function Board(props: BoardProps) {
 		{ group: m.shortcuts_group_board() },
 	);
 	const layouts = new Map(lanes.map((lane) => [lane.id, boardLayout(statuses, lane.tasks)]));
+	// A drag reorders the cards here, in React, not in the DOM (decision 0394).
+	const drag = useSortableGroups();
+	const shownLayout = (lane: BoardLane): BoardLayout => {
+		const layout = layouts.get(lane.id) ?? boardLayout(statuses, []);
+		const cards = (statusId: string) => layout.cards.get(statusId) ?? [];
+		return {
+			columns: layout.columns,
+			cards: new Map(
+				layout.columns.map((column) => [
+					column.id,
+					arrangeGroup(drag.order, groupOf(lane.id, column.id), cards(column.id), lane.tasks),
+				]),
+			),
+		};
+	};
 	const taskById = (id: unknown) => allTasks.find((task) => task.id === id);
 	const laneOf = (task: TaskSummary) => lanes.find((lane) => lane.tasks.some((each) => each.id === task.id));
 
@@ -158,22 +175,26 @@ export function Board(props: BoardProps) {
 					},
 				}),
 			]}
-			onDragEnd={({ operation: { source, target }, canceled }) => {
-				if (canceled || !source || !isSortable(source)) return;
+			onDragStart={({ operation: { source } }) => {
+				const task = source && isSortable(source) ? taskById(source.id) : undefined;
+				const lane = task ? laneOf(task) : undefined;
+				const layout = lane ? layouts.get(lane.id) : undefined;
+				if (!lane || !layout) return;
+				drag.start(
+					groupOrder(layout.columns.map((column) => [groupOf(lane.id, column.id), layout.cards.get(column.id) ?? []])),
+				);
+			}}
+			// Over a card, the task takes its place; over a column (an empty one, or its foot), its start or end.
+			onDragOver={drag.over}
+			onDragEnd={({ operation: { source }, canceled }) => {
+				const order = drag.end();
+				if (canceled || !order || !source || !isSortable(source)) return;
 				const task = taskById(source.id);
 				const lane = task ? laneOf(task) : undefined;
 				const layout = lane ? layouts.get(lane.id) : undefined;
-				if (!task || !lane || !layout) return;
-				// Dropped on a column itself (an empty one, or its foot): the end of that column.
-				if (target && target.type === "column" && typeof target.id === "string" && target.id !== source.group) {
-					const statusId = statusOfGroup(target.id);
-					const next = cardDrop(layout, task.id, statusId, Number.POSITIVE_INFINITY);
-					if (next) move(task, layout, next);
-					return;
-				}
-				const group = typeof source.group === "string" ? source.group : null;
-				if (!group) return;
-				const next = cardDrop(layout, task.id, statusOfGroup(group), source.index);
+				const place = task ? groupPlace(order, task.id) : null;
+				if (!task || !layout || !place) return;
+				const next = cardDrop(layout, task.id, statusOfGroup(place.group), place.index);
 				if (next) move(task, layout, next);
 			}}
 		>
@@ -191,13 +212,7 @@ export function Board(props: BoardProps) {
 			>
 				<div className="flex w-max min-w-full flex-col gap-6">
 					{lanes.map((lane) => (
-						<BoardLaneRow
-							key={lane.id}
-							lane={lane}
-							layout={layouts.get(lane.id) ?? boardLayout(statuses, [])}
-							props={props}
-							onStep={step}
-						/>
+						<BoardLaneRow key={lane.id} lane={lane} layout={shownLayout(lane)} props={props} onStep={step} />
 					))}
 				</div>
 			</section>
@@ -355,6 +370,7 @@ function BoardCard({
 		type: `task:${lane.id}`,
 		accept: `task:${lane.id}`,
 		disabled: !props.canEdit,
+		plugins: withoutOptimisticSorting,
 	});
 	const subtasks = props.allTasks.filter((each) => each.parentId === task.id);
 	const subtasksDone = subtasks.filter((each) => each.completedAt !== null).length;

@@ -25,6 +25,7 @@ const STORY_DEPS = [
 	"@dnd-kit/react",
 	"@dnd-kit/react/sortable",
 	"@dnd-kit/dom",
+	"@dnd-kit/helpers",
 	"@tanstack/react-table",
 ];
 

@@ -5,7 +5,9 @@ import { CircleCheckIcon, GripVerticalIcon, PlusIcon, TriangleAlertIcon } from "
 import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useSortableGroups, withoutOptimisticSorting } from "@/hooks/use-sortable-groups";
 import { formatNumber } from "@/lib/i18n/intl";
+import { arrangeGroup, groupOrder, groupPlace } from "@/lib/sortable-groups";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { TASK_TITLE_MAX } from "../../schema";
@@ -67,6 +69,8 @@ export function Backlog(props: BacklogProps) {
 	const all = sections.flatMap((section) => section.tasks);
 	const taskById = (id: unknown) => all.find((task) => task.id === id);
 	const sectionName = (section: BacklogSection | undefined) => section?.sprint?.name ?? m.taskline_backlog_section();
+	// A drag reorders the rows here, in React, not in the DOM (decision 0394).
+	const drag = useSortableGroups();
 
 	const move = (task: TaskSummary, next: RankMove) => {
 		const place = rowPlace(sections, task.id, next);
@@ -101,24 +105,27 @@ export function Backlog(props: BacklogProps) {
 					},
 				}),
 			]}
-			onDragEnd={({ operation: { source, target }, canceled }) => {
-				if (canceled || !source || !isSortable(source)) return;
+			onDragStart={() => drag.start(groupOrder(sections.map((section) => [section.id, section.tasks])))}
+			// Over a row, the task takes its place; over a section (an empty one, or its foot), its start or end.
+			onDragOver={drag.over}
+			onDragEnd={({ operation: { source }, canceled }) => {
+				const order = drag.end();
+				if (canceled || !order || !source || !isSortable(source)) return;
 				const task = taskById(source.id);
-				if (!task) return;
-				// Dropped on a section itself (an empty one, or its foot): the end of that section.
-				if (target && target.type === "section" && typeof target.id === "string" && target.id !== source.group) {
-					const next = rowDrop(sections, task.id, target.id, Number.POSITIVE_INFINITY);
-					if (next) move(task, next);
-					return;
-				}
-				if (typeof source.group !== "string") return;
-				const next = rowDrop(sections, task.id, source.group, source.index);
+				const place = task ? groupPlace(order, task.id) : null;
+				if (!task || !place) return;
+				const next = rowDrop(sections, task.id, place.group, place.index);
 				if (next) move(task, next);
 			}}
 		>
 			<div className="flex flex-col gap-6" data-testid="taskline-backlog">
 				{sections.map((section) => (
-					<Section key={section.id} section={section} props={props} onStep={step} />
+					<Section
+						key={section.id}
+						section={{ ...section, tasks: arrangeGroup(drag.order, section.id, section.tasks, all) }}
+						props={props}
+						onStep={step}
+					/>
 				))}
 			</div>
 			<p className="sr-only" aria-live="polite" data-testid="taskline-announcement">
@@ -223,6 +230,7 @@ function Row({
 		type: "task",
 		accept: "task",
 		disabled: !props.canEdit,
+		plugins: withoutOptimisticSorting,
 	});
 	const status = props.statuses.find((each) => each.id === task.statusId);
 	const closed = status ? isClosedCategory(status.category) : false;

@@ -60,7 +60,7 @@ src/
     <name>/               repository.ts (Drizzle over an injected Db) and service.ts (rules, audit, I/O)
   middleware/             Start middleware (security headers, CSRF, auth, logging, errors)
   hooks/                  React hooks: useSession, useCan + <Can>, useSignOut (0318), useListPage, useListQuery, useShortcuts,
-                          usePacedRefresh, useRevRefresh, useMediaQuery, useMinuteClock
+                          usePacedRefresh, useRevRefresh, useMediaQuery, useMinuteClock, useSortableGroups (0394)
   lib/                    Isomorphic helpers, grouped by area (0158):
     list/                 params.ts (URL params), paging.ts (Paged, page maths), url.ts (search serialization)
     env/ i18n/ http/      client env schema; intl, Nepali digits, calendar days; CSP, cache-control, redirects

@@ -1,15 +1,63 @@
-# Plan: apps open from the portfolio in development (2026-12-05)
+# Plan: sign-in and sign-out destinations, board drag error, dev:offline (2026-12-05)
 
-In development, every product (Taskline, Kharcha, Chaal, Marquee, the apps) failed to open after a visit that started on the portfolio's home page: "ReferenceError: process is not defined" in `createClientRpc` (`@tanstack/start-client-core` 1.170.39), when a server function's browser stub is created. Starting on `/work`, `/apps` or the app itself worked.
+A browser tour of every login and logout (production build, e2e harness, 2026-12-05) found every flow working. It also found these gaps, which the owner asked to fix:
 
-**Cause (reproduced in Chrome, every time):** the home page's process section is `<section id="process">`. A browser makes an element's id a global (`window.process` is the element). When Vite's `/@vite/env` runs, the page is already parsed, so `globalThis.process` exists and `env.mjs` writes `env.TSS_SERVER_FN_BASE` onto the `<section>` instead of making a global. A client navigation away from home removes the section, and `process` with it. Builds are unaffected: there the values are written into the code.
+- Dragging a card on Taskline's board logs "useInsertionEffect must not schedule updates" from `BoardCard` (`useSortable`, `@dnd-kit/react` 0.5.3, the latest). Its `DragDropProvider` destroys its manager in a `useInsertionEffect` cleanup, which updates every card's sortable.
+- `pnpm dev:offline` fails at start: it blanks `SENTRY_AUTH_TOKEN` but not `SENTRY_ORG` and `SENTRY_PROJECT` from `.env` ("Set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT together, or none of them").
+- Signing out of the admin, `/account`, the apps or `/dev` lands on the portfolio (`/`), which has no way back in. Signing in with no `?redirect=` lands on `/account`, a dead end for a non-admin.
+- Marquee's command palette has no "Log out" (Taskline's, Kharcha's, Chaal's and the admin's do).
+- A guest's menu offers "Create an account" and "Log out" but no "Log in".
+
+## The owner's choices (2026-12-05)
+
+- `/apps` stays public. It is not moved under `/dev`: the portfolio's case studies, the sitemap, `/f/<slug>` and `/l/<slug>` use it, and `/dev` is 404 in production.
+- The products keep `/app/*`. Renaming it to `/work` would collide with the portfolio's case studies (`/work/taskline`, `/work/marquee`, `/work/chaal`, `/work/kharcha`) and break installed PWAs and emailed links.
+- Signing in with no `?redirect=`: an admin lands on `/admin`, everyone else on `/apps`.
+- Signing out stays in the section: admin to `/login?redirect=/admin`, `/dev` to `/login?redirect=/dev`, the apps to `/apps`, `/account` to `/login`. The products keep their own landings (as today).
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 1 | The process section's id stops shadowing `process` | low | none | done |
+| 1 | Taskline board: no "useInsertionEffect must not schedule updates" on drag | high | none | done (0394) |
+| 2 | `pnpm dev:offline` starts with Sentry set in `.env` | low | none | todo |
+| 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | todo |
+| 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | todo |
+| 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | todo |
+| 6 | Taskline calendar: long titles clip with an ellipsis | low | none | todo |
 
-## Task 1: Done
+## Task 1: Board drag error
 
-- `process-section.tsx`: `id="process"` is `id="approach"`, with a comment. Decision 0393, index rebuilt.
-- Chrome repro (`/` then Kharcha case study then "Try it"): failed every run before (`typeof process` "undefined" on `/app/kharcha`), opens Kharcha after. `pnpm typecheck`, Biome and `pnpm standard` on the file are clean.
-- Not run: the full gates (the owner runs them).
+Reproduce in `pnpm dev` (drag a card within a column and across columns). Find what remounts `DragDropProvider` (or what else runs the insertion cleanup) around a drop. Fix it on our side: keep the provider mounted, or patch `@dnd-kit/react` with `pnpm patch` if the bug is in the library (record which, and the upstream issue, in a decision). Check that keyboard moves (Alt + arrows) and the announcements still work. Task-end checks: typecheck, Biome, `pnpm standard`, the board's unit and story tests, and the Taskline board e2e spec once.
+
+## Task 2: dev:offline
+
+`scripts/dev-offline.ts` blanks `SENTRY_ORG` and `SENTRY_PROJECT` with the token. Optionally accept a port (`--port`, default 3000) so it can run beside `pnpm dev`; Vite's lock refuses a second dev server of the same project, so say so in recipes.md. Check: it starts, and admin@example.com signs in.
+
+## Task 3: Sign-in and sign-out destinations
+
+- One helper gives the default landing after sign-in: `/admin` for a user who may enter the admin, `/apps` otherwise. Used by `/login`, `/sign-in-code`, Google's `redirectTo`, the `_auth` guard for a signed-in visitor, and `/verify-email`'s Continue. `?redirect=` still wins.
+- `UserMenu` and the palettes take `signedOutTo`: the admin shell and palette `/login?redirect=/admin`, the apps `/apps`, `AppHeader` and the account page `/login`. `/dev`'s header `/login?redirect=/dev`.
+- Update the e2e flows and unit tests that expect `/account` or `/`, the guides (routing-data.md or the auth section, apps.md) and a decision. Check: typecheck, Biome, `pnpm standard`, the touched tests, and the auth and account e2e specs once.
+
+## Task 4: Marquee palette and the guest's menu
+
+- Marquee's palette: the shared `PreferenceCommands` sign-out, landing on `/app/marquee` (as its menu does).
+- A guest's `UserMenu` (and the product menus that show a guest) gets "Log in" to `/login?redirect=<here>` (the product's sign-in page in a product), beside "Create an account". Both message files.
+- Check: typecheck, Biome, `pnpm standard`, `pnpm i18n:check`, the menu's story or unit test.
+
+## Task 5: Task Save and Start timer in dev
+
+Reported on `/app/taskline/sandbox/t/WEB-11` (a guest's sandbox): Save and Start timer "not working". Measured on 2026-12-05 against WEB-7:
+
+- Production build (local PGlite): both work at once (Save 200, the button turns to "Stop timer").
+- `pnpm dev` (remote Neon, about 300 ms a query): both succeed, but slowly. `startTasklineTimer` takes 18 queries and 4,988 ms, then the `tasklineKeys.user` refresh. `updateTasklineTask` takes 24 queries and 7,385 ms. For several seconds the page shows no change, so it looks broken.
+- The dev log also shows the pg warning "Calling client.query() when the client is already executing a query" (queries in parallel on one client, likely a `Promise.all` inside a transaction). pg 9 will remove this.
+
+Work: count and batch the queries of both writes (and the shared access and revision steps every Taskline write runs), find and fix the parallel queries on one client, and make the start visible at once (the timer pill and button change on click, rolled back on failure). Stopping is as slow (same refresh), so the stop gets the same instant change.
+
+The owner also saw Stop as "a black box only": the pill's and the task's Stop are a `SquareIcon` with `fill-current`, a solid square in the text colour, with no visible word on the pill. Give Stop a readable look: the primary colour, a smaller square or a stop-circle icon, and the word "Stop" or a tooltip.
+
+Check with the dev log's `queries` and `ms` before and after. The owner confirmed (2026-12-05) that the timer did start, only late.
+
+## Task 6: Calendar long titles
+
+`calendar.tsx`: the title's `truncate` is on an inline `<span>` inside the inline link, so nothing clips. Titles run into the next day ("Fix the broken contact form", "Write the homepage copy" in the seeded sandbox), and in "No date" they are cut without an ellipsis. Make the link and the span block-level with `min-w-0`, so `truncate` clips with an ellipsis, and give the full title in a `title` attribute. Check at 1400 px and 390 px, with Nepali titles too.

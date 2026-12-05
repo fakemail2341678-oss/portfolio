@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { sampleSprintProject } from "../../../../../.storybook/mocks/taskline";
@@ -68,6 +68,28 @@ export const KeyboardMove: Story = {
 		last.focus();
 		await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
 		await expect(canvas.getByTestId("taskline-announcement")).toHaveTextContent(/Sprint 3|स्प्रिन्ट/);
+	},
+};
+
+/**
+ * dnd-kit's keyboard drag (Space, ↓, Space) carries the active sprint's last task into the
+ * planned sprint. The backlog moves it in React while it goes, not in the DOM (0394).
+ */
+export const KeyboardDrag: Story = {
+	play: async ({ canvas, userEvent }) => {
+		const [active] = canvas.getAllByTestId("backlog-sprint");
+		const handles = active?.querySelectorAll<HTMLButtonElement>("[data-testid='backlog-handle']") ?? [];
+		const last = handles[handles.length - 1];
+		const name = last?.getAttribute("aria-label");
+		if (!last || !name) throw new Error("no handle");
+		last.focus();
+		await userEvent.keyboard(" ");
+		await userEvent.keyboard("{ArrowDown}");
+		await userEvent.keyboard(" ");
+		await waitFor(() => expect(canvas.getByTestId("taskline-announcement")).toHaveTextContent(/Sprint 3|स्प्रिन्ट/));
+		const [, planned] = canvas.getAllByTestId("backlog-sprint");
+		if (!planned) throw new Error("no planned sprint");
+		await expect(within(planned).getByRole("button", { name })).toBeVisible();
 	},
 };
 
