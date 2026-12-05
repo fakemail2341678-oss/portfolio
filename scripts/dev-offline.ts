@@ -10,13 +10,25 @@
  *   so .env can't turn them on). Each feature already degrades without its key.
  *
  * Sign in as admin@example.com with the e2e password (e2e/harness/config.ts).
+ *
+ * --port <n> (default 3000) serves it on another port. Vite still refuses a second dev
+ * server of the same checkout, so it runs beside `pnpm dev` only from another worktree.
  */
 import { spawn } from "node:child_process";
+import { parseArgs } from "node:util";
 import { E2E } from "../e2e/harness/config.ts";
 import { prepareDatabase } from "../e2e/harness/database.ts";
 import { servePglite } from "../e2e/harness/pglite-server.ts";
 import { ensureDevMessages } from "./lib/dev-messages.ts";
 import { newPglite } from "./lib/pglite.ts";
+
+const { values } = parseArgs({ options: { port: { type: "string", default: "3000" } }, strict: true });
+const port = Number(values.port);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+	console.error(`[offline] --port must be a port number, got "${values.port}"`);
+	process.exit(1);
+}
+const origin = `http://localhost:${port}`;
 
 const served = await servePglite(newPglite(), { port: Number(process.env.OFFLINE_DB_PORT ?? 0) });
 const databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${served.port}/postgres`;
@@ -29,7 +41,11 @@ const OFF = [
 	"VITE_MONETAG_TAG_URL",
 	"VITE_MONETAG_ZONE",
 	"VITE_POSTHOG_HOST",
+	// The source-map upload needs all three or none (src/server/env.ts): a .env that sets them
+	// would otherwise stop the start with only the token blanked.
 	"SENTRY_AUTH_TOKEN",
+	"SENTRY_ORG",
+	"SENTRY_PROJECT",
 	"CLOUDINARY_CLOUD_NAME",
 	"CLOUDINARY_API_KEY",
 	"CLOUDINARY_API_SECRET",
@@ -49,20 +65,21 @@ const OFF = [
 ];
 
 console.log(`[offline] database: in-memory PGlite on port ${served.port}`);
+console.log(`[offline] app: ${origin}`);
 console.log(`[offline] sign in as ${E2E.users.admin.email} / ${E2E.password}`);
 
 ensureDevMessages();
-const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--port", "3000"], {
+const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--port", String(port), "--strictPort"], {
 	stdio: "inherit",
 	env: {
 		...process.env,
 		...Object.fromEntries(OFF.map((key) => [key, ""])),
 		DATABASE_URL: databaseUrl,
 		EMAIL_PROVIDER: "console",
-		BETTER_AUTH_URL: "http://localhost:3000",
+		BETTER_AUTH_URL: origin,
 		BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET || "offline-dev-secret-not-for-production-0123456789",
 		VITE_APP_TITLE: process.env.VITE_APP_TITLE || "App",
-		VITE_SITE_URL: "http://localhost:3000",
+		VITE_SITE_URL: origin,
 		// chaal:start
 		// Chaal's public reads need no key, so offline they point at a closed local port:
 		// its pages show Lichess as unavailable instead of calling lichess.org.

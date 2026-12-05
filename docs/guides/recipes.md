@@ -116,7 +116,7 @@ Use the attachments flow (decision 0098, [attachments.md](attachments.md)); `/de
 
 ## Offline development
 
-`pnpm dev:offline` (`scripts/dev-offline.ts`) runs the dev server with no outside services and no `.env` edits: an in-memory PGlite over TCP (the e2e harness's server), migrated and seeded with an admin and the demo data on each start, the console email provider, and Sentry, PostHog, Cloudinary, Turnstile and Google switched off. It prints the admin's sign-in. Data is gone when it stops; use `pnpm dev` with a Neon branch for anything you want to keep. Uploads are unavailable (no Cloudinary), as in any setup without its keys.
+`pnpm dev:offline` (`scripts/dev-offline.ts`) runs the dev server with no outside services and no `.env` edits: an in-memory PGlite over TCP (the e2e harness's server), migrated and seeded with an admin and the demo data on each start, the console email provider, and Sentry, PostHog, Cloudinary, Turnstile and Google switched off. It prints the admin's sign-in. Data is gone when it stops; use `pnpm dev` with a Neon branch for anything you want to keep. Uploads are unavailable (no Cloudinary), as in any setup without its keys. `pnpm dev:offline --port 3001` serves it on another port, but Vite refuses a second dev server of the same checkout (`vite:command-lock`), so beside `pnpm dev` it runs only from another worktree (decision 0395).
 
 ## Preview deploys with a Neon branch per PR
 

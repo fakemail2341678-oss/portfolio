@@ -24,7 +24,7 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 | `pnpm diagnose` | Checks Node, pnpm, `.env`, the database (latency, migrations) and the ports, and prints the fix for what fails | None |
 | `pnpm dev` | Compiles the messages per locale if they are missing, then the Vite dev server with SSR at `http://localhost:3000` on `DATABASE_URL` | None (port fixed at 3000) |
 | `pnpm dev:local` | The dev server on PGlite in `.data/pglite`, kept between runs; applies new migrations on each start, seeds an admin, the demo data and the portfolio on the first | Env `LOCAL_DB_PORT` (default 54320) |
-| `pnpm dev:offline` | The dev server on an in-memory PGlite (migrated and seeded) with every outside service off: console email, no Sentry, PostHog, Cloudinary, Turnstile or Google | Env `OFFLINE_DB_PORT` (default: any free port) |
+| `pnpm dev:offline` | The dev server on an in-memory PGlite (migrated and seeded) with every outside service off: console email, no Sentry, PostHog, Cloudinary, Turnstile or Google | `--port <n>` (default 3000; Vite refuses a second dev server of the same checkout), env `OFFLINE_DB_PORT` (default: any free port) |
 | `pnpm build` | Production build: client, SSR and the Nitro server in `.output/`. Validates only the `VITE_` variables | None |
 | `pnpm start` | Runs the production build with Node, loading `.env` if present. Validates the whole environment first | Env `PORT` (default 3000) |
 | `pnpm preview` | Vite's preview of the last build | Vite preview flags (`--port`, `--host`) |

@@ -18,7 +18,7 @@ A browser tour of every login and logout (production build, e2e harness, 2026-12
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Taskline board: no "useInsertionEffect must not schedule updates" on drag | high | none | done (0394) |
-| 2 | `pnpm dev:offline` starts with Sentry set in `.env` | low | none | todo |
+| 2 | `pnpm dev:offline` starts with Sentry set in `.env` | low | none | done (0395) |
 | 3 | Sign-in and sign-out destinations (the owner's choices above) | medium | none | todo |
 | 4 | Marquee's palette gets "Log out"; a guest's menu gets "Log in" | low | none | todo |
 | 5 | Taskline writes answer fast in dev (task Save, timer start and stop); Stop reads as Stop | high | none | todo |

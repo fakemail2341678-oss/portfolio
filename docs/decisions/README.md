@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (393 entries)</summary>
+<summary>Index (394 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -407,5 +407,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0392](10-after-the-plan.md#0392-cis-template-rows-the-ai-module-is-shared-code-the-learn-page-follows-what-strip-demo-removed): CI's template rows: the AI module is shared code, the Learn page follows what strip-demo removed
 - [0393](10-after-the-plan.md#0393-no-elements-id-is-process): No element's id is `process`
 - [0394](10-after-the-plan.md#0394-a-drag-across-lists-is-ordered-in-react): A drag across lists is ordered in React
+- [0395](10-after-the-plan.md#0395-devoffline-blanks-every-sentry-upload-key-and-takes-a-port): dev:offline blanks every Sentry upload key and takes a port
 
 </details>
