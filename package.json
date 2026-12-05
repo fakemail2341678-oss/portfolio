@@ -42,6 +42,7 @@
 		"test:mutation": "stryker run",
 		"test:load": "node scripts/load-test.ts",
 		"test:api": "vitest run --project api",
+		"test:fuzz": "vitest run --project fuzz",
 		"portfolio:screens": "node scripts/portfolio-screens.ts",
 		"portfolio:og": "node scripts/portfolio-screens.ts --og",
 		"standard": "node scripts/standard.ts",

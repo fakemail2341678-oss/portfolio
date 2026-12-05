@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (399 entries)</summary>
+<summary>Index (400 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -413,5 +413,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0398](10-after-the-plan.md#0398-tasklines-writes-answer-after-the-commit-and-the-timer-shows-at-once): Taskline's writes answer after the commit, and the timer shows at once
 - [0399](10-after-the-plan.md#0399-the-44-gates-one-registry-and-a-runner-that-never-stops): The 44 gates, one registry, and a runner that never stops
 - [0400](10-after-the-plan.md#0400-the-http-contract-suite-g33-against-the-built-server): The HTTP contract suite (G33) against the built server
+- [0401](10-after-the-plan.md#0401-fuzzing-every-server-function-g39-in-process-handlers-running): Fuzzing every server function (G39) in-process, handlers running
 
 </details>

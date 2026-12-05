@@ -2,11 +2,25 @@ import "@tanstack/react-start/server-only";
 import { isAPIError } from "better-auth/api";
 import { ruleError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
+import { outboundCall, UpstreamError } from "../http/outbound";
 
 /** The part of Better Auth's API this needs (`auth.api`), injected so it can be tested. */
 export type PasswordApi = {
 	setPassword: (input: { body: { newPassword: string }; headers: Headers }) => Promise<unknown>;
 };
+
+/**
+ * A breached-password check (Better Auth's `isPasswordCompromised`, which calls Have I Been Pwned
+ * with its own fetch) as a call out: timed and logged by `outboundCall`, and, when the service
+ * can't be reached, an UpstreamError (UPSTREAM_UNAVAILABLE) instead of Better Auth's 500. Found
+ * by the fuzzing gate (G39, decision 0401).
+ */
+export const breachCheckOutbound =
+	(check: (password: string) => Promise<boolean>) =>
+	(password: string): Promise<boolean> =>
+		outboundCall("hibp", "range", () => check(password)).catch((error: unknown) => {
+			throw error instanceof UpstreamError ? error : new UpstreamError("hibp", "network", "the check failed", error);
+		});
 
 /**
  * Adds a password to an account that has none (a Google sign-up), so it has a second

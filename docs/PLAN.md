@@ -67,7 +67,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | --- | --- | --- | --- | --- |
 | 1 | `pnpm gates --full` runs every gate in the table (registry G1–G44, keep going, pass/fail/not-run report with reasons, Docker on demand, `pnpm tools:install` for pinned binaries); gates not built yet report "not built" | high | none | done |
 | 2 | G33 API and HTTP contract suite | high | context7 | done |
-| 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | todo |
+| 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | done |
 | 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | todo |
 | 5 | G32 Lighthouse CI with budgets | medium | context7 | todo |
 | 6 | G35 k6 load, soak, spike | high | context7 | todo |
@@ -107,10 +107,12 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Found and fixed:** six Start API routes answered an unlisted method with 200 and an HTML page (Start rendered the URL); `defineApiRoute(…).handlers` now registers `ANY`, so they answer 405 with `Allow` (decision 0400, a unit test in `api-route.test.ts`).
 - **Not run yet:** CI (G33 is "PR" in the table; Task 15 wires it), the template rows with the new suite (its route rows carry layer markers; the functions are read from the tree), the full gates.
 
-## Task 3: fuzzing (G39)
+## Task 3: fuzzing (G39) (done)
 
-- For each server function, arbitraries built from its `z.strictObject` input, plus hostile values (huge strings, wrong types, prototype keys, Unicode, NaN).
-- Each must answer with an `AppError` or success, never a 500 or an unhandled error. Runs on PGlite, a fixed seed in CI, a random seed locally (printed so a failure can be replayed).
+- **Done:** `pnpm test:fuzz` (Vitest project `fuzz`, G39 in the registry) runs `tests/server/functions-fuzz.test.ts` on PGlite: all 597 server functions, as an admin, with the network down, 12 inputs each from the function's Zod schema (`tests/utils/zod-arbitrary.ts`: shaped, one hostile field, hostile alone). A result, router flow or a non-INTERNAL AppError passes; INTERNAL, TIMEOUT, a 10 s hang or a polluted prototype fails. Handlers really run: `createServerFn` is mocked to keep the handler as its server body, `zodInput` to keep its schema. Seed 39 on CI, random locally, `FUZZ_SEED`/`FUZZ_RUNS` to replay or go deeper. Decision 0401; testing.md and learn.md follow.
+- **Before/after:** G39 "not built" → passes through `pnpm gates --only=G39` in about 50 s (7 164 calls: ~27% answered with a result, the rest refused, none INTERNAL but the `/dev/examples` crash demo). Two random hunts at 30 inputs (17 910 calls each) green after the fixes.
+- **Found and fixed (5 bugs, 6 functions):** HIBP unreachable made setting a password INTERNAL (now `outboundCall` + UpstreamError: UPSTREAM_UNAVAILABLE); a NUL character in text (22021) or jsonb (22P05) made three writes INTERNAL (now BAD_REQUEST, mapped in `src/server/http/errors.ts`); `addMonths` dropped a year's leading zeros, so Kharcha insights for `0265-03` threw (four-digit years now). Unit and server tests added for each (`date-only.test.ts` new, `errors.test.ts`, `auth-password.test.ts`).
+- **Not run yet:** CI (G39 is "PR"; Task 15 wires it), the template rows (the suite reads the tree; `MEANT_TO_CRASH` names one core file), coverage floors with the new password helper (tested), the full gates.
 
 ## Task 4: real Postgres (G34)
 

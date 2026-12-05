@@ -144,7 +144,8 @@ export type IsoMonth = string;
 export const addMonths = (month: IsoMonth, months: number): IsoMonth => {
 	const [year = 1970, number = 1] = month.split("-").map(Number);
 	const index = year * 12 + (number - 1) + months;
-	return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+	// Four-digit years, as the input's: "0265-03" plus a month is "0265-04", not "265-04" (G39 found it).
+	return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}`;
 };
 
 /**

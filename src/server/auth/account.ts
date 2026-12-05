@@ -8,7 +8,7 @@ import { serverEnv } from "../env";
 import * as rbac from "../rbac/service";
 import type { Services } from "../services";
 import { auth, authFeatures } from "./auth";
-import { setOwnPassword } from "./password";
+import { breachCheckOutbound, setOwnPassword } from "./password";
 import { forgetSession } from "./session";
 import { liveSessions, revokeOwnSession } from "./sessions";
 
@@ -90,7 +90,7 @@ export const setPassword = (newPassword: string): Promise<void> =>
 		auth.api,
 		getRequestHeaders(),
 		newPassword,
-		serverEnv.AUTH_BREACHED_PASSWORD_CHECK ? isPasswordCompromised : null,
+		serverEnv.AUTH_BREACHED_PASSWORD_CHECK ? breachCheckOutbound(isPasswordCompromised) : null,
 	);
 
 /** Opens a session as `userId` for the caller, an admin (the rule and the audit row are the rbac service's). */

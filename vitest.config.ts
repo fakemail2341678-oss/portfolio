@@ -34,6 +34,9 @@ const storybookDefines = Object.fromEntries(
 	Object.entries(storybookEnv).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)]),
 );
 
+/** The fuzzing suite (G39): a server test by kind, run on its own by `pnpm test:fuzz`. */
+const FUZZ = "tests/server/functions-fuzz.test.ts";
+
 /** What every project of `pnpm test` shares. */
 const nodeTests = {
 	// Worker threads, not child processes: a worker starts faster and the three projects ran 10 to 25%
@@ -160,12 +163,27 @@ export default defineConfig({
 					...nodeTests,
 					name: "server",
 					include: ["tests/server/**/*.test.{ts,tsx}"],
+					exclude: [FUZZ],
 					environment: "node",
 					setupFiles: ["tests/setup/env.ts", "tests/setup/dom.ts"],
 					// One migrated PGlite database per run, loaded by createTestDb (tests/utils/test-db.ts).
 					globalSetup: ["tests/setup/pglite.ts"],
 					maxWorkers: workersFor("server"),
 					sequence: { groupOrder: 2 },
+				},
+			},
+			{
+				// `pnpm test:fuzz` (G39, decision 0401): every server function's handler run with inputs made
+				// from its Zod schema, on PGlite. Not part of `pnpm test`: it takes minutes, not seconds.
+				extends: true,
+				test: {
+					...nodeTests,
+					name: "fuzz",
+					include: [FUZZ],
+					environment: "node",
+					setupFiles: ["tests/setup/env.ts"],
+					globalSetup: ["tests/setup/pglite.ts"],
+					sequence: { groupOrder: 5 },
 				},
 			},
 			{

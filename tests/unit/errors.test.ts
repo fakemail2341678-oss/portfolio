@@ -147,6 +147,9 @@ describe("the one mapping of what was thrown (toAppError)", () => {
 		expect(codeOf(pgError("23503", "tl_task_project_id_fk"))).toBe("CONFLICT");
 		expect(codeOf(pgError("23514", "kh_expense_amount_check"))).toBe("BAD_REQUEST");
 		expect(codeOf(pgError("22P02"))).toBe("BAD_REQUEST");
+		// A NUL character, in text and in jsonb: the caller's value, not our bug (G39).
+		expect(codeOf(pgError("22021"))).toBe("BAD_REQUEST");
+		expect(codeOf(pgError("22P05"))).toBe("BAD_REQUEST");
 		expect(codeOf(pgError("57014"))).toBe("TIMEOUT");
 		expect(codeOf(pgError("08006"))).toBe("UPSTREAM_UNAVAILABLE");
 		expect(codeOf(pgError("53300"))).toBe("UPSTREAM_UNAVAILABLE");

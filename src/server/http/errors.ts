@@ -63,6 +63,10 @@ const mapDatabase = (pg: { code: string; constraint: string | undefined }): Mapp
 		case "22007":
 		case "22008":
 		case "22P02":
+		// A NUL character (U+0000) in a text column (22021) or in jsonb (22P05): Postgres stores
+		// neither. Found by the fuzzing gate (G39, decision 0401).
+		case "22021":
+		case "22P05":
 			return { code: "BAD_REQUEST", message: "The database refused the value" };
 		// Two transactions that could not both commit: the same call can be sent again.
 		case "40001":

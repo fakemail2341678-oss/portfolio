@@ -362,7 +362,7 @@ export const GATES: Gate[] = [
 		title: "Fuzzing every server function",
 		stage: "vitest",
 		narrowed: false,
-		how: { notBuilt: 3 },
+		how: always(...pnpm("test:fuzz")),
 	},
 	{
 		id: "G40",
