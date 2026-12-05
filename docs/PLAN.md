@@ -65,7 +65,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `pnpm gates --full` runs every gate in the table (registry G1–G44, keep going, pass/fail/not-run report with reasons, Docker on demand, `pnpm tools:install` for pinned binaries); gates not built yet report "not built" | high | none | todo |
+| 1 | `pnpm gates --full` runs every gate in the table (registry G1–G44, keep going, pass/fail/not-run report with reasons, Docker on demand, `pnpm tools:install` for pinned binaries); gates not built yet report "not built" | high | none | done |
 | 2 | G33 API and HTTP contract suite | high | context7 | todo |
 | 3 | G39 Fuzzing server functions from their Zod schemas | high | context7 | todo |
 | 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | todo |
@@ -81,13 +81,13 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | todo |
 | 15 | CI wiring (PR vs nightly vs weekly), testing.md, decision; then the first full run of all 44: fix, rerun, push, watch CI green | xhigh | none | todo |
 
-## Task 1: the gates runner
+## Task 1: the gates runner (done)
 
-- A registry in `scripts/gates.ts` (or `scripts/gates/registry.ts`) with each gate's id, name, steps, needs (Docker, a binary, the built server, the harness), and whether `pnpm gates` (narrowed) or only `--full` runs it.
-- `--full` runs all 44 in an order that shares work: static checks, then Vitest suites, then the build, then everything against the built server (e2e, Lighthouse, ZAP, k6, load), then Docker gates.
-- Never stops on a failure. The report lists every gate as passed, FAILED, not run (with the reason, such as "Docker would not start") or not built yet. `.data/gates/last.json` keeps it; `--only G12,G33` reruns the failed ones.
-- `pnpm tools:install` fetches k6, gitleaks and osv-scanner by checksum into `.data/tools/` for Windows and Linux.
-- Docker Desktop: started when a Docker gate is reached, stopped at the end if the run started it.
+- **Done:** `scripts/gates/registry.ts` lists G1–G44 (id, name, stage, needs, how); `scripts/gates.ts` runs them in stages (static, Vitest, stories, builds, served, long, Docker), never stops, and reports each gate passed, FAILED, not run (why), nothing to run, not built (with its task) or CI only, in `.data/gates/last.json`. `--failed` reruns what failed or didn't run (whole after `--full`); `--only`/`--skip` take ids, names, or `test`/`e2e`. G8 and G10–G15 share one Vitest run, G18–G20 one Playwright run (`E2E_JSON_REPORT` in `playwright.config.ts`); each gate's result is read from the JSON report. The harness and Docker Desktop start on the first gate that needs them and stop at the end if the run started them. `pnpm tools:install` fetches k6 2.4.0, gitleaks 8.30.1 and osv-scanner 2.7.1 by SHA-256 for Windows and Linux (`scripts/lib/tools.ts`). New helpers: `scripts/gates/schema-matches.ts` (G6), `check-commit-msg.ts --unpushed|--range=` (G9), `scripts/template-rows.ts` (G26, one row at a time in `C:\tr`). testing.md has the 44-gate table and the new runner; learn.md, the gates skill and decision 0399 follow.
+- **Before/after:** 10 named gates that stopped at the first failure → 44 gates by id: 21 quick (narrowed), 8 more with `--full`, 13 "not built" until Tasks 2–13, 2 CI only (G28, G30).
+- **Checked:** typecheck, check, knip, standard; the learn, decisions, strip-marker, commit-message and standard tests; through the runner G4, G8, G9, G13, G29 (gitleaks fetched and run: no leaks), G25, and G20 whole (harness started, 324 tests attributed, harness stopped); all three tools installed and run.
+- **Not run yet:** a whole `--full` (Task 15), G26's rows, and the Docker start (no Docker gate is built yet). `--keep-going` is gone: keeping going is the only way.
+- **For the owner:** G31 (the Marquee probe) needs `MARQUEE_PROBE_URL` in `.env`, or it reports "not run".
 
 ## Task 2: API and HTTP contract (G33)
 

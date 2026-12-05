@@ -1,21 +1,22 @@
 ---
 name: gates
-description: Run this repository's gates (typecheck, lint, knip, tests, Storybook, e2e, builds, i18n, bundle budget) the right way. Use before calling any work done, and when a gate fails or hangs.
+description: Run this repository's 44 gates (typecheck, lint, knip, tests, Storybook, e2e, builds, i18n, bundle budget, security scans, load, mutation and the rest) the right way. Use before calling any work done, and when a gate fails or hangs.
 ---
 
 # Running the gates
 
-Guide: `docs/guides/testing.md` ("pnpm gates"). A task is done when every gate is green with no warnings.
+Guide: `docs/guides/testing.md` ("The 44 gates", "pnpm gates"). A task is done when every gate is green with no warnings.
 
 ## The command
 
 ```bash
-pnpm gates            # every gate in order, each narrowed to what changed, with a table of scopes and times
-pnpm gates --full     # every suite whole: only in a Part's last task, or when the owner asks
+pnpm gates            # the quick gates, each narrowed to what changed, with a table of scopes and times
+pnpm gates --full     # all 44, each whole: when the owner says "run the gates"
+pnpm gates --failed   # what the last run reported FAILED or not run
 pnpm gates:clean      # stops what a killed run left behind (servers, browsers)
 ```
 
-`pnpm gates` runs, cheapest first: `typecheck`, `check` (Biome, warnings fail), `knip`, `i18n:check`, `test` (the tests that import a changed file, plus the ones that read the source as files, the standard's among them), `test:storybook` (the stories near a change), `build` and the bundle budget, `build-storybook`, `test:e2e` (the changed layers' flows and pages). It stops at the first failure; `--keep-going` runs the rest, `--only=test,e2e` and `--skip=e2e` choose gates.
+`pnpm gates` runs, cheapest first: G1 typecheck, G2 check (Biome, warnings fail), G3 knip, G4 the standard, G5 db:lint, G6 schema (when it changed), G7 i18n:check, G9 commit messages, one Vitest run for G8 and G10–G14 (the tests that import a changed file, plus the ones that read the source as files), G16 story tests (the stories near a change), G21 build, G22 bundle budget, G17 build-storybook, one Playwright run for G18–G20 (the changed layers' flows and pages). It never stops at a failure. `--only=G12,server` and `--skip=e2e` choose gates by id or name. `--full` adds the rest of the 44; a gate not built yet reports "not built", G28 and G30 "CI only".
 
 ## Rules
 
@@ -35,7 +36,9 @@ pnpm gates:clean      # stops what a killed run left behind (servers, browsers)
 | `typecheck` | messages changed? it compiles them first; then the first error only |
 | `check` | `pnpm check:fix`, then what is left needs a code change (a suppression needs its reason) |
 | `knip` | a file reached only by a string path belongs in `knip.json`'s `entry`; do not delete on knip's word alone |
-| `test` | run the one file; a guard test names the list to update |
+| G8, G10–G15 (Vitest) | the table names the failing files per gate; run the one file; a guard test names the list to update; G15 alone is a coverage floor |
+| G6 schema | the schema changed without a migration: name it with `pnpm db:generate --name <layer>_<what>` |
+| G29 secrets | a real secret: rotate it first, then remove it |
 | `test:storybook` | an axe violation is a real accessibility bug |
-| `test:e2e` | the review prints the page, the variant and the check (axe, overflow, console, CSP, CLS) |
+| G18–G20 (e2e) | the review prints the page, the variant and the check (axe, overflow, console, CSP, CLS) |
 | bundle budget | `node scripts/check-bundle.ts --routes=<text>`; a static import of a feature's `queries.ts` in a route is the usual cause |

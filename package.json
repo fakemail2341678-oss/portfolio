@@ -47,6 +47,7 @@
 		"docs:index": "node scripts/docs-index.ts",
 		"gates": "node scripts/gates.ts",
 		"gates:clean": "node scripts/gates.ts --clean",
+		"tools:install": "node scripts/tools-install.ts",
 		"test:coverage": "vitest run --project unit --project components --project server --coverage && node scripts/coverage-report.ts",
 		"new:feature": "node scripts/new-feature.ts",
 		"strip-demo": "node scripts/strip-demo.ts",

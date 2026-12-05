@@ -518,6 +518,7 @@ const LANDING = {
 const SELF = [
 	"scripts/strip-demo.ts",
 	"scripts/lib/strip-markers.ts",
+	"scripts/template-rows.ts",
 	"scripts/templates/landing",
 	"tests/unit/strip-markers.test.ts",
 ];

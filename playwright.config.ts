@@ -22,7 +22,12 @@ export default defineConfig({
 	globalTimeout: 2 * 60 * 60_000,
 	// The slowest tests are named at the end of every run, so a slow one isn't hidden by its retry.
 	reportSlowTests: { max: 10, threshold: 20_000 },
-	reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
+	reporter: [
+		...(process.env.CI ? [["github"] as const] : [["list"] as const]),
+		["html", { open: "never" }],
+		// The gates runner reads each test's result from it, to tell G18, G19 and G20 apart (decision 0399).
+		...(process.env.E2E_JSON_REPORT ? [["json", { outputFile: process.env.E2E_JSON_REPORT }] as const] : []),
+	],
 	timeout: 60_000,
 	expect: { timeout: 10_000 },
 	use: {

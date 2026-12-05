@@ -10,7 +10,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `pnpm test:storybook` | Every story, twice: en/light, then ne/dark, each pass in a Vitest process of its own (`scripts/test-storybook.ts`). Play functions run, and any a11y violation fails the story. | Headless Chrome (the installed one) |
 | `pnpm test:e2e` | `e2e/`: flows and the browser review (Playwright), against a production server the harness builds and starts | Installed Chrome; in-memory PGlite (CI: Postgres) |
 | `pnpm test:coverage` | The three projects of `pnpm test` with v8 coverage, failing under a floor (below), then a per-area table (`scripts/coverage-report.ts`). CI's test job and `pnpm gates --full` run this | `coverage/index.html` |
-| `pnpm test:mutation` | Stryker against money, the list contract and access ("Mutation, load and visual tests" below). Not in CI or the gates | `reports/mutation/mutation.html` |
+| `pnpm test:mutation` | Stryker against money, the list contract and access ("Mutation, load and visual tests" below). Not in CI; G24 of `pnpm gates --full` | `reports/mutation/mutation.html` |
 | `pnpm test:load` | `scripts/load-test.ts`: the hottest public endpoints, each against its p95 budget | A running production server (the e2e harness's) |
 | `pnpm test:visual` | `e2e/visual/`: the first screen of a few pages against stored images | The e2e harness; images per platform |
 
@@ -21,36 +21,96 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `tests/components/` | jsdom tests of fields, filters, breadcrumbs, masking, preferences UI, permissions UI, the attachments editor |
 | `e2e/` | Playwright: `review.spec.ts` (every page), `flows/` (auth, account, Test CRUD, edit conflicts, permissions, user management and the audit log, no-JS lists, health), `harness/` (the server it runs against), `support/` (fixtures, page list, checks) |
 
+## The 44 gates
+
+`pnpm gates --full` runs every one (0399); a gate whose suite is still to be built reports "not built". CI: "PR" runs on every push and pull request, "nightly" on a schedule plus on demand (wired in plan Task 15).
+
+| Gate | Suite | Command / tool | CI |
+| --- | --- | --- | --- |
+| G1 | Typecheck | `pnpm typecheck` | PR |
+| G2 | Lint and format (Biome) | `pnpm check` | PR |
+| G3 | Unused code and dependencies | `pnpm knip` | PR |
+| G4 | The standard | `pnpm standard` | PR (new) |
+| G5 | Migration lint | `pnpm db:lint` | PR (new) |
+| G6 | Migrations match the schema | `pnpm db:check` + generate diff | PR |
+| G7 | i18n completeness | `pnpm i18n:check` | PR |
+| G8 | Decisions index up to date | test in `pnpm test` | PR |
+| G9 | Commit message check | `scripts/check-commit-msg.ts` | PR (new, over the pushed range) |
+| G10 | Unit tests | Vitest unit | PR |
+| G11 | Component tests | Vitest components | PR |
+| G12 | Server and integration tests (PGlite) | Vitest server | PR |
+| G13 | Property tests | fast-check, in `pnpm test` | PR |
+| G14 | Guard tests (guards, SEO, access matrices) | in `pnpm test` | PR |
+| G15 | Coverage floors | `pnpm test:coverage` | PR |
+| G16 | Storybook story tests and a11y | `pnpm test:storybook` | PR |
+| G17 | Storybook build | `pnpm build-storybook` | PR |
+| G18 | E2E flows (Chrome) | Playwright `flows` | PR |
+| G19 | Browser review (axe, CSP, layout shift, 390px, idle) | Playwright `review` | PR |
+| G20 | Keyboard-only and no-JS flows | in e2e | PR |
+| G21 | Production build | `pnpm build` | PR |
+| G22 | Bundle budget | `scripts/check-bundle.ts` | PR |
+| G23 | Visual snapshots (Windows images) | `pnpm test:visual` | local only |
+| G24 | Mutation (money, lists, access) | `pnpm test:mutation` | weekly (G44) |
+| G25 | Load smoke (p95 budgets) | `pnpm test:load` | nightly (new) |
+| G26 | Template rows (strip-demo, new:feature) | CI matrix; locally per row | PR |
+| G27 | Dependency audit | `pnpm audit` | PR |
+| G28 | New-dependency review | GitHub action | PR only (not local) |
+| G29 | Secret scan | gitleaks | PR |
+| G30 | Code analysis | CodeQL | PR only (not local) |
+| G31 | Marquee source probe | `pnpm marquee:probe` | scheduled |
+| G32 | Lighthouse (performance, a11y, SEO, best practices) | `@lhci/cli` | PR |
+| G33 | API and HTTP contract | Vitest `api` project | PR |
+| G34 | Real Postgres 17 (server tests, migrations from zero) | Testcontainers | nightly |
+| G35 | Load, soak, spike | k6 | nightly |
+| G36 | Running-app security scan | OWASP ZAP baseline | nightly |
+| G37 | Code security scan | Semgrep | PR |
+| G38 | Dependency vulnerabilities | osv-scanner | PR |
+| G39 | Fuzzing every server function | fast-check from Zod schemas | PR |
+| G40 | Firefox and WebKit flows | Playwright projects | nightly |
+| G41 | Network faults (offline, slow, outside services down) | Playwright | PR |
+| G42 | Docker image smoke | `docker run` + `/api/health` | PR (docker.yml, before push to the registry) |
+| G43 | Linux visual snapshots | Playwright container | PR |
+| G44 | Screen reader announcements | `@guidepup/virtual-screen-reader` | PR |
+
 ## pnpm gates
 
-One command for every gate, cheapest first: typecheck, check, knip, i18n, test, storybook, build, bundle, build-storybook, e2e (`scripts/gates.ts`, 0296). It stops at the first gate that fails, prints a table of what each gate covered and how long it took, and writes the same to `.data/gates/last.json`.
+One command for the 44 gates above (`scripts/gates.ts`; 0296, 0399). The registry (`scripts/gates/registry.ts`) gives each gate its id (G1–G44), a name, its stage, what it needs and how it runs. The runner never stops at a failure: every chosen gate runs, then a table lists each as **passed**, **FAILED**, **not run** (with the reason: a need missing, the wrong platform, tests failed before the floors), **nothing to run** (a narrowed gate nothing changed for), **not built** (with the plan task that builds it) or **CI only** (G28, G30). `.data/gates/last.json` keeps it. The exit code is 1 when any gate failed or didn't run.
 
 | Command | Does |
 | --- | --- |
-| `pnpm gates` | Every gate, narrowed to the files changed since the last commit (with a clean tree: the last commit's files) |
-| `pnpm gates --full` | Every suite whole: a Part's last task, and what CI runs |
-| `pnpm gates --list` | Prints each gate's scope and command, and runs nothing |
-| `--only=test,e2e` / `--skip=e2e` | Some gates, by the names above |
+| `pnpm gates` | The quick gates (G1–G14, G16–G22), narrowed to the files changed since the last commit (with a clean tree: the last commit's files) |
+| `pnpm gates --full` | All 44, each whole: what "run the gates" means |
+| `pnpm gates --failed` | The gates the last run reported FAILED or not run, whole if that run was `--full` |
+| `pnpm gates --list` | Prints each gate's scope, needs and commands, and runs nothing |
+| `--only=G12,G33` / `--skip=e2e` | Some gates, by id or name (`G12` or `server`); `test` names G8 and G10–G14, `e2e` G18–G20 |
 | `--base=<commit>` | "Changed" means changed since that commit |
-| `--e2e="<grep>"` | The e2e gate's `--grep`, in place of the one worked out from the changes |
-| `--keep-going` | Runs the remaining gates after one fails |
-| `pnpm gates:clean` | Stops what a killed run left behind: Playwright and Vitest runners and workers, the e2e harness and its server, a Storybook build, Playwright's Chromes (those with its throwaway profile only, never your browser) |
+| `--e2e="<grep>"` | The e2e gates' `--grep`, in place of the one worked out from the changes |
+| `pnpm gates:clean` | Stops what a killed run left behind: Playwright and Vitest runners and workers, the e2e harness and its server, a Storybook build, Stryker, k6, Playwright's Chromes (those with its throwaway profile only, never your browser) |
+| `pnpm tools:install` | Fetches the pinned binaries (k6, gitleaks, osv-scanner) into `.data/tools/`, each checked against its SHA-256 in `scripts/lib/tools.ts`; the runner calls it when a gate needs a missing one |
 
-**What "narrowed" means** (the changed-files rule, 0280). No gate is skipped unless nothing it tests changed:
+**The order shares work:** the static checks, one Vitest run, the stories, the builds, everything against the built server (the harness), the long suites (mutation, template rows, the probe), then the Docker gates.
+
+- **Groups.** G8 and G10–G15 are one Vitest run (with coverage when G15 is chosen), G18–G20 one Playwright run. Each writes a JSON report beside its usual output (`.data/gates/vitest.json`, `playwright-<n>.json`; Playwright's through `E2E_JSON_REPORT`), and each gate's result is read from its own files: G10–G12 by project, G8 the decisions index, G13 the files that use fast-check, G14 the guard tests plus the access matrices, route SEO and function guards, G15 the floors (not judged when a test failed), G19 the review project, G20 the keyboard and no-JS flows, G18 the other flows.
+- **Needs.** The harness is started when the first gate against the built server is reached (reused when an up-to-date one answers) and stopped at the end if the run started it; in CI the e2e gates let Playwright start their own. Docker Desktop is started (`docker desktop start`) for the first Docker gate and stopped at the end if the run started it, to give its memory back. A gate whose need can't be met is reported not run, with why.
+- **G6** runs `scripts/gates/schema-matches.ts`: `drizzle-kit generate` must find no schema change (when it writes a migration, the file is listed to review, name and commit), then `pnpm db:check`. **G9** checks the commits not pushed yet (`check-commit-msg.ts --unpushed`; `--range=a..b` in CI). **G26** runs `scripts/template-rows.ts`: CI's template job one row at a time in a fresh worktree at `C:\tr` (Linux: the temp folder), about 3–4 minutes a row (`--rows=all,kharcha` for some). **G23** runs on Windows only (its images are Windows'; G43 makes Linux's). **G31** needs `MARQUEE_PROBE_URL` and `MARQUEE_PROBE_SECRET` and runs `--dry-run`.
+
+**What "narrowed" means** (the changed-files rule, 0280). Without `--full`, no gate is skipped unless nothing it tests changed:
 
 | Gate | Narrowed to | Runs whole when |
 | --- | --- | --- |
-| typecheck | What changed, by the incremental cache | |
-| check | The changed files | More than 150 files changed |
-| knip, i18n, build, bundle | Never narrowed: they have no per-file form | |
-| test | `vitest related`: the test files that import a changed file, plus the guard tests, which read the source as files (they use `node:fs` or `import.meta.glob`) so no import leads to them | The Vitest config, `tests/setup`, `tests/utils`, `drizzle/`, `package.json` or the lockfile changed |
-| storybook, build-storybook | `STORIES_ONLY` set to the changed files' folders (`src/features/<name>`, `src/components/<name>`) that hold stories; skipped when there is none | `.storybook/`, `src/styles`, `src/lib`, `src/hooks`, `src/components/ui`, `messages/`, `package.json` or the lockfile changed |
-| e2e | The pages and flows whose title matches a changed layer, route or flow file (`src/features/kharcha/…` gives `kharcha`); skipped when no changed file is part of a page | Never by itself. When shared code changed (`src/components`, `src/lib`, `src/styles`, the core of `src/server`, `messages/`, `e2e/support`, the configs), every page is also reviewed once, in English, light, at 1280, in place of its twelve variants |
+| G1 typecheck | What changed, by the incremental cache | |
+| G2 check | The changed files | More than 150 files changed |
+| G3 knip, G4 standard, G5 db-lint, G7 i18n, G9 commits, G21 build, G22 bundle | Never narrowed: they have no per-file form | |
+| G6 schema | Skipped unless `drizzle/`, the schema or `drizzle.config.ts` changed | |
+| G8, G10–G14 (Vitest) | `vitest related`: the test files that import a changed file, plus the guard tests, which read the source as files (they use `node:fs` or `import.meta.glob`) so no import leads to them | The Vitest config, `tests/setup`, `tests/utils`, `drizzle/`, `package.json` or the lockfile changed |
+| G16 storybook, G17 build-storybook | `STORIES_ONLY` set to the changed files' folders (`src/features/<name>`, `src/components/<name>`) that hold stories; skipped when there is none | `.storybook/`, `src/styles`, `src/lib`, `src/hooks`, `src/components/ui`, `messages/`, `package.json` or the lockfile changed |
+| G18–G20 (e2e) | The pages and flows whose title matches a changed layer, route or flow file (`src/features/kharcha/…` gives `kharcha`); skipped when no changed file is part of a page | Never by itself. When shared code changed (`src/components`, `src/lib`, `src/styles`, the core of `src/server`, `messages/`, `e2e/support`, the configs), every page is also reviewed once, in English, light, at 1280, in place of its twelve variants |
+| The rest (G15, G23–G44) | Not in a narrowed run: `--full`, `--only` or `--failed` | |
 
 - **Read the scope column.** A narrowed green run says what it covered; it does not say the whole suite is green. `--full` and CI do.
 - **Worker counts need no flag.** `scripts/lib/workers.ts` gives each suite what the free memory allows when it starts: a worker's cost was measured (a server-test worker 520 MB, a story pass 2.7 GB plus 900 MB a page, an e2e worker with its Chrome 1,150 MB on top of 1 GB for the server and the runner), 1 GB stays free, and no suite takes more workers than stopped helping (`unit` 4, `components` and `server` 6, stories 3, e2e 4). `GATE_WORKERS=<n>` forces a count. A gate warns when the processors are busy or memory is short before it starts.
 - **A narrowed e2e run** greps the changed layers' and routes' words (a layout's own index is its `/` page); a word no test matches is no failure (`--pass-with-no-tests`), and past 150 changed files the tests and Biome run whole, as Windows' command line would overflow (0358).
-- **A stale e2e server is restarted.** The harness reports the hash of the build it serves at `/e2e/run`; when the source's hash is another, the gate stops that server so Playwright starts a fresh one.
+- **A stale e2e server is restarted.** The harness reports the hash of the build it serves at `/e2e/run`; when the source's hash is another, the runner stops that server and starts a fresh one.
 - **The build gate empties `.output`,** so the e2e gate after it builds again (its build has the `/dev` pages, the production one doesn't). The harness's build cache saves the build when `pnpm test:e2e` runs again with the app's source unchanged.
 
 ### How long the gates take
@@ -130,7 +190,7 @@ Part 9 Task 123a (0352) tried three more kinds of test and kept what found somet
   - **Narrow a run:** `pnpm test:mutation --mutate "src/lib/list/*.ts"`. A run that touches a server test takes minutes, because each mutant reruns the tests that cover it on PGlite.
   - **Reading the report:** some survivors are *equivalent*: no input can tell the change from the original. Examples are a cache that only saves work, `<` against `<=` where the value is never equal, or a message that only a log reads. Leave those. For any other survivor, write the test that kills it, in the subject's `-edges` file (`kharcha-money-edges`, `list-edges`, `kharcha-access-edges`, `taskline-access-edges`).
   - **Static mutants stay on** (`ignoreStatic: false`). A schema built when a module loads is still checked by the tests that use it. With them off, the list params' tests were reported as missing.
-  - **Where it runs:** not in CI or `pnpm gates`. A full run takes about half an hour. Run it after changing one of those files, or before a release.
+  - **Where it runs:** not in CI; `pnpm gates --full` runs it as G24 (0399). A full run takes about half an hour. Run it after changing one of those files, or before a release.
 - **The load test** (`pnpm test:load`, `scripts/load-test.ts`). Each of the busiest public endpoints is fetched 200 times, 10 at once, after one warm-up. The run fails when an endpoint's 95th percentile is over its budget, or when an answer isn't 200. It runs against a production server that is already up: the harness's (`node e2e/harness/server.ts`), or `--url=` for another one. Never point it at production without the owner's word. The budgets are for the harness on a laptop: in-memory PGlite and recorded answers, so a page's time is its render. Ten callers at once queue on one CPU, so a page's p95 is about ten of its renders; Marquee's home (711 kB of HTML, every rail on the server) is the slowest (Task 124).
 - **Visual snapshots** (`pnpm test:visual`, `e2e/visual/visual.spec.ts`, the `visual` project, which exists only when `VISUAL` is set). The first screen of the portfolio's home (en/light, ne/dark), log-in, and the kit's list and form is compared pixel for pixel with a stored PNG. Times are masked. `--update-snapshots` stores new images after an intended change, and `--repeat-each=3` shows whether they are stable. Chrome draws text differently on each platform, so the images are per platform (`-win32`, `-linux`), and CI needs images taken on Linux (0352).
 - **Keyboard-only flows:** each product has one in its `e2e/flows/<product>.spec.ts`: Taskline, Kharcha (Task 97), Marquee and Chaal (Task 85). Every control is reached with Tab, an arrow or the key map, never clicked or focused directly. `e2e/support/keyboard.ts` has `pressTo`, `activate` and `goTo`.

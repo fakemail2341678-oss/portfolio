@@ -1,26 +1,43 @@
 /**
- * `pnpm gates`: every gate of CLAUDE.md in one command, cheapest first, with a table of times at
- * the end (Part 9 Task 99, decision 0296).
+ * `pnpm gates`: the 44 gates of docs/guides/testing.md ("The 44 gates") in one command (decisions
+ * 0296, 0399). It never stops at a failure: every chosen gate runs, and the report lists each as
+ * passed, FAILED, not run (with the reason), nothing to run, not built yet, or CI only.
  *
- *   pnpm gates                 # narrowed to what changed (the changed-files rule, decision 0280)
- *   pnpm gates --full          # every suite whole: a Part's last task, and what CI runs
- *   pnpm gates --list          # print what would run, and run nothing
- *   pnpm gates --only=test,e2e # some gates (names as in the table); --skip=<names> for the opposite
- *   pnpm gates --base=main     # "changed" means changed since that commit (default: not yet committed,
- *                              #   or the last commit when the tree is clean)
- *   pnpm gates --e2e="kharcha" # the e2e gate's --grep, in place of the one worked out from the changes
- *   pnpm gates --keep-going    # don't stop at the first gate that fails
- *   pnpm gates:clean           # stop what a killed run left behind: runners, servers, automated Chromes
+ *   pnpm gates                  # the quick gates, narrowed to what changed (decision 0280)
+ *   pnpm gates --full           # all 44, each whole: "run the gates"
+ *   pnpm gates --failed         # the gates the last run reported FAILED or not run
+ *   pnpm gates --list           # print what would run, and run nothing
+ *   pnpm gates --only=G12,G33   # some gates, by id or name (`test` and `e2e` name their groups)
+ *   pnpm gates --skip=e2e       # all but some
+ *   pnpm gates --base=main      # "changed" means changed since that commit (default: not yet committed,
+ *                               #   or the last commit when the tree is clean)
+ *   pnpm gates --e2e="kharcha"  # the e2e gates' --grep, in place of the one worked out from the changes
+ *   pnpm gates:clean            # stop what a killed run left behind: runners, servers, automated Chromes
  *
- * What "narrowed" means for each gate is in docs/guides/testing.md ("pnpm gates"). Worker counts come
- * from the machine's free memory (scripts/lib/workers.ts), so no gate needs a flag.
+ * The order shares work: static checks, Vitest, the stories, the builds, everything against the
+ * built server, the long suites, then Docker. The e2e harness and Docker Desktop are started when
+ * the first gate that needs them is reached and stopped at the end if this run started them.
+ * Pinned binaries are fetched by `pnpm tools:install` when a gate needs one. `.data/gates/last.json`
+ * keeps the report. Worker counts come from the machine's free memory (scripts/lib/workers.ts).
  */
-import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildCache } from "../e2e/harness/build-hash.ts";
-import { E2E, E2E_PUBLIC_ENV } from "../e2e/harness/config.ts";
+import { stopLeftovers } from "./gates/clean.ts";
+import {
+	E2E_GATES,
+	e2ePlan,
+	e2eResults,
+	type GroupResult,
+	VITEST_GATES,
+	vitestPlan,
+	vitestResults,
+} from "./gates/groups.ts";
+import { ALIASES, GATES, type Gate, type Need, STAGES } from "./gates/registry.ts";
+import { type Plan, readChanges, type Step } from "./gates/scope.ts";
+import { ensureDocker, ensureHarness, type Ready, stopDocker, stopHarness } from "./gates/services.ts";
+import { hasTool, TOOLS, type Tool } from "./lib/tools.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -32,287 +49,146 @@ const list = (name: string) =>
 		.map((item) => item.trim())
 		.filter(Boolean);
 
-// ---------------------------------------------------------------------------------------------
-// gates:clean
-// ---------------------------------------------------------------------------------------------
-
-type Running = { pid: number; parent: number; command: string };
-
-function processes(): Running[] {
-	if (process.platform === "win32") {
-		const script =
-			"$ProgressPreference = 'SilentlyContinue'; Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CommandLine | ForEach-Object { '' + $_.ProcessId + ' ' + $_.ParentProcessId + ' ' + $_.CommandLine }";
-		const out = execFileSync(
-			"powershell.exe",
-			["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
-			{ encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
-		);
-		return out.split(/\r?\n/).flatMap((line) => {
-			const match = /^(\d+) (\d+) (.*)$/.exec(line);
-			return match ? [{ pid: Number(match[1]), parent: Number(match[2]), command: match[3] ?? "" }] : [];
-		});
-	}
-	const out = execFileSync("ps", ["-eo", "pid=,ppid=,args="], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-	return out.split("\n").flatMap((line) => {
-		const match = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
-		return match ? [{ pid: Number(match[1]), parent: Number(match[2]), command: match[3] ?? "" }] : [];
-	});
-}
-
-/** What a test run starts, by its command line. A browser counts only with Playwright's throwaway profile. */
-const LEFTOVERS: Array<[name: string, pattern: RegExp]> = [
-	["the Playwright runner", /playwright[\\/](test[\\/])?cli\.js"? test/],
-	["a Playwright worker", /playwright[\\/]lib[\\/]worker[\\/]workerProcessEntry/],
-	["the e2e harness", /e2e[\\/]harness[\\/]server\.ts/],
-	["the e2e server", /\.output[\\/]server[\\/]index\.mjs/],
-	["Vitest", /vitest[\\/](vitest\.mjs|dist[\\/])/],
-	["the story tests", /scripts[\\/]test-storybook\.ts/],
-	["a Storybook build", /storybook[\\/].*(bin|dist)[\\/].* build/],
-	["another gates run", /scripts[\\/]gates\.ts/],
-	["an automated browser", /playwright_chromiumdev_profile/],
-];
-
-function clean({ quiet = false, only }: { quiet?: boolean; only?: RegExp } = {}) {
-	const all = processes();
-	const byPid = new Map(all.map((each) => [each.pid, each]));
-	// This command, and whatever started it, are not leftovers.
-	const mine = new Set<number>();
-	for (let pid: number | undefined = process.pid; pid && !mine.has(pid); pid = byPid.get(pid)?.parent) mine.add(pid);
-	const stopped: Record<string, number> = {};
-	for (const each of all) {
-		if (mine.has(each.pid)) continue;
-		const kind = LEFTOVERS.find(([, pattern]) => pattern.test(each.command));
-		if (!kind || (only && !only.test(each.command))) continue;
-		try {
-			process.kill(each.pid, "SIGKILL");
-			stopped[kind[0]] = (stopped[kind[0]] ?? 0) + 1;
-		} catch {
-			// Gone already (its parent was stopped a moment ago).
-		}
-	}
-	const names = Object.entries(stopped).map(([name, count]) => (count > 1 ? `${name} ×${count}` : name));
-	if (!quiet)
-		console.log(names.length > 0 ? `[gates] stopped: ${names.join(", ")}` : "[gates] nothing was left running");
-	return names.length;
-}
-
 if (flag("clean")) {
-	clean();
+	stopLeftovers();
 	process.exit(0);
 }
 
-// ---------------------------------------------------------------------------------------------
-// What changed
-// ---------------------------------------------------------------------------------------------
+const LAST = path.join(".data", "gates", "last.json");
 
-const git = (...gitArgs: string[]) =>
-	execFileSync("git", gitArgs, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
-		.split(/\r?\n/)
-		.filter(Boolean);
-
-function changedFiles(): { files: string[]; since: string } {
-	const untracked = git("ls-files", "--others", "--exclude-standard");
-	const base = option("base");
-	if (base) return { files: [...new Set([...git("diff", "--name-only", base), ...untracked])], since: base };
-	const uncommitted = [...new Set([...git("diff", "--name-only", "HEAD"), ...untracked])];
-	if (uncommitted.length > 0) return { files: uncommitted, since: "the last commit (not yet committed)" };
-	return {
-		files: git("diff", "--name-only", "HEAD~1", "HEAD"),
-		since: "the commit before the last (the tree is clean)",
-	};
-}
-
-const full = flag("full");
-const changed = full ? { files: [], since: "" } : changedFiles();
-const files = changed.files.map((file) => file.replaceAll("\\", "/"));
-const present = files.filter((file) => existsSync(file));
-const any = (pattern: RegExp) => files.some((file) => pattern.test(file));
+type Result = "passed" | "FAILED" | "not run" | "nothing to run" | "not built" | "CI only";
+type Row = { id: string; name: string; result: Result; ms: number; scope: string };
 
 // ---------------------------------------------------------------------------------------------
-// Each gate's scope
+// Which gates
 // ---------------------------------------------------------------------------------------------
 
-type Step = { command: string[]; env?: Record<string, string> };
-type Plan = { scope: string; steps: Step[] } | { scope: string; skip: true };
-const whole = (...command: string[]): Plan => ({ scope: "everything", steps: [{ command }] });
-const pnpm = (...command: string[]) => ["pnpm", ...command];
-
-/** Anything here changes what every test of its kind does, so the suite runs whole. */
-const TEST_SETUP =
-	/^(vitest\.config\.ts|package\.json|pnpm-lock\.yaml|tsconfig\.json|drizzle\/|tests\/(setup|utils)\/|scripts\/lib\/workers\.ts)/;
-const CODE = /\.(ts|tsx|mts|mjs|js|jsx|css|json)$/;
-const NODE_PROJECTS = ["--project", "unit", "--project", "components", "--project", "server"];
-
-/** Tests that read the source as files (the guards): no import leads to them, so they always run. */
-function guardTests(): string[] {
-	const found: string[] = [];
-	const walk = (dir: string) => {
-		for (const entry of readdirSync(dir, { withFileTypes: true })) {
-			const file = `${dir}/${entry.name}`;
-			if (entry.isDirectory()) walk(file);
-			else if (
-				/\.test\.tsx?$/.test(entry.name) &&
-				/from "node:fs"|import\.meta\.glob/.test(readFileSync(file, "utf8"))
-			) {
-				found.push(file);
-			}
-		}
-	};
-	walk("tests");
-	return found;
-}
-
-/** The most files a narrowed gate lists on its command line; past it the gate runs whole. */
-const MAX_LISTED = 150;
-
-function testPlan(): Plan {
-	// Whole, with coverage and its floors as CI runs it (Part 9 Task 123); narrowed runs measure no floor.
-	if (full) return whole(...pnpm("test:coverage"));
-	if (any(TEST_SETUP)) return whole(...pnpm("test"));
-	const code = present.filter(
-		(file) => CODE.test(file) && /^(src|tests|scripts|e2e|messages|\.storybook)\//.test(file),
-	);
-	const guards = guardTests();
-	// As `checkPlan`: past MAX_LISTED files the list overflows Windows' command line (8,191 characters).
-	if (code.length + guards.length > MAX_LISTED) return whole(...pnpm("test"));
-	return {
-		scope: `tests that import ${code.length} changed file${code.length === 1 ? "" : "s"}, and the ${guards.length} that read the source`,
-		steps: [
-			{ command: pnpm("exec", "vitest", "related", ...new Set([...code, ...guards]), "--run", ...NODE_PROJECTS) },
-		],
-	};
-}
-
-/** Shared by every story: a change here runs them all. */
-const STORY_SETUP =
-	/^(\.storybook\/|vitest\.config\.ts|package\.json|pnpm-lock\.yaml|src\/(styles|lib|hooks|paraglide)\/|src\/components\/ui\/|messages\/)/;
-
-/** The folders whose stories a change is near: its feature, or its folder under src/components. */
-function storyFolders(): string[] | "all" {
-	if (full || any(STORY_SETUP)) return "all";
-	const folders = new Set<string>();
-	for (const file of present) {
-		const match = /^(src\/(?:features|components)\/[^/]+)\//.exec(file);
-		if (match?.[1] && hasStories(match[1])) folders.add(match[1]);
+/** The last run's report, for `--failed`. */
+function readLast(): { full: boolean; rows: Row[] } {
+	if (!existsSync(LAST)) {
+		console.error(`[gates] --failed reads ${LAST}, and there is none yet: run the gates first.`);
+		process.exit(2);
 	}
-	return [...folders].sort();
+	return JSON.parse(readFileSync(LAST, "utf8")) as { full: boolean; rows: Row[] };
 }
-function hasStories(dir: string): boolean {
-	return readdirSync(dir, { withFileTypes: true }).some((entry) =>
-		entry.isDirectory() ? hasStories(`${dir}/${entry.name}`) : /\.stories\.tsx?$/.test(entry.name),
-	);
-}
+const last = flag("failed") ? readLast() : undefined;
 
-function storyPlan(command: string[]): Plan {
-	const folders = storyFolders();
-	if (folders === "all") return whole(...command);
-	if (folders.length === 0) return { scope: "no story is near a changed file", skip: true };
-	return { scope: folders.join(", "), steps: [{ command, env: { STORIES_ONLY: folders.join(",") } }] };
-}
+// `--failed` reruns the gates as the last run ran them: whole after `--full`.
+const full = flag("full") || Boolean(last?.full);
+const byId = new Map(GATES.map((gate) => [gate.id, gate]));
 
-/** A change here can show on any page. */
-const PAGE_SETUP =
-	/^(src\/(components|lib|hooks|styles|server\/(?!taskline|marquee|chaal|kharcha|portfolio|apps))|src\/(router|routes\/__root|start|server)\.tsx?$|e2e\/(support|harness)\/|playwright\.config\.ts|messages\/|vite\.config\.ts|vite\/|package\.json|pnpm-lock\.yaml|drizzle\/)/;
-
-/** Stories and unit tests are in no page. */
-const NOT_A_PAGE = /\.(stories|test)\.tsx?$/;
-
-/** Words that name a changed layer or flow; Playwright's --grep finds them in page paths, titles and file names. */
-function e2eWords(): string[] {
-	const words = new Set<string>();
-	for (const file of files.filter((each) => !NOT_A_PAGE.test(each))) {
-		const layer = /^src\/(?:features|functions|server)\/([a-z0-9-]+)\//.exec(file)?.[1];
-		if (layer && !/^(db|auth|email|attachments|routes|plugins)$/.test(layer)) words.add(layer.replace(/-admin$/, ""));
-		const route = /^src\/routes\/(?:_[a-z]+\/)*_?([a-z0-9-]+)/.exec(file)?.[1];
-		// A layout's own index is its "/" page, which the review's titles show as " / ". A route.tsx is a
-		// layout: its pages are found by their own words, or by the shared-code step.
-		if (route === "index") words.add(" / ");
-		else if (route && route !== "route") words.add(route);
-		const flow = /^e2e\/flows\/([a-z0-9-]+)\.spec\.ts$/.exec(file)?.[1];
-		if (flow) words.add(`flows.${flow}\\.spec`);
+/** Ids for names, ids and aliases; exits on an unknown one. */
+function resolve(names: string[]): string[] {
+	const unknown: string[] = [];
+	const ids = names.flatMap((name) => {
+		const upper = name.toUpperCase();
+		if (byId.has(upper)) return [upper];
+		const gate = GATES.find((each) => each.name === name);
+		if (gate) return [gate.id];
+		if (ALIASES[name]) return ALIASES[name];
+		unknown.push(name);
+		return [];
+	});
+	if (unknown.length > 0) {
+		console.error(
+			`[gates] no gate is called ${unknown.join(", ")}. The gates: ${GATES.map((gate) => `${gate.id} ${gate.name}`).join(", ")}; groups: ${Object.keys(ALIASES).join(", ")}.`,
+		);
+		process.exit(2);
 	}
-	return [...words].sort();
+	return ids;
 }
 
-function e2ePlan(): Plan {
-	const playwright = pnpm("exec", "playwright", "test");
-	if (full) return whole(...pnpm("test:e2e"));
-	const asked = option("e2e");
-	if (asked) return { scope: `--grep "${asked}"`, steps: [{ command: [...playwright, "--grep", asked] }] };
-	const words = e2eWords();
-	const steps: Step[] = [];
-	const scope: string[] = [];
-	if (words.length > 0) {
-		// In brackets, so Git Bash doesn't take a leading slash for a path; here there is none, but the rule holds.
-		// A word can match nothing (a server folder no page is named after): that is no failure.
-		steps.push({ command: [...playwright, "--grep", `(${words.join("|")})`, "--pass-with-no-tests"] });
-		scope.push(`pages and flows matching ${words.join(", ")}`);
-	}
-	if (files.some((file) => PAGE_SETUP.test(file) && !NOT_A_PAGE.test(file))) {
-		// Shared code: every page once (English, light, 1280), not in its twelve variants.
-		steps.push({ command: [...playwright, "--project", "review", "--grep", "light 1280 en$"] });
-		scope.push("every page once (shared code changed)");
-	}
-	if (steps.length === 0) return { scope: "no changed file is part of a page or a flow", skip: true };
-	return { scope: scope.join("; "), steps };
-}
+const only = last
+	? last.rows.filter((row) => row.result === "FAILED" || row.result === "not run").map((row) => row.id)
+	: resolve(list("only"));
+const skipped = new Set(resolve(list("skip")));
+const asked = flag("failed") || list("only").length > 0;
+const chosen = GATES.filter(
+	(gate) => (asked ? only.includes(gate.id) : full || gate.narrowed) && !skipped.has(gate.id),
+).sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
+const chosenIds = chosen.map((gate) => gate.id);
 
-function checkPlan(): Plan {
-	if (full) return whole(...pnpm("check"));
-	// A long list overflows Windows' command line; Biome is quick over everything anyway.
-	if (present.length === 0 || present.length > MAX_LISTED) return whole(...pnpm("check"));
-	return {
-		scope: `${present.length} changed file${present.length === 1 ? "" : "s"}`,
-		steps: [{ command: pnpm("check", "--no-errors-on-unmatched", "--files-ignore-unknown=true", ...present) }],
-	};
-}
-
-const GATES: Array<[name: string, plan: () => Plan]> = [
-	[
-		"typecheck",
-		() => ({ scope: full ? "everything" : "what changed (incremental)", steps: [{ command: pnpm("typecheck") }] }),
-	],
-	["check", checkPlan],
-	["knip", () => whole(...pnpm("knip"))],
-	["i18n", () => whole(...pnpm("i18n:check"))],
-	["test", testPlan],
-	["storybook", () => storyPlan(pnpm("test:storybook"))],
-	["build", () => whole(...pnpm("build"))],
-	["bundle", () => whole("node", "scripts/check-bundle.ts")],
-	["build-storybook", () => storyPlan(pnpm("build-storybook"))],
-	["e2e", e2ePlan],
-];
-
-const only = list("only");
-const skipped = list("skip");
-const unknown = [...only, ...skipped].filter((name) => !GATES.some(([gate]) => gate === name));
-if (unknown.length > 0) {
-	console.error(
-		`[gates] no gate is called ${unknown.join(", ")}. The gates: ${GATES.map(([name]) => name).join(", ")}.`,
-	);
-	process.exit(2);
-}
-const chosen = GATES.filter(([name]) => (only.length === 0 || only.includes(name)) && !skipped.includes(name));
+const changes = readChanges({ full, base: option("base"), e2eGrep: option("e2e") });
 
 // ---------------------------------------------------------------------------------------------
-// Running
+// Plans
 // ---------------------------------------------------------------------------------------------
+
+const groupIds = {
+	vitest: VITEST_GATES.filter((id) => chosenIds.includes(id)),
+	e2e: E2E_GATES.filter((id) => chosenIds.includes(id)),
+};
+const groupPlans = {
+	vitest: groupIds.vitest.length > 0 ? vitestPlan(changes, groupIds.vitest) : undefined,
+	e2e: groupIds.e2e.length > 0 ? e2ePlan(changes, groupIds.e2e) : undefined,
+};
+
+function planOf(gate: Gate): Plan | undefined {
+	if ("plan" in gate.how) return gate.how.plan(changes);
+	if ("group" in gate.how) return groupPlans[gate.how.group];
+	return undefined;
+}
+const plans = new Map(chosen.map((gate) => [gate.id, planOf(gate)]));
 
 const quote = (word: string) => (/[\s"|()$^&<>]/.test(word) ? `"${word.replaceAll('"', '\\"')}"` : word);
 const show = (step: Step) =>
 	[...Object.entries(step.env ?? {}).map(([key, value]) => `${key}=${value}`), ...step.command.map(quote)].join(" ");
 
-function run(step: Step): Promise<number> {
-	return new Promise((resolve) => {
+console.log(
+	asked
+		? `[gates] ${chosenIds.join(", ")}${full ? ", whole" : changes.files.length > 0 ? `, narrowed to ${changes.files.length} changed files` : ""}`
+		: full
+			? "[gates] all 44 gates, each whole"
+			: `[gates] the quick gates, narrowed to ${changes.files.length} file${changes.files.length === 1 ? "" : "s"} changed since ${changes.since}`,
+);
+
+if (flag("list")) {
+	const shownGroups = new Set<string>();
+	for (const gate of chosen) {
+		const how = gate.how;
+		if ("notBuilt" in how) console.log(`\n${gate.id} ${gate.name}: not built yet (plan Task ${how.notBuilt})`);
+		else if ("ciOnly" in how) console.log(`\n${gate.id} ${gate.name}: CI only (${how.ciOnly})`);
+		else {
+			const plan = plans.get(gate.id);
+			const group = "group" in how ? how.group : undefined;
+			if (group && shownGroups.has(group)) {
+				console.log(`\n${gate.id} ${gate.name}: in the ${group} run above`);
+				continue;
+			}
+			if (group) shownGroups.add(group);
+			console.log(`\n${gate.id} ${gate.name}${group ? ` (with ${groupIds[group].join(", ")})` : ""}: ${plan?.scope}`);
+			if (gate.needs) console.log(`  needs: ${gate.needs.join(", ")}`);
+			if (plan && !("skip" in plan)) for (const step of plan.steps) console.log(`  ${show(step)}`);
+		}
+	}
+	process.exit(0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Running
+// ---------------------------------------------------------------------------------------------
+
+function runStep(step: Step): Promise<number> {
+	return new Promise((done) => {
 		// Through the shell: `pnpm` is a script on Windows. Every word is quoted for it.
 		const child = spawn(step.command.map(quote).join(" "), {
 			stdio: "inherit",
 			shell: true,
 			env: { ...process.env, ...step.env },
 		});
-		child.on("exit", (code) => resolve(code ?? 1));
-		child.on("error", () => resolve(1));
+		child.on("exit", (code) => done(code ?? 1));
+		child.on("error", () => done(1));
 	});
+}
+
+/** Every step, even after one fails (a group's report needs each exit code). */
+async function runSteps(steps: Step[]): Promise<number[]> {
+	const codes: number[] = [];
+	for (const step of steps) {
+		console.log(`[gates] $ ${show(step)}`);
+		codes.push(await runStep(step));
+	}
+	return codes;
 }
 
 /** The share of processor time that was not idle over one second, all threads together. */
@@ -326,50 +202,56 @@ async function busyPercent() {
 			{ idle: 0, all: 0 },
 		);
 	const before = read();
-	await new Promise((resolve) => setTimeout(resolve, 1000));
+	await new Promise((done) => setTimeout(done, 1000));
 	const after = read();
 	const all = after.all - before.all;
 	return all === 0 ? 0 : Math.round((1 - (after.idle - before.idle) / all) * 100);
 }
 
-/**
- * An e2e server left on its port is reused by Playwright (and wanted, between runs). When it was
- * built from other source than today's, the suite would test the old build: stop it first.
- */
-async function stopStaleServer() {
-	let run: { build?: string } | undefined;
-	try {
-		run = (await (await fetch(`${E2E.harnessURL}/e2e/run`, { signal: AbortSignal.timeout(2000) })).json()) as {
-			build?: string;
-		};
-	} catch {
-		return; // Nothing is listening: Playwright starts one.
-	}
-	if (run.build === buildCache(E2E_PUBLIC_ENV).hash) return;
-	console.log("[gates] the e2e server on the port was built from older source: stopping it, a new one will be built");
-	clean({ quiet: true, only: /e2e[\\/]harness[\\/]server\.ts|\.output[\\/]server[\\/]index\.mjs/ });
-	await new Promise((resolve) => setTimeout(resolve, 1500));
+/** The variables in `.env`, by name (values unread: a need only asks whether one is set). */
+function envFileNames(): Set<string> {
+	if (!existsSync(".env")) return new Set();
+	return new Set(
+		readFileSync(".env", "utf8")
+			.split(/\r?\n/)
+			.map((line) => /^\s*([A-Z0-9_]+)\s*=\s*\S/.exec(line)?.[1])
+			.filter((name): name is string => Boolean(name)),
+	);
 }
+
+const readiness = new Map<Need, Ready>();
+async function provide(need: Need): Promise<Ready> {
+	const known = readiness.get(need);
+	if (known) return known;
+	let ready: Ready;
+	if (need === "harness") ready = await ensureHarness();
+	else if (need === "docker") ready = ensureDocker();
+	else if (need.startsWith("env:")) {
+		const name = need.slice(4);
+		ready =
+			process.env[name] || envFileNames().has(name)
+				? { ok: true }
+				: { ok: false, reason: `${name} is not set (.env or the environment)` };
+	} else {
+		const tool = need as Tool;
+		if (!hasTool(tool)) {
+			console.log(`[gates] fetching ${tool} ${TOOLS[tool].version} (pnpm tools:install)`);
+			spawnSync(process.execPath, ["scripts/tools-install.ts", tool], { stdio: "inherit" });
+		}
+		ready = hasTool(tool)
+			? { ok: true }
+			: { ok: false, reason: `${tool} would not install (pnpm tools:install ${tool})` };
+	}
+	readiness.set(need, ready);
+	return ready;
+}
+
+/** What the gate needs, here: the e2e gates in CI let Playwright start its own server (no reuse there). */
+const needsOf = (gate: Gate) =>
+	(gate.needs ?? []).filter((need) => !(process.env.CI && need === "harness" && E2E_GATES.includes(gate.id)));
 
 const seconds = (ms: number) =>
 	ms >= 60_000 ? `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s` : `${(ms / 1000).toFixed(1)} s`;
-
-type Row = { gate: string; scope: string; result: "passed" | "FAILED" | "nothing to run" | "not run"; ms: number };
-const rows: Row[] = [];
-const plans = chosen.map(([name, plan]) => [name, plan()] as const);
-
-console.log(
-	full
-		? "[gates] every suite in full"
-		: `[gates] narrowed to ${files.length} file${files.length === 1 ? "" : "s"} changed since ${changed.since}`,
-);
-if (flag("list")) {
-	for (const [name, plan] of plans) {
-		console.log(`\n${name}: ${plan.scope}`);
-		if (!("skip" in plan)) for (const step of plan.steps) console.log(`  ${show(step)}`);
-	}
-	process.exit(0);
-}
 
 const busy = await busyPercent();
 if (busy > 15)
@@ -378,43 +260,115 @@ const freeMb = Math.round(os.freemem() / 1024 / 1024);
 if (freeMb < 3000)
 	console.warn(`[gates] ${freeMb} MB of memory is free: the suites will run on fewer workers (scripts/lib/workers.ts)`);
 
-let failed = false;
-for (const [name, plan] of plans) {
-	if (failed && !flag("keep-going")) {
-		rows.push({ gate: name, scope: plan.scope, result: "not run", ms: 0 });
-		continue;
-	}
+const rows = new Map<string, Row>();
+const record = (gate: Gate, result: Result, scope: string, ms = 0) =>
+	rows.set(gate.id, { id: gate.id, name: gate.name, result, ms, scope });
+
+async function runGroup(group: "vitest" | "e2e", gates: Gate[]) {
+	const plan = groupPlans[group];
+	if (!plan) return;
 	if ("skip" in plan) {
-		rows.push({ gate: name, scope: plan.scope, result: "nothing to run", ms: 0 });
-		continue;
+		for (const gate of gates) record(gate, "nothing to run", plan.scope);
+		return;
 	}
-	console.log(`\n[gates] ${name}: ${plan.scope}`);
-	if (name === "e2e") await stopStaleServer();
+	console.log(`\n[gates] ${gates.map((gate) => gate.id).join(", ")}: ${plan.scope}`);
 	const started = performance.now();
-	let exitCode = 0;
-	for (const step of plan.steps) {
-		console.log(`[gates] $ ${show(step)}`);
-		exitCode = await run(step);
-		if (exitCode !== 0) break;
-	}
+	const codes = await runSteps(plan.steps);
 	const ms = performance.now() - started;
-	rows.push({ gate: name, scope: plan.scope, result: exitCode === 0 ? "passed" : "FAILED", ms });
-	if (exitCode !== 0) failed = true;
+	const results: Record<string, GroupResult> =
+		group === "vitest" ? vitestResults(groupIds.vitest, codes) : e2eResults(groupIds.e2e, codes);
+	for (const gate of gates) {
+		const result = results[gate.id];
+		if (!result) record(gate, "FAILED", "no result was read for it", ms);
+		else if ("notRun" in result) record(gate, "not run", result.notRun, ms);
+		else record(gate, result.passed ? "passed" : "FAILED", `${plan.scope}: ${result.note}`, ms);
+	}
 }
 
-const total = rows.reduce((sum, row) => sum + row.ms, 0);
-const width = (key: "gate" | "result") => Math.max(...rows.map((row) => row[key].length), key.length);
-console.log(`\n${"gate".padEnd(width("gate"))}  ${"result".padEnd(width("result"))}  ${"time".padStart(12)}  scope`);
-for (const row of rows) {
-	console.log(
-		`${row.gate.padEnd(width("gate"))}  ${row.result.padEnd(width("result"))}  ${(row.ms ? seconds(row.ms) : "").padStart(12)}  ${row.scope}`,
-	);
+try {
+	const doneGroups = new Set<string>();
+	for (const gate of chosen) {
+		const how = gate.how;
+		if ("notBuilt" in how) {
+			record(gate, "not built", `plan Task ${how.notBuilt} builds it`);
+			continue;
+		}
+		if ("ciOnly" in how) {
+			record(gate, "CI only", how.ciOnly);
+			continue;
+		}
+		if (gate.platform && gate.platform.only !== process.platform) {
+			record(gate, "not run", gate.platform.reason);
+			continue;
+		}
+		const group = "group" in how ? how.group : undefined;
+		if (group && doneGroups.has(group)) continue;
+		const members = group ? chosen.filter((each) => "group" in each.how && each.how.group === group) : [gate];
+		const plan = plans.get(gate.id);
+		if (plan && "skip" in plan) {
+			for (const member of members) record(member, "nothing to run", plan.scope);
+			if (group) doneGroups.add(group);
+			continue;
+		}
+		let missing: string | undefined;
+		for (const need of new Set(members.flatMap(needsOf))) {
+			const ready = await provide(need);
+			if (!ready.ok) {
+				missing = ready.reason;
+				break;
+			}
+		}
+		if (missing) {
+			for (const member of members) record(member, "not run", missing);
+			if (group) doneGroups.add(group);
+			continue;
+		}
+		if (group) {
+			await runGroup(group, members);
+			doneGroups.add(group);
+			continue;
+		}
+		if (!plan || "skip" in plan) continue;
+		console.log(`\n[gates] ${gate.id} ${gate.name}: ${plan.scope}`);
+		const started = performance.now();
+		const codes = await runSteps(plan.steps);
+		record(gate, codes.every((code) => code === 0) ? "passed" : "FAILED", plan.scope, performance.now() - started);
+	}
+} finally {
+	stopHarness();
+	stopDocker();
 }
-console.log(`${"total".padEnd(width("gate"))}  ${"".padEnd(width("result"))}  ${seconds(total).padStart(12)}`);
 
-mkdirSync(path.join(".data", "gates"), { recursive: true });
-writeFileSync(
-	path.join(".data", "gates", "last.json"),
-	`${JSON.stringify({ at: new Date().toISOString(), full, changed: files.length, rows }, null, "\t")}\n`,
+// ---------------------------------------------------------------------------------------------
+// The report
+// ---------------------------------------------------------------------------------------------
+
+const report = GATES.flatMap((gate) => rows.get(gate.id) ?? []);
+const width = (key: "id" | "name" | "result") => Math.max(...report.map((row) => row[key].length), key.length);
+const line = (id: string, name: string, result: string, time: string, scope: string) =>
+	`${id.padEnd(width("id"))}  ${name.padEnd(width("name"))}  ${result.padEnd(width("result"))}  ${time.padStart(12)}  ${scope}`;
+console.log(`\n${line("id", "name", "result", "time", "scope")}`);
+const shownGroupTimes = new Set<number>();
+for (const row of report) {
+	// A group's time is shown once, on its first gate.
+	const time = row.ms && !shownGroupTimes.has(row.ms) ? seconds(row.ms) : "";
+	shownGroupTimes.add(row.ms);
+	console.log(line(row.id, row.name, row.result, time, row.scope));
+}
+const total = [...new Set(report.map((row) => row.ms))].reduce((sum, ms) => sum + ms, 0);
+const count = (result: Result) => report.filter((row) => row.result === result).length;
+console.log(
+	`\n[gates] ${count("passed")} passed, ${count("FAILED")} FAILED, ${count("not run")} not run, ${count("nothing to run")} nothing to run, ${count("not built")} not built, ${count("CI only")} CI only, in ${seconds(total)}`,
 );
-process.exit(failed ? 1 : 0);
+if (!full && !asked) {
+	const left = GATES.filter((gate) => !gate.narrowed && !skipped.has(gate.id)).map((gate) => gate.id);
+	console.log(`[gates] only with --full: ${left.join(", ")}`);
+}
+if (count("FAILED") + count("not run") > 0) console.log("[gates] rerun what failed or didn't run: pnpm gates --failed");
+
+mkdirSync(path.dirname(LAST), { recursive: true });
+writeFileSync(
+	LAST,
+	`${JSON.stringify({ at: new Date().toISOString(), full, changed: changes.files.length, rows: report }, null, "\t")}\n`,
+);
+process.exit(count("FAILED") + count("not run") > 0 ? 1 : 0);

@@ -33,8 +33,9 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 
 | Command | What it does | Parameters |
 | --- | --- | --- |
-| `pnpm gates` | Every gate in order, cheapest first, narrowed to what changed, with a table of times. Gate names: `typecheck`, `check`, `knip`, `i18n`, `test`, `storybook`, `build`, `bundle`, `build-storybook`, `e2e` | `--full` every suite whole (what CI runs); `--list` print the plan, run nothing; `--only=<names>` and `--skip=<names>` (comma-separated gate names); `--base=<commit>` "changed" since that commit (default: uncommitted, or the last commit on a clean tree); `--e2e="<grep>"` the e2e gate's `--grep`; `--keep-going` don't stop at the first failure |
+| `pnpm gates` | The 44 gates (G1–G44, `scripts/gates/registry.ts`): without `--full` the quick ones, narrowed to what changed. Never stops at a failure; reports each gate passed, FAILED, not run (why), nothing to run, not built or CI only, and keeps it in `.data/gates/last.json`. Starts the e2e harness and Docker Desktop when a gate needs them | `--full` all 44, each whole; `--failed` the gates the last run failed or didn't run; `--list` print the plan, run nothing; `--only=<ids or names>` and `--skip=<ids or names>` (comma-separated: `G12`, `server`; `test` and `e2e` name their groups); `--base=<commit>` "changed" since that commit (default: uncommitted, or the last commit on a clean tree); `--e2e="<grep>"` the e2e gates' `--grep` |
 | `pnpm gates:clean` | Stops what a killed run left behind: test runners, servers, automated Chromes | None |
+| `pnpm tools:install` | Fetches the pinned binaries some gates run (k6, gitleaks, osv-scanner) into `.data/tools/`, each checked against its SHA-256 (`scripts/lib/tools.ts`) | `<tool>…` only those; `--force` fetch again |
 | `pnpm typecheck` | Compiles the messages if they changed, then TypeScript 7's `tsc`, strict, no emit, incremental | None |
 | `pnpm check` | Biome lint and format check; a warning fails | Passes on to `biome check` (files, `--changed`) |
 | `pnpm check:fix` | Applies Biome's fixes and formatting | Passes on to `biome check --write` (files) |
@@ -53,8 +54,8 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 | `pnpm test:storybook` | Every story in Chrome, twice (English and light, then Nepali and dark), play functions and axe | Passes on to `vitest run` for both passes (`src/features/kharcha` narrows to those stories) |
 | `pnpm test:e2e` | Builds and starts a production server on port 3100 (in-memory PGlite, emails captured), then the flows and the browser review of every page | Passes on to `playwright test` (`--grep "<text>"`, `--project review`, a spec file) |
 | `pnpm test:e2e:ui` | The same in Playwright's UI mode | Passes on to `playwright test --ui` |
-| `pnpm test:visual` | Visual snapshots of the kit and the portfolio against the harness's build (not in CI) | Passes on to Playwright (`--update-snapshots` after an intended change, `--repeat-each=3` to check they are stable) |
-| `pnpm test:mutation` | Stryker on the money code, the list contract and access (not in CI) | `--mutate <glob>` narrows the run |
+| `pnpm test:visual` | Visual snapshots of the kit and the portfolio against the harness's build (not in CI; G23 of `pnpm gates --full`) | Passes on to Playwright (`--update-snapshots` after an intended change, `--repeat-each=3` to check they are stable) |
+| `pnpm test:mutation` | Stryker on the money code, the list contract and access (not in CI; G24 of `pnpm gates --full`) | `--mutate <glob>` narrows the run |
 | `pnpm test:load` | The hottest public endpoints against their p95 budgets. Start a server first (`node e2e/harness/server.ts`, or the one `pnpm test:e2e` left) | `--url=<origin>` (default the harness, port 3100; never production without its owner's word); `--requests=<n>` per endpoint (default 200); `--concurrency=<n>` (default 10) |
 
 ### Database
