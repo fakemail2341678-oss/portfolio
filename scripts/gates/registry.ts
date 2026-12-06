@@ -404,7 +404,7 @@ export const GATES: Gate[] = [
 		stage: "docker",
 		narrowed: false,
 		needs: ["docker"],
-		how: { notBuilt: 11 },
+		how: always(...pnpm("test:docker")),
 	},
 	{
 		id: "G43",

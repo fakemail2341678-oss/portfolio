@@ -75,7 +75,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 8 | G37 Semgrep and G38 osv-scanner | medium | none | done |
 | 9 | G40 Firefox and WebKit | high | none | done |
 | 10 | G41 Network faults | high | none | done |
-| 11 | G42 Docker image smoke | medium | none | todo |
+| 11 | G42 Docker image smoke | medium | none | done |
 | 12 | G43 Linux visual snapshots | medium | none | todo |
 | 13 | G44 Screen reader | medium | context7 | todo |
 | 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | todo |
@@ -185,9 +185,13 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checks at the end:** typecheck, Biome, knip, standard; G41 whole; G33 (the ask route now reaches Gemini) green; the browser review on `/about` and Taskline's task pages (where the AI controls now show) green.
 - **Not run yet:** CI (G41 is "PR"; Task 15 wires it), the other e2e suites with Gemini on (flows, visual, G40), the full gates.
 
-## Task 11: Docker smoke (G42)
+## Task 11: Docker smoke (G42) (done)
 
 - Build the `Dockerfile`, start it with Postgres, check migrations run, `/api/health` answers, a page renders with its CSP header. In docker.yml before the image is pushed.
+- **Done:** `pnpm test:docker` (`scripts/gates/docker.ts`, G42, Node modules only) builds the image (or takes `DOCKER_SMOKE_IMAGE`), runs it beside `postgres:17` and checks: user `node` and the HEALTHCHECK, migrations from zero (71, counted against the journal), `/api/health` GET and HEAD, `/login` and `/ne/login` with a nonce CSP, the page's scripts 200 and brotli, Docker's healthcheck `healthy`, `node cron.mjs guests`, a restart that migrates nothing. docker.yml builds with `load: true`, runs it, then pushes. Decision 0409; testing.md, learn.md, deployment.md follow.
+- **Before/after:** G42 "not built" → green through `pnpm gates --only=G42` in 1 min 48 s (4 min 17 s with a cold build cache); image 100 MB.
+- **Found:** an unseeded database makes every portfolio page answer 500 (the `_site` loader's profile read throws `notFound`); deployment.md now says to run `pnpm db:seed portfolio` once. The app was not changed.
+- **Not run yet:** docker.yml on GitHub (next push to `main` with `VITE_SITE_URL` set), the full gates.
 
 ## Task 12: Linux visual snapshots (G43)
 

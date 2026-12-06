@@ -109,7 +109,7 @@ The production setup since 0344: the `Dockerfile` at the root, run by Coolify on
 
 **Uptime.** Uptime Kuma, as a Coolify service (New Resource → Service → Uptime Kuma), with its own domain. One monitor: HTTP(s), `https://<domain>/api/health`, every 60 s, one retry before it alerts (it answers 503 when the database is down). Notifications: Telegram (a bot from @BotFather and your chat id) or email over Resend's SMTP (`smtp.resend.com`, port 465, user `resend`, the API key as password). Send the notification's test, then add a second monitor on a path that answers 404 (`/api/health-check-test`), wait for its alert and delete it. Kuma on the same VPS can't report the VPS itself down: run it on another machine, or add a free external monitor of the same URL.
 
-**The first admin.** Run the seed once from your machine against the production database (`pnpm db:seed admin --production --email … --name … --password "…"` with `DATABASE_URL` set to it); the image holds no seeds.
+**The first admin.** Run the seed once from your machine against the production database (`pnpm db:seed admin --production --email … --name … --password "…"` with `DATABASE_URL` set to it); the image holds no seeds. Seed the portfolio the same way, once (`pnpm db:seed portfolio`, which never overwrites a profile): until it has its profile, every portfolio page answers 500 (0409).
 
 **Checks after the first deploy:** `/api/health` answers 200, `/robots.txt` and `/sitemap.xml` carry your domain, sign-in works, and a scheduled task's log ends `cron <job>: 200`.
 

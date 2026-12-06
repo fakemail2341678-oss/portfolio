@@ -39,6 +39,30 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: name
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      # G42 (decision 0409): the image is built and loaded first, then smoke-tested beside a
+      # Postgres container (migrations, /api/health, pages, CSP, healthcheck, cron, restart); only
+      # an image that passes is pushed. The push below rebuilds from the same builder's cache.
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          load: true
+          tags: portfolio-smoke:ci
+          build-args: |
+            VITE_APP_TITLE=${{ vars.VITE_APP_TITLE }}
+            VITE_SITE_URL=${{ vars.VITE_SITE_URL }}
+            VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+            VITE_POSTHOG_KEY=${{ vars.VITE_POSTHOG_KEY }}
+            VITE_POSTHOG_HOST=${{ vars.VITE_POSTHOG_HOST }}
+            VITE_MONETAG_TAG_URL=${{ vars.VITE_MONETAG_TAG_URL }}
+            VITE_MONETAG_ZONE=${{ vars.VITE_MONETAG_ZONE }}
+          cache-from: type=gha
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+      - name: Smoke test the image (G42)
+        env:
+          DOCKER_SMOKE_IMAGE: portfolio-smoke:ci
+        run: node scripts/gates/docker.ts
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .

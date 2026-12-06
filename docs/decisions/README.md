@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (407 entries)</summary>
+<summary>Index (408 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -421,5 +421,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0406](10-after-the-plan.md#0406-semgrep-g37-and-osv-scanner-g38-every-exception-named-with-its-reason-in-the-repo): Semgrep (G37) and osv-scanner (G38): every exception named with its reason, in the repo
 - [0407](10-after-the-plan.md#0407-firefox-and-webkit-flows-g40-linux-browsers-and-what-they-found-in-the-app): Firefox and WebKit flows (G40): Linux browsers, and what they found in the app
 - [0408](10-after-the-plan.md#0408-network-faults-g41-a-fault-switch-in-the-harness-and-gemini-on-in-the-suite): Network faults (G41): a fault switch in the harness, and Gemini on in the suite
+- [0409](10-after-the-plan.md#0409-docker-image-smoke-g42-the-image-tested-as-coolify-runs-it-before-it-is-pushed): Docker image smoke (G42): the image tested as Coolify runs it, before it is pushed
 
 </details>
