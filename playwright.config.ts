@@ -62,6 +62,19 @@ export default defineConfig({
 		...(process.env.NETWORK ? [{ name: "network", testMatch: /network\/.*\.spec\.ts/, use: chrome }] : []),
 		// The visual snapshots, only when `pnpm test:visual` asks (decision 0352).
 		...(process.env.VISUAL ? [{ name: "visual", testMatch: /visual\/.*\.spec\.ts/, retries: 0, use: chrome }] : []),
+		// The same snapshots in Chromium in Playwright's Linux image (G43), only when `pnpm test:visual --linux`
+		// asks (decision 0410). Named for the browser's platform, not the runner's: Windows and CI take one set.
+		...(process.env.VISUAL_LINUX
+			? [
+					{
+						name: "visual-linux",
+						testMatch: /visual\/.*\.spec\.ts/,
+						retries: 0,
+						snapshotPathTemplate: "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-projectName}{ext}",
+						use: devices["Desktop Chrome"],
+					},
+				]
+			: []),
 		// portfolio:start
 		// The portfolio's screenshots of the products, only when `pnpm portfolio:screens` asks (decision 0342).
 		...(process.env.PORTFOLIO_SCREENS

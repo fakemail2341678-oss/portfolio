@@ -84,6 +84,10 @@ const BROWSER_NOTES: Array<{ pattern: RegExp; why: string }> = [
 		why: "Firefox knows only some of the features Marquee's player and trailer frames ask for (allow=…) for Chrome and Safari",
 	},
 	{
+		pattern: /Error with Permissions-Policy header: Unrecognized feature: 'browsing-topics'/,
+		why: "Playwright's own Chromium (G43's Linux image) is built without Chrome's Topics API; the header turns it off in Chrome",
+	},
+	{
 		pattern: /Ignoring ‘x-frame-options’ because of ‘frame-ancestors’ directive/,
 		why: "both headers are sent on purpose: X-Frame-Options for browsers without CSP frame-ancestors",
 	},

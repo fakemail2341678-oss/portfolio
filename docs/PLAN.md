@@ -76,7 +76,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 9 | G40 Firefox and WebKit | high | none | done |
 | 10 | G41 Network faults | high | none | done |
 | 11 | G42 Docker image smoke | medium | none | done |
-| 12 | G43 Linux visual snapshots | medium | none | todo |
+| 12 | G43 Linux visual snapshots | medium | none | done |
 | 13 | G44 Screen reader | medium | context7 | todo |
 | 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | todo |
 | 15 | CI wiring (PR vs nightly vs weekly), testing.md, decision; then the first full run of all 44: fix, rerun, push, watch CI green | xhigh | none | todo |
@@ -193,9 +193,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Found:** an unseeded database makes every portfolio page answer 500 (the `_site` loader's profile read throws `notFound`); deployment.md now says to run `pnpm db:seed portfolio` once. The app was not changed.
 - **Not run yet:** docker.yml on GitHub (next push to `main` with `VITE_SITE_URL` set), the full gates.
 
-## Task 12: Linux visual snapshots (G43)
+## Task 12: Linux visual snapshots (G43) (done)
 
 - Run `test:visual` in the Playwright Docker image locally to make `-linux` images, so CI compares them. G23 keeps the Windows images.
+- **Done:** `pnpm test:visual --linux` (G43) runs the `visual-linux` project (only with `VISUAL_LINUX`) in Chromium in Playwright's Docker image behind `run-server`, on any machine; images `-visual-linux` by `snapshotPathTemplate`. G40's container code moved to `scripts/lib/playwright-server.ts`, shared. The spec fixes the browser's clock (noon in Kathmandu) and pins the masked date column's text. Decision 0410; testing.md and learn.md follow.
+- **Before/after:** G43 "not built" → green through `pnpm gates --only=G43` in 14 s; both sets stable over `--repeat-each=3`.
+- **Found:** G23 failed on all five images: stale since 2026-11-30 (the passkey button, the portfolio's newer text) and time-dependent (the hero's sky follows the browser's hour; the masked date's width moved the list's columns). Both fixed in the spec and the Windows images taken again. Playwright's Chromium warns about `browsing-topics` in the Permissions-Policy header: a browser note in the console guard.
+- **Checked:** G23 and G43 whole (each `--repeat-each=3`), G43 through the runner, one G40 file in both browsers through the shared helper; typecheck, Biome, knip, standard.
+- **Not run yet:** CI (G43 is "PR"; Task 15 wires it, with Docker on the Linux runner), the full gates.
 
 ## Task 13: screen reader (G44)
 

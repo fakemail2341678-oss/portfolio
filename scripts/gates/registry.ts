@@ -410,10 +410,11 @@ export const GATES: Gate[] = [
 		id: "G43",
 		name: "visual-linux",
 		title: "Linux visual snapshots",
-		stage: "docker",
+		stage: "served",
 		narrowed: false,
-		needs: ["docker"],
-		how: { notBuilt: 12 },
+		// Chromium in Playwright's Docker image on every machine, so CI and Windows compare one set (decision 0410).
+		needs: ["harness", "docker"],
+		how: always(...pnpm("test:visual", "--linux")),
 	},
 	{
 		id: "G44",
