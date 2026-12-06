@@ -1,7 +1,9 @@
 /**
  * The keyboard-only flows' helpers (Part 9 Task 123a, decision 0352): a control is reached by
  * pressing a key, never clicked or focused directly, so the flow proves the page works
- * without a mouse. Kharcha's flows (Task 97) use them too; Chaal's (Task 85) keep their own copy.
+ * without a mouse. Kharcha's and Chaal's flows use them too, and the core keyboard flow presses
+ * Mod with `pressMod`, so the file is core: what only the products' flows call is `@public`, for a
+ * project stripped of them (CI's template rows).
  */
 import type { Locator, Page } from "@playwright/test";
 
@@ -13,6 +15,8 @@ const focused = (target: Locator) => target.evaluate((element) => element === do
  * presses. Tab goes on with Shift+Tab when the target wasn't ahead: headless Firefox (G40, decision
  * 0407) wraps from the page's end to where the focus was, not to its top, so Tab alone never
  * reaches a control behind the focus.
+ *
+ * @public
  */
 export async function pressTo(page: Page, target: Locator, key = "Tab", limit = 120): Promise<void> {
 	for (const each of key === "Tab" ? ["Tab", "Shift+Tab"] : [key]) {
@@ -36,7 +40,11 @@ export async function activate(page: Page, target: Locator, key = "Tab"): Promis
 	await page.keyboard.press("Enter");
 }
 
-/** Presses a shell's "go to" sequence: G, then a letter. */
+/**
+ * Presses a shell's "go to" sequence: G, then a letter.
+ *
+ * @public
+ */
 export async function goTo(page: Page, letter: string): Promise<void> {
 	await page.keyboard.press("g");
 	await page.keyboard.press(letter);

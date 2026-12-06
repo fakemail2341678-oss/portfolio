@@ -20,6 +20,13 @@ export type Accepted = {
 /** Every alert the scan may report without failing. */
 export const ACCEPTED: Accepted[] = [
 	{
+		ref: "10109",
+		alert: "Modern Web Application",
+		reason:
+			"Informational: ZAP reads a <noscript> as a sign the page differs without JavaScript. The about page's Ask box says on purpose that asking needs JavaScript and points to the contact page, which works without it (decision 0413).",
+		paths: /^\/about$/,
+	},
+	{
 		ref: "10055-4",
 		alert: "CSP: Wildcard Directive",
 		reason:

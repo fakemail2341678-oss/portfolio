@@ -79,7 +79,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 12 | G43 Linux visual snapshots | medium | none | done |
 | 13 | G44 Screen reader | medium | context7 | done |
 | 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | done |
-| 15 | CI wiring (PR vs nightly vs weekly), testing.md, decision; then the first full run of all 44: fix, rerun, push, watch CI green | xhigh | none | todo |
+| 15 | CI wiring (PR vs nightly vs weekly), testing.md, decision; then the first full run of all 44: fix, rerun, push, watch CI green | xhigh | none | done |
 
 ## Task 1: the gates runner (done)
 
@@ -224,3 +224,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 
 - `ci.yml` for PR gates, a new `nightly.yml` and a weekly mutation job; `testing.md` lists the 44 gates; a decision records the choices above.
 - Then run all 44, fix every failure, rerun until green, commit, push, and watch CI until every job passes.
+- **Done (CI):** `ci.yml` adds G4, G5 and G9 to the static job and a `gates` matrix (G32, G33, G39, G41, G42, G43, each `pnpm gates --full --only=<id>`); `security.yml` adds G37 and G38; new `nightly.yml` runs G25, G34, G35 (`K6_SOAK=30m`) and G36 one job each, and G40 in eight shards; job names carry their ids. The registry's `playwright: true` lets Playwright start the harness in CI. Decision 0413; testing.md has the workflow table.
+- **The first full run (2026-12-06):** all 44 locally: 42 run here, G28 and G30 CI only. Passed first time: G1–G14, G16, G17, G19, G20, G23, G25, G27, G29, G31–G35, G37–G39, G41, G43, G44. Failed, fixed, green on rerun: G15 (a hook with no test), G21/G22 (the local build carried `/dev`), G18 (Chrome's speculation-rules note), G26 (every row: four strip-demo leftovers from Tasks 6, 9, 10, 14, plus the strip-markers test in stripped rows), G36 (ZAP 10109 on `/about`), G40 (Firefox's import words), G42 (the Dockerfile missed `patches/`: every image build failed). Also fixed on main's last CI run: the audit job's setup-node cache. Decision 0413 lists each.
+- **How it ran:** e2e in ten foreground shards (4,383 tests; a background run on one worker was stopped by Claude Code's low-memory reaper at 3,132), G40 in twelve, rows two at a time; tsserver (1.9 GB) stopped before each suite.
+- **G24:** 93.12% over 1,977 mutants (128 survived, 125 timed out), 71 minutes, over the break of 85.

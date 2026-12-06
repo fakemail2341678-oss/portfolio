@@ -68,11 +68,14 @@ describe("strip-demo markers", () => {
 	// CI's template rows strip every layer, or all but one: an import only a stripped block used
 	// fails `pnpm check` there and nowhere else (e2e/harness/database.ts).
 	it("leaves no import unused, whichever layers go", () => {
+		// In a template row some layers are gone already: every cut takes them too, so a SHARED file
+		// that names them goes once the rest of its layers go (decision 0413).
+		const gone = LAYERS.filter((layer) => !existsSync(`src/features/${layer}`));
 		const cuts: Layer[][] = [
 			[...LAYERS],
 			...LAYERS.map((layer) => [layer]),
 			...LAYERS.map((kept) => LAYERS.filter((layer) => layer !== kept)),
-		];
+		].map((cut) => [...new Set([...cut, ...gone])]);
 		const problems = files()
 			.filter(({ file }) => /\.[cm]?tsx?$/.test(file))
 			.flatMap(({ file, content }) => {

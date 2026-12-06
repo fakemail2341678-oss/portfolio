@@ -246,9 +246,9 @@ async function provide(need: Need): Promise<Ready> {
 	return ready;
 }
 
-/** What the gate needs, here: the e2e gates in CI let Playwright start its own server (no reuse there). */
+/** What the gate needs, here: Playwright's gates in CI let Playwright start its own server (no reuse there). */
 const needsOf = (gate: Gate) =>
-	(gate.needs ?? []).filter((need) => !(process.env.CI && need === "harness" && E2E_GATES.includes(gate.id)));
+	(gate.needs ?? []).filter((need) => !(process.env.CI && need === "harness" && gate.playwright));
 
 const seconds = (ms: number) =>
 	ms >= 60_000 ? `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s` : `${(ms / 1000).toFixed(1)} s`;

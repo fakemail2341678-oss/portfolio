@@ -13,7 +13,7 @@
  *
  *   node scripts/gates/k6.ts                       the harness must be up (`pnpm gates --only=G35` starts it)
  *   node scripts/gates/k6.ts --runs=reads,spike    only these runs
- *   node scripts/gates/k6.ts --soak=30m            a longer soak
+ *   node scripts/gates/k6.ts --soak=30m            a longer soak (or K6_SOAK=30m, as nightly.yml sets it)
  *
  * The plans and k6's summaries land in .data/gates/k6.
  */
@@ -63,12 +63,23 @@ const READS: K6Plan["reads"] = [
 	{ path: "/app/chaal", heavy: false }, // @chaal
 ];
 
-/** A server function by its file under src/functions and its name: its id is the hash Start gives it. */
-const fn = (file: string, name: string) =>
+/**
+ * A server function by its file under src/functions and its name: its id is the hash Start gives it.
+ * Only the products' writes below call it, so it is exported: a project stripped of the apps,
+ * Taskline and Kharcha (CI's template rows) still compiles with it unused.
+ *
+ * @public
+ */
+export const fn = (file: string, name: string) =>
 	createHash("sha256").update(`src/functions/${file}--${name}_createServerFn_handler`).digest("hex");
 
-/** A guest's call, as the app's client makes it; the answer decoded, or a thrown refusal. */
-async function call(cookie: string, id: string, method: "GET" | "POST", data?: WireValue): Promise<unknown> {
+/**
+ * A guest's call, as the app's client makes it; the answer decoded, or a thrown refusal. Exported
+ * for the reason `fn` is.
+ *
+ * @public
+ */
+export async function call(cookie: string, id: string, method: "GET" | "POST", data?: WireValue): Promise<unknown> {
 	const payload = encodePayload(data);
 	const query = method === "GET" && data !== undefined ? `?payload=${encodeURIComponent(payload)}` : "";
 	const response = await fetch(`${E2E.baseURL}/_serverFn/${id}${query}`, {
@@ -319,7 +330,11 @@ type Summary = {
 
 async function main() {
 	const { values } = parseArgs({
-		options: { runs: { type: "string", default: RUNS.join(",") }, soak: { type: "string", default: "10m" } },
+		options: {
+			runs: { type: "string", default: RUNS.join(",") },
+			// K6_SOAK: how nightly.yml lengthens the soak when the gates runner starts k6 (it passes no arguments).
+			soak: { type: "string", default: process.env.K6_SOAK ?? "10m" },
+		},
 	});
 	const runs = values.runs.split(",").map((name) => name.trim());
 	const unknown = runs.filter((name) => !RUNS.includes(name as RunName));

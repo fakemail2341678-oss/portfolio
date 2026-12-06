@@ -30,7 +30,8 @@ function processes(): Running[] {
 
 /** What a test run starts, by its command line. A browser counts only with Playwright's throwaway profile. */
 const LEFTOVERS: Array<[name: string, pattern: RegExp]> = [
-	["the Playwright runner", /playwright[\\/](test[\\/])?cli\.js"? test/],
+	// pnpm's shim quotes each argument (`…\playwright\cli.js" "test"`), the runner's own spawn doesn't.
+	["the Playwright runner", /playwright[\\/](test[\\/])?cli\.js"?\s+"?test\b/],
 	["a Playwright worker", /playwright[\\/]lib[\\/]worker[\\/]workerProcessEntry/],
 	["the e2e harness", /e2e[\\/]harness[\\/]server\.ts/],
 	["the e2e server", /\.output[\\/]server[\\/]index\.mjs/],

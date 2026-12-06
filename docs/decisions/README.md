@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (411 entries)</summary>
+<summary>Index (412 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -425,5 +425,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0410](10-after-the-plan.md#0410-linux-visual-snapshots-g43-chromium-in-playwrights-image-on-every-machine-and-a-fixed-clock): Linux visual snapshots (G43): Chromium in Playwright's image on every machine, and a fixed clock
 - [0411](10-after-the-plan.md#0411-screen-reader-announcements-g44-guidepups-virtual-screen-reader-in-the-component-tests): Screen reader announcements (G44): Guidepup's virtual screen reader in the component tests
 - [0412](10-after-the-plan.md#0412-mutation-testing-g24-widened-to-auth-rbac-and-guest-sessions-weekly-in-ci): Mutation testing (G24) widened to auth, RBAC and guest sessions, weekly in CI
+- [0413](10-after-the-plan.md#0413-the-44-gates-in-ci-each-a-job-named-with-its-id-through-the-gates-runner): The 44 gates in CI: each a job named with its id, through the gates runner
 
 </details>

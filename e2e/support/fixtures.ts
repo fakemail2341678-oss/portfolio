@@ -84,6 +84,10 @@ const BROWSER_NOTES: Array<{ pattern: RegExp; why: string }> = [
 		why: "Firefox knows only some of the features Marquee's player and trailer frames ask for (allow=…) for Chrome and Safari",
 	},
 	{
+		pattern: /A speculation rule set was inserted into the document but will be ignored/,
+		why: "Chrome, when a client-side navigation enters the portfolio from another section: React writes the _site layout's speculation rules inert, which decision 0382 accepts (prerendering starts on the next document load)",
+	},
+	{
 		pattern: /Error with Permissions-Policy header: Unrecognized feature: 'browsing-topics'/,
 		why: "Playwright's own Chromium (G43's Linux image) is built without Chrome's Topics API; the header turns it off in Chrome",
 	},

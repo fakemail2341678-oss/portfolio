@@ -26,6 +26,8 @@ RUN corepack enable
 # Dependencies first, so a change to the source reuses this layer.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY scripts/install-hooks.mjs scripts/install-hooks.mjs
+# The packages pnpm-workspace.yaml patches (patchedDependencies): the install applies them.
+COPY patches patches
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm config set store-dir /pnpm/store && pnpm install --frozen-lockfile
 

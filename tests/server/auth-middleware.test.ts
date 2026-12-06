@@ -141,45 +141,43 @@ describe("auth middleware", () => {
 });
 
 // The products' gates (decision 0412): anyone with a session, guests included; no permission asked.
-const guest = (): Session => ({ ...session("user"), isAnonymous: true });
-
-describe("the products' gates", () => {
-	// apps:start
-	it("requireAppsUser refuses no session and passes the id and whether it is a guest", async () => {
-		await expect(runServer(requireAppsUser, { session: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-		const member = await runServer(requireAppsUser, { session: session("user") });
-		expect(member.next).toHaveBeenCalledWith({ context: { appUser: { id: "u1", isGuest: false } } });
-		const visitor = await runServer(requireAppsUser, { session: guest() });
-		expect(visitor.next).toHaveBeenCalledWith({ context: { appUser: { id: "u1", isGuest: true } } });
-		expect(requireAppsUser.options).toMatchObject({ middleware: [withSession] });
-	});
-	// apps:end
-	// taskline:start
-	it("requireTasklineUser refuses no session and passes the caller with their permissions", async () => {
-		await expect(runServer(requireTasklineUser, { session: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-		const lead = await runServer(requireTasklineUser, { session: session("user", ["taskline:manage"]) });
-		expect(lead.next).toHaveBeenCalledWith({
-			context: { tasklineUser: { id: "u1", isGuest: false, permissions: ["taskline:manage"] } },
-		});
-		const visitor = await runServer(requireTasklineUser, { session: guest() });
-		expect(visitor.next).toHaveBeenCalledWith({
-			context: { tasklineUser: { id: "u1", isGuest: true, permissions: [] } },
-		});
-		expect(requireTasklineUser.options).toMatchObject({ middleware: [withSession] });
-	});
-	// taskline:end
-	// kharcha:start
-	it("requireKharchaUser refuses no session and passes the caller with their permissions", async () => {
-		await expect(runServer(requireKharchaUser, { session: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-		const reader = await runServer(requireKharchaUser, { session: session("user", ["kharcha:read"]) });
-		expect(reader.next).toHaveBeenCalledWith({
-			context: { kharchaUser: { id: "u1", isGuest: false, permissions: ["kharcha:read"] } },
-		});
-		const visitor = await runServer(requireKharchaUser, { session: guest() });
-		expect(visitor.next).toHaveBeenCalledWith({
-			context: { kharchaUser: { id: "u1", isGuest: true, permissions: [] } },
-		});
-		expect(requireKharchaUser.options).toMatchObject({ middleware: [withSession] });
-	});
-	// kharcha:end
+// Each is its own test in its layer's block, with no suite around them: a project stripped of all three
+// has no gate to test, and Vitest fails an empty suite.
+// apps:start
+it("requireAppsUser refuses no session and passes the id and whether it is a guest", async () => {
+	await expect(runServer(requireAppsUser, { session: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+	const member = await runServer(requireAppsUser, { session: session("user") });
+	expect(member.next).toHaveBeenCalledWith({ context: { appUser: { id: "u1", isGuest: false } } });
+	const visitor = await runServer(requireAppsUser, { session: { ...session("user"), isAnonymous: true } });
+	expect(visitor.next).toHaveBeenCalledWith({ context: { appUser: { id: "u1", isGuest: true } } });
+	expect(requireAppsUser.options).toMatchObject({ middleware: [withSession] });
 });
+// apps:end
+// taskline:start
+it("requireTasklineUser refuses no session and passes the caller with their permissions", async () => {
+	await expect(runServer(requireTasklineUser, { session: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+	const lead = await runServer(requireTasklineUser, { session: session("user", ["taskline:manage"]) });
+	expect(lead.next).toHaveBeenCalledWith({
+		context: { tasklineUser: { id: "u1", isGuest: false, permissions: ["taskline:manage"] } },
+	});
+	const visitor = await runServer(requireTasklineUser, { session: { ...session("user"), isAnonymous: true } });
+	expect(visitor.next).toHaveBeenCalledWith({
+		context: { tasklineUser: { id: "u1", isGuest: true, permissions: [] } },
+	});
+	expect(requireTasklineUser.options).toMatchObject({ middleware: [withSession] });
+});
+// taskline:end
+// kharcha:start
+it("requireKharchaUser refuses no session and passes the caller with their permissions", async () => {
+	await expect(runServer(requireKharchaUser, { session: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+	const reader = await runServer(requireKharchaUser, { session: session("user", ["kharcha:read"]) });
+	expect(reader.next).toHaveBeenCalledWith({
+		context: { kharchaUser: { id: "u1", isGuest: false, permissions: ["kharcha:read"] } },
+	});
+	const visitor = await runServer(requireKharchaUser, { session: { ...session("user"), isAnonymous: true } });
+	expect(visitor.next).toHaveBeenCalledWith({
+		context: { kharchaUser: { id: "u1", isGuest: true, permissions: [] } },
+	});
+	expect(requireKharchaUser.options).toMatchObject({ middleware: [withSession] });
+});
+// kharcha:end

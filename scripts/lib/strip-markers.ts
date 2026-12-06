@@ -93,8 +93,16 @@ export const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/server/realtime/ably.ts", "tests/unit/realtime-ably.test.ts"], layers: ["taskline", "marquee"] },
 	// The AI client and its daily allowance (decision 0378): the portfolio's Ask, Kharcha's receipt, Taskline's helpers.
 	{ paths: ["src/server/ai"], layers: ["portfolio", "taskline", "kharcha"] },
-	// The keyboard-only flows' helpers (Task 123a).
-	{ paths: ["e2e/support/keyboard.ts"], layers: ["taskline", "marquee"] },
+	// Dragging between several lists (decision 0394) is core, but only Taskline's board and backlog use it so far.
+	{
+		paths: [
+			"src/hooks/use-sortable-groups.ts",
+			"src/lib/sortable-groups.ts",
+			"tests/components/use-sortable-groups.test.tsx",
+			"tests/unit/sortable-groups.test.ts",
+		],
+		layers: ["taskline"],
+	},
 	// A case study's "Try it with demo data": the portfolio's, used only by the apps', Taskline's and Kharcha's links.
 	{
 		paths: ["src/features/portfolio/components/case-study/try-demo-button.tsx"],

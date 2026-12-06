@@ -19,9 +19,10 @@ test("a navigation that fails with no network shows the offline page, and Try ag
 	page,
 	guard,
 }) => {
-	// Each browser's words for a request that can't load offline: Chrome's, Firefox's, WebKit's.
+	// Each browser's words for a request that can't load offline: Chrome's, Firefox's, WebKit's; and for
+	// the page's code split off with import(), when it wasn't loaded before (Chrome's is "Failed to fetch").
 	guard.allow(
-		/Failed to fetch|ERR_INTERNET_DISCONNECTED|net::|NetworkError when attempting to fetch|Load failed|WebKit encountered an internal error/,
+		/Failed to fetch|ERR_INTERNET_DISCONNECTED|net::|NetworkError when attempting to fetch|Load failed|WebKit encountered an internal error|error loading dynamically imported module|Importing a module script failed/,
 	);
 	await page.goto("/dev/examples/errors", { waitUntil: "networkidle" });
 	// Hydrated first: before it, the click is a full page load, which offline is Chrome's own error page.

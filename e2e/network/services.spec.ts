@@ -11,10 +11,6 @@ import { expect, signedIn, test } from "../support/fixtures.ts";
 
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
 
-/** What a page says when a service it reads didn't answer: the route's status page, or a section's own (Chaal's). */
-const UNAVAILABLE = "A service this page depends on isn't responding";
-const tryAgain = (page: Page) => page.getByRole("button", { name: "Try again", exact: true });
-
 test.afterEach(async ({ harness }) => {
 	await harness.clearFaults();
 });
@@ -27,6 +23,11 @@ test.describe("signed in as the admin", () => {
 	});
 
 	// marquee:start
+	// What a page says when a service it reads didn't answer, and its retry: the route's status page.
+	// Chaal's block says the same in its own words, so a project keeping either compiles (no other uses).
+	const UNAVAILABLE = "A service this page depends on isn't responding";
+	const tryAgain = (page: Page) => page.getByRole("button", { name: "Try again", exact: true });
+
 	/** Empties Marquee's TMDB cache, so the next page asks TMDB. */
 	const purgeMarquee = async (page: Page) => {
 		await open(page, "/admin/marquee/settings");
@@ -72,9 +73,10 @@ test.describe("signed in as the admin", () => {
 
 		await harness.fault("lichess", "reset");
 		await open(page, "/app/chaal/players/nihalsarin2004");
-		await expect(page.getByText(UNAVAILABLE)).toBeVisible();
+		// Chaal's own status page.
+		await expect(page.getByText("A service this page depends on isn't responding")).toBeVisible();
 		await harness.clearFaults();
-		await tryAgain(page).click();
+		await page.getByRole("button", { name: "Try again", exact: true }).click();
 		await expect(page.getByTestId("chaal-player-header")).toContainText("nihalsarin2004", { ignoreCase: true });
 	});
 	// chaal:end

@@ -37,6 +37,11 @@ export type Gate = {
 	/** Part of a narrowed `pnpm gates`; the others run with `--full`, `--only` or `--failed`. */
 	narrowed: boolean;
 	needs?: Need[];
+	/**
+	 * Run by Playwright, whose `webServer` (playwright.config.ts) starts the harness itself in CI,
+	 * where it reuses none: there the runner leaves the harness to it (decision 0413).
+	 */
+	playwright?: true;
 	/** Runs only on this platform, with the reason it doesn't elsewhere. */
 	platform?: { only: NodeJS.Platform; reason: string };
 	how: How;
@@ -161,6 +166,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G18",
 		name: "flows",
+		playwright: true,
 		title: "E2E flows (Chrome)",
 		stage: "served",
 		narrowed: true,
@@ -170,6 +176,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G19",
 		name: "review",
+		playwright: true,
 		title: "Browser review (axe, CSP, layout shift, 390px, idle)",
 		stage: "served",
 		narrowed: true,
@@ -179,6 +186,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G20",
 		name: "keyboard",
+		playwright: true,
 		title: "Keyboard-only and no-JS flows",
 		stage: "served",
 		narrowed: true,
@@ -191,7 +199,12 @@ export const GATES: Gate[] = [
 		title: "Production build",
 		stage: "build",
 		narrowed: true,
-		how: always(...pnpm("build")),
+		// The build a deploy ships, which G22 measures: without the /dev pages a local .env may turn on
+		// (a production deploy refuses them, src/lib/env/client-schema.ts; decision 0413).
+		how: run(() => ({
+			scope: "everything, without the /dev pages (as a deploy builds)",
+			steps: [{ command: pnpm("build"), env: { VITE_DEV_ROUTES: "false" } }],
+		})),
 	},
 	{
 		id: "G22",
@@ -204,6 +217,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G23",
 		name: "visual",
+		playwright: true,
 		title: "Visual snapshots (Windows images)",
 		stage: "served",
 		narrowed: false,
@@ -381,6 +395,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G40",
 		name: "browsers",
+		playwright: true,
 		title: "Firefox and WebKit flows",
 		stage: "served",
 		narrowed: false,
@@ -391,6 +406,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G41",
 		name: "network",
+		playwright: true,
 		title: "Network faults (offline, slow, outside services down)",
 		stage: "served",
 		narrowed: false,
@@ -409,6 +425,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G43",
 		name: "visual-linux",
+		playwright: true,
 		title: "Linux visual snapshots",
 		stage: "served",
 		narrowed: false,

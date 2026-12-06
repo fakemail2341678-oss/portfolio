@@ -1,6 +1,6 @@
 # Testing
 
-Vitest for logic, server code and components; Storybook for every component in a real browser; Playwright for flows and the browser review of every page, against a production build. A task is done when `typecheck`, `check`, `knip`, `test`, `test:storybook`, `test:e2e`, `build` and `build-storybook` are green with no warnings. `pnpm gates` runs them all in order and prints what each covered and how long it took (below). CI (`.github/workflows/ci.yml`) runs all of them on every pull request and push to `main`; story tests and e2e tests there use the runner's installed Chrome.
+Vitest for logic, server code and components; Storybook for every component in a real browser; Playwright for flows and the browser review of every page, against a production build. A task is done when `typecheck`, `check`, `knip`, `test`, `test:storybook`, `test:e2e`, `build` and `build-storybook` are green with no warnings. `pnpm gates` runs them all in order and prints what each covered and how long it took (below). CI runs all of them on every pull request and push to `main`, and the longer gates every night ("The 44 gates", below); story tests and e2e tests there use the runner's installed Chrome.
 
 ## The suites
 
@@ -33,19 +33,30 @@ Vitest for logic, server code and components; Storybook for every component in a
 
 ## The 44 gates
 
-`pnpm gates --full` runs every one (0399); a gate whose suite is still to be built reports "not built". CI: "PR" runs on every push and pull request, "nightly" on a schedule plus on demand (wired in plan Task 15).
+`pnpm gates --full` runs every one (0399). In CI (0413) each gate is a job, or a step of one, named with its id:
+
+| Workflow | When | Gates |
+| --- | --- | --- |
+| `ci.yml` | Every push to `main` and every pull request | "PR": G1–G7 and G9 (one job; each check runs on past a failed one), G8, G10–G15, G44 (`pnpm test:coverage`), G16–G17, G18–G20 (five shards, a real Postgres), G21–G22 and G7, G26 (seven template rows), and one job each for G32, G33, G39, G41, G42, G43 |
+| `security.yml` | The same, and Mondays | G27, G28 (pull requests), G29, G30, G37 and G38 |
+| `nightly.yml` | Every night (19:37 UTC) and on demand | "nightly": one job each for G25, G34, G35 (a 30-minute soak: `K6_SOAK`), G36; G40 in eight shards |
+| `mutation.yml` | Sundays and on demand | G24 |
+| `docker.yml` | Pushes to `main`, once the repository is set up to deploy | G42 again, on the image it pushes |
+| `marquee-probe.yml` | Daily | G31's live probe <!-- @marquee --> |
+
+The jobs of new gates run `pnpm gates --full --only=<id>`, the command used locally, so the runner starts the harness, fetches the pinned tools and judges the gate the same way in both places. The older jobs (G1–G22, G26–G30) run the suites' own commands; the e2e job and G40's shards call Playwright directly to pass `--shard`. G23 stays on Windows.
 
 | Gate | Suite | Command / tool | CI |
 | --- | --- | --- | --- |
 | G1 | Typecheck | `pnpm typecheck` | PR |
 | G2 | Lint and format (Biome) | `pnpm check` | PR |
 | G3 | Unused code and dependencies | `pnpm knip` | PR |
-| G4 | The standard | `pnpm standard` | PR (new) |
-| G5 | Migration lint | `pnpm db:lint` | PR (new) |
+| G4 | The standard | `pnpm standard` | PR |
+| G5 | Migration lint | `pnpm db:lint` | PR |
 | G6 | Migrations match the schema | `pnpm db:check` + generate diff | PR |
 | G7 | i18n completeness | `pnpm i18n:check` | PR |
 | G8 | Decisions index up to date | test in `pnpm test` | PR |
-| G9 | Commit message check | `scripts/check-commit-msg.ts` | PR (new, over the pushed range) |
+| G9 | Commit message check | `scripts/check-commit-msg.ts` | PR (the pushed range) |
 | G10 | Unit tests | Vitest unit | PR |
 | G11 | Component tests | Vitest components | PR |
 | G12 | Server and integration tests (PGlite) | Vitest server | PR |
@@ -61,7 +72,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | G22 | Bundle budget | `scripts/check-bundle.ts` | PR |
 | G23 | Visual snapshots (Windows images) | `pnpm test:visual` | local only |
 | G24 | Mutation (money, lists, access, auth) | `pnpm test:mutation` | weekly |
-| G25 | Load smoke (p95 budgets) | `pnpm test:load` | nightly (new) |
+| G25 | Load smoke (p95 budgets) | `pnpm test:load` | nightly |
 | G26 | Template rows (strip-demo, new:feature) | CI matrix; locally per row | PR |
 | G27 | Dependency audit | `pnpm audit` | PR |
 | G28 | New-dependency review | GitHub action | PR only (not local) |
@@ -78,7 +89,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | G39 | Fuzzing every server function | `pnpm test:fuzz` (fast-check from Zod schemas) | PR |
 | G40 | Firefox and WebKit flows | `pnpm test:browsers` | nightly |
 | G41 | Network faults (offline, slow, outside services down) | `pnpm test:network` | PR |
-| G42 | Docker image smoke | `docker run` + `/api/health` | PR (docker.yml, before push to the registry) |
+| G42 | Docker image smoke | `docker run` + `/api/health` | PR (and docker.yml, before a push to the registry) |
 | G43 | Linux visual snapshots | `pnpm test:visual --linux` | PR |
 | G44 | Screen reader announcements | `*-screen-reader.test.tsx`, in `pnpm test` (Guidepup's virtual screen reader) | PR |
 
@@ -101,8 +112,8 @@ One command for the 44 gates above (`scripts/gates.ts`; 0296, 0399). The registr
 **The order shares work:** the static checks, one Vitest run, the stories, the builds, everything against the built server (the harness), the long suites (mutation, template rows, the probe), then the Docker gates.
 
 - **Groups.** G8, G10–G15 and G44 are one Vitest run (with coverage when G15 is chosen), G18–G20 one Playwright run. Each writes a JSON report beside its usual output (`.data/gates/vitest.json`, `playwright-<n>.json`; Playwright's through `E2E_JSON_REPORT`), and each gate's result is read from its own files: G10–G12 by project, G8 the decisions index, G13 the files that use fast-check, G14 the guard tests plus the access matrices, route SEO and function guards, G44 the `*-screen-reader` files, G15 the floors (not judged when a test failed), G19 the review project, G20 the keyboard and no-JS flows, G18 the other flows.
-- **Needs.** The harness is started when the first gate against the built server is reached (reused when an up-to-date one answers) and stopped at the end if the run started it; in CI the e2e gates let Playwright start their own. Docker Desktop is started (`docker desktop start`) for the first Docker gate and stopped at the end if the run started it, to give its memory back. A gate whose need can't be met is reported not run, with why.
-- **G6** runs `scripts/gates/schema-matches.ts`: `drizzle-kit generate` must find no schema change (when it writes a migration, the file is listed to review, name and commit), then `pnpm db:check`. **G9** checks the commits not pushed yet (`check-commit-msg.ts --unpushed`; `--range=a..b` in CI). **G26** runs `scripts/template-rows.ts`: CI's template job one row at a time in a fresh worktree at `C:\tr` (Linux: the temp folder), about 3–4 minutes a row (`--rows=all,kharcha` for some). **G23** runs on Windows only (its images are Windows'). **G43** takes the same pictures in Chromium in Playwright's Docker image (`scripts/lib/playwright-server.ts`, the image G40 pins) on any machine, named `-visual-linux`, so a laptop and CI compare one set (0410). **G31** runs `scripts/gates/probe-local.ts` against the harness: Marquee's daily cron fills the catalogue snapshot, then `probe-sources.ts --dry-run --strict` plays each enabled source (the app's own placeholder player: no outside host) for the most popular movie, series and anime, and fails when one doesn't play. It runs after the served gates, as the cron changes the harness's state. The live probe stays the daily workflow (`marquee-probe.yml`).
+- **Needs.** The harness is started when the first gate against the built server is reached (reused when an up-to-date one answers) and stopped at the end if the run started it; in CI the gates Playwright runs (`playwright: true` in the registry: G18–G20, G23, G40, G41, G43) let Playwright start their own, as its `webServer` reuses none there (0413). Docker Desktop is started (`docker desktop start`) for the first Docker gate and stopped at the end if the run started it, to give its memory back. A gate whose need can't be met is reported not run, with why.
+- **G6** runs `scripts/gates/schema-matches.ts`: `drizzle-kit generate` must find no schema change (when it writes a migration, the file is listed to review, name and commit), then `pnpm db:check`. **G9** checks the commits not pushed yet (`check-commit-msg.ts --unpushed`; `--range=a..b` in CI). **G21** builds with `VITE_DEV_ROUTES=false`, the build a deploy ships, so G22 measures that one even when `.env` turns the `/dev` pages on (their route options weigh about 0.7 kB in the entry; 0413). **G26** runs `scripts/template-rows.ts`: CI's template job one row at a time in a fresh worktree at `C:\tr` (Linux: the temp folder), about 3–4 minutes a row (`--rows=all,kharcha` for some). **G23** runs on Windows only (its images are Windows'). **G43** takes the same pictures in Chromium in Playwright's Docker image (`scripts/lib/playwright-server.ts`, the image G40 pins) on any machine, named `-visual-linux`, so a laptop and CI compare one set (0410). **G31** runs `scripts/gates/probe-local.ts` against the harness: Marquee's daily cron fills the catalogue snapshot, then `probe-sources.ts --dry-run --strict` plays each enabled source (the app's own placeholder player: no outside host) for the most popular movie, series and anime, and fails when one doesn't play. It runs after the served gates, as the cron changes the harness's state. The live probe stays the daily workflow (`marquee-probe.yml`).
 
 **What "narrowed" means** (the changed-files rule, 0280). Without `--full`, no gate is skipped unless nothing it tests changed:
 
