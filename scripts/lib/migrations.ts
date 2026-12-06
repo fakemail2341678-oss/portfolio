@@ -169,6 +169,7 @@ export function checkShipped(dir = MIGRATIONS_DIR, shipped = readShipped()): Shi
 	const files = migrationFiles(dir);
 	for (const [file, hash] of Object.entries(shipped)) {
 		if (!files.includes(file)) problems.push({ file, problem: "missing" });
+		// nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- compares a migration's hash with the recorded one, no secret
 		else if (hashMigration(readFileSync(join(dir, file), "utf8")) !== hash) problems.push({ file, problem: "edited" });
 	}
 	for (const file of files) if (!(file in shipped)) problems.push({ file, problem: "unrecorded" });

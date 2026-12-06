@@ -114,6 +114,7 @@ const titleJsonLd = (
 const toCanonical = (params: TitleParams, slug: string, credits: boolean) => {
 	if (params.slug === slug) return;
 	const media = MARQUEE_TYPES[params.type];
+	// nosemgrep: ajinabraham.njsscan.redirect.open_redirect.express_open_redirect -- a route of this app from the catalogue's slug, never a URL from input
 	throw redirect({
 		...(credits ? marqueeLinks.credits(media, params.id, slug) : marqueeLinks.title(media, params.id, slug)),
 		search: true,

@@ -6,6 +6,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A release waits a week before a pull request offers it: a hijacked one is usually caught by then.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     ignore:
       # The types follow the Node major the app runs on: 24 (.nvmrc, engines, the Dockerfile;
@@ -36,6 +39,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

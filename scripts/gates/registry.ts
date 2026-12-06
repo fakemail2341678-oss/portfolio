@@ -345,7 +345,7 @@ export const GATES: Gate[] = [
 		stage: "docker",
 		narrowed: false,
 		needs: ["docker"],
-		how: { notBuilt: 8 },
+		how: always(...pnpm("test:semgrep")),
 	},
 	{
 		id: "G38",
@@ -354,7 +354,21 @@ export const GATES: Gate[] = [
 		stage: "static",
 		narrowed: false,
 		needs: ["osv-scanner"],
-		how: { notBuilt: 8 },
+		how: run(() => ({
+			scope: "pnpm-lock.yaml (accepted advisories: scripts/gates/osv-scanner.toml)",
+			steps: [
+				{
+					// The absolute path, as for gitleaks (G29).
+					command: [
+						path.resolve(toolPath("osv-scanner")),
+						"scan",
+						"source",
+						"--lockfile=pnpm-lock.yaml",
+						"--config=scripts/gates/osv-scanner.toml",
+					],
+				},
+			],
+		})),
 	},
 	{
 		id: "G39",

@@ -1,0 +1,10 @@
+# G38: osv-scanner over pnpm-lock.yaml (decision 0406). A finding is fixed with an override in
+# pnpm-workspace.yaml when a newer version keeps the API; otherwise its advisory is accepted here by
+# id, with its reason (a new advisory still fails). Drop an entry once the lockfile no longer has it.
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+reason = """glob 7.2.3: an absolute `ignore` pattern is skipped when the root path holds braces. \
+Only rimraf 3 under chrome-launcher under @lhci/cli (G32) asks for glob 7; it calls glob's callback \
+API, which glob 14 removed, so no override works. rimraf deletes Chrome's temporary profile and \
+passes no `ignore` option."""

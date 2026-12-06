@@ -8,6 +8,7 @@ import { enumParam } from "@/lib/list/params";
  */
 
 export const USER_STATUS_FILTERS = ["all", "active", "banned"] as const;
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a table's id, not a user name
 export const USERS_TABLE_ID = "admin-users";
 export const ROLES_TABLE_ID = "admin-roles";
 

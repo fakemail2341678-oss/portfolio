@@ -54,6 +54,7 @@ export async function inTransaction<T>(
 		} catch (error) {
 			if (attempt >= attempts || !isRetryableTransactionError(error)) throw error;
 			log("warn", "transaction retried", { attempt, ...errorFields(error) });
+			// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- retry jitter, not a secret
 			await sleep(20 * 2 ** (attempt - 1) * (0.5 + Math.random()));
 		}
 	}

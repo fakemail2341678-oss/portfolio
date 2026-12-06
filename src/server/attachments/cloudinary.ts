@@ -55,6 +55,7 @@ export function signParams(params: Readonly<Record<string, string | number>>, ap
 		.sort()
 		.map((key) => `${key}=${params[key]}`)
 		.join("&");
+	// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- Cloudinary's upload signature is SHA-1 unless the account switches it to SHA-256
 	return createHash("sha1")
 		.update(payload + apiSecret)
 		.digest("hex");

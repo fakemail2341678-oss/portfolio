@@ -50,6 +50,7 @@ export function copyEngine(): "copied" | "present" {
 	const script = path.join(dir, "bin", `${ENGINE_PACKAGE.build}.js`);
 	const wasm = path.join(dir, "bin", `${ENGINE_PACKAGE.build}.wasm`);
 	const hash = createHash("sha256").update(readFileSync(script)).update(readFileSync(wasm)).digest("hex").slice(0, 12);
+	// nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- compares a file's hash with a pinned one, no secret
 	if (hash !== ENGINE_HASH) {
 		throw new Error(`engine-copy: the engine's files hash to ${hash}, expected ${ENGINE_HASH}`);
 	}

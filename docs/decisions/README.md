@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (404 entries)</summary>
+<summary>Index (405 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -418,5 +418,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0403](10-after-the-plan.md#0403-lighthouse-ci-g32-through-an-http2-brotli-proxy-with-a-performance-floor-per-page): Lighthouse CI (G32) through an HTTP/2 brotli proxy, with a performance floor per page
 - [0404](10-after-the-plan.md#0404-k6-g35-one-runner-prepares-guests-and-a-plan-one-product-free-script-runs-it): k6 (G35): one runner prepares guests and a plan, one product-free script runs it
 - [0405](10-after-the-plan.md#0405-zap-baseline-g36-every-alert-accepted-by-name-with-its-reason-or-the-gate-fails): ZAP baseline (G36): every alert accepted by name with its reason, or the gate fails
+- [0406](10-after-the-plan.md#0406-semgrep-g37-and-osv-scanner-g38-every-exception-named-with-its-reason-in-the-repo): Semgrep (G37) and osv-scanner (G38): every exception named with its reason, in the repo
 
 </details>

@@ -35,6 +35,7 @@ export async function connectWithRetry<T>(
 		} catch (error) {
 			if (attempt >= attempts || !isRetryableConnectError(error)) throw error;
 			log("warn", "db connect retried", { attempt, ...errorFields(error) });
+			// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- retry jitter, not a secret
 			await sleep(100 * 2 ** (attempt - 1) * (0.5 + Math.random()));
 		}
 	}

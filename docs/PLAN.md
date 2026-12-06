@@ -72,7 +72,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 5 | G32 Lighthouse CI with budgets | medium | context7 | done |
 | 6 | G35 k6 load, soak, spike | high | context7 | done |
 | 7 | G36 ZAP baseline | medium | none | done |
-| 8 | G37 Semgrep and G38 osv-scanner | medium | none | todo |
+| 8 | G37 Semgrep and G38 osv-scanner | medium | none | done |
 | 9 | G40 Firefox and WebKit | high | none | todo |
 | 10 | G41 Network faults | high | none | todo |
 | 11 | G42 Docker image smoke | medium | none | todo |
@@ -158,10 +158,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checks at the end:** typecheck, check, knip, standard; the new test and the decisions index; G36 through the runner.
 - **Not run yet:** CI (G36 is "nightly"; Task 15 wires it), the template rows (product entries sit behind layer markers), the full gates.
 
-## Task 8: Semgrep and osv-scanner (G37, G38)
+## Task 8: Semgrep and osv-scanner (G37, G38) (done)
 
 - Semgrep (TypeScript, React, Node, OWASP top ten, secrets) from its Docker image, with a `.semgrepignore`, each suppression with its reason.
 - osv-scanner over `pnpm-lock.yaml`, with accepted findings in its config and their reasons.
+- **Done:** `pnpm test:semgrep` (`scripts/gates/semgrep.ts`, G37) runs Semgrep 1.187.0 (image pinned by digest) on the tracked files, streamed in as a tar; `.semgrepignore`, four njsscan rules excluded with reasons, eight `nosemgrep` lines with reasons. G38 runs the pinned osv-scanner 2.7.1 with `scripts/gates/osv-scanner.toml`. Decision 0406; testing.md and learn.md follow.
+- **Before/after:** both "not built" → pass through `pnpm gates --only=G37,G38` (1 min 58 s and 3 s). osv-scanner found 7 medium advisories in glob and minimatch: two overrides fixed 6, one is accepted (glob 7 under @lhci/cli). Semgrep found 39 findings and 34 errors (rule timeouts): Dependabot had no cooldown (fixed: 7 days); the rest were false positives or paths that never ship.
+- **Checks at the end:** typecheck, check, knip, standard, the decisions test; G37 and G38 through the runner.
+- **Not run yet:** CI (both are "PR"; Task 15 wires them), the full gates.
 
 ## Task 9: Firefox and WebKit (G40)
 
