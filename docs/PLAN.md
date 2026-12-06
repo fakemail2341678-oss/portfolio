@@ -37,7 +37,7 @@ Local: every gate runs on "run the gates" (`pnpm gates --full`). CI: "PR" runs o
 | G21 | Production build | `pnpm build` | PR |
 | G22 | Bundle budget | `scripts/check-bundle.ts` | PR |
 | G23 | Visual snapshots (Windows images) | `pnpm test:visual` | local only |
-| G24 | Mutation (money, lists, access) | `pnpm test:mutation` | weekly (G44) |
+| G24 | Mutation (money, lists, access, auth) | `pnpm test:mutation` | weekly |
 | G25 | Load smoke (p95 budgets) | `pnpm test:load` | nightly (new) |
 | G26 | Template rows (strip-demo, new:feature) | CI matrix; locally per row | PR |
 | G27 | Dependency audit | `pnpm audit` | PR |
@@ -78,7 +78,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 11 | G42 Docker image smoke | medium | none | done |
 | 12 | G43 Linux visual snapshots | medium | none | done |
 | 13 | G44 Screen reader | medium | context7 | done |
-| 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | todo |
+| 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | done |
 | 15 | CI wiring (PR vs nightly vs weekly), testing.md, decision; then the first full run of all 44: fix, rerun, push, watch CI green | xhigh | none | todo |
 
 ## Task 1: the gates runner (done)
@@ -211,9 +211,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checked:** typecheck, Biome, knip, standard, i18n; G44 through the runner; the Vitest files related to every changed file, `learn` and `dev-examples`.
 - **Not run yet:** the stories (G16) and e2e (G18–G20) over the changed markup (palette, menus, badges, split status), the full gates.
 
-## Task 14: mutation (G24)
+## Task 14: mutation (G24) (done)
 
 - Widen Stryker to `requirePermission`, the RBAC map, the product access resolvers and guest sessions; kill the survivors. A weekly workflow runs it and uploads the report.
+- **Done:** `stryker.config.mjs` mutates the auth middleware, the session helpers, the guest scope, the permission catalog and route guard, the RBAC service, `permissionsForUser`, the auth policy, `src/server/guests`, the apps', Taskline's and Kharcha's gates, Chaal's `chaalUserOf` and Marquee's profile resolver; `vitest.mutation.config.ts` runs their tests; `ignorePatterns` keeps `.data` and the builds out of the sandbox; `thresholds.break` is 85. `.github/workflows/mutation.yml` runs it Sunday night and on demand and uploads `mutation-report`. Decision 0412; testing.md, learn.md, CLAUDE.md and the registry's title follow.
+- **Before/after:** the new files 63.3% (134 survived, 130 untested) → 89.3% on the whole rerun, about 92% on the lines rerun after the last tests. New tests: the products' gates (auth-middleware), `assertRoutePermission` (route-guards), `tests/unit/rbac-permissions.test.ts`, `tests/unit/guests.test.ts`, `tests/server/guests-claim.test.ts`, and edges in rbac, audit, guests, guests-auth-hooks, session and marquee-profiles. What survives is equivalent (decision 0412 lists it).
+- **Found:** no app bug; the gaps were tests (decision 0412 names each). Also on main: `tests/unit/strip-markers.test.ts` failed since Task 10 (`e2e/network/services.spec.ts` left `expect` and `GEMINI_ANSWER` unused once its layers go); the file is a SHARED entry now and `SHARED` lives in `scripts/lib/strip-markers.ts`.
+- **Checked:** typecheck, Biome, knip, standard; every changed test file, the strip-markers, learn and decisions-index tests; Stryker over the new files (twice) and over the lines the last tests aimed at.
+- **Not run yet:** a whole `pnpm test:mutation` (all files together, about an hour: the money and list parts were last measured in decision 0352), the weekly workflow on GitHub (Task 15 pushes), the full gates.
 
 ## Task 15: CI, docs, the first full run
 

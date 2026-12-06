@@ -5,8 +5,9 @@ import { zodAlias } from "./vite/zod-alias.ts";
 
 /**
  * The tests `pnpm test:mutation` (Stryker, stryker.config.mjs) runs against each mutant of the money
- * core, the list contract and the access rules (Part 9 Task 123a, decision 0352). One node project:
- * Stryker runs Vitest on one worker per process and has no browser mode. The list is the tests that
+ * core, the list contract, the access rules, auth, RBAC and guest sessions (Part 9 Task 123a,
+ * decisions 0352 and 0412). One node project: Stryker runs Vitest on one worker per process and has
+ * no browser mode. The list is the tests that
  * decide those files' behaviour; a test that only passes through them would make every run slower and
  * kill nothing the named ones don't.
  */
@@ -42,6 +43,21 @@ export default defineConfig({
 			"tests/unit/taskline-access-properties.test.ts", // @taskline
 			"tests/unit/taskline-access-edges.test.ts", // @taskline
 			"tests/server/taskline-access.test.ts", // @taskline
+			// Auth, RBAC and guests (decision 0412)
+			"tests/server/auth-middleware.test.ts",
+			"tests/server/auth-hardening.test.ts",
+			"tests/server/route-guards.test.ts",
+			"tests/server/rbac.test.ts",
+			"tests/server/audit.test.ts",
+			"tests/unit/rbac-permissions.test.ts",
+			"tests/unit/guests.test.ts",
+			"tests/server/guests.test.ts",
+			"tests/server/guests-auth-hooks.test.ts",
+			"tests/server/guests-claim.test.ts",
+			"tests/unit/session.test.ts",
+			"tests/server/chaal-access.test.ts", // @chaal
+			"tests/server/marquee-access.test.ts", // @marquee
+			"tests/server/marquee-profiles.test.ts", // @marquee
 		],
 	},
 });

@@ -359,6 +359,95 @@ describe("escalation and lockout guards", () => {
 	});
 });
 
+describe("escalation edges (decision 0412, the mutation run)", () => {
+	/** A non-admin holding `permissions` through a role the admin gave them. */
+	const holder = async (id: string, permissions: Permission[]) => {
+		await addUser(id);
+		const own = await createEditor(permissions);
+		await rbac.setUserRoles(svc(await ADMIN()), await versioned({ userId: id, admin: false, roleIds: [own] }));
+		return actorFor(id);
+	};
+
+	it("deleting a role is revoking its permissions: refused outside the actor's own", async () => {
+		const manager = await holder("manager", ["roles:read", "roles:manage"]);
+		const strong = await createEditor(["users:ban"]);
+		const error = await rejection(async () => rbac.deleteRole(svc(manager), strong));
+		expect(error.code).toBe("FORBIDDEN");
+		expect(userMessage(error)).toBe("You can only grant or remove permissions you have yourself.");
+		// A role within their own permissions goes.
+		const weak = await createEditor(["roles:read"]);
+		await rbac.deleteRole(svc(manager), weak);
+		expect((await listRoles(db())).some((role) => role.id === weak)).toBe(false);
+		// So does one with no permissions at all.
+		const empty = await createEditor([]);
+		await rbac.deleteRole(svc(manager), empty);
+		expect((await listRoles(db())).some((role) => role.id === empty)).toBe(false);
+	});
+
+	it("an unknown role or user is NOT_FOUND", async () => {
+		const missing = "00000000-0000-7000-8000-000000000000";
+		const admin = svc(await ADMIN());
+		expect(
+			(await rejection(async () => rbac.updateRolePermissions(admin, { roleId: missing, grant: [], revoke: [] }))).code,
+		).toBe("NOT_FOUND");
+		expect((await rejection(async () => rbac.deleteRole(admin, missing))).code).toBe("NOT_FOUND");
+		expect(
+			(
+				await rejection(async () =>
+					rbac.setUserRoles(admin, {
+						userId: "nobody",
+						admin: false,
+						roleIds: [],
+						updatedAt: new Date().toISOString(),
+					}),
+				)
+			).code,
+		).toBe("NOT_FOUND");
+		expect((await rejection(async () => rbac.setUserBanned(admin, { userId: "nobody", banned: true }))).code).toBe(
+			"NOT_FOUND",
+		);
+	});
+
+	it("a non-admin with users:ban bans and unbans someone who isn't an admin", async () => {
+		const banner = await holder("banner", ["users:read", "users:ban"]);
+		const target = await addUser("target");
+		await rbac.setUserBanned(svc(banner), { userId: target, banned: true });
+		const [row] = await db().select({ banned: schema.user.banned }).from(schema.user).where(eq(schema.user.id, target));
+		expect(row?.banned).toBe(true);
+	});
+
+	it("counts only the roles that change: keeping a stronger role is not handing it out", async () => {
+		const updater = await holder("updater", ["users:read", "users:update"]);
+		const target = await addUser("target");
+		const strong = await createEditor(["roles:manage"]);
+		const weak = await createEditor(["users:read"]);
+		await rbac.setUserRoles(svc(await ADMIN()), await versioned({ userId: target, admin: false, roleIds: [strong] }));
+		// Adding a weak role, keeping the strong one: allowed.
+		await rbac.setUserRoles(svc(updater), await versioned({ userId: target, admin: false, roleIds: [strong, weak] }));
+		// Taking the strong one away: removing a permission they lack, refused.
+		const error = await rejection(async () =>
+			rbac.setUserRoles(svc(updater), await versioned({ userId: target, admin: false, roleIds: [weak] })),
+		);
+		expect(userMessage(error)).toBe("You can only grant or remove permissions you have yourself.");
+		// Both roles kept (catalog order).
+		expect(await permissionsForUser(db(), { id: target, role: "user", banned: false })).toEqual([
+			"users:read",
+			"roles:manage",
+		]);
+	});
+
+	it("refuses a role id that doesn't exist, as it does a system one", async () => {
+		const id = await addUser("sita");
+		const error = await rejection(async () =>
+			rbac.setUserRoles(
+				svc(await ADMIN()),
+				await versioned({ userId: id, admin: false, roleIds: ["00000000-0000-7000-8000-000000000000"] }),
+			),
+		);
+		expect(error).toMatchObject({ code: "BAD_REQUEST", message: "Unknown or system role id" });
+	});
+});
+
 describe("listUsers", () => {
 	it("filters by role, status and text; returns roles per user", async () => {
 		const sita = await addUser("sita");

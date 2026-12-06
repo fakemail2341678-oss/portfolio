@@ -214,7 +214,7 @@ export const GATES: Gate[] = [
 	{
 		id: "G24",
 		name: "mutation",
-		title: "Mutation (money, lists, access)",
+		title: "Mutation (money, lists, access, auth)",
 		stage: "long",
 		narrowed: false,
 		how: always(...pnpm("test:mutation")),

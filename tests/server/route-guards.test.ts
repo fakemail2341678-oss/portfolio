@@ -17,6 +17,7 @@ vi.mock("@/lib/start/http-status", () => ({ setErrorStatus }));
 const { Route: authedRoute } = await import("@/routes/_authed");
 const { Route: authRoute } = await import("@/routes/_auth");
 const { Route: adminRoute } = await import("@/routes/_admin");
+const { assertRoutePermission } = await import("@/features/rbac/lib/route-guard");
 
 type BeforeLoad = (ctx: Record<string, unknown>) => unknown;
 const beforeLoad = (route: { options: unknown }) => (route.options as { beforeLoad: BeforeLoad }).beforeLoad;
@@ -119,5 +120,28 @@ describe("_admin (admin area)", () => {
 			forbidden,
 		);
 		expect(setErrorStatus).toHaveBeenCalledWith(forbidden);
+	});
+});
+
+describe("assertRoutePermission (a page's own permission, decision 0412)", () => {
+	it("lets a session with every permission through, and sets no status", async () => {
+		await expect(assertRoutePermission(session("admin"), "users:read", "roles:read")).resolves.toBeUndefined();
+		expect(setErrorStatus).not.toHaveBeenCalled();
+	});
+
+	it("refuses a missing permission with FORBIDDEN, and no session with UNAUTHORIZED, with the status set", async () => {
+		const forbidden = await thrown(() => assertRoutePermission(session("admin"), "users:read", "users:ban"));
+		expect(forbidden).toMatchObject({
+			code: "FORBIDDEN",
+			status: 403,
+			message: "Missing permission: users:read, users:ban",
+		});
+		expect(setErrorStatus).toHaveBeenCalledWith(forbidden);
+		const anonymous = await thrown(() => assertRoutePermission(null, "users:read"));
+		expect(anonymous).toMatchObject({ code: "UNAUTHORIZED", status: 401 });
+		expect(setErrorStatus).toHaveBeenCalledWith(anonymous);
+		expect(await thrown(() => assertRoutePermission(session("user"), "users:read"))).toMatchObject({
+			code: "FORBIDDEN",
+		});
 	});
 });

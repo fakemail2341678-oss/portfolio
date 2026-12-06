@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MAX_PROFILES } from "@/features/marquee/profiles/lib/options";
 import type { Session } from "@/lib/session";
@@ -221,5 +222,52 @@ describe("PIN locks", () => {
 		await expect(profiles.setPin(atDoor, asha.viewer.profile.id, null)).rejects.toMatchObject({ code: "FORBIDDEN" });
 		const cookie = await profiles.switchProfile(atDoor, asha.viewer.profile.id, "2468");
 		expect((await viewer("asha", cookie)).viewer.opened).toBe(true);
+	});
+});
+
+describe("which profile a session gets (decision 0412)", () => {
+	it("names a first profile after the account, trimmed, or the default name for a nameless guest", async () => {
+		await env.db.update(schema.user).set({ name: "  Bina  " }).where(eq(schema.user.id, "bina"));
+		const bina = await resolveViewer(
+			env.db,
+			{ ...sessionOf("bina"), user: { ...sessionOf("bina").user, name: "  Bina  " } },
+			undefined,
+			"en",
+		);
+		expect(bina.profile.name).toBe("Bina");
+		const guest = await resolveViewer(
+			env.db,
+			{ ...sessionOf("guest", true), user: { ...sessionOf("guest").user, name: "" } },
+			undefined,
+			"en",
+		);
+		expect(guest).toMatchObject({ isGuest: true, profile: { name: "Me" } });
+		// In the language of the request that made it.
+		await env.db.insert(schema.user).values({ id: "guest-ne", name: "", email: "guest-ne@x.test", isAnonymous: true });
+		const nepali = await resolveViewer(
+			env.db,
+			{ ...sessionOf("guest-ne", true), user: { ...sessionOf("guest-ne").user, name: "" } },
+			undefined,
+			"ne",
+		);
+		expect(nepali.profile.name).toBe("म");
+	});
+
+	it("says whether the profile is locked and whether the viewer opened it", async () => {
+		const asha = await viewer("asha");
+		expect(asha.viewer).toMatchObject({ isGuest: false, opened: true, profile: { locked: false, isDefault: true } });
+		await profiles.createProfile(asha, fields("Second"));
+		const locked = await profiles.setPin(asha, asha.viewer.profile.id, "2468");
+		const inside = await viewer("asha", profiles.profileCookieValue(locked));
+		expect(inside.viewer).toMatchObject({ opened: true, profile: { id: asha.viewer.profile.id, locked: true } });
+	});
+
+	it("browses as nobody without a session or a profile, and as the cookie's profile when it opens one", async () => {
+		expect(await browsingProfile(env.db, null, undefined)).toBeNull();
+		expect(await browsingProfile(env.db, sessionOf("bina"), undefined)).toBeNull();
+		const asha = await viewer("asha");
+		const second = await profiles.createProfile(asha, fields("Second"));
+		expect((await browsingProfile(env.db, sessionOf("asha"), undefined))?.id).toBe(asha.viewer.profile.id);
+		expect((await browsingProfile(env.db, sessionOf("asha"), profiles.profileCookieValue(second)))?.id).toBe(second.id);
 	});
 });

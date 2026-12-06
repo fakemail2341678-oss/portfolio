@@ -5,7 +5,7 @@
  * recovers once the service answers again; what a service already answered keeps working.
  */
 import type { Page } from "@playwright/test";
-import { GEMINI_ANSWER } from "../harness/gemini.ts";
+import { GEMINI_ANSWER } from "../harness/gemini.ts"; // @taskline
 import { marqueeFixturePath } from "../harness/tmdb.ts"; // @marquee
 import { expect, signedIn, test } from "../support/fixtures.ts";
 

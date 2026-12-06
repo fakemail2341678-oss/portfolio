@@ -73,3 +73,34 @@ export function stripLayer(content: string, layer: string): string | null {
 /** Part 3's single `demo` layer, converted in Task 35: none may come back. */
 export const LEGACY_MARKER =
 	/^\s*(?:\/\/|\/\*|\{\/\*|<!--)\s*demo:(?:start|end)\b|\/\/\s*@demo\s*$|(?<!`)<!--\s*@demo\s*-->(?!`)/m;
+
+/**
+ * Files more than one layer uses: `pnpm strip-demo` removes them only when every one of those layers
+ * goes (tests/unit/strip-markers.test.ts reads it too: a removed file has no unused import).
+ */
+export const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
+	{ paths: ["src/components/forms/csv-source.tsx"], layers: ["taskline", "kharcha"] },
+	{ paths: ["src/server/db/quota.ts"], layers: ["apps", "portfolio", "taskline", "marquee", "kharcha"] },
+	{ paths: [".impeccable/config.json"], layers: ["portfolio", "marquee"] },
+	{ paths: ["src/components/data-display/scroll-region.tsx"], layers: ["taskline", "marquee", "chaal", "kharcha"] },
+	// The horizontal rail (Task 61) is core, but only Marquee uses it so far.
+	{ paths: ["src/components/data-display/rail.tsx"], layers: ["marquee"] },
+	// The server's LRU cache (decision 0255) is core; Marquee's TMDB answers and Chaal's Lichess answers use it.
+	{ paths: ["src/server/cache/lru.ts", "tests/unit/lru-cache.test.ts"], layers: ["marquee", "chaal"] },
+	// The segmented nav (Task 79) is core; only Marquee's, Chaal's and Kharcha's pages use it so far (Task 85's matrix).
+	{ paths: ["src/components/navigation/segment-nav.tsx"], layers: ["marquee", "chaal", "kharcha"] },
+	// The realtime service's token and publish (decision 0383): Taskline's live boards and Marquee's watch parties.
+	{ paths: ["src/server/realtime/ably.ts", "tests/unit/realtime-ably.test.ts"], layers: ["taskline", "marquee"] },
+	// The AI client and its daily allowance (decision 0378): the portfolio's Ask, Kharcha's receipt, Taskline's helpers.
+	{ paths: ["src/server/ai"], layers: ["portfolio", "taskline", "kharcha"] },
+	// The keyboard-only flows' helpers (Task 123a).
+	{ paths: ["e2e/support/keyboard.ts"], layers: ["taskline", "marquee"] },
+	// A case study's "Try it with demo data": the portfolio's, used only by the apps', Taskline's and Kharcha's links.
+	{
+		paths: ["src/features/portfolio/components/case-study/try-demo-button.tsx"],
+		layers: ["apps", "taskline", "kharcha"],
+	},
+
+	// The outside services down (G41): Marquee's, Chaal's, Taskline's and Kharcha's blocks, nothing else.
+	{ paths: ["e2e/network/services.spec.ts"], layers: ["taskline", "marquee", "chaal", "kharcha"] },
+];

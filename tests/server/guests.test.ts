@@ -8,6 +8,7 @@ import { isUndeliverable, sendEmail } from "@/server/email/send";
 import type { EmailProvider } from "@/server/email/types";
 import { GUEST_LIFETIME_MS, guestClaimValue, readGuestClaim } from "@/server/guests/claim-cookie";
 import type { GuestData } from "@/server/guests/data";
+import * as guestData from "@/server/guests/data";
 import { GUEST_DATA } from "@/server/guests/data"; // @apps
 import { claimGuest, deleteExpiredGuests, seedGuest } from "@/server/guests/service";
 import { listRoles, listUsers, permissionsForUser } from "@/server/rbac/repository";
@@ -133,6 +134,8 @@ describe("the guest_claim cookie", () => {
 		expect(readGuestClaim(`${value}x`)).toBeNull();
 		expect(readGuestClaim("guest-new")).toBeNull();
 		expect(readGuestClaim(undefined)).toBeNull();
+		// A value that starts with its dot names no guest, even one signed for the empty id.
+		expect(readGuestClaim(guestClaimValue(""))).toBeNull();
 	});
 });
 
@@ -175,6 +178,27 @@ describe("seed and claim", () => {
 		// Idempotent: the guest is gone, so a second claim (the cookie's fallback) does nothing.
 		expect(await claimGuest(env.db, "guest-new", "member", [owner])).toBe(false);
 		expect(calls).toHaveLength(1);
+	});
+
+	it("seeds a scoped guest from its section only, and an unscoped one from everyone else", () => {
+		const owner = (slug: string, section?: string): GuestData => ({
+			slug,
+			...(section ? { section } : {}),
+			seedGuestData: async () => undefined,
+			claim: async () => undefined,
+		});
+		const owners = [owner("notes"), owner("marquee", "marquee"), owner("links"), owner("chaal", "chaal")];
+		expect(guestData.guestOwnersFor(null, owners).map((each) => each.slug)).toEqual(["notes", "links"]);
+		expect(guestData.guestOwnersFor("marquee", owners).map((each) => each.slug)).toEqual(["marquee"]);
+		expect(guestData.guestOwnersFor("kharcha", owners)).toEqual([]);
+	});
+
+	it("claims into an account whatever order the rows come back in", async () => {
+		const { calls, owner } = recorder();
+		// Made after the guest, so the guest's row comes first.
+		await env.db.insert(schema.user).values({ id: "late-account", name: "Late", email: "late@example.com" });
+		expect(await claimGuest(env.db, "guest-new", "late-account", [owner])).toBe(true);
+		expect(calls).toEqual(["claim guest-new late-account"]);
 	});
 
 	it("only claims a guest, and only into an account", async () => {
@@ -239,6 +263,33 @@ describe("the daily cleanup", () => {
 			attachments: 0,
 			failedAttachments: 0,
 		});
+	});
+
+	it("takes batch after batch until no expired guest is left, and counts the uploads it couldn't delete", async () => {
+		const cloudinary = createFakeCloudinary();
+		cloudinary.put("portfolio/old-guest");
+		cloudinary.failDestroy();
+		await env.db.insert(schema.attachment).values({
+			publicId: "portfolio/old-guest",
+			version: 1,
+			format: "png",
+			bytes: 10,
+			ownerId: "guest-old",
+		});
+		// One more than a batch (200), with guest-old.
+		await env.db.insert(schema.user).values(
+			Array.from({ length: 200 }, (_, index) => ({
+				id: `guest-batch-${index}`,
+				name: "Guest",
+				email: `batch-${index}@anonymous.placeholder.invalid`,
+				isAnonymous: true,
+				createdAt: ago(GUEST_LIFETIME_MS + DAY),
+			})),
+		);
+		const result = await deleteExpiredGuests(env.db, cloudinary.store, NOW);
+		expect(result).toEqual({ guests: 201, attachments: 0, failedAttachments: 1 });
+		const users = await env.db.select({ id: schema.user.id }).from(schema.user);
+		expect(users.map((user) => user.id).sort()).toEqual(["admin-1", "guest-new", "member"]);
 	});
 
 	// apps:start

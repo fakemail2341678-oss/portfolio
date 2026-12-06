@@ -98,7 +98,7 @@ pnpm dev                 # http://localhost:3000 on DATABASE_URL; dev:local (PGl
 pnpm gates               # every gate, narrowed to what changed; --full runs every suite whole; gates:clean stops leftovers
 pnpm standard [<file>]   # the standard's rules (--list <rule> prints a rule's deviations)
 pnpm typecheck | check | knip | test | test:coverage | test:storybook | test:e2e | build | i18n:check
-pnpm test:mutation | test:load | test:visual   # Stryker, p95 budgets, visual snapshots (not in CI)
+pnpm test:mutation | test:load | test:visual   # Stryker (weekly in CI), p95 budgets, visual snapshots (local)
 pnpm db:generate --name <layer>_<what> | db:migrate | db:lint [--ship] | db:seed <name|all> | db:explain
 pnpm new:feature <name> [--public] [--localized]   # or <module> --in <product>
 pnpm docs:index          # rewrites the index in docs/decisions/README.md

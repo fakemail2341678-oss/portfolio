@@ -115,6 +115,42 @@ describe("every admin action leaves a row", () => {
 		}
 	});
 
+	it("an edit that changes nothing leaves no row (decision 0412)", async () => {
+		const admin = await ADMIN();
+		await addUser("u1");
+		const { id } = await rbac.createRole(svc(admin), { name: "Editor", description: "Writes" });
+		await rbac.setUserRoles(svc(admin), await versioned({ userId: "u1", admin: false, roleIds: [id] }));
+		await db().delete(schema.auditEvent);
+		const [role] = await db().select().from(schema.role).where(eq(schema.role.id, id));
+		await rbac.updateRole(svc(admin), {
+			name: "Editor",
+			description: "Writes",
+			id,
+			updatedAt: role?.updatedAt.toISOString() ?? "",
+		});
+		await rbac.setUserRoles(svc(admin), await versioned({ userId: "u1", admin: false, roleIds: [id] }));
+		expect(await rows()).toEqual([]);
+	});
+
+	it("records a description-only edit and a change of the admin flag", async () => {
+		const admin = await ADMIN();
+		await addUser("u1");
+		const { id } = await rbac.createRole(svc(admin), { name: "Editor", description: "Writes" });
+		await db().delete(schema.auditEvent);
+		const [role] = await db().select().from(schema.role).where(eq(schema.role.id, id));
+		await rbac.updateRole(svc(admin), {
+			name: "Editor",
+			description: "Reviews",
+			id,
+			updatedAt: role?.updatedAt.toISOString() ?? "",
+		});
+		await rbac.setUserRoles(svc(admin), await versioned({ userId: "u1", admin: true, roleIds: [] }));
+		expect(await rows()).toMatchObject([
+			{ action: "role.update", before: { description: "Writes" }, after: { description: "Reviews" } },
+			{ action: "user.roles", before: { admin: false }, after: { admin: true } },
+		]);
+	});
+
 	it("users: roles, ban, unban, sign out everywhere", async () => {
 		const admin = await ADMIN();
 		await addUser("u1");
@@ -173,7 +209,8 @@ describe("sign out everywhere", () => {
 	it("refuses your own sessions and a non-admin acting on an admin", async () => {
 		await addUser("manager");
 		await addUser("a2", "admin");
-		await rejection(() => rbac.revokeUserSessions(svc(ADMIN_STUB), "stub"));
+		// Refused before the user is looked up (there is no "stub" user to find).
+		expect((await rejection(() => rbac.revokeUserSessions(svc(ADMIN_STUB), "stub"))).code).toBe("FORBIDDEN");
 		const manager = await actorFor("manager", { permissions: ["users:read", "users:ban"] });
 		expect((await rejection(() => rbac.revokeUserSessions(svc(manager), "a2"))).code).toBe("FORBIDDEN");
 		expect(await rows()).toEqual([]);

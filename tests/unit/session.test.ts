@@ -21,9 +21,15 @@ describe("forgetUnusedReads", () => {
 	it("drops every cached read nothing on screen uses, and keeps what is shown", () => {
 		const client = new QueryClient();
 		client.setQueryData(["users", "list", { page: 1 }], { items: ["the last user's row"] });
-		const shown = new QueryObserver(client, { queryKey: ["auth", "session"], queryFn: async () => null });
-		const stop = shown.subscribe(() => {});
+		// Shown and settled (idle, not loading): kept because something on screen reads it.
 		client.setQueryData(["auth", "session"], null);
+		const shown = new QueryObserver(client, {
+			queryKey: ["auth", "session"],
+			queryFn: async () => null,
+			staleTime: Number.POSITIVE_INFINITY,
+		});
+		const stop = shown.subscribe(() => {});
+		expect(client.getQueryState(["auth", "session"])?.fetchStatus).toBe("idle");
 		forgetUnusedReads(client);
 		expect(client.getQueryData(["users", "list", { page: 1 }])).toBeUndefined();
 		expect(client.getQueryCache().find({ queryKey: ["auth", "session"] })).toBeDefined();
@@ -38,6 +44,7 @@ describe("forgetUnusedReads", () => {
 			queryFn: () => new Promise<string[]>((resolve) => (answer = resolve)),
 		});
 		forgetUnusedReads(client);
+		expect(client.getQueryCache().find({ queryKey: ["users", "list", { page: 2 }] })).toBeDefined();
 		answer(["the new page's row"]);
 		await expect(read).resolves.toEqual(["the new page's row"]);
 	});

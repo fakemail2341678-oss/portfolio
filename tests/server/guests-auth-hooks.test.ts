@@ -69,7 +69,11 @@ describe("startGuest", () => {
 			{ [GUEST_SCOPE_COOKIE]: "marquee" },
 		);
 		await startGuest(ctx);
-		expect(set.find(([name]) => name === GUEST_SCOPE_COOKIE)?.[2].maxAge).toBe(0);
+		expect(set.find(([name]) => name === GUEST_SCOPE_COOKIE)).toEqual([
+			GUEST_SCOPE_COOKIE,
+			"",
+			{ path: "/", maxAge: 0, sameSite: "lax" },
+		]);
 		expect(calls.logs).toEqual([["error", "guest seed failed"]]);
 	});
 });

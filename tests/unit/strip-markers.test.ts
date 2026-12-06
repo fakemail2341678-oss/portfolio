@@ -9,6 +9,7 @@ import {
 	LEGACY_MARKER,
 	markerProblems,
 	RECORDS,
+	SHARED,
 	stripLayer,
 	TEXT,
 	TOOL,
@@ -78,6 +79,13 @@ describe("strip-demo markers", () => {
 				// Parsed only for a file a cut changes: most have no marker.
 				let before: string[] | undefined;
 				return cuts.flatMap((cut) => {
+					// A file more than one layer uses goes whole once all of them go.
+					const removed = SHARED.some(
+						(shared) =>
+							shared.paths.some((each) => file === each || file.startsWith(`${each}/`)) &&
+							shared.layers.every((layer) => cut.includes(layer)),
+					);
+					if (removed) return [];
 					const after = cut.reduce((text, layer) => stripLayer(text, layer) ?? text, content);
 					if (after === content) return [];
 					before ??= unusedImports(file, content);
@@ -136,11 +144,7 @@ describe("strip-demo markers", () => {
 	// A shared file leaves with the last of its layers: the portfolio and Marquee's admin came to use
 	// src/server/db/quota.ts, and a project that kept only the portfolio lost it (decision 0363).
 	it("lists, for each file the script shares between layers, every layer whose code imports it", () => {
-		const script = readFileSync("scripts/strip-demo.ts", "utf8");
-		const shared = [...script.matchAll(/\{ paths: \[([^\]]+)\], layers: \[([^\]]+)\] \}/g)].map((match) => ({
-			paths: [...(match[1] ?? "").matchAll(/"([^"]+)"/g)].map((path) => path[1] ?? ""),
-			layers: [...(match[2] ?? "").matchAll(/"([^"]+)"/g)].map((layer) => layer[1] ?? ""),
-		}));
+		const shared: ReadonlyArray<{ paths: string[]; layers: ReadonlyArray<string> }> = SHARED;
 		expect(shared.length).toBeGreaterThan(3);
 		const all = files();
 		const layerOf = (file: string) =>
