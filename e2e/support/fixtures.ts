@@ -5,7 +5,7 @@
  */
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, type ConsoleMessage, expect, type Page } from "@playwright/test";
 import { E2E, type E2EUser } from "../harness/config.ts";
 import type { CapturedEmail } from "../harness/inbox.ts";
 
@@ -28,15 +28,19 @@ const installObservers = () => {
 		return `${node.tagName.toLowerCase()}${id}${classes ? `.${classes}` : ""}`;
 	};
 	type Shift = PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: Array<{ node?: Node }> };
-	new PerformanceObserver((list) => {
-		for (const entry of list.getEntries() as Shift[]) {
-			if (entry.hadRecentInput) continue;
-			state.cls += entry.value;
-			state.shifts.push(
-				`${entry.value.toFixed(4)}: ${(entry.sources ?? []).map((s) => describeNode(s.node)).join(", ")}`,
-			);
-		}
-	}).observe({ type: "layout-shift", buffered: true });
+	// Chrome only: Firefox and WebKit (G40) have no layout-shift entries and warn when asked for them;
+	// the review that reads `cls` runs in Chrome.
+	if (PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
+		new PerformanceObserver((list) => {
+			for (const entry of list.getEntries() as Shift[]) {
+				if (entry.hadRecentInput) continue;
+				state.cls += entry.value;
+				state.shifts.push(
+					`${entry.value.toFixed(4)}: ${(entry.sources ?? []).map((s) => describeNode(s.node)).join(", ")}`,
+				);
+			}
+		}).observe({ type: "layout-shift", buffered: true });
+	}
 	document.addEventListener("securitypolicyviolation", (event) => {
 		state.csp.push(
 			`${event.effectiveDirective} blocked ${event.blockedURI || "inline"} (${event.sourceFile}:${event.lineNumber})`,
@@ -48,9 +52,85 @@ const installObservers = () => {
 export const RESOURCE_STATUS = (status: number) =>
 	new RegExp(`Failed to load resource: the server responded with a status of ${status}`);
 
+/**
+ * What Firefox and WebKit write to the console about themselves, not about the app, each with why
+ * it isn't a fault (G40, decision 0407). Chrome writes none of them; the guard lets them pass in
+ * every browser, so a test reads the same everywhere.
+ */
+const BROWSER_NOTES: Array<{ pattern: RegExp; why: string }> = [
+	{
+		pattern: /not cross-origin isolated because the Cross-Origin-(Embedder|Opener)-Policy/,
+		why: "WebKit, when a script reads SharedArrayBuffer (a library's deep clone checks for it); nothing here needs isolation",
+	},
+	{
+		pattern: /localhost:\d+\/_serverFn\/\S+ due to access control checks/,
+		why: "WebKit rejects a same-origin call still in flight when the page navigates away, in these words (a CORS refusal can't happen on the same origin)",
+	},
+	{
+		pattern: /was preloaded using link preload but not used within a few seconds/,
+		why: "WebKit, on the modulepreload of a route's split notFoundComponent, which only a 404 runs",
+	},
+	{
+		pattern: /preloaded with link preload was not used within a few seconds/,
+		why: "Firefox, on a font preload when the machine is busy: the preload has crossorigin and the hashed URL app.css asks for",
+	},
+	{
+		pattern: /Preload of .* was ignored due to unknown “as” or “type” values, or non-matching “media” attribute/,
+		why: "Firefox, on the hero preload for the other screen shape: its media keeps it from downloading (decision 0245)",
+	},
+	{
+		pattern: /Permissions Policy: Skipping unsupported feature name “(autoplay|encrypted-media|picture-in-picture)”/,
+		why: "Firefox knows only some of the features Marquee's player and trailer frames ask for (allow=…) for Chrome and Safari",
+	},
+	{
+		pattern: /Ignoring ‘x-frame-options’ because of ‘frame-ancestors’ directive/,
+		why: "both headers are sent on purpose: X-Frame-Options for browsers without CSP frame-ancestors",
+	},
+	{
+		pattern: /Media resource http:\/\/localhost:\d+\/chaal\/sounds\/[a-z-]+\.wav could not be decoded/,
+		why: "Firefox without a sound device (the container, CI's runners: NS_ERROR_DOM_MEDIA_MEDIASINK_ERR); Chaal's sounds are 16-bit PCM it plays",
+	},
+	{
+		pattern: /This site appears to use a scroll-linked positioning effect/,
+		why: "Firefox's hint about sticky headers that move on scroll; a performance note, not an error",
+	},
+	{
+		pattern: /Layout was forced before the page was fully loaded.*\/marquee\/api\//,
+		why: "Firefox, in Marquee's placeholder player (kept as it is): it measures its box as it starts; the flows' layout-shift check still watches the page",
+	},
+];
+
+/**
+ * A console line as text. Firefox and WebKit give an object argument as `JSHandle@object`, and
+ * Firefox an Error as its name alone, so an error's arguments are read from the page instead:
+ * an Error's message and stack, an object's JSON.
+ */
+async function describeMessage(message: ConsoleMessage): Promise<string> {
+	const text = message.text();
+	if (message.type() !== "error" && !text.includes("JSHandle@")) return text;
+	const parts = await Promise.all(
+		message.args().map((arg) =>
+			arg
+				.evaluate((value) => {
+					if (value instanceof Error) return `${value.name}: ${value.message}\n${value.stack ?? ""}`;
+					if (typeof value !== "object" || value === null) return String(value);
+					try {
+						return JSON.stringify(value).slice(0, 500);
+					} catch {
+						return Object.prototype.toString.call(value);
+					}
+				})
+				.catch(() => null),
+		),
+	);
+	// An argument already gone with its page, or none given (WebKit's own errors): the browser's text is what is left.
+	return parts.length === 0 || parts.includes(null) ? text : parts.join(" ");
+}
+
 export class PageGuard {
 	readonly problems: Problem[] = [];
-	private readonly allowed: RegExp[] = [];
+	private readonly allowed: RegExp[] = BROWSER_NOTES.map((note) => note.pattern);
+	private readonly reading: Promise<void>[] = [];
 
 	/** Lets the current test log messages matching `pattern` (e.g. the 404 resource line). */
 	allow(pattern: RegExp) {
@@ -58,16 +138,35 @@ export class PageGuard {
 	}
 
 	watch(page: Page) {
+		// Firefox and WebKit abort what a page still loads (a route's chunk, a call) once a navigation
+		// leaves it, and the page logs that as it goes; Chrome lets it finish. What a page says while it
+		// is being left is no one's to see, so in those two it isn't counted (G40, decision 0407).
+		const strict = page.context().browser()?.browserType().name() === "chromium";
+		let leaving = false;
+		page.on("request", (request) => {
+			if (request.isNavigationRequest() && request.frame() === page.mainFrame()) leaving = true;
+		});
+		page.on("framenavigated", (frame) => {
+			if (frame === page.mainFrame()) leaving = false;
+		});
 		page.on("console", (message) => {
+			if (leaving && !strict) return;
 			if (message.type() === "error" || message.type() === "warning") {
-				this.problems.push({ kind: "console", text: `${message.type()}: ${message.text()}` });
+				this.reading.push(
+					describeMessage(message).then((text) => {
+						this.problems.push({ kind: "console", text: `${message.type()}: ${text}` });
+					}),
+				);
 			}
 		});
-		page.on("pageerror", (error) => this.problems.push({ kind: "pageerror", text: error.message }));
+		page.on("pageerror", (error) => {
+			if (!(leaving && !strict)) this.problems.push({ kind: "pageerror", text: error.message });
+		});
 	}
 
 	/** Problems not allowed by the test, including CSP violations recorded in `page`. */
 	async unexpected(page?: Page) {
+		await Promise.all(this.reading);
 		if (page && !page.isClosed()) {
 			const csp = await page.evaluate(() => window.__e2e?.csp ?? []).catch(() => []);
 			for (const text of csp) {

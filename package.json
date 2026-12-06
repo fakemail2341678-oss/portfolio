@@ -39,6 +39,7 @@
 		"test:e2e": "playwright test",
 		"test:e2e:ui": "playwright test --ui",
 		"test:visual": "node scripts/test-visual.ts",
+		"test:browsers": "node scripts/test-browsers.ts",
 		"test:mutation": "stryker run",
 		"test:load": "node scripts/load-test.ts",
 		"test:api": "vitest run --project api",

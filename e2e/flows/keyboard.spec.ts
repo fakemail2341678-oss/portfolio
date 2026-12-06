@@ -5,6 +5,7 @@
  */
 import type { Page } from "@playwright/test";
 import { expect, hydrated, signedIn, test } from "../support/fixtures.ts";
+import { pressMod } from "../support/keyboard.ts";
 
 test.use(signedIn("admin"));
 
@@ -36,7 +37,7 @@ test("the list and the form from the keyboard, and the single-key switch", async
 	await expect(opener).toBeFocused();
 	await page.keyboard.press("c");
 	await expect(page).toHaveURL(/\/admin\/test-crud$/);
-	await page.keyboard.press("ControlOrMeta+/");
+	await pressMod(page, "/");
 	await expect(dialog).toBeVisible();
 	await dialog.getByTestId("single-keys-switch").click();
 	await page.keyboard.press("Escape");
@@ -56,7 +57,7 @@ test("the list and the form from the keyboard, and the single-key switch", async
 	await page.keyboard.press("c");
 	await expect(page).toHaveURL(/\/admin\/test-crud\/new$/);
 	await page.getByLabel("Title", { exact: true }).focus();
-	await page.keyboard.press("ControlOrMeta+s");
+	await pressMod(page, "s");
 	await expect(page.getByLabel("Title", { exact: true })).toHaveAttribute("aria-invalid", "true");
 
 	// G then H: the admin's home.

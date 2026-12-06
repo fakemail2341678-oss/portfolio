@@ -81,10 +81,14 @@ export const refreshAuth = (queryClient: QueryClient) => queryClient.invalidateQ
  * out, signing in). Loaders read with `staleTime: "static"` (`ensureQuery`), so the last user's
  * rows would otherwise be served again from memory to whoever signs in next in the same tab;
  * many keys (an admin list's) don't name the user. What is on screen is kept, so it doesn't
- * suspend while the page changes, and goes the next time.
+ * suspend while the page changes, and goes the next time. So is a read still on its way: with no
+ * observer it is the new page's, suspended on it, and removing it cancelled the read under the
+ * page, which then showed React's CancelledError (Firefox, after signing out: decision 0407).
  */
 export const forgetUnusedReads = (queryClient: QueryClient) =>
-	queryClient.removeQueries({ predicate: (query) => query.getObserversCount() === 0 });
+	queryClient.removeQueries({
+		predicate: (query) => query.getObserversCount() === 0 && query.state.fetchStatus === "idle",
+	});
 
 /** True when `granted` contains every one of `required`. */
 export const hasAll = (granted: ReadonlyArray<string>, required: ReadonlyArray<Permission>) =>

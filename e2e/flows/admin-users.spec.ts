@@ -117,6 +117,10 @@ test.describe("as an admin", () => {
 		await confirmUserAction(page, "member@example.com", "Demo Member", "View as this user");
 		const banner = page.getByTestId("impersonation-banner");
 		await expect(banner).toContainText("You're viewing the app as Demo Member (member@example.com).");
+		// The app's own full load of /account first: a goto on top of it is two navigations at once,
+		// which WebKit's Playwright server (G40) fails on with an assertion that takes every browser down.
+		await expect(page).toHaveURL(/\/account$/);
+		await page.waitForLoadState("load");
 		// The member's permissions, not the admin's.
 		await open(page, "/account");
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();

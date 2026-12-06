@@ -20,6 +20,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `pnpm test:fuzz` | `tests/server/functions-fuzz.test.ts` (G39, decision 0401): every server function's handler, run with inputs made from its Zod schema plus hostile values, must answer a result or a refusal (never INTERNAL, TIMEOUT, a bare error or a polluted prototype). Not in `pnpm test`. The seed is fixed on CI, random locally and printed in the title: replay with `FUZZ_SEED=<seed>`; `FUZZ_RUNS` sets the inputs per function | PGlite, the network down |
 | `pnpm test:postgres` | `tests/server/` once more on real Postgres 17 (G34, decision 0402): Testcontainers starts it in Docker, every migration runs from zero on a template, each test database is a copy. Not in `pnpm test` | Docker running (`pnpm gates --only=G34` starts Docker Desktop and stops it after) |
 | `pnpm test:visual` | `e2e/visual/`: the first screen of a few pages against stored images | The e2e harness; images per platform |
+| `pnpm test:browsers` | `e2e/flows/` once more in Firefox and WebKit (G40, decision 0407): the `flows-firefox` and `flows-webkit` projects, which exist only when `BROWSERS` is set. On Linux (CI) Playwright's own browsers; elsewhere Playwright's Docker image (`run-server`, the version pinned by digest) with `exposeNetwork: <loopback>`, since WebKit on Windows crashes and its Tab skips links. The passkey flow and Chaal's Lichess round trip stay out of WebKit (`skipLichessWayBackInWebKit`); the browser review stays Chrome's | The e2e harness; Docker off Linux |
 
 | Folder | For |
 | --- | --- |
@@ -74,7 +75,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | G37 | Code security scan | `pnpm test:semgrep` (Semgrep) | PR |
 | G38 | Dependency vulnerabilities | osv-scanner over `pnpm-lock.yaml` | PR |
 | G39 | Fuzzing every server function | `pnpm test:fuzz` (fast-check from Zod schemas) | PR |
-| G40 | Firefox and WebKit flows | Playwright projects | nightly |
+| G40 | Firefox and WebKit flows | `pnpm test:browsers` | nightly |
 | G41 | Network faults (offline, slow, outside services down) | Playwright | PR |
 | G42 | Docker image smoke | `docker run` + `/api/health` | PR (docker.yml, before push to the registry) |
 | G43 | Linux visual snapshots | Playwright container | PR |
@@ -306,6 +307,7 @@ The standard ([conventions.md](conventions.md), "The standard"; decision 0297) i
 
 Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don't reintroduce them.
 
+- **Firefox and WebKit flows (G40, 0407).** A flow presses the app's `Mod` with `pressMod(page, key)` (Desktop Safari's user agent says Mac: Meta), and Tab with `pressTo` (headless Firefox wraps from the page's end to where the focus was, so it goes on with Shift+Tab). Wait for the page, not only its URL, before the next `goto`: Firefox aborts it otherwise. The guard drops what a page logs while it is being left, in those two browsers only; a browser's own notes are `BROWSER_NOTES` in `e2e/support/fixtures.ts`, each with its reason. A flow that writes on the shared database picks its own words: Firefox's and WebKit's runs share it.
 - **Radix menus in tests:** they open on pointer events. Use real clicks (Testing Library `userEvent`, puppeteer `page.click`), not `element.click()`.
 - **A developer's .env changed test results:** Vitest loads `.env`, and a PostHog key there failed the "without a key" tests locally (CI has no `.env`). `tests/setup/env.ts` sets the required values and removes the optional services' keys (PostHog, Sentry); a test that needs one uses `vi.stubEnv`. Since 0364 every outside service's key is off there (Resend, Google, Turnstile, Cloudinary, the breached-password check, the cron secret, the admin's seed): with Resend's, a Kharcha test sent real email through the developer's account. A new optional service adds its keys to `OFF`.
 - **Server functions run only inside the Start runtime.** Keep them as thin wrappers and test the plain functions in `src/server/**` they call.

@@ -25,7 +25,7 @@
 import type { Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
 import { authFetch, expect, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
-import { activate, goTo, pressTo } from "../support/keyboard.ts";
+import { activate, goTo, pressMod, pressTo } from "../support/keyboard.ts";
 import { totp } from "../support/totp.ts";
 import { createVerifiedUser, linkIn, uniqueEmail } from "../support/users.ts";
 
@@ -39,6 +39,9 @@ async function signInAs(page: Page, email: string) {
 	await page.getByRole("textbox", { name: "Password" }).fill(E2E.password);
 	await page.getByRole("button", { name: "Log in" }).click();
 	await expect(page).toHaveURL(/\/app\/taskline\/home$/);
+	// The URL changes as the navigation starts; the page, once its code and data are in. A test's next
+	// page.goto before then aborts that code, which Firefox reports as an error (G40).
+	await expect(page.getByTestId("taskline-home")).toBeVisible();
 }
 
 /** A board column's tasks, by the column's heading, in the order shown. */
@@ -137,7 +140,7 @@ test.describe("Taskline", () => {
 		await expect(page.getByTestId("nav-starred")).toHaveCount(0);
 
 		// The palette finds a project by its key.
-		await page.keyboard.press("Control+k");
+		await pressMod(page, "k");
 		await page.getByTestId("command-input").fill("APP");
 		await page.keyboard.press("Enter");
 		await expect(page.getByRole("heading", { level: 1, name: "Mobile app" })).toBeVisible();

@@ -24,7 +24,20 @@
 import type { Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
 import { expect, hydrated, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
+import { pressMod } from "../support/keyboard.ts";
 import { reviewPage } from "../support/review.ts";
+
+/**
+ * Skips the rest of a flow in WebKit before it approves on the fake Lichess (G40, decision 0407). The
+ * way back, from another site into a page with an opener policy, fails an assertion in Playwright's
+ * WebKit driver (`_WKPage._onTargetCreated`) that takes every browser of the run down; Chrome and
+ * Firefox still take it.
+ */
+const skipLichessWayBackInWebKit = () =>
+	test.skip(
+		test.info().project.name === "flows-webkit",
+		"Playwright's WebKit driver fails on the way back from Lichess",
+	);
 
 const harness = (path: string, method: string, body?: unknown) =>
 	fetch(`${E2E.harnessURL}${path}`, {
@@ -74,6 +87,7 @@ test.describe("Chaal's lab as the admin", () => {
 		await page.getByRole("link", { name: "Connect Lichess" }).click();
 		await expect(page.getByRole("heading", { name: "Authorize chaal-e2e" })).toBeVisible();
 		await expect(page.locator("#scopes")).toContainText("board:play challenge:read challenge:write");
+		skipLichessWayBackInWebKit();
 		await page.getByRole("button", { name: decision }).click();
 		// Back on the lab: wait until it's hydrated (no requests in flight), so its buttons are live.
 		await page.waitForURL(/\/admin\/chaal\/lab\?lichess=/);
@@ -180,7 +194,7 @@ test.describe("Chaal's pages for a visitor (Task 73)", () => {
 	test("the frame: the palette (Ctrl K) goes to a page, and ? lists the shortcuts", async ({ page }) => {
 		await page.goto("/app/chaal", { waitUntil: "networkidle" });
 		await expect(page.getByTestId("chaal-home")).toBeVisible();
-		await page.keyboard.press("Control+k");
+		await pressMod(page, "k");
 		await page.getByTestId("command-input").fill("About");
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/app\/chaal\/about$/);
@@ -219,6 +233,7 @@ test.describe("Chaal's pages for a visitor (Task 73)", () => {
 		await page.getByTestId("chaal-settings-connect").click();
 		await expect(page.getByRole("heading", { name: "Authorize chaal-e2e" })).toBeVisible();
 		// After connecting, the frame's event stream keeps a request open: networkidle never comes.
+		skipLichessWayBackInWebKit();
 		const opened = eventStreamOpened(page);
 		await page.getByRole("button", { name: "Approve" }).click();
 		await page.waitForURL(/\/app\/chaal\/settings\?lichess=connected$/);
@@ -526,6 +541,7 @@ test.describe("Chaal's online play (Task 77)", () => {
 		await harness("/e2e/chaal-connections", "DELETE");
 		await page.goto("/app/chaal/play", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-online-connect-button").click();
+		skipLichessWayBackInWebKit();
 		await page.getByRole("button", { name: "Approve" }).click();
 		const opened = eventStreamOpened(page);
 		await page.waitForURL(/\/app\/chaal\/play\?lichess=connected$/);
@@ -680,6 +696,7 @@ test.describe("Chaal's online play II (Task 78)", () => {
 		await harness("/e2e/chaal-connections", "DELETE");
 		await page.goto("/app/chaal/play", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-online-connect-button").click();
+		skipLichessWayBackInWebKit();
 		await page.getByRole("button", { name: "Approve" }).click();
 		const opened = eventStreamOpened(page);
 		await page.waitForURL(/\/app\/chaal\/play\?lichess=connected$/);
@@ -796,6 +813,7 @@ test.describe("Chaal's admin (Task 79)", () => {
 	const connectFromLab = async (page: Page) => {
 		await page.goto("/admin/chaal/lab", { waitUntil: "networkidle" });
 		await page.getByRole("link", { name: "Connect Lichess" }).click();
+		skipLichessWayBackInWebKit();
 		await page.getByRole("button", { name: "Approve" }).click();
 		await page.waitForURL(/\/admin\/chaal\/lab\?lichess=/);
 		await page.waitForLoadState("networkidle");
@@ -1017,6 +1035,7 @@ test.describe("Chaal's puzzles connected to Lichess (Task 80)", () => {
 		await harness("/e2e/chaal-connections", "DELETE");
 		await page.goto("/app/chaal/puzzles?mode=train", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-puzzle-connect").click();
+		skipLichessWayBackInWebKit();
 		await page.getByRole("button", { name: "Approve" }).click();
 		const opened = eventStreamOpened(page);
 		await page.waitForURL(/\/app\/chaal\/puzzles\?mode=train&lichess=connected$/);
@@ -1100,7 +1119,7 @@ test.describe("Chaal's players and games for a visitor (Task 81)", () => {
 
 	test("the palette finds a player by name", async ({ page }) => {
 		await page.goto("/app/chaal", { waitUntil: "networkidle" });
-		await page.keyboard.press("Control+k");
+		await pressMod(page, "k");
 		// One fill: the search waits for a pause, so only the recorded term is asked for.
 		await page.getByTestId("command-input").fill("nihalsarin200");
 		await page.getByRole("option", { name: new RegExp(`(^|\\s)${RECORDED_PLAYER}$`, "i") }).click();
@@ -1149,6 +1168,7 @@ test.describe("Chaal's players connected to Lichess (Task 81)", () => {
 		await harness("/e2e/chaal-connections", "DELETE");
 		await page.goto("/app/chaal/settings", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-settings-connect").click();
+		skipLichessWayBackInWebKit();
 		const opened = eventStreamOpened(page);
 		await page.getByRole("button", { name: "Approve" }).click();
 		await page.waitForURL(/\/app\/chaal\/settings\?lichess=connected$/);
@@ -1395,6 +1415,11 @@ test.describe("Chaal's community connected to Lichess (Task 83)", () => {
 	// Not the review's viewer: Lichess allows one event stream per token (Task 77).
 	test.use(signedIn("member"));
 	test.describe.configure({ mode: "serial" });
+	// The first flow connects for the ones after it, and WebKit can't take Lichess's way back.
+	test.skip(
+		({ browserName }) => browserName === "webkit",
+		"Playwright's WebKit driver fails on the way back from Lichess",
+	);
 
 	test.beforeAll(async () => {
 		await harness("/e2e/lichess", "DELETE");
@@ -1408,6 +1433,7 @@ test.describe("Chaal's community connected to Lichess (Task 83)", () => {
 	test("joins an arena being played with pair-me-ASAP, is in it, and pauses", async ({ page }) => {
 		await page.goto("/app/chaal/settings", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-settings-connect").click();
+		skipLichessWayBackInWebKit();
 		const opened = eventStreamOpened(page);
 		await page.getByRole("button", { name: "Approve" }).click();
 		await page.waitForURL(/\/app\/chaal\/settings\?lichess=connected$/);
@@ -1543,13 +1569,19 @@ test.describe("Chaal by keyboard only (Task 85)", () => {
 		await harness.resetRateLimits();
 	});
 
-	/** Presses Tab until `target` has focus: proof it can be reached without a mouse. */
+	/**
+	 * Presses Tab until `target` has focus, then Shift+Tab back if it wasn't ahead: proof it can be
+	 * reached without a mouse. Back too, as a keyboard user would: headless Firefox (G40) wraps from the
+	 * page's end to where the focus was, not to its top, so Tab alone never comes round to a control above.
+	 */
 	const tabTo = async (page: Page, target: ReturnType<Page["locator"]>, limit = 80) => {
-		for (let presses = 0; presses < limit; presses += 1) {
-			if (await target.evaluate((element) => element === document.activeElement)) return;
-			await page.keyboard.press("Tab");
+		for (const key of ["Tab", "Shift+Tab"]) {
+			for (let presses = 0; presses < limit; presses += 1) {
+				if (await target.evaluate((element) => element === document.activeElement)) return;
+				await page.keyboard.press(key);
+			}
 		}
-		throw new Error(`not reached with ${limit} presses of Tab`);
+		throw new Error(`not reached with ${limit} presses of Tab, then of Shift+Tab`);
 	};
 
 	/** Moves the grid's cursor to a square with the arrows, then presses Enter there. */

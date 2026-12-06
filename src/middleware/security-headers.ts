@@ -1,7 +1,14 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { adsConfigured } from "@/lib/ads/monetag"; // @marquee
 import { clientEnv } from "@/lib/env/client";
-import { buildCsp, buildTrustedTypesReportOnly, CSP_REPORT_PATH, originOf, reportingEndpoints } from "@/lib/http/csp";
+import {
+	buildCsp,
+	buildTrustedTypesReportOnly,
+	CSP_REPORT_PATH,
+	originOf,
+	reportingEndpoints,
+	upgradesInsecureRequests,
+} from "@/lib/http/csp";
 import { analyticsAssetsHostOf, analyticsHost, analyticsKey } from "@/lib/observability/analytics";
 
 /** Sentry ingest and PostHog hosts (events and remote config), only when those services are configured. */
@@ -190,7 +197,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 				frameOrigins,
 				embedOrigins: section.embed,
 				workerOrigins: section.worker,
-				upgradeInsecureRequests: true,
+				upgradeInsecureRequests: upgradesInsecureRequests(request.url),
 				reportUrl,
 				trustedTypes: section.trustedTypes === "enforce",
 			}),

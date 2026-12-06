@@ -3,6 +3,13 @@ import { E2E } from "./e2e/harness/config.ts";
 import { workersFor } from "./scripts/lib/workers.ts";
 
 /**
+ * Chrome, as every project but G40's runs it: the installed Chrome, as in the Storybook tests (no
+ * browser download: GitHub's runners ship it). Per project, not in the shared `use`: Playwright's
+ * merge skips `undefined`, so a Firefox project couldn't take `channel` back.
+ */
+const chrome = { ...devices["Desktop Chrome"], channel: "chrome" };
+
+/**
  * The e2e suite (`pnpm test:e2e`): flows and the browser review, against a
  * production build started by e2e/harness/server.ts. See docs/guides/testing.md.
  */
@@ -31,9 +38,6 @@ export default defineConfig({
 	timeout: 60_000,
 	expect: { timeout: 10_000 },
 	use: {
-		...devices["Desktop Chrome"],
-		// The installed Chrome, as in the Storybook tests: no browser download (GitHub's runners ship it).
-		channel: "chrome",
 		baseURL: E2E.baseURL,
 		locale: "en-US",
 		timezoneId: "Asia/Kathmandu",
@@ -44,13 +48,22 @@ export default defineConfig({
 	// in UI mode, where a setup project only runs when it's ticked. UI mode starts with the first project.
 	projects: [
 		// Flows run their tests in order within a file (they share rate limits and data).
-		{ name: "flows", testMatch: /flows\/.*\.spec\.ts/ },
-		{ name: "review", testMatch: /review\.spec\.ts/, fullyParallel: true },
+		{ name: "flows", testMatch: /flows\/.*\.spec\.ts/, use: chrome },
+		{ name: "review", testMatch: /review\.spec\.ts/, fullyParallel: true, use: chrome },
+		// The flows in Firefox and WebKit (G40), only when `pnpm test:browsers` asks (decision 0407).
+		...(process.env.BROWSERS
+			? [
+					{ name: "flows-firefox", testMatch: /flows\/.*\.spec\.ts/, use: devices["Desktop Firefox"] },
+					{ name: "flows-webkit", testMatch: /flows\/.*\.spec\.ts/, use: devices["Desktop Safari"] },
+				]
+			: []),
 		// The visual snapshots, only when `pnpm test:visual` asks (decision 0352).
-		...(process.env.VISUAL ? [{ name: "visual", testMatch: /visual\/.*\.spec\.ts/, retries: 0 }] : []),
+		...(process.env.VISUAL ? [{ name: "visual", testMatch: /visual\/.*\.spec\.ts/, retries: 0, use: chrome }] : []),
 		// portfolio:start
 		// The portfolio's screenshots of the products, only when `pnpm portfolio:screens` asks (decision 0342).
-		...(process.env.PORTFOLIO_SCREENS ? [{ name: "screens", testMatch: /screens\/.*\.spec\.ts/, retries: 0 }] : []),
+		...(process.env.PORTFOLIO_SCREENS
+			? [{ name: "screens", testMatch: /screens\/.*\.spec\.ts/, retries: 0, use: chrome }]
+			: []),
 		// portfolio:end
 	],
 	webServer: {

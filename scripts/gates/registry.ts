@@ -384,8 +384,9 @@ export const GATES: Gate[] = [
 		title: "Firefox and WebKit flows",
 		stage: "served",
 		narrowed: false,
-		needs: ["harness"],
-		how: { notBuilt: 9 },
+		// Off Linux the browsers run in Playwright's Docker image (scripts/test-browsers.ts, decision 0407).
+		needs: process.platform === "linux" ? ["harness"] : ["harness", "docker"],
+		how: always(...pnpm("test:browsers")),
 	},
 	{
 		id: "G41",

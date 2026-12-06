@@ -50,7 +50,6 @@ export function ChaalStudiesPage() {
 
 function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 	const navigate = useNavigate();
-	const [address, setAddress] = useState("");
 	const [wrong, setWrong] = useState(false);
 	const [wrongName, setWrongName] = useState(false);
 	const findBy = (event: FormEvent<HTMLFormElement>) => {
@@ -63,7 +62,9 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 	};
 	const open = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		const study = studyAddress(address);
+		// Read from the form, as Find does: an address typed before the page hydrated is in the field, not
+		// in state (a controlled field lost it to hydration, decision 0407).
+		const study = studyAddress(String(new FormData(event.currentTarget).get("address") ?? ""));
 		if (!study) {
 			setWrong(true);
 			return;
@@ -139,11 +140,8 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 					<div className="flex items-center gap-2">
 						<Input
 							id="chaal-studies-open"
-							value={address}
-							onChange={(event) => {
-								setAddress(event.target.value);
-								setWrong(false);
-							}}
+							name="address"
+							onChange={() => setWrong(false)}
 							maxLength={200}
 							placeholder={m.chaal_studies_open_placeholder()}
 							aria-invalid={wrong || undefined}

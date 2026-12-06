@@ -88,7 +88,10 @@ test("download your data as JSON", async ({ page, harness }) => {
 	await page.getByTestId("account-export").click();
 	const file = await download;
 	expect(file.suggestedFilename()).toMatch(/^account-\d{4}-\d{2}-\d{2}\.json$/);
-	const data = JSON.parse(await readFile(await file.path(), "utf8"));
+	// saveAs, not path(): with the browsers in a container (G40) the file is on the other machine.
+	const saved = test.info().outputPath(file.suggestedFilename());
+	await file.saveAs(saved);
+	const data = JSON.parse(await readFile(saved, "utf8"));
 	expect(data.profile.email).toBe(user.email);
 	expect(data.signInMethods).toEqual([expect.objectContaining({ providerId: "credential" })]);
 	expect(JSON.stringify(data)).not.toMatch(/"password"|"token"|"secret"/);
@@ -120,7 +123,9 @@ test("delete the account through the emailed link", async ({ page, context, harn
 	await expect(page.getByText("Incorrect email or password.")).toBeVisible();
 });
 
-test("add a passkey, sign in with it, then remove it", async ({ page, context, harness, guard }) => {
+test("add a passkey, sign in with it, then remove it", async ({ page, context, harness, guard, browserName }) => {
+	// Playwright's virtual authenticator is Chromium's (CDP): Firefox and WebKit (G40) have none.
+	test.skip(browserName !== "chromium", "no virtual authenticator outside Chromium");
 	// Signing in with the removed passkey is refused with a 401.
 	guard.allow(RESOURCE_STATUS(401));
 	// Chromium's virtual authenticator stands in for the device: a resident key with its unlock, always approved.

@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
+import { leaveRovingGroup } from "@/lib/roving-focus";
 import { cn } from "@/lib/utils";
 
 function Tabs({ className, orientation = "horizontal", ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
@@ -33,6 +34,7 @@ const tabsListVariants = cva(
 function TabsList({
 	className,
 	variant = "default",
+	onKeyDown,
 	...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>) {
 	return (
@@ -40,6 +42,7 @@ function TabsList({
 			data-slot="tabs-list"
 			data-variant={variant}
 			className={cn(tabsListVariants({ variant }), className)}
+			onKeyDown={leaveRovingGroup(onKeyDown)}
 			{...props}
 		/>
 	);

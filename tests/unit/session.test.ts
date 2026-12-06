@@ -29,6 +29,18 @@ describe("forgetUnusedReads", () => {
 		expect(client.getQueryCache().find({ queryKey: ["auth", "session"] })).toBeDefined();
 		stop();
 	});
+
+	it("keeps a read still on its way, which a suspended page waits on (decision 0407)", async () => {
+		const client = new QueryClient();
+		let answer: (rows: string[]) => void = () => {};
+		const read = client.query({
+			queryKey: ["users", "list", { page: 2 }],
+			queryFn: () => new Promise<string[]>((resolve) => (answer = resolve)),
+		});
+		forgetUnusedReads(client);
+		answer(["the new page's row"]);
+		await expect(read).resolves.toEqual(["the new page's row"]);
+	});
 });
 
 describe("landingAfterSignIn", () => {

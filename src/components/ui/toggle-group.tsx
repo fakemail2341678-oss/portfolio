@@ -2,6 +2,7 @@ import type { VariantProps } from "class-variance-authority";
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import * as React from "react";
 import { toggleVariants } from "@/components/ui/toggle";
+import { leaveRovingGroup } from "@/lib/roving-focus";
 import { cn } from "@/lib/utils";
 
 const ToggleGroupContext = React.createContext<
@@ -20,6 +21,7 @@ function ToggleGroup({
 	size,
 	spacing = 0,
 	children,
+	onKeyDown,
 	...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
 	VariantProps<typeof toggleVariants> & {
@@ -36,6 +38,7 @@ function ToggleGroup({
 				"group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md data-[spacing=default]:data-[variant=outline]:shadow-xs",
 				className,
 			)}
+			onKeyDown={leaveRovingGroup(onKeyDown)}
 			{...props}
 		>
 			<ToggleGroupContext.Provider value={{ variant, size, spacing }}>{children}</ToggleGroupContext.Provider>

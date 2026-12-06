@@ -8,7 +8,7 @@ import type { Browser, Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
 import { fixtureTitlePath, marqueeFixturePath, popularFixture } from "../harness/tmdb.ts";
 import { expect, type Harness, hydrated, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
-import { goTo, pressTo } from "../support/keyboard.ts";
+import { goTo, pressMod, pressTo } from "../support/keyboard.ts";
 
 test.describe("Marquee's placeholder player", () => {
 	for (const server of [1, 2, 3, 4]) {
@@ -183,7 +183,7 @@ test.describe("Marquee's search", () => {
 	test("the overlay opens with Ctrl K, lists hits, and Enter opens every result", async ({ page }) => {
 		await page.goto("/app/marquee", { waitUntil: "networkidle" });
 		await hydrated(page);
-		await page.keyboard.press("Control+k");
+		await pressMod(page, "k");
 		const overlay = page.getByTestId("marquee-search-overlay");
 		// The overlay's code loads on first use.
 		await expect(overlay).toBeVisible({ timeout: 20_000 });
@@ -212,7 +212,7 @@ test.describe("Marquee's search", () => {
 		await first.click();
 		await expect(page).toHaveURL(/\/app\/marquee\/(movie|series)\/\d+/);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-		await page.keyboard.press("Control+k");
+		await pressMod(page, "k");
 		await expect(page.getByTestId("marquee-recently-viewed")).toContainText(name);
 	});
 
@@ -541,15 +541,19 @@ test.describe("Marquee's watch page", () => {
 		await expect(shield).toBeHidden();
 	});
 
-	test("the uBlock Origin Lite button opens Chrome's store in a new tab, and Don't show again sticks", async ({
+	test("the uBlock Origin Lite button opens the browser's store in a new tab, and Don't show again sticks", async ({
 		page,
+		browserName,
 	}) => {
 		await page.goto(marqueeFixturePath("watch-movie"));
 		const install = page.getByTestId("blocker-install");
-		await expect(install).toHaveAttribute(
-			"href",
-			/^https:\/\/chromewebstore\.google\.com\/detail\/ublock-origin-lite\//,
-		);
+		// Each browser its own store; the WebKit flows (G40) have Desktop Safari's user agent: the App Store.
+		const store = {
+			chromium: /^https:\/\/chromewebstore\.google\.com\/detail\/ublock-origin-lite\//,
+			firefox: /^https:\/\/addons\.mozilla\.org\/firefox\/addon\/ublock-origin-lite\//,
+			webkit: /^https:\/\/apps\.apple\.com\/app\/ublock-origin-lite\//,
+		}[browserName];
+		await expect(install).toHaveAttribute("href", store);
 		await expect(install).toHaveAttribute("target", "_blank");
 		await expect(install).toHaveAttribute("rel", "noopener");
 		await page.getByTestId("blocker-dismiss").click();

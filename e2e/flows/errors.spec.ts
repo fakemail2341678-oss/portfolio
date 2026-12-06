@@ -19,7 +19,10 @@ test("a navigation that fails with no network shows the offline page, and Try ag
 	page,
 	guard,
 }) => {
-	guard.allow(/Failed to fetch|ERR_INTERNET_DISCONNECTED|net::/);
+	// Each browser's words for a request that can't load offline: Chrome's, Firefox's, WebKit's.
+	guard.allow(
+		/Failed to fetch|ERR_INTERNET_DISCONNECTED|net::|NetworkError when attempting to fetch|Load failed|WebKit encountered an internal error/,
+	);
 	await page.goto("/dev/examples/errors", { waitUntil: "networkidle" });
 	// Hydrated first: before it, the click is a full page load, which offline is Chrome's own error page.
 	await hydrated(page);

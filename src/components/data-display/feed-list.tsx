@@ -58,6 +58,15 @@ export function FeedList<T>({
 		const list = listRef.current;
 		if (list) setTop(list.getBoundingClientRect().top + window.scrollY);
 	});
+	// The reader may scroll while the page hydrates (a slow phone; WebKit, decision 0407). The hydrating
+	// render read the window from the top, and the virtualizer, mounting, scrolled back there. Before its
+	// own layout effect (declared below, so it runs after this one), it starts from where the reader is.
+	const mounted = useRef(false);
+	useLayoutEffect(() => {
+		if (mounted.current) return;
+		mounted.current = true;
+		virtualizer.scrollOffset = window.scrollY;
+	});
 	const virtualizer = useWindowVirtualizer({
 		count: items.length,
 		estimateSize: () => estimateSize,

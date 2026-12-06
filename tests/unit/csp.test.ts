@@ -6,6 +6,7 @@ import {
 	originOf,
 	reportingEndpoints,
 	STATIC_SECURITY_HEADERS,
+	upgradesInsecureRequests,
 } from "@/lib/http/csp";
 import { TRUSTED_TYPES_POLICIES } from "@/lib/trusted-types";
 
@@ -88,6 +89,19 @@ describe("buildCsp", () => {
 	it("upgrades insecure requests only when asked (production)", () => {
 		expect(buildCsp({ nonce: "n" })).not.toContain("upgrade-insecure-requests");
 		expect(buildCsp({ nonce: "n", upgradeInsecureRequests: true })).toMatch(/; upgrade-insecure-requests$/);
+	});
+});
+
+describe("upgradesInsecureRequests", () => {
+	it("upgrades on a real host, whatever the scheme a proxy hands on (decision 0407)", () => {
+		expect(upgradesInsecureRequests("https://app.example/")).toBe(true);
+		expect(upgradesInsecureRequests("http://app.example/notes")).toBe(true);
+	});
+
+	it("leaves a loopback host alone: WebKit would ask https://localhost for every asset", () => {
+		for (const url of ["http://localhost:3100/", "http://127.0.0.1:3000/apps", "http://[::1]:3000/"]) {
+			expect(upgradesInsecureRequests(url)).toBe(false);
+		}
 	});
 });
 

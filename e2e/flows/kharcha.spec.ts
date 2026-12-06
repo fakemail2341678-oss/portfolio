@@ -9,6 +9,7 @@
 import type { Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
 import { expect, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
+import { pressMod, pressTo } from "../support/keyboard.ts";
 
 /** Opens a page and waits until it's hydrated (no requests in flight). */
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
@@ -229,6 +230,8 @@ test.describe("Kharcha", () => {
 			await page.getByTestId("user-menu").first().click();
 			await page.getByTestId("sign-out").click();
 			await expect(page).toHaveURL(/\/app\/kharcha$/);
+			// The landing, not only its address: a goto before it is in aborted it (Firefox, G40).
+			await expect(page.getByTestId("kharcha-try")).toBeVisible();
 		};
 
 		await signIn(E2E.users.kharcha.email);
@@ -239,21 +242,24 @@ test.describe("Kharcha", () => {
 		await text.pressSequentially("@Bik");
 		await expect(page.getByTestId("kharcha-mention-options")).toBeVisible();
 		await page.keyboard.press("Tab");
-		await text.pressSequentially("can you book the boat for six?");
-		await page.keyboard.press("ControlOrMeta+Enter");
-		const comment = page.getByTestId("kharcha-comment").filter({ hasText: "book the boat for six" });
+		// Its own words each time: Firefox's and WebKit's flows (G40) post it on one database.
+		const ask = `book the boat for six, ${Date.now()}`;
+		await text.pressSequentially(`can you ${ask}?`);
+		await pressMod(page, "Enter");
+		const comment = page.getByTestId("kharcha-comment").filter({ hasText: ask });
 		await expect(comment).toBeVisible();
 		await expect(comment.locator("mark")).toHaveText(/^@Bikash/);
 		await signOut();
 
 		await signIn("bikash@kharcha.example.com");
 		await expect(page.getByTestId("kharcha-bell-rail").or(page.getByTestId("kharcha-bell-bar")).first()).toBeVisible();
-		const update = page.getByTestId("kharcha-update").filter({ hasText: "Asha Gurung mentioned you" });
+		// The newest: an earlier run's mention is there too, read.
+		const update = page.getByTestId("kharcha-update").filter({ hasText: "Asha Gurung mentioned you" }).first();
 		await expect(update).toBeVisible();
 		await expect(update).toHaveAttribute("data-unread", "true");
 		await update.click();
 		await expect(page).toHaveURL(new RegExp(`/app/kharcha/g/${groupId}`));
-		await expect(page.getByTestId("kharcha-comment").filter({ hasText: "book the boat for six" })).toBeVisible();
+		await expect(page.getByTestId("kharcha-comment").filter({ hasText: ask })).toBeVisible();
 		await signOut();
 	});
 
@@ -371,7 +377,7 @@ test.describe("Kharcha", () => {
 		await expect(page.getByTestId("kharcha-onboarding")).toHaveCount(0);
 		await expect(page.getByTestId("kharcha-home-recent")).toContainText("Pokhara trip");
 
-		await page.keyboard.press("ControlOrMeta+k");
+		await pressMod(page, "k");
 		await expect(page.getByTestId("command-input")).toBeFocused();
 		await page.keyboard.press("Escape");
 
@@ -398,7 +404,10 @@ test.describe("Kharcha", () => {
 		await page.getByRole("textbox", { name: "Password" }).fill(E2E.password);
 		await page.getByRole("button", { name: "Log in" }).click();
 		await expect(page).toHaveURL(/\/app\/kharcha\/home$/);
-		await page.getByTestId("kharcha-onboarding").getByRole("button", { name: "Skip" }).click();
+		// Once per account: Firefox's and WebKit's flows (G40) sign this one in on one database.
+		await page.waitForLoadState("networkidle");
+		const onboarding = page.getByTestId("kharcha-onboarding");
+		if (await onboarding.isVisible()) await onboarding.getByRole("button", { name: "Skip" }).click();
 
 		await open(page, "/app/kharcha/spend?q=date%3A2026-03");
 		const rows = page.getByTestId("kharcha-spend-row");
@@ -460,16 +469,6 @@ test.describe("Kharcha by keyboard only (Task 97)", () => {
 	});
 
 	type Target = ReturnType<Page["locator"]>;
-	const focused = (target: Target) => target.evaluate((element) => element === document.activeElement);
-
-	/** Presses `key` (Tab, or an arrow in a menu) until `target` has focus: proof it can be reached without a mouse. */
-	const pressTo = async (page: Page, target: Target, key = "Tab", limit = 80) => {
-		for (let presses = 0; presses < limit; presses += 1) {
-			if (await focused(target)) return;
-			await page.keyboard.press(key);
-		}
-		throw new Error(`not reached with ${limit} presses of ${key}`);
-	};
 
 	/** Tabs to a field, then types into it. */
 	const typeInto = async (page: Page, field: Target, text: string) => {
@@ -545,7 +544,7 @@ test.describe("Kharcha by keyboard only (Task 97)", () => {
 		await page.keyboard.press("=");
 		await expect(amounts.nth(2)).toHaveValue("500");
 		await expect(editor.getByTestId("kharcha-split-status")).toHaveAttribute("data-ok", "true");
-		await page.keyboard.press("Control+Enter");
+		await pressMod(page, "Enter");
 		await expect(editor).toBeHidden();
 		await expect(dialog.getByTestId("kharcha-split-open")).toBeFocused();
 		await expect(dialog.getByTestId("kharcha-split-summary")).toHaveAttribute("data-ok", "true");

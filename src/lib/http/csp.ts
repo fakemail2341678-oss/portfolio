@@ -40,7 +40,7 @@ export type CspOptions = {
 	 * (Chaal's engine, `'self'`). A worker runs under its own response's CSP (decision 0257).
 	 */
 	workerOrigins?: ReadonlyArray<string>;
-	/** Adds upgrade-insecure-requests (production only; it would break http://localhost). */
+	/** Adds upgrade-insecure-requests (`upgradesInsecureRequests`: not on a loopback host). */
 	upgradeInsecureRequests?: boolean;
 	/**
 	 * Where violations are reported: report-to (Reporting API, with the
@@ -73,6 +73,16 @@ export const originOf = (url: string | undefined): string | null => {
 		return null;
 	}
 };
+
+/**
+ * Whether a page asked for at `requestUrl` should upgrade insecure requests: everywhere but a
+ * loopback host. Safari's WebKit upgrades `http://localhost` too (Chrome and Firefox don't), so a
+ * production build tried on localhost (the e2e harness, a container run locally) loaded its
+ * stylesheet and scripts from `https://localhost` and failed (decision 0407). The request's
+ * host, not its scheme: behind a proxy that ends TLS the request reads as http.
+ */
+export const upgradesInsecureRequests = (requestUrl: string): boolean =>
+	!["localhost", "127.0.0.1", "[::1]"].includes(new URL(requestUrl).hostname);
 
 /** The Content Security Policy header for a page. */
 export function buildCsp({

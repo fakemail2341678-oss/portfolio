@@ -23,6 +23,12 @@ export function VideoDialog({ video, title, children }: { video: TitleVideo; tit
 			<DialogContent
 				className="w-[min(100%-2rem,calc((100dvh-8rem)*16/9))] max-w-none gap-3 rounded-none border-0 bg-pd-mask p-0 pt-12 text-pd-ink sm:max-w-none"
 				data-testid="video-dialog"
+				// The close button, not the first focusable (the frame): with the focus in YouTube's
+				// document, Escape went to YouTube and the dialog stayed (decision 0407). Tab reaches the player.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+					(event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-slot=dialog-close]")?.focus();
+				}}
 			>
 				<div className="px-4">
 					<DialogTitle className="truncate font-medium text-sm">{video.name || videoLabel(video.type)}</DialogTitle>

@@ -53,7 +53,7 @@ Local: every gate runs on "run the gates" (`pnpm gates --full`). CI: "PR" runs o
 | G37 | Code security scan | Semgrep | PR |
 | G38 | Dependency vulnerabilities | osv-scanner | PR |
 | G39 | Fuzzing every server function | fast-check from Zod schemas | PR |
-| G40 | Firefox and WebKit flows | Playwright projects | nightly |
+| G40 | Firefox and WebKit flows | `pnpm test:browsers` | nightly |
 | G41 | Network faults (offline, slow, outside services down) | Playwright | PR |
 | G42 | Docker image smoke | `docker run` + `/api/health` | PR (docker.yml, before push to the registry) |
 | G43 | Linux visual snapshots | Playwright container | PR |
@@ -73,7 +73,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 6 | G35 k6 load, soak, spike | high | context7 | done |
 | 7 | G36 ZAP baseline | medium | none | done |
 | 8 | G37 Semgrep and G38 osv-scanner | medium | none | done |
-| 9 | G40 Firefox and WebKit | high | none | todo |
+| 9 | G40 Firefox and WebKit | high | none | done |
 | 10 | G41 Network faults | high | none | todo |
 | 11 | G42 Docker image smoke | medium | none | todo |
 | 12 | G43 Linux visual snapshots | medium | none | todo |
@@ -167,9 +167,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checks at the end:** typecheck, check, knip, standard, the decisions test; G37 and G38 through the runner.
 - **Not run yet:** CI (both are "PR"; Task 15 wires them), the full gates.
 
-## Task 9: Firefox and WebKit (G40)
+## Task 9: Firefox and WebKit (G40) (done)
 
 - Playwright `flows-firefox` and `flows-webkit` projects. Fix what breaks in the app, not the tests.
+- **Done:** `pnpm test:browsers` (`scripts/test-browsers.ts`, G40) adds the two projects (`BROWSERS`) and runs the flows in Playwright's own Firefox and WebKit on Linux, in its Docker image (`run-server`, pinned by digest) elsewhere. Decision 0407; testing.md and learn.md follow.
+- **Before/after:** G40 "not built" → about 1,130 flow runs over both browsers in 24 foreground shards, green after the fixes below (each failing shard run again); left out of WebKit: the passkey flow and Chaal's Lichess round trips (a Playwright WebKit driver assertion that ends the whole run).
+- **Found and fixed in the app:** WebKit lost every stylesheet and script on localhost (the CSP's upgrade-insecure-requests); `<FeedList>` jumped to the top when the reader scrolled before hydration; Shift+Tab was a trap in the kit's tabs, radio and toggle groups in Firefox (`leaveRovingGroup`); signing out cancelled the next page's read (`forgetUnusedReads`, React's CancelledError); Escape didn't close Marquee's trailer (focus in the YouTube frame); Chaal's study address typed before hydration was erased.
+- **Checks at the end:** typecheck, check, knip, standard; the new and changed unit tests (roving focus, session, CSP), the decisions and learn tests; the changed flows in Chrome (`flows`).
+- **Not run yet:** CI (G40 is "nightly"; Task 15 wires it, on Linux without Docker), one unsharded `pnpm gates --only=G40`, the full gates.
 
 ## Task 10: network faults (G41)
 
