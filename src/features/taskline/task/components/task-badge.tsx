@@ -8,14 +8,21 @@ import { PRIORITY_ICONS, PRIORITY_LABELS, PRIORITY_TONES, TYPE_ICONS, TYPE_LABEL
 import { tasklineColor } from "../../lib/colors";
 import type { TasklineLabel, TasklineMember, TasklineStatus, TaskPriority, TaskType } from "../../types";
 
-/** Small pieces of a task the board, the list and the task sheet draw the same way. Colour never says it alone. */
+/**
+ * Small pieces of a task the board, the list and the task sheet draw the same way. Colour never says it alone.
+ * An icon is an image named once (its tooltip is for the eye): a span with a title and hidden text was read twice (G44).
+ */
 
 export function TaskTypeIcon({ type, className }: { type: TaskType; className?: string }) {
 	const Icon = TYPE_ICONS[type];
 	return (
-		<span className={cn("inline-flex text-muted-foreground", className)} title={TYPE_LABELS[type]()}>
+		<span
+			role="img"
+			aria-label={TYPE_LABELS[type]()}
+			className={cn("inline-flex text-muted-foreground", className)}
+			title={TYPE_LABELS[type]()}
+		>
 			<Icon className="size-3.5" aria-hidden />
-			<span className="sr-only">{TYPE_LABELS[type]()}</span>
 		</span>
 	);
 }
@@ -23,9 +30,13 @@ export function TaskTypeIcon({ type, className }: { type: TaskType; className?: 
 export function PriorityIcon({ priority, className }: { priority: TaskPriority; className?: string }) {
 	const Icon = PRIORITY_ICONS[priority];
 	return (
-		<span className={cn("inline-flex", PRIORITY_TONES[priority], className)} title={PRIORITY_LABELS[priority]()}>
+		<span
+			role="img"
+			aria-label={m.taskline_priority_label({ priority: PRIORITY_LABELS[priority]() })}
+			className={cn("inline-flex", PRIORITY_TONES[priority], className)}
+			title={m.taskline_priority_label({ priority: PRIORITY_LABELS[priority]() })}
+		>
 			<Icon className="size-3.5" aria-hidden />
-			<span className="sr-only">{m.taskline_priority_label({ priority: PRIORITY_LABELS[priority]() })}</span>
 		</span>
 	);
 }

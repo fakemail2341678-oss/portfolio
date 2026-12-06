@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (409 entries)</summary>
+<summary>Index (410 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -423,5 +423,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0408](10-after-the-plan.md#0408-network-faults-g41-a-fault-switch-in-the-harness-and-gemini-on-in-the-suite): Network faults (G41): a fault switch in the harness, and Gemini on in the suite
 - [0409](10-after-the-plan.md#0409-docker-image-smoke-g42-the-image-tested-as-coolify-runs-it-before-it-is-pushed): Docker image smoke (G42): the image tested as Coolify runs it, before it is pushed
 - [0410](10-after-the-plan.md#0410-linux-visual-snapshots-g43-chromium-in-playwrights-image-on-every-machine-and-a-fixed-clock): Linux visual snapshots (G43): Chromium in Playwright's image on every machine, and a fixed clock
+- [0411](10-after-the-plan.md#0411-screen-reader-announcements-g44-guidepups-virtual-screen-reader-in-the-component-tests): Screen reader announcements (G44): Guidepup's virtual screen reader in the component tests
 
 </details>

@@ -1,6 +1,6 @@
 /**
  * Gates that share one run (decision 0399): Vitest's unit, components and server projects with
- * coverage are one run for G8 and G10–G15, Playwright's flows and review one run for G18–G20. A
+ * coverage are one run for G8, G10–G15 and G44, Playwright's flows and review one run for G18–G20. A
  * group runs once with a JSON reporter beside the usual one, and each gate's result is read from
  * the files that belong to it.
  */
@@ -26,27 +26,37 @@ const posix = (file: string) => path.relative(process.cwd(), file).replaceAll("\
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 // ---------------------------------------------------------------------------------------------
-// Vitest: G8, G10–G15
+// Vitest: G8, G10–G15, G44
 // ---------------------------------------------------------------------------------------------
 
 /** The gates Vitest's one run decides. */
-export const VITEST_GATES = ["G8", "G10", "G11", "G12", "G13", "G14", "G15"];
+export const VITEST_GATES = ["G8", "G10", "G11", "G12", "G13", "G14", "G15", "G44"];
 
 const PROJECT_OF: Record<string, string> = { G10: "unit", G11: "components", G12: "server" };
 const VITEST_REPORT = path.join(REPORTS, "vitest.json");
 
-/** The test files each subset gate owns: G8 the decisions index, G13 the property tests, G14 the guards. */
-function subsetFiles(): Record<"G8" | "G13" | "G14", Set<string>> {
+/** The gates that own some files of the run, not a project. */
+type Subset = "G8" | "G13" | "G14" | "G44";
+
+/**
+ * The test files each subset gate owns: G8 the decisions index, G13 the property tests, G14 the
+ * guards, G44 the screen reader suite (decision 0411).
+ */
+function subsetFiles(): Record<Subset, Set<string>> {
 	return {
 		G8: new Set(["tests/unit/decisions-index.test.ts"]),
 		G13: new Set(propertyTests()),
 		// The guards read the source as files; the access matrices, route SEO and function guards check every row.
 		G14: new Set([...guardTests(), ...allTestFiles().filter((file) => MATRIX.test(file))]),
+		G44: new Set(allTestFiles().filter((file) => SCREEN_READER.test(file))),
 	};
 }
 
 /** The test files G14 adds beyond the ones that read the source: the access matrices and guard checks. */
 const MATRIX = /(-access|route-seo|functions-guards)\.test\.tsx?$/;
+
+/** G44's files: `<subject>-screen-reader.test.tsx`, in the components project (Guidepup's virtual screen reader in jsdom). */
+const SCREEN_READER = /-screen-reader\.test\.tsx?$/;
 
 /** The plan of Vitest's run for the chosen gates of the group. */
 export function vitestPlan(changes: Changes, chosen: string[]): Plan {
@@ -67,7 +77,7 @@ export function vitestPlan(changes: Changes, chosen: string[]): Plan {
 	if (projects.length === 0) {
 		// Only the subset gates: their files, in whichever project holds them.
 		const subsets = subsetFiles();
-		const files = chosen.flatMap((id) => [...(subsets[id as "G8" | "G13" | "G14"] ?? [])]);
+		const files = chosen.flatMap((id) => [...(subsets[id as Subset] ?? [])]);
 		return {
 			scope: plural(new Set(files).size, "test file"),
 			steps: [{ command: pnpm("exec", "vitest", "run", ...new Set(files), ...everyProject, ...reporters) }],
@@ -105,7 +115,7 @@ export function vitestResults(chosen: string[], exitCodes: number[]): Record<str
 	const subsets = subsetFiles();
 	const owns = (id: string, file: string) => {
 		if (PROJECT_OF[id]) return file.startsWith(`tests/${PROJECT_OF[id]}/`);
-		if (id === "G8" || id === "G13" || id === "G14") return subsets[id].has(file);
+		if (id === "G8" || id === "G13" || id === "G14" || id === "G44") return subsets[id].has(file);
 		return false;
 	};
 	const anyFailed = files.some((each) => each.failed);

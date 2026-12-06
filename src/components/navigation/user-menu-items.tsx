@@ -1,5 +1,6 @@
 import { Link, type LinkOptions, useLocation } from "@tanstack/react-router";
 import { LanguagesIcon, LayoutDashboardIcon, LogInIcon, LogOutIcon, UserIcon, UserPlusIcon } from "lucide-react";
+import { useId } from "react";
 import { isTheme, THEME_ICONS, THEME_LABELS } from "@/components/layout/theme";
 import {
 	DropdownMenuItem,
@@ -101,10 +102,17 @@ export function AdminMenuItem() {
 /** The theme, as a labelled radio group: light, dark or the system's. */
 export function ThemeMenuItems() {
 	const { theme, setTheme } = useTheme();
+	const labelId = useId();
 	return (
 		<>
-			<DropdownMenuLabel className="text-caption text-muted-foreground">{m.theme_label()}</DropdownMenuLabel>
-			<DropdownMenuRadioGroup value={theme} onValueChange={(value) => isTheme(value) && setTheme(value)}>
+			<DropdownMenuLabel id={labelId} className="text-caption text-muted-foreground">
+				{m.theme_label()}
+			</DropdownMenuLabel>
+			<DropdownMenuRadioGroup
+				aria-labelledby={labelId}
+				value={theme}
+				onValueChange={(value) => isTheme(value) && setTheme(value)}
+			>
 				{THEMES.map((option) => {
 					const Icon = THEME_ICONS[option];
 					return (

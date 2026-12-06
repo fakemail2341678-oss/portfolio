@@ -421,13 +421,14 @@ export const GATES: Gate[] = [
 		name: "screen-reader",
 		title: "Screen reader announcements",
 		stage: "vitest",
-		narrowed: false,
-		how: { notBuilt: 13 },
+		narrowed: true,
+		// Guidepup's virtual screen reader over jsdom, in the components project: its files in the shared run (decision 0411).
+		how: { group: "vitest" },
 	},
 ];
 
 /** Names that stand for several gates: the runner's names before the 44 (`test`, `e2e`). */
 export const ALIASES: Record<string, string[]> = {
-	test: ["G8", "G10", "G11", "G12", "G13", "G14"],
+	test: ["G8", "G10", "G11", "G12", "G13", "G14", "G44"],
 	e2e: ["G18", "G19", "G20"],
 };

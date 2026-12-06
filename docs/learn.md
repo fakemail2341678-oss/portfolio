@@ -48,7 +48,7 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 
 | Command | What it does | Parameters |
 | --- | --- | --- |
-| `pnpm test` | Vitest projects `unit`, `components` and `server`, once | Passes on to `vitest run` (a path or name filter, `-t "<test name>"`) |
+| `pnpm test` | Vitest projects `unit`, `components` and `server`, once (the `*-screen-reader` component files are G44) | Passes on to `vitest run` (a path or name filter, `-t "<test name>"`) |
 | `pnpm test:watch` | The same three projects in watch mode | Passes on to `vitest` |
 | `pnpm test:coverage` | The same run with v8 coverage in `coverage/` (HTML included), then a table per area; fails under a floor of `vitest.config.ts` | None |
 | `pnpm test:storybook` | Every story in Chrome, twice (English and light, then Nepali and dark), play functions and axe | Passes on to `vitest run` for both passes (`src/features/kharcha` narrows to those stories) |

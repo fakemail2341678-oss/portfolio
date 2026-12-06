@@ -1,4 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
+import { useCommandState } from "cmdk";
 import { KeyboardIcon, LanguagesIcon, LogOutIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { THEME_ICONS, THEME_LABELS } from "@/components/layout/theme";
@@ -59,10 +60,22 @@ export function CommandPalette({
 		>
 			<CommandInput placeholder={placeholder} value={value} onValueChange={onValueChange} data-testid="command-input" />
 			<CommandList>
-				<CommandEmpty>{m.command_empty()}</CommandEmpty>
+				{/* Seen, not read: NothingFound says it, since cmdk shows it without a word to a reader. */}
+				<CommandEmpty aria-hidden>{m.command_empty()}</CommandEmpty>
 				{children}
 			</CommandList>
+			<NothingFound />
 		</CommandDialog>
+	);
+}
+
+/** Tells a screen reader when nothing matches what was typed (G44, decision 0411), through a status region that stays in the page. */
+function NothingFound() {
+	const nothing = useCommandState((state) => state.search !== "" && state.filtered.count === 0);
+	return (
+		<div role="status" className="sr-only" data-testid="command-nothing-found">
+			{nothing ? m.command_empty() : null}
+		</div>
 	);
 }
 

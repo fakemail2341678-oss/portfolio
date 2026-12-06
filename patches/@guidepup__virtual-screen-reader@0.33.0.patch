@@ -1,0 +1,30 @@
+diff --git a/lib/cjs/index.cjs b/lib/cjs/index.cjs
+index 024db039150b1f9757f9668ad8c663e43dbcb57a..b98783a5df226e34527a759c31eaecce40aa759a 100644
+--- a/lib/cjs/index.cjs
++++ b/lib/cjs/index.cjs
+@@ -2125,6 +2125,10 @@ function getLiveSpokenPhrase({
+   container,
+   mutation: { addedNodes, removedNodes, target, type }
+ }) {
++  // A region taken out of the document says nothing, and its names can no longer be resolved.
++  if (!target.isConnected) {
++    return "";
++  }
+   const { atomic, live, liveTarget, relevant } = getLiveRegionAttributes({
+     container,
+     target: getElementFromNode(target)
+diff --git a/lib/esm/index.mjs b/lib/esm/index.mjs
+index 2fe7338f126cbd288ccf0129fc9ea9fd2063445a..deacf674758d1656e6b0819a69e695a4df8de2ab 100644
+--- a/lib/esm/index.mjs
++++ b/lib/esm/index.mjs
+@@ -2098,6 +2098,10 @@ function getLiveSpokenPhrase({
+   container,
+   mutation: { addedNodes, removedNodes, target, type }
+ }) {
++  // A region taken out of the document says nothing, and its names can no longer be resolved.
++  if (!target.isConnected) {
++    return "";
++  }
+   const { atomic, live, liveTarget, relevant } = getLiveRegionAttributes({
+     container,
+     target: getElementFromNode(target)

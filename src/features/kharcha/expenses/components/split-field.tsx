@@ -63,6 +63,15 @@ export const personName = (people: ReadonlyArray<KharchaPerson>) => (personId: s
 	return found?.isMe ? m.kharcha_you_subject() : (found?.name ?? m.kharcha_someone());
 };
 
+/**
+ * A label about one person, in the second person for the one signed in: "Your amount", not
+ * "You's amount" (a screen reader says these names aloud, G44).
+ */
+export const personLabel =
+	(people: ReadonlyArray<KharchaPerson>) =>
+	(personId: string, yours: () => string, theirs: (input: { name: string }) => string) =>
+		people.find((each) => each.id === personId)?.isMe ? yours() : theirs({ name: personName(people)(personId) });
+
 /** What the split says now: the amount still to type, what is wrong with it, or its sentence. */
 export function splitStatus(
 	built: BuiltSplit | null,

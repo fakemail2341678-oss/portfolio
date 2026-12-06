@@ -1,6 +1,6 @@
 import { ScriptOnce } from "@tanstack/react-router";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useLayoutEffect } from "react";
+import { useId, useLayoutEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -81,6 +81,7 @@ export const isTheme = (value: string): value is ThemePreference => (THEMES as R
 /** Light / dark / system picker for the header. */
 export function ThemeToggle() {
 	const { theme, setTheme } = useTheme();
+	const labelId = useId();
 	const Icon = THEME_ICONS[theme];
 	// Non-modal: a small menu shouldn't aria-hide the page (it closes on Escape or outside click).
 	return (
@@ -96,8 +97,12 @@ export function ThemeToggle() {
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
-				<DropdownMenuLabel>{m.theme_label()}</DropdownMenuLabel>
-				<DropdownMenuRadioGroup value={theme} onValueChange={(value) => isTheme(value) && setTheme(value)}>
+				<DropdownMenuLabel id={labelId}>{m.theme_label()}</DropdownMenuLabel>
+				<DropdownMenuRadioGroup
+					aria-labelledby={labelId}
+					value={theme}
+					onValueChange={(value) => isTheme(value) && setTheme(value)}
+				>
 					{THEMES.map((option) => {
 						const OptionIcon = THEME_ICONS[option];
 						return (

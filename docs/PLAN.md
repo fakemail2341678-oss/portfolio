@@ -77,7 +77,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 10 | G41 Network faults | high | none | done |
 | 11 | G42 Docker image smoke | medium | none | done |
 | 12 | G43 Linux visual snapshots | medium | none | done |
-| 13 | G44 Screen reader | medium | context7 | todo |
+| 13 | G44 Screen reader | medium | context7 | done |
 | 14 | G24 widened to auth and RBAC, weekly mutation workflow | high | none | todo |
 | 15 | CI wiring (PR vs nightly vs weekly), testing.md, decision; then the first full run of all 44: fix, rerun, push, watch CI green | xhigh | none | todo |
 
@@ -202,9 +202,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checked:** G23 and G43 whole (each `--repeat-each=3`), G43 through the runner, one G40 file in both browsers through the shared helper; typecheck, Biome, knip, standard.
 - **Not run yet:** CI (G43 is "PR"; Task 15 wires it, with Docker on the Linux runner), the full gates.
 
-## Task 13: screen reader (G44)
+## Task 13: screen reader (G44) (done)
 
 - `@guidepup/virtual-screen-reader` in component tests: dialogs, menus, the command palette, Taskline's board, Kharcha's split form, Chaal's board. Asserts what is announced, in both locales.
+- **Done:** six `*-screen-reader.test.tsx` files in `tests/components` (confirm dialog, command palette, user menu, Taskline's board, Kharcha's split step, Chaal's board), each in English and Nepali, through `tests/utils/screen-reader.ts` (`listen`, `said`, `readAll`, `announced`, `spoken`, `inLocale`). G44 is a subset of the shared Vitest run (`scripts/gates/groups.ts`, like G13), so `pnpm test` and CI's test job run it. The package (0.33.0) is patched in `patches/`: its live-region handler threw on nodes React had removed. Decision 0411; testing.md and learn.md follow.
+- **Before/after:** G44 "not built" → 12 tests in 6 files, green through `pnpm gates --only=G44` in 6 s; stable over three runs.
+- **Found and fixed:** the palette's search box had no name (cmdk's `label` now the dialog's title) and "Nothing matches" was silent (a status region); the theme radio groups in the user menus and the theme toggle, and the table's density group, were unnamed (`aria-labelledby`); Taskline's type and priority icons were read twice (now images named once); Kharcha's split status read its "Give it to …" button with every change (only the sentence is the `<output>`); the signed-in person's labels read "You's amount", "You is in", "You owes all of it" (eight `_you` messages, `personLabel`). Also from Task 9: `/dev/examples` had no reason for `roving-focus`, `sortable-groups` and `use-sortable-groups` (`tests/unit/dev-examples.test.ts` failed on main); reasons added.
+- **Checked:** typecheck, Biome, knip, standard, i18n; G44 through the runner; the Vitest files related to every changed file, `learn` and `dev-examples`.
+- **Not run yet:** the stories (G16) and e2e (G18–G20) over the changed markup (palette, menus, badges, split status), the full gates.
 
 ## Task 14: mutation (G24)
 

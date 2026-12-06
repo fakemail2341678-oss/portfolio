@@ -43,15 +43,19 @@ export const NO_EXAMPLE: Readonly<Record<string, string>> = {
 	"src/hooks/use-section-brand": "a branded section's look: the portfolio and the products",
 	"src/hooks/use-sign-out":
 		"signing out: every shell's user menu and palette (the admin, the account page, the products)",
+	"src/hooks/use-sortable-groups": "drags between several lists (decision 0394): Taskline's board and backlog",
 	"src/lib/ads": "Marquee's browsing pages only (decision 0301)",
 	"src/lib/auth-client": "Better Auth in the browser: /login, /register and /account",
 	"src/lib/changed-fields": "server code that names what a write changed: the audit log at /admin/audit",
 	"src/lib/dev-routes": "the switch that serves /dev at all: every page here depends on it",
 	"src/lib/fonts": "the fonts each page preloads: every page's <head>",
 	"src/lib/guests": "guest sessions: the /apps pages",
+	"src/lib/roving-focus":
+		"Shift+Tab out of a Radix roving group in Firefox (decision 0407): the kit's tabs, radio and toggle groups",
 	"src/lib/push":
 		"web push needs a product's service worker and the VAPID keys: Taskline's and Kharcha's notification settings",
 	"src/lib/section-brand": "a branded section's look: the portfolio and the products",
+	"src/lib/sortable-groups": "the order a drag between lists keeps (decision 0394): Taskline's board and backlog",
 	"src/lib/session-scope": "routes that skip the session: the root route and /api",
 	"src/lib/zod": "the jitless Zod that `zod` resolves to (decision 0086): every schema",
 };

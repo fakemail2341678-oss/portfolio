@@ -10,7 +10,7 @@ import {
 	useTable,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, DownloadIcon, Settings2Icon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { PendingValue, WriteMark } from "@/components/crud/write-mark";
 import { SearchLink } from "@/components/navigation/search-link";
 import { Button } from "@/components/ui/button";
@@ -159,6 +159,7 @@ export function DataTable<Row extends RowData>({
 	"data-testid": testId,
 }: DataTableProps<Row>) {
 	const preferences = useTablePreferences(tableId);
+	const densityLabelId = useId();
 	const permitted = usePermittedActions();
 	const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 	const byId = new Map(columns.map((column) => [column.id, column]));
@@ -254,8 +255,9 @@ export function DataTable<Row extends RowData>({
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
-						<DropdownMenuLabel>{m.table_density()}</DropdownMenuLabel>
+						<DropdownMenuLabel id={densityLabelId}>{m.table_density()}</DropdownMenuLabel>
 						<DropdownMenuRadioGroup
+							aria-labelledby={densityLabelId}
 							value={preferences.density}
 							onValueChange={(value) => {
 								const density = DENSITIES.find((option) => option === value);

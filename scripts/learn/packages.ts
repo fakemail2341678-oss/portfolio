@@ -144,6 +144,8 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	"@testing-library/user-event": "User interaction in tests",
 	"@testing-library/jest-dom": "DOM matchers (`toBeInTheDocument`)",
 	"fast-check": "Property tests (order keys, lists, Kharcha's access)",
+	"@guidepup/virtual-screen-reader":
+		"What a screen reader says, in the component tests (G44, `tests/utils/screen-reader.ts`)",
 	"@stryker-mutator/core": "Mutation tests (`pnpm test:mutation`)",
 	"@stryker-mutator/vitest-runner": "Stryker's Vitest runner",
 	"@playwright/test": "End-to-end flows and the browser review (`pnpm test:e2e`)",

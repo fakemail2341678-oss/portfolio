@@ -27,7 +27,7 @@ import {
 	restField,
 	type SplitDraft,
 } from "../lib/split-model";
-import { personName, splitStatus } from "./split-field";
+import { personLabel, personName, splitStatus } from "./split-field";
 
 type Patch = (patch: Partial<SplitDraft>) => void;
 type Keyed = "exact" | "percent" | "shares" | "adjust" | "paid";
@@ -73,6 +73,7 @@ export default function SplitDialog({
 	const body = useRef<HTMLDivElement>(null);
 	const { on: singleKeys } = useSingleKeys();
 	const nameOf = personName(people);
+	const labelOf = personLabel(people);
 	const built = amountMinor > 0 ? buildSplit(working, amountMinor, currency, kind) : null;
 	const set: Patch = (patch) => setWorking((current) => ({ ...current, ...patch }));
 	const setValue = (key: Keyed, personId: string, value: string) =>
@@ -215,7 +216,7 @@ export default function SplitDialog({
 								nameOf={nameOf}
 								render={(personId) => (
 									<NumberInput
-										label={m.kharcha_split_paid_label({ name: nameOf(personId) })}
+										label={labelOf(personId, m.kharcha_split_paid_label_you, m.kharcha_split_paid_label)}
 										prefix={currencySymbol(currency)}
 										value={working.paid[personId] ?? ""}
 										onChange={(value) => setValue("paid", personId, value)}
@@ -267,7 +268,8 @@ export default function SplitDialog({
 					/>
 
 					<div className="px-4 pt-3 pb-4 sm:px-6">
-						<output
+						{/* Only the sentence is the status region: with the button inside, every change also read out its label (G44). */}
+						<div
 							className={cn(
 								"flex min-h-12 items-center gap-3 rounded-md border px-3 py-2 text-sm",
 								blocked ? "kh-hatch border-kh-owe font-semibold text-kh-owe" : "border-kh-hair bg-kh-page",
@@ -276,7 +278,7 @@ export default function SplitDialog({
 							data-ok={built?.ok ? "true" : "false"}
 						>
 							{blocked ? <TriangleAlertIcon className="size-4 shrink-0" aria-hidden /> : null}
-							<span className="flex-1">{splitStatus(built, currency, kind, nameOf, people)}</span>
+							<output className="flex-1">{splitStatus(built, currency, kind, nameOf, people)}</output>
 							{rest && receiver ? (
 								<Button
 									type="button"
@@ -286,10 +288,10 @@ export default function SplitDialog({
 									onClick={() => give(receiver)}
 									data-testid="kharcha-split-give"
 								>
-									{m.kharcha_split_give_to({ name: nameOf(receiver) })}
+									{labelOf(receiver, m.kharcha_split_give_to_you, m.kharcha_split_give_to)}
 								</Button>
 							) : null}
-						</output>
+						</div>
 					</div>
 				</div>
 
@@ -380,6 +382,7 @@ function MethodBody({
 	amountMinor: number;
 	currency: string;
 }) {
+	const labelOf = personLabel(people);
 	const id = useId();
 	const shareOf = (personId: string) =>
 		built?.ok ? (built.shares.find((share) => share.person === personId)?.owed ?? 0) : null;
@@ -422,7 +425,7 @@ function MethodBody({
 									: draft.included.filter((each) => each !== personId),
 							})
 						}
-						aria-label={m.kharcha_split_include({ name: nameOf(personId) })}
+						aria-label={labelOf(personId, m.kharcha_split_include_you, m.kharcha_split_include)}
 						data-split-field="include"
 						data-split-person={personId}
 						data-testid="kharcha-split-include"
@@ -437,12 +440,12 @@ function MethodBody({
 			const key = draft.method === "adjustment" ? "adjust" : draft.method;
 			const label = (personId: string) =>
 				draft.method === "exact"
-					? m.kharcha_split_amount_label({ name: nameOf(personId) })
+					? labelOf(personId, m.kharcha_split_amount_label_you, m.kharcha_split_amount_label)
 					: draft.method === "percent"
-						? m.kharcha_split_percent_label({ name: nameOf(personId) })
+						? labelOf(personId, m.kharcha_split_percent_label_you, m.kharcha_split_percent_label)
 						: draft.method === "shares"
-							? m.kharcha_split_shares_label({ name: nameOf(personId) })
-							: m.kharcha_split_adjust_label({ name: nameOf(personId) });
+							? labelOf(personId, m.kharcha_split_shares_label_you, m.kharcha_split_shares_label)
+							: labelOf(personId, m.kharcha_split_adjust_label_you, m.kharcha_split_adjust_label);
 			const money = draft.method === "exact" || draft.method === "adjustment";
 			return rows(
 				(personId) => (
@@ -477,7 +480,7 @@ function MethodBody({
 								className="size-5 accent-[var(--kh-act)]"
 								checked={draft.owesAll === personId}
 								onChange={() => set({ owesAll: personId })}
-								aria-label={m.kharcha_split_owes_all_label({ name: nameOf(personId) })}
+								aria-label={labelOf(personId, m.kharcha_split_owes_all_label_you, m.kharcha_split_owes_all_label)}
 								data-testid="kharcha-split-owes-all"
 							/>
 						),
