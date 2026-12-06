@@ -14,6 +14,7 @@ import { paraglideMiddleware } from "./paraglide/server.js";
 import { runWithErrorStatus } from "./server/http/error-status";
 import { collapseLeadingSlashes } from "./server/http/leading-slashes";
 import { runInRequestScope, setRequestLocale } from "./server/http/request-scope";
+import { refuseEmptyServerFnId } from "./server/http/server-fn-path";
 
 // Used for /_serverFn/* and /api/auth/* (routeStrategies in project.inlang/paraglide.config.ts).
 // toLocale() rejects anything that isn't a configured locale.
@@ -32,6 +33,7 @@ export default createServerEntry(
 			return runInRequestScope(
 				async () =>
 					collapseLeadingSlashes(request) ??
+					refuseEmptyServerFnId(request) ??
 					runWithErrorStatus(() =>
 						paraglideMiddleware(request, ({ locale }) => {
 							setRequestLocale(locale);

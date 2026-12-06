@@ -44,6 +44,7 @@
 		"test:api": "vitest run --project api",
 		"test:lighthouse": "node scripts/gates/lighthouse.ts",
 		"test:k6": "node scripts/gates/k6.ts",
+		"test:zap": "node scripts/gates/zap.ts",
 		"test:fuzz": "vitest run --project fuzz",
 		"test:postgres": "vitest run --project postgres",
 		"portfolio:screens": "node scripts/portfolio-screens.ts",

@@ -71,7 +71,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 4 | G34 Real Postgres via Testcontainers | xhigh | context7 | done |
 | 5 | G32 Lighthouse CI with budgets | medium | context7 | done |
 | 6 | G35 k6 load, soak, spike | high | context7 | done |
-| 7 | G36 ZAP baseline | medium | none | todo |
+| 7 | G36 ZAP baseline | medium | none | done |
 | 8 | G37 Semgrep and G38 osv-scanner | medium | none | todo |
 | 9 | G40 Firefox and WebKit | high | none | todo |
 | 10 | G41 Network faults | high | none | todo |
@@ -149,9 +149,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Found:** `/ne` answers 307 to `/ne/` (meant; the run asks for `/ne/`). No app bug under load.
 - **Not run yet:** CI (G35 is "nightly" with `--soak=30m`; Task 15 wires it, where the memory check reads Linux's resident set), the template rows (the products' writes are behind layer markers; stripped, the run reads only), the full gates.
 
-## Task 7: ZAP (G36)
+## Task 7: ZAP (G36) (done)
 
 - `zap-baseline.py` from the ZAP Docker image against the harness; a rules file that records each accepted warning with its reason. A new warning fails.
+- **Done:** `pnpm test:zap` (`scripts/gates/zap.ts`, G36 in the registry) runs ZAP 2.17.1's baseline (image pinned by digest) against the harness as `host.docker.internal`; every alert must be accepted in `scripts/gates/zap-accepted.ts` (alertRef, reason, paths for a product's), informational ones included. Decision 0405; testing.md and learn.md follow.
+- **Before/after:** G36 "not built" → passes through `pnpm gates --only=G36` in 3 min 41 s: 12 alerts, all accepted (13 entries).
+- **Found and fixed:** `GET /_serverFn/` (no function id) answered 500 (TanStack Start throws before any middleware, so Sentry saw a crash); `src/server.ts` answers it 404 (`refuseEmptyServerFnId`, with a test). Checked by hand: a sign-in's `redirect` doesn't reflect `javascript:` or `//evil.example`.
+- **Checks at the end:** typecheck, check, knip, standard; the new test and the decisions index; G36 through the runner.
+- **Not run yet:** CI (G36 is "nightly"; Task 15 wires it), the template rows (product entries sit behind layer markers), the full gates.
 
 ## Task 8: Semgrep and osv-scanner (G37, G38)
 

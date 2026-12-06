@@ -336,7 +336,7 @@ export const GATES: Gate[] = [
 		stage: "docker",
 		narrowed: false,
 		needs: ["harness", "docker"],
-		how: { notBuilt: 7 },
+		how: always(...pnpm("test:zap")),
 	},
 	{
 		id: "G37",
