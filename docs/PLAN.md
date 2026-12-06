@@ -74,7 +74,7 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 | 7 | G36 ZAP baseline | medium | none | done |
 | 8 | G37 Semgrep and G38 osv-scanner | medium | none | done |
 | 9 | G40 Firefox and WebKit | high | none | done |
-| 10 | G41 Network faults | high | none | todo |
+| 10 | G41 Network faults | high | none | done |
 | 11 | G42 Docker image smoke | medium | none | todo |
 | 12 | G43 Linux visual snapshots | medium | none | todo |
 | 13 | G44 Screen reader | medium | context7 | todo |
@@ -176,9 +176,14 @@ The 13 approved items make 13 new gates: P6 (Semgrep and osv-scanner) splits int
 - **Checks at the end:** typecheck, check, knip, standard; the new and changed unit tests (roving focus, session, CSP), the decisions and learn tests; the changed flows in Chrome (`flows`).
 - **Not run yet:** CI (G40 is "nightly"; Task 15 wires it, on Linux without Docker), one unsharded `pnpm gates --only=G40`, the full gates.
 
-## Task 10: network faults (G41)
+## Task 10: network faults (G41) (done)
 
-- E2E with routes aborted or slowed: offline during a write (optimistic rollback), slow 3G on first paint, TMDB, Lichess, Gemini and Cloudinary failing or timing out through failing `createOutbound` fakes in the harness. Each page shows its error state and recovers.
+- E2E with routes aborted or slowed: offline during a write (optimistic rollback), slow 3G on first paint, TMDB, Lichess, Gemini and Cloudinary failing or timing out through failing fakes in the harness. Each page shows its error state and recovers.
+- **Done:** `pnpm test:network` (`scripts/test-network.ts`, G41) runs `e2e/network/` (writes, slow 3G, services) in the `network` project (only with `NETWORK`), one worker. The harness got a fault switch (`/e2e/faults`, `e2e/harness/faults.ts`: down, slow, reset per service; fixture `harness.fault`/`clearFaults`) and a fake Gemini (`e2e/harness/gemini.ts`); the server under test now has `GEMINI_API_KEY`/`GEMINI_API_BASE`, so the AI features are on in every e2e suite. Decision 0408; testing.md and learn.md follow.
+- **Before/after:** G41 "not built" → 11 tests, green in 2 min 7 s through `pnpm gates --only=G41`, no retries.
+- **Found:** no app bug. The faults showed each page's error state and recovery as designed (Marquee through the route's status page, Chaal through its own, Taskline and Kharcha in place). Offline time during a write was already covered by `flows/optimistic.spec.ts`; G41 adds the 5xx, Discard, Retry and lost-answer cases.
+- **Checks at the end:** typecheck, Biome, knip, standard; G41 whole; G33 (the ask route now reaches Gemini) green; the browser review on `/about` and Taskline's task pages (where the AI controls now show) green.
+- **Not run yet:** CI (G41 is "PR"; Task 15 wires it), the other e2e suites with Gemini on (flows, visual, G40), the full gates.
 
 ## Task 11: Docker smoke (G42)
 

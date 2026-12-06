@@ -395,7 +395,7 @@ export const GATES: Gate[] = [
 		stage: "served",
 		narrowed: false,
 		needs: ["harness"],
-		how: { notBuilt: 10 },
+		how: always(...pnpm("test:network")),
 	},
 	{
 		id: "G42",

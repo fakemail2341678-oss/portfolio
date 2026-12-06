@@ -57,6 +57,9 @@ export default defineConfig({
 					{ name: "flows-webkit", testMatch: /flows\/.*\.spec\.ts/, use: devices["Desktop Safari"] },
 				]
 			: []),
+		// The network faults (G41), only when `pnpm test:network` asks (decision 0408): a fault is the whole
+		// harness's, so they run alone, one test at a time.
+		...(process.env.NETWORK ? [{ name: "network", testMatch: /network\/.*\.spec\.ts/, use: chrome }] : []),
 		// The visual snapshots, only when `pnpm test:visual` asks (decision 0352).
 		...(process.env.VISUAL ? [{ name: "visual", testMatch: /visual\/.*\.spec\.ts/, retries: 0, use: chrome }] : []),
 		// portfolio:start

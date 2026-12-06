@@ -5,12 +5,16 @@
  *   so emails go through the real provider code and land in this inbox.
  * - `/e2e/*` lets tests read emails, reset rate limits, look up seeded rows and tell
  *   one harness run from the next.
+ * - The stand-ins for the outside services (Cloudinary, Gemini, TMDB, Lichess), and
+ *   `/e2e/faults`, which makes one of them fail for G41 (faults.ts).
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { SeedQuery } from "../../scripts/seed/kit.ts";
 import { serveCloudinary } from "./cloudinary.ts";
 import { E2E } from "./config.ts"; // @marquee
+import { serveFaults } from "./faults.ts";
+import { serveGemini } from "./gemini.ts";
 import { serveLichess } from "./lichess.ts"; // @chaal
 import { servePartyRelay } from "./marquee-relay.ts"; // @marquee
 import { popularFixture, serveTmdb } from "./tmdb.ts"; // @marquee
@@ -247,6 +251,9 @@ export async function serveHarness(port: number, query: SeedQuery, build: string
 			const url = new URL(request.url ?? "/", "http://harness");
 			const route = `${request.method} ${url.pathname}`;
 
+			// A fault a G41 test set comes first: it answers in the stand-in's place (faults.ts).
+			if (await serveFaults(url, request, response)) return;
+			if (await serveGemini(url, request, response)) return;
 			if (await serveCloudinary(url, request, response)) return;
 			if (serveTmdb(url, response)) return; // @marquee
 			if (await serveLichess(url, request, response)) return; // @chaal

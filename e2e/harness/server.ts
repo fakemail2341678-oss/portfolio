@@ -29,7 +29,7 @@ rmSync("e2e/.auth", { recursive: true, force: true });
 
 /** App settings a developer's shell may export; the server under test gets only the harness's values. */
 const APP_ENV =
-	/^(VITE_|DATABASE_|EMAIL_|RESEND_|BETTER_AUTH_|AUTH_|TURNSTILE_|GOOGLE_|ADMIN_|DEMO_|SENTRY_|CLOUDINARY_|CRON_|TMDB_|MARQUEE_|LICHESS_|CHAAL_)/;
+	/^(VITE_|DATABASE_|EMAIL_|RESEND_|BETTER_AUTH_|AUTH_|TURNSTILE_|GOOGLE_|ADMIN_|DEMO_|SENTRY_|CLOUDINARY_|CRON_|TMDB_|MARQUEE_|LICHESS_|CHAAL_|GEMINI_|AI_)/;
 const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !APP_ENV.test(key)));
 
 const publicEnv = E2E_PUBLIC_ENV;
@@ -133,6 +133,9 @@ const app = spawn(process.execPath, [".output/server/index.mjs"], {
 		CLOUDINARY_API_SECRET: FAKE_CLOUDINARY.apiSecret,
 		CLOUDINARY_API_BASE: `${E2E.harnessURL}/cloudinary`,
 		CLOUDINARY_DELIVERY_BASE: `${E2E.harnessURL}/cloudinary-img`,
+		// The AI features are on, against the harness's stand-in for Gemini (G41, decision 0408).
+		GEMINI_API_KEY: "e2e-gemini-key-not-for-production",
+		GEMINI_API_BASE: `${E2E.harnessURL}/gemini`,
 		// marquee:start
 		// The suite never calls TMDB: the harness serves recorded responses and placeholder images.
 		TMDB_READ_TOKEN: "e2e-token-not-for-production",

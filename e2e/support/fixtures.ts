@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test as base, type ConsoleMessage, expect, type Page } from "@playwright/test";
 import { E2E, type E2EUser } from "../harness/config.ts";
+import type { FaultMode, FaultService } from "../harness/faults.ts";
 import type { CapturedEmail } from "../harness/inbox.ts";
 
 type Problem = { kind: "console" | "pageerror" | "csp"; text: string };
@@ -202,6 +203,20 @@ export class Harness {
 	/** Auth endpoints are rate limited per IP, and every test shares 127.0.0.1. */
 	async resetRateLimits() {
 		await fetch(`${E2E.harnessURL}/e2e/reset-rate-limits`, { method: "POST" });
+	}
+
+	/** Makes an outside service fail until `clearFaults()` (G41 only: faults are the whole harness's, e2e/harness/faults.ts). */
+	async fault(service: FaultService, mode: FaultMode, ms?: number) {
+		const response = await fetch(`${E2E.harnessURL}/e2e/faults`, {
+			method: "POST",
+			body: JSON.stringify({ service, mode, ms }),
+		});
+		expect(response.ok, await response.text()).toBe(true);
+	}
+
+	/** Every outside service answers again. */
+	async clearFaults() {
+		await fetch(`${E2E.harnessURL}/e2e/faults`, { method: "DELETE" });
 	}
 
 	async testCrudId(slug: string): Promise<string> {
