@@ -17,6 +17,9 @@ The first push of the new history (one commit, `0b87e0c`) failed CI's G9 step "C
 | 2 | `.github/workflows/docker.yml`: the smoke step's `setup-node` sets `package-manager-cache: false` (v5 caches through pnpm when package.json names it, and this job installs no pnpm); a decision | low | context7 | done |
 | 3 | `security.yml` CodeQL job: add `actions: read` (private repo: the analyze step reads its workflow run, `Resource not accessible by integration`); a decision | low | none | done |
 | 4 | Lighthouse (G32): every phone floor 5 points lower in CI (owner's choice, 2026-12-07); a decision | low | none | done |
+| 5 | `security.yml` CodeQL job: `upload: never`, SARIF to a file, a step that fails on any result (private repo: code scanning unavailable, `Code scanning is not enabled for this repository`); testing.md and a decision | low | context7 | done |
+
+Owner's choice for Task 5 (2026-12-07): the repository stays private for now; the owner says when its visibility changes (then the upload comes back).
 
 ## Task 1: G9 on a root commit (done)
 
@@ -34,3 +37,9 @@ The first push of the new history (one commit, `0b87e0c`) failed CI's G9 step "C
 - `security.yml`: the CodeQL job has `actions: read` (its analyze step failed with `Resource not accessible by integration`).
 - `scripts/gates/lighthouse.ts`: `CI_MOBILE_MARGIN` (5 in CI, 0 locally) comes off every phone performance floor; desktop and local floors unchanged. testing.md (G32) says so. Decision 0416.
 - Left for the owner: `COOLIFY_WEBHOOK` holds a host that does not resolve (`curl: (6) Could not resolve host`): set the full Deploy Webhook URL.
+
+## Task 5: CodeQL without code scanning (done)
+
+- security.yml: analyze with upload never and output codeql-results; a step fails the job on any result in codeql-results/*.sarif and prints each; on failure the SARIF is the run artifact; security-events read (was write). Decision 0417; testing.md (G30) and the gates registry say so.
+- Not checked locally (no jq on this machine): the Security run on the push checks it. Its first run may fail on findings already in the code, unseen until now.
+- Left for the owner: tell me when the repository goes public (the upload comes back, and 0416 can be undone).

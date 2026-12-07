@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (415 entries)</summary>
+<summary>Index (416 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -429,5 +429,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0414](10-after-the-plan.md#0414-g9-in-ci-checks-a-root-commit-alone): G9 in CI checks a root commit alone
 - [0415](10-after-the-plan.md#0415-the-docker-workflows-setup-node-caches-nothing): The Docker workflow's setup-node caches nothing
 - [0416](10-after-the-plan.md#0416-a-private-repositorys-ci-codeql-reads-its-run-phone-floors-5-points-lower): A private repository's CI: CodeQL reads its run, phone floors 5 points lower
+- [0417](10-after-the-plan.md#0417-codeql-without-code-scanning-the-job-checks-its-own-sarif): CodeQL without code scanning: the job checks its own SARIF
 
 </details>

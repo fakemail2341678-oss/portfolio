@@ -92,8 +92,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # The findings go to the repository's Security tab.
-      security-events: write
+      # A private personal repo has no code scanning: the findings stay in a
+      # SARIF file the job checks, and nothing is uploaded (0417).
+      security-events: read
       # In a private repo the analyze step reads its own workflow run (0416).
       actions: read
     strategy:
@@ -112,3 +113,19 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:${{ matrix.language }}
+          upload: never
+          output: codeql-results
+      # Any result fails the job; each is printed as file:line, rule, message.
+      - name: Fail on findings
+        # The file is named after CodeQL's language (javascript.sarif, actions.sarif).
+        run: |
+          count=$(jq -s '[.[].runs[].results[]?] | length' codeql-results/*.sarif)
+          jq -r '.runs[].results[]? | "\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine // 0) \(.ruleId): \(.message.text)"' codeql-results/*.sarif
+          echo "CodeQL findings: $count"
+          test "$count" -eq 0
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: codeql-${{ matrix.language }}
+          path: codeql-results/
+          if-no-files-found: ignore

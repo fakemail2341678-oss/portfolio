@@ -77,7 +77,7 @@ The jobs of new gates run `pnpm gates --full --only=<id>`, the command used loca
 | G27 | Dependency audit | `pnpm audit` | PR |
 | G28 | New-dependency review | GitHub action | PR only (not local) |
 | G29 | Secret scan | gitleaks | PR |
-| G30 | Code analysis | CodeQL | PR only (not local) |
+| G30 | Code analysis | CodeQL (`security-extended`; the private repo uploads nothing, any finding fails the job and its SARIF is the run's artifact, 0417) | PR only (not local) |
 | G31 | Marquee source probe | local: `scripts/gates/probe-local.ts` against the harness; live: `pnpm marquee:probe` | scheduled (live) |
 | G32 | Lighthouse (performance, a11y, SEO, best practices) | `@lhci/cli` | PR |
 | G33 | API and HTTP contract | Vitest `api` project | PR |

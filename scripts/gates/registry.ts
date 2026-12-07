@@ -293,7 +293,7 @@ export const GATES: Gate[] = [
 		title: "Code analysis (CodeQL)",
 		stage: "static",
 		narrowed: false,
-		how: { ciOnly: "GitHub's code scanning (security.yml)" },
+		how: { ciOnly: "CodeQL in security.yml, failing on any finding (0417)" },
 	},
 	// marquee:start
 	{
