@@ -534,3 +534,10 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 - **Decision:** the "Commit messages" step picks its range three ways: `FROM..TO` when the push's `before` (or the pull request's base) is in the clone; else `TO~1..TO`; else, when `TO` is a root commit, `TO` alone (`git rev-list` of a root commit lists only it).
 - **Why:** the history was rewritten to one commit and force-pushed. `before` named the old head, which the clone lacks, and the fallback `TO~1..TO` crashed the script: `fatal: ambiguous argument '0b87e0c...~1..0b87e0c...': unknown revision`. No message was checked at all.
 - **Alternatives considered:** `--range=TO` in every fallback (on a non-root commit `git rev-list TO` is the whole history, so every old message would be judged on a new branch's first push).
+
+## 0415: The Docker workflow's setup-node caches nothing
+
+- **Date:** 2026-12-07.
+- **Decision:** `docker.yml`'s `actions/setup-node` step, before the G42 smoke test, sets `package-manager-cache: false`.
+- **Why:** setup-node v5 turns caching on by itself when `package.json` has a `packageManager` field (`pnpm@10.33.2`), and that cache needs pnpm on the PATH. The Docker job installs no pnpm: `scripts/gates/docker.ts` imports only `node:*` modules. Its first run (once `VITE_SITE_URL` was set) failed there: `Unable to locate executable file: pnpm`.
+- **Alternatives considered:** `pnpm/action-setup` before setup-node (a download and a cache for a job that installs no packages).

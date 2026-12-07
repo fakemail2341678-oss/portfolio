@@ -14,9 +14,15 @@ The first push of the new history (one commit, `0b87e0c`) failed CI's G9 step "C
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
 | 1 | `.github/workflows/ci.yml` G9 step: when `TO` has no parent, check `TO` alone; testing.md and a decision if the fallback is documented there | low | none | done |
+| 2 | `.github/workflows/docker.yml`: the smoke step's `setup-node` sets `package-manager-cache: false` (v5 caches through pnpm when package.json names it, and this job installs no pnpm); a decision | low | context7 | done |
 
 ## Task 1: G9 on a root commit (done)
 
 - `ci.yml`: the step checks `FROM..TO`, else `TO~1..TO`, else `TO` alone (a root commit). Decision 0414; testing.md (G9) says so.
 - Checked locally with a missing base against the root commit: the third branch ran, one commit checked, `ïnit` reported (exit 1), as expected before the reword.
 - Left for the owner: the Actions variables and secrets (VITE_SITE_URL, VITE_APP_TITLE, COOLIFY_WEBHOOK, COOLIFY_TOKEN, MARQUEE_PROBE_URL, MARQUEE_PROBE_SECRET, the optional VITE_* ones).
+
+## Task 2: Docker job without pnpm (done)
+
+- `docker.yml`: `package-manager-cache: false` on the smoke step's setup-node (decision 0415). The first Docker run failed there: `Unable to locate executable file: pnpm` (setup-node v5 caches through package.json's `packageManager`; the job installs no pnpm). The other workflows install pnpm before setup-node and set `cache: pnpm`.
+- Checked by the Docker run on the push.

@@ -59,6 +59,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version-file: .nvmrc
+          # v5 caches through package.json's packageManager (pnpm), which this job never installs:
+          # the smoke script needs only node:* modules (0415).
+          package-manager-cache: false
       - name: Smoke test the image (G42)
         env:
           DOCKER_SMOKE_IMAGE: portfolio-smoke:ci

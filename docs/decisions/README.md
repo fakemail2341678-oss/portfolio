@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (413 entries)</summary>
+<summary>Index (414 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -427,5 +427,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0412](10-after-the-plan.md#0412-mutation-testing-g24-widened-to-auth-rbac-and-guest-sessions-weekly-in-ci): Mutation testing (G24) widened to auth, RBAC and guest sessions, weekly in CI
 - [0413](10-after-the-plan.md#0413-the-44-gates-in-ci-each-a-job-named-with-its-id-through-the-gates-runner): The 44 gates in CI: each a job named with its id, through the gates runner
 - [0414](10-after-the-plan.md#0414-g9-in-ci-checks-a-root-commit-alone): G9 in CI checks a root commit alone
+- [0415](10-after-the-plan.md#0415-the-docker-workflows-setup-node-caches-nothing): The Docker workflow's setup-node caches nothing
 
 </details>
