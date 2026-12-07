@@ -1,0 +1,17 @@
+allowBuilds:
+  esbuild: true
+  lightningcss: true
+# Fixed versions of packages that a dependency still asks for an older, vulnerable one of
+# (pnpm audit, decision 0355). Drop a line once nothing asks for the old version.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
+  "execa>cross-spawn": ^7.1.0
+  "@joshwooding/vite-plugin-react-docgen-typescript>glob": ^14.0.6
+  # osv-scanner (G38, decision 0406): glob 10 and minimatch 9/10, under testcontainers and Stryker.
+  "archiver-utils>glob": ^14.0.6
+  "@stryker-mutator/core>minimatch": ^11.0.8
+  "postcss-selector-parser@<6.1.5": ^6.1.5
+  "typed-rest-client>qs": ^6.17.1
+  "socket.io>engine.io": ^6.6.12
+  "engine.io>ws": ^8.23.0
+  "socket.io-adapter>ws": ^8.23.0

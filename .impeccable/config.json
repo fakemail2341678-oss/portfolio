@@ -1,0 +1,111 @@
+{
+	"detector": {
+		"ignoreRules": [],
+		"ignoreFiles": [],
+		"ignoreValues": [
+			{
+				"rule": "design-system-font",
+				"value": "inter fallback",
+				"createdAt": "2026-10-30T19:18:38.273Z",
+				"reason": "Claude: metric-matched fallback face for Graphite (admin) text, decision 0007; DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "noto sans devanagari fallback",
+				"createdAt": "2026-10-30T19:18:38.525Z",
+				"reason": "Claude: metric-matched fallback face for Graphite Devanagari text, decision 0007; DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "anek display",
+				"createdAt": "2026-11-04T13:32:19.396Z",
+				"reason": "Claude: Marquee's display face, from the Masking comp the owner picked (decision 0232); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "anek fallback",
+				"createdAt": "2026-11-04T13:32:19.725Z",
+				"reason": "Claude: Marquee's display face, from the Masking comp the owner picked (decision 0232); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "anek devanagari fallback",
+				"createdAt": "2026-11-04T13:32:20.049Z",
+				"reason": "Claude: Marquee's display face, from the Masking comp the owner picked (decision 0232); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "mukta display",
+				"createdAt": "2026-11-07T19:34:18.056Z",
+				"reason": "Claude: Chaal's display face, from the Diagram direction the owner picked 2026-11-08 (Task 72); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "inter",
+				"createdAt": "2026-11-07T19:34:18.292Z",
+				"reason": "Claude: the app's text face (Graphite, design-system.md); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "noto sans devanagari",
+				"createdAt": "2026-11-07T19:34:18.526Z",
+				"reason": "Claude: the app's Devanagari text face (Graphite, design-system.md); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "chaal display",
+				"createdAt": "2026-11-07T19:49:56.978Z",
+				"reason": "Claude: Chaal's display face (Mukta) and its metric-matched fallbacks, from the Diagram direction the owner picked 2026-11-08 (decision 0258); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "chaal fallback",
+				"createdAt": "2026-11-07T19:49:57.203Z",
+				"reason": "Claude: Chaal's display face (Mukta) and its metric-matched fallbacks, from the Diagram direction the owner picked 2026-11-08 (decision 0258); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "chaal devanagari fallback",
+				"createdAt": "2026-11-07T19:49:57.425Z",
+				"reason": "Claude: Chaal's display face (Mukta) and its metric-matched fallbacks, from the Diagram direction the owner picked 2026-11-08 (decision 0258); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "overused-font",
+				"value": "inter",
+				"createdAt": "2026-11-07T20:01:48.745Z",
+				"reason": "Claude: Inter is the whole app's established text face (Graphite, decision 0007, design-system.md); Chaal's own voice is its display face, Mukta (decision 0258)"
+			},
+			{
+				"rule": "side-tab",
+				"value": "*",
+				"files": ["src/features/chaal/board/components/player-bar.tsx"],
+				"createdAt": "2026-11-08T04:09:20.871Z",
+				"reason": "Approved comp: .impeccable/mocks/chaal/frames/game-1280-light.png (owner approved the comps 2026-11-08, decision 0258) marks the side to move with a heavy ink bar; ink, not a colour accent"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "laila",
+				"createdAt": "2026-11-12T10:42:32.717Z",
+				"reason": "Claude: Kharcha's display face, from the Bahi Khata direction the owner picked 2026-11-12 (Task 87); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "kharcha display",
+				"createdAt": "2026-11-12T11:21:32.210Z",
+				"reason": "Claude: Kharcha's display face (Laila) and its metric-matched fallbacks, from the Bahi Khata direction the owner picked 2026-11-12 (decision 0281); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "kharcha fallback",
+				"createdAt": "2026-11-12T11:21:32.436Z",
+				"reason": "Claude: Kharcha's display face (Laila) and its metric-matched fallbacks, from the Bahi Khata direction the owner picked 2026-11-12 (decision 0281); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "kharcha devanagari fallback",
+				"createdAt": "2026-11-12T11:21:32.636Z",
+				"reason": "Claude: Kharcha's display face (Laila) and its metric-matched fallbacks, from the Bahi Khata direction the owner picked 2026-11-12 (decision 0281); DESIGN.md covers the portfolio only"
+			}
+		]
+	}
+}

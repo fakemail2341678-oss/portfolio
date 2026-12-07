@@ -1,0 +1,170 @@
+/**
+ * G32: Lighthouse CI (`@lhci/cli`, Lighthouse 13) against the e2e harness's production build, as a
+ * phone and as a desktop, in English and Nepali (decision 0403). The pages go through an HTTP/2 proxy
+ * with brotli (lighthouse-proxy.ts), as the hosts serve them. Every page must score accessibility
+ * 100, SEO 100 and best practices ≥ 95; performance has a floor per page and device in PAGES, set
+ * just under what was measured. A noindex page (sign-in, a published form) is measured without the
+ * `is-crawlable` audit: its noindex is meant, and SEO checks the rest.
+ *
+ *   node scripts/gates/lighthouse.ts    # the harness must be up (`pnpm gates --only=G32` starts it)
+ *   LHCI_RUNS=3 …                       # runs per page and device (default 1, 3 in CI; the best run counts)
+ *   LHCI_PAGES=/,/apps …                # only these pages (English paths), both languages
+ *
+ * The phone's CPU slowdown is calibrated to the machine (decision 0413). Lighthouse slows the host's
+ * CPU by a fixed factor, so a slower host simulates a slower phone: on CI's shared 4-core runner the
+ * same pages lost up to 25 points. A first run (which also warms Chrome and the server) reads the
+ * host's `benchmarkIndex`, and the phone runs use 4× scaled by it against the machine the floors were
+ * measured on (REFERENCE_BENCHMARK), as Lighthouse's throttling guide advises.
+ *
+ * Reports (HTML and JSON, one per page and device) land in .data/gates/lighthouse/reports.
+ */
+import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { E2E } from "../../e2e/harness/config.ts";
+import { startProxy } from "./lighthouse-proxy.ts";
+
+const DIR = path.resolve(".data/gates/lighthouse");
+const PROXY_PORT = 3443;
+const ORIGIN = `https://localhost:${PROXY_PORT}`;
+const CLI = createRequire(import.meta.url).resolve("@lhci/cli/src/cli.js");
+// CI's runner is shared, so a run there can be slow for reasons of its own: the best of three counts.
+const RUNS = Number(process.env.LHCI_RUNS || (process.env.CI ? 3 : 1));
+/**
+ * The owner's laptop's `benchmarkIndex` when the floors were measured: the median of the 36 runs of
+ * 2026-12-06 (2,250–3,480; 0403's floors held there). The phone's 4× is scaled by a host's index against it.
+ */
+const REFERENCE_BENCHMARK = 3000;
+/** Lighthouse's phone slowdown on the reference machine. */
+const PHONE_SLOWDOWN = 4;
+const DEVICES = ["mobile", "desktop"] as const;
+type Device = (typeof DEVICES)[number];
+
+/** A page: its English path, whether it is indexed, and its performance floor (0–100) per device. */
+type Page = { path: string; indexed: boolean; performance: Record<Device, number> };
+
+/** The pages measured, each also under `/ne`. Each floor is the lowest of decision 0403's runs (both
+ * languages, three runs each) less about five points; Marquee's phone floor is its hero image (0245). */
+const PAGES: Page[] = [
+	{ path: "/", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @portfolio
+	{ path: "/work/taskline", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @portfolio
+	{ path: "/apps", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @apps
+	{ path: "/f/<form>", indexed: false, performance: { mobile: 95, desktop: 95 } }, // @apps
+	{ path: "/app/taskline", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @taskline
+	{ path: "/app/marquee", indexed: true, performance: { mobile: 65, desktop: 90 } }, // @marquee
+	{ path: "/app/chaal", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @chaal
+	{ path: "/app/kharcha", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @kharcha
+	{ path: "/login", indexed: false, performance: { mobile: 90, desktop: 95 } },
+];
+
+/** The member's published review form (the harness makes it on first ask), for `/f/<form>`. */
+async function formSlug(): Promise<string> {
+	const response = await fetch(`${E2E.harnessURL}/e2e/form?email=${encodeURIComponent(E2E.users.member.email)}`);
+	const row = (await response.json()) as { slug?: string };
+	if (!row.slug) throw new Error("the harness made no review form");
+	return row.slug;
+}
+
+const only = process.env.LHCI_PAGES?.split(",");
+const pages = PAGES.filter((page) => !only || only.includes(page.path));
+const slug = pages.some((page) => page.path === "/f/<form>") ? await formSlug() : "";
+const paths = (page: Page) => {
+	const english = page.path.replace("<form>", slug);
+	return [english, english === "/" ? "/ne" : `/ne${english}`];
+};
+/** The URL Lighthouse opens: the device in the query, so the runs of one page stay apart (lhci groups by URL). */
+const url = (pathname: string, device: Device) => `${ORIGIN}${pathname}?lhci=${device}`;
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Runs the lhci CLI with Node itself (no Windows command shim to mangle the arguments). */
+function lhci(args: string[], cwd = DIR): Promise<number> {
+	return new Promise((resolve) => {
+		// Not spawnSync: the proxy lives in this process and must keep answering while Lighthouse runs.
+		const child = spawn(process.execPath, [CLI, ...args], { cwd, stdio: "inherit" });
+		child.on("close", (code) => resolve(code ?? 1));
+	});
+}
+
+/**
+ * The phone's CPU slowdown for this machine: one desktop run of the sign-in page, kept out of the
+ * results, reads the host's `benchmarkIndex`; 4× is scaled by it against REFERENCE_BENCHMARK (between 1× and 8×).
+ */
+async function phoneSlowdown(): Promise<number> {
+	const dir = `${DIR}/calibrate`;
+	mkdirSync(dir, { recursive: true });
+	const config = `${dir}/collect.json`;
+	const settings = { chromeFlags: "--ignore-certificate-errors", preset: "desktop" };
+	writeFileSync(
+		config,
+		JSON.stringify({ ci: { collect: { url: [url("/login", "desktop")], numberOfRuns: 1, settings } } }, null, "\t"),
+	);
+	if ((await lhci(["collect", `--config=${config}`], dir)) !== 0) throw new Error("the calibration run failed");
+	const reports = readdirSync(`${dir}/.lighthouseci`).filter((name) => /^lhr-.*\.json$/.test(name));
+	const lhr = JSON.parse(readFileSync(`${dir}/.lighthouseci/${reports[0]}`, "utf8")) as {
+		environment: { benchmarkIndex: number };
+	};
+	const benchmark = lhr.environment.benchmarkIndex;
+	const slowdown = Math.min(8, Math.max(1, Math.round((PHONE_SLOWDOWN * benchmark * 10) / REFERENCE_BENCHMARK) / 10));
+	console.log(
+		`[lighthouse] this machine's benchmarkIndex is ${Math.round(benchmark)}: the phone runs at ${slowdown}× CPU`,
+	);
+	return slowdown;
+}
+
+rmSync(DIR, { recursive: true, force: true });
+mkdirSync(DIR, { recursive: true });
+// The first request of each page compiles nothing, but warms the server's caches and the database.
+for (const page of pages) for (const pathname of paths(page)) await fetch(`${E2E.baseURL}${pathname}`);
+
+const proxy = await startProxy({
+	origin: E2E.baseURL,
+	port: PROXY_PORT,
+	dir: path.resolve(".data/gates/lighthouse-cert"),
+});
+const slowdown = await phoneSlowdown();
+let collected = 0;
+for (const indexed of [true, false]) {
+	for (const device of DEVICES) {
+		const urls = pages
+			.filter((page) => page.indexed === indexed)
+			.flatMap((page) => paths(page).map((p) => url(p, device)));
+		if (urls.length === 0) continue;
+		const config = `${DIR}/collect-${indexed ? "indexed" : "noindex"}-${device}.json`;
+		const settings = {
+			chromeFlags: "--ignore-certificate-errors",
+			// Lighthouse merges a partial `throttling` with its phone defaults (Slow 4G stays).
+			...(device === "desktop" ? { preset: "desktop" } : { throttling: { cpuSlowdownMultiplier: slowdown } }),
+			...(indexed ? {} : { skipAudits: ["is-crawlable"] }),
+		};
+		writeFileSync(config, JSON.stringify({ ci: { collect: { url: urls, numberOfRuns: RUNS, settings } } }, null, "\t"));
+		const status = await lhci(["collect", `--config=${config}`, ...(collected > 0 ? ["--additive"] : [])]);
+		if (status !== 0) {
+			proxy.close();
+			console.error(`[lighthouse] lhci collect failed (${path.basename(config)})`);
+			process.exit(1);
+		}
+		collected += 1;
+	}
+}
+proxy.close();
+
+const assertMatrix = pages.flatMap((page) =>
+	paths(page).flatMap((pathname) =>
+		DEVICES.map((device) => ({
+			matchingUrlPattern: `^${literal(url(pathname, device))}$`,
+			assertions: {
+				"categories:accessibility": ["error", { minScore: 1 }],
+				"categories:seo": ["error", { minScore: 1 }],
+				"categories:best-practices": ["error", { minScore: 0.95 }],
+				"categories:performance": ["error", { minScore: page.performance[device] / 100 }],
+			},
+		})),
+	),
+);
+const assertConfig = `${DIR}/assert.json`;
+writeFileSync(assertConfig, JSON.stringify({ ci: { assert: { assertMatrix } } }, null, "\t"));
+await lhci(["upload", "--target=filesystem", `--outputDir=${DIR}/reports`]);
+const status = await lhci(["assert", `--config=${assertConfig}`]);
+console.log(`[lighthouse] reports: ${path.relative(process.cwd(), `${DIR}/reports`)}`);
+process.exit(status);
