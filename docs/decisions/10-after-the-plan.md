@@ -541,3 +541,10 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 - **Decision:** `docker.yml`'s `actions/setup-node` step, before the G42 smoke test, sets `package-manager-cache: false`.
 - **Why:** setup-node v5 turns caching on by itself when `package.json` has a `packageManager` field (`pnpm@10.33.2`), and that cache needs pnpm on the PATH. The Docker job installs no pnpm: `scripts/gates/docker.ts` imports only `node:*` modules. Its first run (once `VITE_SITE_URL` was set) failed there: `Unable to locate executable file: pnpm`.
 - **Alternatives considered:** `pnpm/action-setup` before setup-node (a download and a cache for a job that installs no packages).
+
+## 0416: A private repository's CI: CodeQL reads its run, phone floors 5 points lower
+
+- **Date:** 2026-12-07.
+- **Decision:** the CodeQL job in `security.yml` gets `actions: read`. In CI, `scripts/gates/lighthouse.ts` lowers every phone performance floor by 5 points (`CI_MOBILE_MARGIN`); desktop floors and local runs stay as measured.
+- **Why:** the repository went private. CodeQL's analyze step then failed on two runs of three with `Resource not accessible by integration` (get a workflow run), a read a private repository's token gives only with `actions: read`. Its runners went from 4 vCPU and 16 GB to 2 vCPU and 8 GB, and G32 failed two runs of three with phone scores 2–3 points under the floors (0.87–0.88 against 0.9 on /, /work/taskline and /app/chaal; 0.94 against 0.95 on /ne/app/kharcha), after 0413's benchmark calibration.
+- **Alternatives considered:** the repository public again (fixes both, and the owner chose to stay private); G32 nightly only (a regression found a day late); a larger margin (would hide real regressions).

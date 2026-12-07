@@ -94,6 +94,8 @@ jobs:
       contents: read
       # The findings go to the repository's Security tab.
       security-events: write
+      # In a private repo the analyze step reads its own workflow run (0416).
+      actions: read
     strategy:
       fail-fast: false
       matrix:

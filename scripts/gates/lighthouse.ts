@@ -36,6 +36,12 @@ const RUNS = Number(process.env.LHCI_RUNS || (process.env.CI ? 3 : 1));
  * 2026-12-06 (2,250–3,480; 0403's floors held there). The phone's 4× is scaled by a host's index against it.
  */
 const REFERENCE_BENCHMARK = 3000;
+/**
+ * Points taken off every phone performance floor in CI (decision 0416). A private repository's runner
+ * has 2 vCPU, and the calibration above still left phone scores 2–3 points under floors that the
+ * public repository's 4-vCPU runner met. Desktop floors and local runs stay as measured.
+ */
+const CI_MOBILE_MARGIN = process.env.CI ? 5 : 0;
 /** Lighthouse's phone slowdown on the reference machine. */
 const PHONE_SLOWDOWN = 4;
 const DEVICES = ["mobile", "desktop"] as const;
@@ -157,7 +163,10 @@ const assertMatrix = pages.flatMap((page) =>
 				"categories:accessibility": ["error", { minScore: 1 }],
 				"categories:seo": ["error", { minScore: 1 }],
 				"categories:best-practices": ["error", { minScore: 0.95 }],
-				"categories:performance": ["error", { minScore: page.performance[device] / 100 }],
+				"categories:performance": [
+					"error",
+					{ minScore: (page.performance[device] - (device === "mobile" ? CI_MOBILE_MARGIN : 0)) / 100 },
+				],
 			},
 		})),
 	),
