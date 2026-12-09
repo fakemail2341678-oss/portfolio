@@ -18,8 +18,11 @@ import {
 	type Step,
 } from "./scope.ts";
 
-/** A gate's result from a group run, with what it covered or why it failed. */
-export type GroupResult = { passed: boolean; note: string } | { notRun: string };
+/**
+ * A gate's result from a group run, with what it covered or why it failed, and the e2e tests that
+ * passed only on their retry (Playwright's `flaky`).
+ */
+export type GroupResult = { passed: boolean; note: string; flaky?: string[] } | { notRun: string };
 
 const REPORTS = path.join(".data", "gates");
 const posix = (file: string) => path.relative(process.cwd(), file).replaceAll("\\", "/");
@@ -195,7 +198,7 @@ type Suite = {
 
 /** Each chosen gate's result from the runs' reports and their exit codes. */
 export function e2eResults(chosen: string[], exitCodes: number[]): Record<string, GroupResult> {
-	const tests: Array<{ gate: string; failed: boolean; name: string }> = [];
+	const tests: Array<{ gate: string; failed: boolean; flaky: boolean; name: string }> = [];
 	let missing = false;
 	exitCodes.forEach((_, index) => {
 		const file = e2eReport(index);
@@ -208,7 +211,12 @@ export function e2eResults(chosen: string[], exitCodes: number[]): Record<string
 			for (const spec of suite.specs ?? []) {
 				for (const test of spec.tests) {
 					const gate = test.projectName === "review" ? "G19" : KEYBOARD_NO_JS.test(name) ? "G20" : "G18";
-					tests.push({ gate, failed: test.status === "unexpected", name: `${name}: ${spec.title}` });
+					tests.push({
+						gate,
+						failed: test.status === "unexpected",
+						flaky: test.status === "flaky",
+						name: `${name}: ${spec.title}`,
+					});
 				}
 			}
 			for (const child of suite.suites ?? []) walk(child, name);
@@ -220,16 +228,19 @@ export function e2eResults(chosen: string[], exitCodes: number[]): Record<string
 	for (const id of chosen) {
 		const mine = tests.filter((test) => test.gate === id);
 		const failed = mine.filter((test) => test.failed);
+		const flaky = mine.filter((test) => test.flaky).map((test) => test.name);
+		const flakyNote = flaky.length > 0 ? `, ${flaky.length} flaky` : "";
 		if (failed.length > 0) {
 			const shown = failed.slice(0, 5).map((test) => test.name);
 			results[id] = {
 				passed: false,
-				note: `${failed.length} of ${plural(mine.length, "test")} failed: ${shown.join("; ")}${failed.length > 5 ? "; …" : ""}`,
+				note: `${failed.length} of ${plural(mine.length, "test")} failed${flakyNote}: ${shown.join("; ")}${failed.length > 5 ? "; …" : ""}`,
+				flaky,
 			};
 		} else if (missing || (exitCodes.some((code) => code !== 0) && !anyFailed)) {
 			results[id] = { passed: false, note: "Playwright did not finish (the server or the run failed): see the log" };
 		} else {
-			results[id] = { passed: true, note: plural(mine.length, "test") };
+			results[id] = { passed: true, note: `${plural(mine.length, "test")}${flakyNote}`, flaky };
 		}
 	}
 	return results;

@@ -261,6 +261,8 @@ if (freeMb < 3000)
 	console.warn(`[gates] ${freeMb} MB of memory is free: the suites will run on fewer workers (scripts/lib/workers.ts)`);
 
 const rows = new Map<string, Row>();
+/** The e2e tests that passed only on their retry, by gate: listed under the report. */
+const flaky = new Map<string, string[]>();
 const record = (gate: Gate, result: Result, scope: string, ms = 0) =>
 	rows.set(gate.id, { id: gate.id, name: gate.name, result, ms, scope });
 
@@ -281,7 +283,10 @@ async function runGroup(group: "vitest" | "e2e", gates: Gate[]) {
 		const result = results[gate.id];
 		if (!result) record(gate, "FAILED", "no result was read for it", ms);
 		else if ("notRun" in result) record(gate, "not run", result.notRun, ms);
-		else record(gate, result.passed ? "passed" : "FAILED", `${plan.scope}: ${result.note}`, ms);
+		else {
+			record(gate, result.passed ? "passed" : "FAILED", `${plan.scope}: ${result.note}`, ms);
+			if (result.flaky?.length) flaky.set(gate.id, result.flaky);
+		}
 	}
 }
 
@@ -365,10 +370,15 @@ if (!full && !asked) {
 	console.log(`[gates] only with --full: ${left.join(", ")}`);
 }
 if (count("FAILED") + count("not run") > 0) console.log("[gates] rerun what failed or didn't run: pnpm gates --failed");
+// A test that keeps passing only on its retry is a real problem the retry hides (testing.md, "Retries").
+for (const [id, names] of flaky) {
+	console.log(`[gates] ${id}: ${names.length} test${names.length === 1 ? "" : "s"} passed only on the retry (flaky):`);
+	for (const name of names) console.log(`  ${name}`);
+}
 
 mkdirSync(path.dirname(LAST), { recursive: true });
 writeFileSync(
 	LAST,
-	`${JSON.stringify({ at: new Date().toISOString(), full, changed: changes.files.length, rows: report }, null, "\t")}\n`,
+	`${JSON.stringify({ at: new Date().toISOString(), full, changed: changes.files.length, rows: report, flaky: Object.fromEntries(flaky) }, null, "\t")}\n`,
 );
 process.exit(count("FAILED") + count("not run") > 0 ? 1 : 0);
