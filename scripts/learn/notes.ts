@@ -1,0 +1,148 @@
+/**
+ * Line notes for the Learn course's code (decision 0447). A notes file in `docs/learn/notes/` says
+ * what a region's lines do, keyed by the region and an anchor, never by a line number, so a note
+ * moves with its code. CodeTour's `pattern` idea:
+ *
+ *     ## src/features/test-crud/schema.ts#input
+ *     <!-- lines: all -->
+ *
+ *     ### `export const testCrudInputSchema`
+ *     What these lines do.
+ *
+ *     ### /title: required/ to `images:`
+ *     A pattern, and where the note ends.
+ *
+ * A `##` heading names a region as a lesson's `<!-- code: … -->` line does. A `###` heading is the
+ * anchor: a text in backticks the line holds, or a /pattern/ it matches, and optionally ` to ` a
+ * second anchor, the note's last line. Without one, a note runs to the next blank line or the
+ * next note. `<!-- lines: all -->` says every line of the region has its note.
+ *
+ * Drift fails the build of the data (and `tests/unit/learn.test.ts`): an anchor that matches no
+ * line or several, notes that overlap, a line of a `lines: all` region without a note, and notes
+ * for a region no lesson shows.
+ */
+import type { Tree } from "../standard/tree.ts";
+import type { Block } from "./markdown.ts";
+
+/** The folder of the notes files. */
+export const NOTES_DIR = "docs/learn/notes";
+
+/** An anchor as written (`text` or /pattern/) and the test of a line. */
+type Anchor = { source: string; test: (line: string) => boolean };
+
+/** One note as written: its anchor, its optional end, and its text. */
+type WrittenNote = { anchor: Anchor; to?: Anchor; blocks: Block[] };
+
+/** The notes of one region, as written in a notes file. */
+export type RegionNotes = { file: string; target: string; all: boolean; notes: WrittenNote[] };
+
+/** A note placed on its lines: `from` (included) to `to` (left out), counted in the region from 0. */
+export type Note = { from: number; to: number; blocks: Block[] };
+
+const PART = String.raw`(\`[^\`]+\`|/(?:\\/|[^/])+/)`;
+const ANCHOR = new RegExp(`^${PART}(?:\\s+to\\s+${PART})?$`);
+
+function anchor(source: string): Anchor {
+	if (source.startsWith("`")) {
+		const text = source.slice(1, -1);
+		return { source, test: (line) => line.includes(text) };
+	}
+	const pattern = new RegExp(source.slice(1, -1));
+	return { source, test: (line) => pattern.test(line) };
+}
+
+/**
+ * Every notes file's regions, by target (`<file>#<marker>`, or `<file>` for a whole file).
+ * `parse` reads a note's text into blocks. Throws when a file breaks the format.
+ */
+export function readNotes(tree: Tree, parse: (text: string, where: string) => Block[]): Map<string, RegionNotes> {
+	const regions = new Map<string, RegionNotes>();
+	const files = tree.files.filter((file) => file.startsWith(`${NOTES_DIR}/`) && file.endsWith(".md"));
+	for (const file of files) {
+		const lines = tree.read(file).replace(/\r\n/g, "\n").split("\n");
+		let region: RegionNotes | undefined;
+		let note: { anchor: Anchor; to?: Anchor; text: string[]; heading: string } | undefined;
+		const close = () => {
+			if (!(region && note)) return;
+			const where = `${file}: ${region.target} ${note.heading}`;
+			const blocks = parse(note.text.join("\n"), where);
+			if (blocks.length === 0) throw new Error(`${where}: a note without text`);
+			region.notes.push({ anchor: note.anchor, to: note.to, blocks });
+			note = undefined;
+		};
+		for (const line of lines) {
+			const regionHeading = /^## (\S+)\s*$/.exec(line);
+			const noteHeading = /^### (.+?)\s*$/.exec(line);
+			if (regionHeading) {
+				close();
+				const target = regionHeading[1] ?? "";
+				if (regions.has(target)) throw new Error(`${file}: ${target} has notes in two places`);
+				region = { file, target, all: false, notes: [] };
+				regions.set(target, region);
+			} else if (noteHeading) {
+				close();
+				if (!region) throw new Error(`${file}: a note before any ## region`);
+				const heading = noteHeading[1] ?? "";
+				const parts = ANCHOR.exec(heading);
+				if (!parts) throw new Error(`${file}: ${region.target}: "${heading}" is not \`text\` or /pattern/`);
+				note = { heading, anchor: anchor(parts[1] ?? ""), to: parts[2] ? anchor(parts[2]) : undefined, text: [] };
+			} else if (note) {
+				note.text.push(line);
+			} else if (region) {
+				if (/^<!--\s*lines:\s*all\s*-->$/.test(line.trim())) region.all = true;
+				else if (line.trim()) throw new Error(`${file}: ${region.target}: text before the first ### note`);
+			}
+		}
+		close();
+	}
+	return regions;
+}
+
+/**
+ * The region's notes placed on its lines (`lines` is the code as the page shows it, `start` the
+ * file's line number of its first line, for the messages). Throws on drift.
+ */
+export function placeNotes(region: RegionNotes, lines: ReadonlyArray<string>, start: number): Note[] {
+	const where = `${region.file}: ${region.target}`;
+	const lineNumbers = (indexes: number[]) => indexes.map((index) => index + start).join(", ");
+	const find = (anchor: Anchor, from = 0) => {
+		const found: number[] = [];
+		for (let index = from; index < lines.length; index++) if (anchor.test(lines[index] ?? "")) found.push(index);
+		return found;
+	};
+	const placed = region.notes.map((note) => {
+		const found = find(note.anchor);
+		if (found.length !== 1)
+			throw new Error(
+				found.length === 0
+					? `${where}: ${note.anchor.source} matches no line`
+					: `${where}: ${note.anchor.source} matches lines ${lineNumbers(found)}; make it match one`,
+			);
+		return { note, from: found[0] ?? 0 };
+	});
+	placed.sort((a, b) => a.from - b.from);
+	const notes: Note[] = [];
+	for (const [index, { note, from }] of placed.entries()) {
+		const next = placed[index + 1]?.from ?? lines.length;
+		if (next === from) throw new Error(`${where}: two notes on line ${from + start}`);
+		let to: number;
+		if (note.to) {
+			const end = find(note.to, from + 1)[0];
+			if (end === undefined) throw new Error(`${where}: ${note.to.source} matches no line after ${note.anchor.source}`);
+			to = end + 1;
+			if (to > next) throw new Error(`${where}: ${note.anchor.source} runs into the next note (line ${next + start})`);
+		} else {
+			to = from + 1;
+			while (to < next && (lines[to] ?? "").trim() !== "") to++;
+		}
+		notes.push({ from, to, blocks: note.blocks });
+	}
+	if (region.all) {
+		const covered = new Set(
+			notes.flatMap((note) => Array.from({ length: note.to - note.from }, (_, i) => note.from + i)),
+		);
+		const bare = lines.flatMap((line, index) => (line.trim() && !covered.has(index) ? [index] : []));
+		if (bare.length > 0) throw new Error(`${where}: lines ${lineNumbers(bare)} have no note (lines: all)`);
+	}
+	return notes;
+}

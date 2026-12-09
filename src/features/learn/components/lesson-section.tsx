@@ -2,6 +2,7 @@ import { LinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
 import type { LearnBlock, LearnInline, LearnSection } from "../schema";
+import { AnnotatedCodeCard } from "./annotated-code-card";
 import { CodeCard } from "./code-card";
 
 /** Inline runs: code, bold, links (to a web page or an anchor; a repository path shows as code). */
@@ -98,12 +99,34 @@ function Block({ block }: { block: LearnBlock }): ReactNode {
 				</div>
 			);
 		default:
-			return <CodeCard code={block.code} source={block.source} />;
+			return block.notes && block.source ? (
+				<AnnotatedCodeCard
+					code={block.code}
+					lines={block.lines}
+					source={block.source}
+					start={block.start}
+					notes={block.notes}
+				>
+					{block.notes.map((note) => (
+						<LessonBlocks key={note.from} blocks={note.blocks} />
+					))}
+				</AnnotatedCodeCard>
+			) : (
+				<CodeCard code={block.code} lines={block.lines} source={block.source} start={block.start} />
+			);
 	}
 }
 
-/** One step of the path: its heading (with a link to itself) and its blocks. */
-export function PathSection({ section }: { section: LearnSection }) {
+/** A run of a lesson's blocks: its introduction, a section's text, or a line note's. */
+export function LessonBlocks({ blocks }: { blocks: ReadonlyArray<LearnBlock> }) {
+	return blocks.map((block, index) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: a lesson's blocks are fixed text in a fixed order.
+		<Block key={index} block={block} />
+	));
+}
+
+/** One section of a lesson: its heading (with a link to itself) and its blocks. */
+export function LessonSection({ section }: { section: LearnSection }) {
 	return (
 		<section id={section.id} aria-labelledby={`${section.id}-title`} className="flex scroll-mt-24 flex-col gap-4">
 			<h2 id={`${section.id}-title`} className="group flex items-center gap-2 font-semibold text-title">
@@ -116,10 +139,7 @@ export function PathSection({ section }: { section: LearnSection }) {
 					<LinkIcon className="size-4" aria-hidden />
 				</a>
 			</h2>
-			{section.blocks.map((block, index) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: a section's blocks are fixed text in a fixed order.
-				<Block key={index} block={block} />
-			))}
+			<LessonBlocks blocks={section.blocks} />
 		</section>
 	);
 }

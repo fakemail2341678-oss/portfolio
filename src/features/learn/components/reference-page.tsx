@@ -14,7 +14,7 @@ import { LearnTabs } from "./learn-tabs";
 
 const route = getRouteApi("/dev/learn/reference");
 
-/** What a search found: the path's sections (links into /dev/learn) and the exports. */
+/** What a search found: the lessons' sections (links into their lessons) and the exports. */
 function SearchResults({ q }: { q: string }) {
 	const { data: result } = useSuspenseQuery(learnSearchQueryOptions(q));
 	if (result.totalSections === 0 && result.totalEntries === 0)
@@ -37,9 +37,14 @@ function SearchResults({ q }: { q: string }) {
 					</h2>
 					<ul lang="en" className="flex flex-col gap-2">
 						{result.sections.map((hit) => (
-							<li key={hit.id} className="rounded-lg border p-3">
-								<Link to="/dev/learn" hash={hit.id} className="font-medium underline underline-offset-2">
-									{hit.title}
+							<li key={`${hit.lesson}#${hit.id}`} className="rounded-lg border p-3">
+								<Link
+									to="/dev/learn/$lesson"
+									params={{ lesson: hit.lesson }}
+									hash={hit.id || undefined}
+									className="font-medium underline underline-offset-2"
+								>
+									{hit.id ? `${hit.lessonTitle}: ${hit.title}` : hit.title}
 								</Link>
 								<p className="mt-1 text-caption text-muted-foreground">{hit.snippet}</p>
 							</li>
@@ -66,7 +71,7 @@ function SearchResults({ q }: { q: string }) {
 
 /**
  * /dev/learn/reference: every export of the shared folders, built from the source (decision 0316).
- * The rail lists the folders; `?area=` shows one, `?q=` searches the path and every export. Each
+ * The rail lists the folders; `?area=` shows one, `?q=` searches the lessons and every export. Each
  * export has an anchor, so a link can point at it.
  */
 export function ReferencePage() {

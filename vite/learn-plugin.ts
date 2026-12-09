@@ -3,10 +3,10 @@ import { buildLearn, LEARN_FILES, LEARN_ROOTS, type Learn, learnTree } from "../
 import { buildPages } from "../scripts/learn/pages.ts";
 
 /**
- * Serves the Learn page's data (`/dev/learn`) as the module `virtual:learn`: the path from
- * `docs/learn.md` with its code from the real files, and the reference of every shared export.
+ * Serves the Learn course's data (`/dev/learn`) as the module `virtual:learn`: the course from
+ * `docs/learn/` with its code from the real files, and the reference of every shared export.
  * It is built from the source when the server first imports it, and again after a source file
- * changes in dev, so nothing is committed and nothing goes stale (decision 0316).
+ * changes in dev, so nothing is committed and nothing goes stale (decisions 0316, 0447).
  *
  * Only the server imports it (`src/server/learn/service.ts`). A build without the /dev pages
  * (no VITE_DEV_ROUTES) gets an empty one, so a production server carries none of it.
@@ -20,7 +20,7 @@ const PAGES_ID = "virtual:learn-pages";
 const RESOLVED = `\0${ID}`;
 const PAGES_RESOLVED = `\0${PAGES_ID}`;
 
-const EMPTY: Learn = { sections: [], areas: [] };
+const EMPTY: Learn = { course: { intro: [], modules: [] }, lessons: [], areas: [] };
 
 // JSON.parse of a string is faster to load than the same object as a literal.
 const jsonModule = (value: unknown) => `export default JSON.parse(${JSON.stringify(JSON.stringify(value))});`;

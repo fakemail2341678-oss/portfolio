@@ -94,6 +94,7 @@ import { Route as DevExamplesSeoRouteImport } from './routes/dev/examples/seo'
 import { Route as DevExamplesShortcutsRouteImport } from './routes/dev/examples/shortcuts'
 import { Route as DevExamplesStreamingRouteImport } from './routes/dev/examples/streaming'
 import { Route as DevLearnIndexRouteImport } from './routes/dev/learn/index'
+import { Route as DevLearnLessonRouteImport } from './routes/dev/learn/$lesson'
 import { Route as DevLearnReferenceRouteImport } from './routes/dev/learn/reference'
 import { Route as DevTestCrudIndexRouteImport } from './routes/dev/test-crud/index'
 import { Route as DevTestCrudSlugRouteImport } from './routes/dev/test-crud/$slug'
@@ -690,6 +691,11 @@ const DevExamplesStreamingRoute = DevExamplesStreamingRouteImport.update({
 const DevLearnIndexRoute = DevLearnIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DevLearnRouteRoute,
+} as any)
+const DevLearnLessonRoute = DevLearnLessonRouteImport.update({
+  id: '/$lesson',
+  path: '/$lesson',
   getParentRoute: () => DevLearnRouteRoute,
 } as any)
 const DevLearnReferenceRoute = DevLearnReferenceRouteImport.update({
@@ -1795,6 +1801,7 @@ export interface FileRoutesByFullPath {
   '/dev/examples/seo': typeof DevExamplesSeoRoute
   '/dev/examples/shortcuts': typeof DevExamplesShortcutsRoute
   '/dev/examples/streaming': typeof DevExamplesStreamingRoute
+  '/dev/learn/$lesson': typeof DevLearnLessonRoute
   '/dev/learn/reference': typeof DevLearnReferenceRoute
   '/dev/test-crud/$slug': typeof DevTestCrudSlugRoute
   '/admin/': typeof AdminAdminIndexRoute
@@ -2039,6 +2046,7 @@ export interface FileRoutesByTo {
   '/dev/examples/seo': typeof DevExamplesSeoRoute
   '/dev/examples/shortcuts': typeof DevExamplesShortcutsRoute
   '/dev/examples/streaming': typeof DevExamplesStreamingRoute
+  '/dev/learn/$lesson': typeof DevLearnLessonRoute
   '/dev/learn/reference': typeof DevLearnReferenceRoute
   '/dev/test-crud/$slug': typeof DevTestCrudSlugRoute
   '/admin': typeof AdminAdminIndexRoute
@@ -2294,6 +2302,7 @@ export interface FileRoutesById {
   '/dev/examples/seo': typeof DevExamplesSeoRoute
   '/dev/examples/shortcuts': typeof DevExamplesShortcutsRoute
   '/dev/examples/streaming': typeof DevExamplesStreamingRoute
+  '/dev/learn/$lesson': typeof DevLearnLessonRoute
   '/dev/learn/reference': typeof DevLearnReferenceRoute
   '/dev/test-crud/$slug': typeof DevTestCrudSlugRoute
   '/_admin/admin/': typeof AdminAdminIndexRoute
@@ -2554,6 +2563,7 @@ export interface FileRouteTypes {
     | '/dev/examples/seo'
     | '/dev/examples/shortcuts'
     | '/dev/examples/streaming'
+    | '/dev/learn/$lesson'
     | '/dev/learn/reference'
     | '/dev/test-crud/$slug'
     | '/admin/'
@@ -2798,6 +2808,7 @@ export interface FileRouteTypes {
     | '/dev/examples/seo'
     | '/dev/examples/shortcuts'
     | '/dev/examples/streaming'
+    | '/dev/learn/$lesson'
     | '/dev/learn/reference'
     | '/dev/test-crud/$slug'
     | '/admin'
@@ -3052,6 +3063,7 @@ export interface FileRouteTypes {
     | '/dev/examples/seo'
     | '/dev/examples/shortcuts'
     | '/dev/examples/streaming'
+    | '/dev/learn/$lesson'
     | '/dev/learn/reference'
     | '/dev/test-crud/$slug'
     | '/_admin/admin/'
@@ -3860,6 +3872,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dev/learn/'
       preLoaderRoute: typeof DevLearnIndexRouteImport
+      parentRoute: typeof DevLearnRouteRoute
+    }
+    '/dev/learn/$lesson': {
+      id: '/dev/learn/$lesson'
+      path: '/$lesson'
+      fullPath: '/dev/learn/$lesson'
+      preLoaderRoute: typeof DevLearnLessonRouteImport
       parentRoute: typeof DevLearnRouteRoute
     }
     '/dev/learn/reference': {
@@ -5526,11 +5545,13 @@ const DevExamplesRouteRouteWithChildren =
   DevExamplesRouteRoute._addFileChildren(DevExamplesRouteRouteChildren)
 
 interface DevLearnRouteRouteChildren {
+  DevLearnLessonRoute: typeof DevLearnLessonRoute
   DevLearnReferenceRoute: typeof DevLearnReferenceRoute
   DevLearnIndexRoute: typeof DevLearnIndexRoute
 }
 
 const DevLearnRouteRouteChildren: DevLearnRouteRouteChildren = {
+  DevLearnLessonRoute: DevLearnLessonRoute,
   DevLearnReferenceRoute: DevLearnReferenceRoute,
   DevLearnIndexRoute: DevLearnIndexRoute,
 }

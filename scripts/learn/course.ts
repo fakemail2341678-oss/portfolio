@@ -1,0 +1,170 @@
+/**
+ * The Learn course (decision 0447): `docs/learn/course.md` names the modules and their lessons in
+ * order, each lesson is a file of `docs/learn/lessons/`, and the notes of `docs/learn/notes/` sit
+ * beside the code they explain. Everything a lesson shows is built here from the repository: code
+ * from markers, with its tokens and notes, guides' sections and tables. A lesson that names a file,
+ * marker, heading or table that is not there, or a note that drifted, fails the build.
+ *
+ *     # Learn
+ *     What the course is.
+ *
+ *     ## Start here            <- a module
+ *     What the module covers.
+ *     1. [Run it](lessons/run-it.md)
+ *
+ * A lesson is `# Title`, an introduction (its first paragraph is its summary), then `##` sections.
+ */
+import type { Tree } from "../standard/tree.ts";
+import { highlight } from "./highlight.ts";
+import { type Block, type Inline, parseMarkdown } from "./markdown.ts";
+import { NOTES_DIR, readNotes } from "./notes.ts";
+import { embedder, includer } from "./path.ts";
+
+/** The course's folder. */
+const LEARN_DIR = "docs/learn";
+
+/** The course's outline: its modules and their lessons in order. */
+export const COURSE_FILE = `${LEARN_DIR}/course.md`;
+
+/** The folder of the lessons, one file each, named by the lesson's slug. */
+export const LESSONS_DIR = `${LEARN_DIR}/lessons`;
+
+/** Slugs a lesson may not take: the course's own pages beside the lessons. */
+const RESERVED = new Set(["reference"]);
+
+/** One `##` section of a lesson. */
+export type Section = { id: string; title: string; blocks: Block[] };
+
+/** One lesson: where it sits, its title, its summary (the intro's first paragraph), its text. */
+export type Lesson = {
+	slug: string;
+	module: string;
+	title: string;
+	summary: string;
+	intro: Block[];
+	sections: Section[];
+};
+
+/** One module: its lessons' slugs in order, and what it covers. */
+export type Module = { id: string; title: string; intro: Block[]; lessons: string[] };
+
+/** The course's outline. */
+export type Course = { intro: Block[]; modules: Module[] };
+
+/** Plain text of inline runs. */
+export const plain = (runs: ReadonlyArray<Inline>) => runs.map((run) => run.text).join("");
+
+/** The block with its code's tokens, and its notes' code's too. */
+function withTokens(block: Block): Block {
+	if (block.kind !== "code") return block;
+	return {
+		...block,
+		lines: highlight(block.code, block.lang),
+		...(block.notes && {
+			notes: block.notes.map((note) => ({ ...note, blocks: note.blocks.map(withTokens) })),
+		}),
+	};
+}
+
+const noCode = (where: string) => (): Block => {
+	throw new Error(`${where}: a code directive, which only a lesson may have`);
+};
+
+/** The outline: the modules (`##`) and the lessons each lists, as links to `lessons/<slug>.md`. */
+function readCourse(tree: Tree): Course {
+	if (!tree.files.includes(COURSE_FILE)) throw new Error(`no ${COURSE_FILE}`);
+	const course: Course = { intro: [], modules: [] };
+	for (const block of parseMarkdown(tree.read(COURSE_FILE), noCode(COURSE_FILE))) {
+		const module = course.modules.at(-1);
+		if (block.kind === "heading" && block.level === 1) continue;
+		if (block.kind === "heading" && block.level === 2) {
+			course.modules.push({ id: block.id, title: block.text, intro: [], lessons: [] });
+		} else if (block.kind === "list" && module) {
+			for (const item of block.items) {
+				const link = item.find((run) => run.kind === "link");
+				const slug = link?.kind === "link" ? /^lessons\/([a-z0-9-]+)\.md$/.exec(link.href)?.[1] : undefined;
+				if (!slug) throw new Error(`${COURSE_FILE}: "${plain(item)}" is not a link to lessons/<slug>.md`);
+				module.lessons.push(slug);
+			}
+		} else if (module) module.intro.push(block);
+		else course.intro.push(block);
+	}
+	return course;
+}
+
+/** One lesson's file, read with its directives resolved. */
+function readLesson(
+	slug: string,
+	module: string,
+	tree: Tree,
+	include: ReturnType<typeof includer>,
+	embed: ReturnType<typeof embedder>,
+): Lesson {
+	const file = `${LESSONS_DIR}/${slug}.md`;
+	if (!tree.files.includes(file)) throw new Error(`${COURSE_FILE}: no lesson ${file}`);
+	let blocks: Block[];
+	try {
+		blocks = parseMarkdown(tree.read(file), include, embed);
+	} catch (error) {
+		throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
+	}
+	const [title, ...rest] = blocks;
+	if (title?.kind !== "heading" || title.level !== 1) throw new Error(`${file}: the first line is not # Title`);
+	const lesson: Lesson = { slug, module, title: title.text, summary: "", intro: [], sections: [] };
+	// Anchors are unique on the page: a guide's "Names" beside the lesson's gets "names-2".
+	const used = new Set<string>();
+	const unique = (id: string) => {
+		let candidate = id;
+		for (let count = 2; used.has(candidate); count++) candidate = `${id}-${count}`;
+		used.add(candidate);
+		return candidate;
+	};
+	for (const block of rest.map(withTokens)) {
+		if (block.kind === "heading" && block.level === 1) throw new Error(`${file}: a second # heading`);
+		if (block.kind === "heading" && block.level === 2) {
+			lesson.sections.push({ id: unique(block.id), title: block.text, blocks: [] });
+			continue;
+		}
+		const section = lesson.sections.at(-1);
+		// A subheading under the title skips a level (axe's heading-order): a guide's section or a
+		// table with headings goes under a `##` of the lesson.
+		if (!section && block.kind === "heading")
+			throw new Error(`${file}: the heading "${block.text}" comes before the first ## section`);
+		const target = section?.blocks ?? lesson.intro;
+		target.push(block.kind === "heading" ? { ...block, id: unique(block.id) } : block);
+	}
+	const first = lesson.intro.find((block) => block.kind === "paragraph");
+	if (first?.kind !== "paragraph") throw new Error(`${file}: no paragraph before the first ## (its summary)`);
+	lesson.summary = plain(first.text);
+	return lesson;
+}
+
+/** The course and its lessons, in the course's order. Throws on anything missing or drifted. */
+export function buildCourse(tree: Tree): { course: Course; lessons: Lesson[] } {
+	const course = readCourse(tree);
+	const notes = readNotes(tree, (text, where) => parseMarkdown(text, noCode(where)));
+	const shown = new Set<string>();
+	const include = includer(tree, notes, shown);
+	const embed = embedder(tree);
+	const lessons: Lesson[] = [];
+	const seen = new Set<string>();
+	for (const module of course.modules) {
+		if (module.lessons.length === 0) throw new Error(`${COURSE_FILE}: the module ${module.title} lists no lesson`);
+		for (const slug of module.lessons) {
+			if (seen.has(slug)) throw new Error(`${COURSE_FILE}: ${slug} is listed twice`);
+			if (RESERVED.has(slug)) throw new Error(`${COURSE_FILE}: ${slug} is a page of the course, not a lesson`);
+			seen.add(slug);
+			lessons.push(readLesson(slug, module.id, tree, include, embed));
+		}
+	}
+	const unlisted = tree.files.filter(
+		(file) => file.startsWith(`${LESSONS_DIR}/`) && !seen.has(file.slice(LESSONS_DIR.length + 1, -".md".length)),
+	);
+	if (unlisted.length > 0) throw new Error(`${COURSE_FILE} lists no ${unlisted.join(", ")}`);
+	const orphans = [...notes.values()].filter((region) => !shown.has(region.target));
+	if (orphans.length > 0)
+		throw new Error(
+			`${NOTES_DIR}: no lesson shows ${orphans.map((region) => `${region.target} (${region.file})`).join(", ")}`,
+		);
+	return { course: { ...course, intro: course.intro.map(withTokens) }, lessons };
+}

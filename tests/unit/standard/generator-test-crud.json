@@ -54,10 +54,12 @@
 		]
 	},
 	"src/features/test-crud/components/test-crud.stories.tsx": {
-		"why": "Test CRUD's stories read the shared sample data (.storybook/mocks/data) and fill its own fields. Its status needs the publish permission (decision 0355), so its form stories sign in as the admin (decision 0363).",
+		"why": "Test CRUD's stories read the shared sample data (.storybook/mocks/data) and fill its own fields. Its status needs the publish permission (decision 0355), so its form stories sign in as the admin (decision 0363). Its own-records stories (decision 0444) pass the table its rows and mock `getTestCrud` for the edit dialog, which the generated stories don't have.",
 		"lines": [
 			"import { expect, waitFor } from \"storybook/test\";",
+			"import { createTestCrud } from \"@/functions/test-crud\";",
 			"import { sampleTestCrud, sampleTestCrudRows } from \"../../../../.storybook/mocks/functions/test-crud\";",
+			"function TableDemo() {",
 			"\t\t\trows={sampleTestCrudRows}",
 			"export const NewItem: Story = { parameters: { app: { route: \"/admin/test-crud/new\" } } };",
 			"\targs: { item: sampleTestCrud },",

@@ -79,6 +79,8 @@ export const REVIEWED_PAGES: ReadonlyArray<ReviewedPage> = [
 	{ route: "/dev/forms" },
 	{ route: "/dev/examples" },
 	{ route: "/dev/learn" },
+	// The lesson with the most code, and a note on every line of one region.
+	{ route: "/dev/learn/$lesson", path: "/dev/learn/build-a-feature" },
 	{ route: "/dev/learn/reference" },
 	{ route: "/dev/examples/loader-query" },
 	{ route: "/dev/examples/streaming" },

@@ -788,7 +788,7 @@ const UNGUARDED_FILES: Record<string, { why: string; functions: ReadonlyArray<st
 	},
 	"learn.ts": {
 		why: "dev-only /dev/learn data, built from the source (requireDev)",
-		functions: ["getLearnPath", "getLearnReference", "searchLearn"],
+		functions: ["getLearnCourse", "getLearnLesson", "getLearnReference", "searchLearn"],
 	},
 	"health.ts": { why: "public health check", functions: ["getDbHealth"] },
 	"feature-flags.ts": { why: "public feature flags for the current visitor", functions: ["getHomeFlags"] },

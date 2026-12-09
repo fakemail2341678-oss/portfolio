@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (445 entries)</summary>
+<summary>Index (446 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -459,5 +459,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0444](10-after-the-plan.md#0444-the-own-records-scope-resourceupdate-own-and-delete-own): The own-records scope: `<resource>:update-own` and `delete-own`
 - [0445](10-after-the-plan.md#0445-kharchas-payer-only-group-setting): Kharcha's payer-only group setting
 - [0446](10-after-the-plan.md#0446-tasklines-contributor-project-role): Taskline's contributor project role
+- [0447](10-after-the-plan.md#0447-the-learn-course-lessons-on-their-own-pages-code-highlighted-when-it-is-built-line-notes-keyed-by-anchor): The Learn course: lessons on their own pages, code highlighted when it is built, line notes keyed by anchor
 
 </details>

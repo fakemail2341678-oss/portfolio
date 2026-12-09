@@ -56,7 +56,7 @@ function suiteOf(file: string): string | undefined {
 	return TEST_SUITES.map((suite) => suite.folder).find((folder) => file.startsWith(`${folder}/`));
 }
 
-/** One heading and one table per suite. */
+/** One section (its `##` heading) and one table per suite, for a lesson's `<!-- table: tests -->`. */
 export function testsTables(tree: Tree): Block[] {
 	const files = tree.files.filter((file) => TEST_FILE.test(file) && suiteOf(file));
 	return TEST_SUITES.flatMap((suite): Block[] => {
@@ -68,7 +68,8 @@ export function testsTables(tree: Tree): Block[] {
 			parseInline(testPurpose(tree.read(file)) || "(no comment at the top yet)"),
 		]);
 		return [
-			{ kind: "heading", level: 3, id: slugify(title), text: title },
+			// A section per suite, anchored by its folder: the count in its title changes with every test file.
+			{ kind: "heading", level: 2, id: slugify(suite.folder), text: title },
 			{ kind: "paragraph", text: parseInline(`${suite.title}. Run with \`${suite.command}\`.`) },
 			{ kind: "table", head: [parseInline("File"), parseInline("What it tests")], rows },
 		];

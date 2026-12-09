@@ -1,6 +1,6 @@
 /**
- * The Markdown the Learn page's path is written in (`docs/learn.md`), read into blocks the page
- * renders with React. Only what the path uses: headings, paragraphs, lists, tables, quotes, fenced
+ * The Markdown the Learn course is written in (`docs/learn/`), read into blocks the page renders
+ * with React. Only what the course uses: headings, paragraphs, lists, tables, quotes, fenced
  * code, and inline code, bold and links. No HTML passes through: every block is text.
  */
 
@@ -11,14 +11,26 @@ export type Inline =
 	| { kind: "strong"; text: string }
 	| { kind: "link"; text: string; href: string };
 
-/** A block of the path. `source` on code names the file and marker it was taken from. */
+/**
+ * A block of a lesson. Code carries, once the course is built: `lines`, its tokens per line
+ * (`[kind, text]`, `scripts/learn/highlight.ts`); `source`, the file and marker it was taken from;
+ * `start`, that file's line number of its first line; `notes`, its line notes (`scripts/learn/notes.ts`).
+ */
 export type Block =
 	| { kind: "heading"; level: number; id: string; text: string }
 	| { kind: "paragraph"; text: Inline[] }
 	| { kind: "list"; ordered: boolean; items: Inline[][] }
 	| { kind: "table"; head: Inline[][]; rows: Inline[][][] }
 	| { kind: "quote"; text: Inline[] }
-	| { kind: "code"; lang: string; code: string; source?: string };
+	| {
+			kind: "code";
+			lang: string;
+			code: string;
+			source?: string;
+			start?: number;
+			lines?: [kind: number, text: string][][];
+			notes?: { from: number; to: number; blocks: Block[] }[];
+	  };
 
 /** A heading's anchor: lower case, words joined by dashes ("Build a feature" gives "build-a-feature"). */
 export function slugify(text: string): string {

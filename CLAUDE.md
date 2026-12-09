@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Entry point for working on this repository (people and AI sessions alike). Read this first, then the guide for the area you touch. The rules for each area are in `.claude/rules/` (loaded when a session touches those files), the recipes for repeated jobs in `.claude/skills/`. `/dev/learn` (`pnpm dev`; its text is [docs/learn.md](docs/learn.md)) is the path through the code with a reference of every shared export. Other tools start at [AGENTS.md](AGENTS.md).
+Entry point for working on this repository (people and AI sessions alike). Read this first, then the guide for the area you touch. The rules for each area are in `.claude/rules/` (loaded when a session touches those files), the recipes for repeated jobs in `.claude/skills/`. `/dev/learn` (`pnpm dev`; its text is [docs/learn/](docs/learn/course.md)) is the course through the code, one lesson per page, with a reference of every shared export. Other tools start at [AGENTS.md](AGENTS.md).
 
 ## What this is
 

@@ -187,6 +187,7 @@
 		"lefthook": "^2.3.2",
 		"playwright": "1.65.2",
 		"schema-dts": "^2.1.0",
+		"shiki": "^4.6.1",
 		"stockfish": "19.0.1",
 		"storybook": "11.0.3",
 		"typescript": "^6.0.3",

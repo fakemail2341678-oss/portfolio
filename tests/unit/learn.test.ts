@@ -1,9 +1,12 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { LearnRoutePage } from "@/features/learn/schema";
+import { LEARN_TOKEN_KINDS, type LearnRoutePage } from "@/features/learn/schema";
 import { AREA_GUIDES, guideOf, inReference } from "../../scripts/learn/areas";
+import { buildCourse } from "../../scripts/learn/course";
+import { highlight, TOKEN_KINDS } from "../../scripts/learn/highlight";
 import { buildLearn, learnTree } from "../../scripts/learn/learn";
 import { parseInline, parseMarkdown } from "../../scripts/learn/markdown";
+import { placeNotes, readNotes } from "../../scripts/learn/notes";
 import { manifestPackages, PACKAGE_USES } from "../../scripts/learn/packages";
 import { buildPages, optionText, PAGE_GUIDES, routeFiles } from "../../scripts/learn/pages";
 import { excerpt, guideSection } from "../../scripts/learn/path";
@@ -13,9 +16,10 @@ import { RULES } from "../../scripts/standard/rules";
 import { memoryTree } from "../../scripts/standard/tree";
 
 /**
- * The Learn page's generator (scripts/learn, decision 0316): the Markdown it reads, the code it
- * takes from markers, the reference it builds from the shared folders' exports, and the routes the
- * devtools' "This page" shows (decision 0317).
+ * The Learn course's generator (scripts/learn, decisions 0316, 0447): the Markdown it reads, the
+ * course and its lessons, the code it takes from markers with its tokens and line notes, the
+ * reference it builds from the shared folders' exports, and the routes the devtools' "This page"
+ * shows (decision 0317).
  */
 
 const noInclude = () => {
@@ -236,22 +240,166 @@ describe("the reference", () => {
 	});
 });
 
-describe("the repository's Learn page", () => {
-	const learn = buildLearn();
-
-	it("builds the path: every code block found its file and marker", () => {
-		expect(learn.sections.length).toBeGreaterThanOrEqual(10);
-		const code = learn.sections.flatMap((section) => section.blocks).filter((block) => block.kind === "code");
-		expect(code.filter((block) => block.source).length).toBeGreaterThanOrEqual(10);
-		for (const block of code) expect(block.code.trim(), block.source).not.toBe("");
+describe("highlighting", () => {
+	it("gives each line its tokens, neighbours of one kind joined", () => {
+		const [line = []] = highlight('const a = "b"; // c', "ts");
+		const kind = (name: (typeof TOKEN_KINDS)[number]) => TOKEN_KINDS.indexOf(name);
+		expect(line.map(([, text]) => text).join("")).toBe('const a = "b"; // c');
+		expect(line).toContainEqual([kind("keyword"), "const "]);
+		expect(line.find(([, text]) => text.includes('"b"'))?.[0]).toBe(kind("string"));
+		expect(line.at(-1)).toEqual([kind("comment"), "// c"]);
 	});
 
-	it("has one anchor per heading", () => {
-		const ids = learn.sections.flatMap((section) => [
-			section.id,
-			...section.blocks.flatMap((block) => (block.kind === "heading" ? [block.id] : [])),
+	it("keeps a language it does not read as plain lines", () => {
+		expect(highlight("a\n\nb", "text")).toEqual([[[0, "a"]], [], [[0, "b"]]]);
+	});
+
+	it("names the kinds the page colours, in the same order", () => {
+		expect([...TOKEN_KINDS]).toEqual([...LEARN_TOKEN_KINDS]);
+	});
+});
+
+describe("line notes", () => {
+	const code = ["const a = 1;", "const b = 2;", "", "function f() {", "  return a + b;", "}"];
+	const notesFile = (body: string, all = false) =>
+		memoryTree({
+			"docs/learn/notes/x.md": [
+				"# X",
+				"Ignored before the first region.",
+				"## src/x.ts#demo",
+				all ? "<!-- lines: all -->" : "",
+				body,
+			].join("\n"),
+		});
+	const parse = (text: string) => parseMarkdown(text, noInclude);
+	const place = (body: string, all = false) => {
+		const region = readNotes(notesFile(body, all), parse).get("src/x.ts#demo");
+		if (!region) throw new Error("no region");
+		return placeNotes(region, code, 10);
+	};
+
+	it("places each note at its anchor and runs it to the next blank line or note", () => {
+		const notes = place(["### `const a`", "The first.", "### /^function/ to `}`", "The function."].join("\n"));
+		expect(notes.map(({ from, to }) => [from, to])).toEqual([
+			[0, 2],
+			[3, 6],
 		]);
-		expect(new Set(ids).size).toBe(ids.length);
+		expect(notes[0]?.blocks).toMatchObject([{ kind: "paragraph", text: [{ text: "The first." }] }]);
+	});
+
+	it("fails on an anchor that matches no line or several", () => {
+		expect(() => place("### `const z`\nGone.")).toThrow("`const z` matches no line");
+		expect(() => place("### `const`\nTwo.")).toThrow("matches lines 10, 11");
+	});
+
+	it("fails on notes that overlap or share a line, and on a note without text", () => {
+		expect(() => place("### `const a` to `}`\nAll.\n### `function`\nInside.")).toThrow("runs into the next note");
+		expect(() => place("### `const a`\nOne.\n### /a = 1/\nTwo.")).toThrow("two notes on line 10");
+		expect(() => place("### `const a`\n")).toThrow("a note without text");
+	});
+
+	it("fails when a line of a lines: all region has no note", () => {
+		expect(() => place("### `function` to `}`\nThe function.", true)).toThrow("lines 10, 11 have no note");
+		expect(place("### `const a`\nThe constants.\n### `function`\nThe function.", true)).toHaveLength(2);
+	});
+
+	it("refuses a heading that is not an anchor, text before the first note, and a region noted twice", () => {
+		expect(() => place("### const a\nBare.")).toThrow("is not `text` or /pattern/");
+		expect(() => place("Loose text.\n### `const a`\nA.")).toThrow("text before the first ### note");
+		const twice = memoryTree({
+			"docs/learn/notes/a.md": "## src/x.ts#demo\n### `a`\nA.",
+			"docs/learn/notes/b.md": "## src/x.ts#demo\n### `b`\nB.",
+		});
+		expect(() => readNotes(twice, parse)).toThrow("has notes in two places");
+	});
+});
+
+describe("the course", () => {
+	const base = {
+		"docs/learn/course.md": "# Learn\n\nThe course.\n\n## First\n\nIt starts.\n\n1. [One](lessons/one.md)\n",
+		"docs/learn/lessons/one.md": "# One\n\nWhat one says.\n\n## Code\n\n<!-- code: src/x.ts#demo -->\n",
+		"src/x.ts": "// learn:start demo\nexport const x = 1;\n// learn:end demo\n",
+	};
+	const course = (files: Record<string, string>) => buildCourse(memoryTree({ ...base, ...files }));
+
+	it("reads the modules, the lessons with their summary, and code with its tokens, start line and notes", () => {
+		const { course: outline, lessons } = course({
+			"docs/learn/notes/x.md": "## src/x.ts#demo\n### `export const x`\nThe constant.",
+		});
+		expect(outline.modules).toMatchObject([{ id: "first", title: "First", lessons: ["one"] }]);
+		expect(lessons).toMatchObject([{ slug: "one", module: "first", title: "One", summary: "What one says." }]);
+		expect(lessons[0]?.sections[0]?.blocks[0]).toMatchObject({
+			kind: "code",
+			source: "src/x.ts#demo",
+			start: 2,
+			notes: [{ from: 0, to: 1 }],
+			lines: [expect.arrayContaining([[TOKEN_KINDS.indexOf("keyword"), "export const "]])],
+		});
+	});
+
+	it("fails on a lesson that is missing, unlisted, listed twice or named like a page", () => {
+		expect(() => course({ "docs/learn/course.md": "## A\n\n1. [Two](lessons/two.md)\n" })).toThrow("no lesson");
+		expect(() => course({ "docs/learn/lessons/two.md": "# Two\n\nText.\n" })).toThrow(
+			"lists no docs/learn/lessons/two.md",
+		);
+		expect(() =>
+			course({ "docs/learn/course.md": "## A\n\n1. [One](lessons/one.md)\n2. [One](lessons/one.md)\n" }),
+		).toThrow("listed twice");
+		expect(() =>
+			course({
+				"docs/learn/course.md": "## A\n\n1. [One](lessons/one.md)\n2. [Ref](lessons/reference.md)\n",
+				"docs/learn/lessons/reference.md": "# Ref\n\nText.\n",
+			}),
+		).toThrow("is a page of the course");
+	});
+
+	it("fails on a lesson without a title or a summary, and on notes no lesson shows", () => {
+		expect(() => course({ "docs/learn/lessons/one.md": "Text.\n" })).toThrow("not # Title");
+		expect(() => course({ "docs/learn/lessons/one.md": "# One\n\n## Section\n\nText.\n" })).toThrow("its summary");
+		expect(() => course({ "docs/learn/lessons/one.md": "# One\n\nText.\n\n### Inside\n" })).toThrow(
+			'the heading "Inside" comes before the first ## section',
+		);
+		expect(() => course({ "docs/learn/notes/y.md": "## src/y.ts\n### `y`\nY." })).toThrow("no lesson shows src/y.ts");
+	});
+
+	it("names the lesson in a directive's error", () => {
+		expect(() => course({ "src/x.ts": "export const x = 1;\n" })).toThrow(
+			"docs/learn/lessons/one.md: code: src/x.ts#demo: no learn:start demo",
+		);
+	});
+});
+
+describe("the repository's Learn course", () => {
+	const learn = buildLearn();
+	const blocks = learn.lessons.flatMap((lesson) => [...lesson.intro, ...lesson.sections.flatMap((s) => s.blocks)]);
+	const lesson = (slug: string) => learn.lessons.find((item) => item.slug === slug);
+
+	it("builds every lesson: every code block found its file and marker, and has its tokens", () => {
+		expect(learn.lessons.length).toBeGreaterThanOrEqual(10);
+		const code = blocks.filter((block) => block.kind === "code");
+		expect(code.filter((block) => block.source).length).toBeGreaterThanOrEqual(10);
+		for (const block of code) {
+			expect(block.code.trim(), block.source).not.toBe("");
+			expect(block.lines?.length, block.source).toBe(block.code.split("\n").length);
+		}
+	});
+
+	it("shows Test CRUD's input schema with a note on every line", () => {
+		const schema = blocks.find(
+			(block) => block.kind === "code" && block.source === "src/features/test-crud/schema.ts#input",
+		);
+		expect(schema?.kind === "code" && schema.notes?.length).toBeGreaterThan(3);
+	});
+
+	it("has one anchor per heading in each lesson, and a summary for each", () => {
+		for (const item of learn.lessons) {
+			const ids = item.sections.flatMap((section) => [
+				section.id,
+				...section.blocks.flatMap((block) => (block.kind === "heading" ? [block.id] : [])),
+			]);
+			expect(new Set(ids).size, item.slug).toBe(ids.length);
+			expect(item.summary, item.slug).not.toBe("");
+		}
 	});
 
 	it("says what every package is for, and no package that is gone", () => {
@@ -260,9 +408,8 @@ describe("the repository's Learn page", () => {
 		expect(Object.keys(PACKAGE_USES).filter((name) => !names.includes(name))).toEqual([]);
 	});
 
-	it("names every script of package.json in its Every script section", () => {
-		const scripts = learn.sections.find((section) => section.id === "every-script");
-		const text = JSON.stringify(scripts?.blocks);
+	it("names every script of package.json in its Every script lesson", () => {
+		const text = JSON.stringify(lesson("every-script"));
 		const manifest = JSON.parse(learnTree().read("package.json")) as { scripts: Record<string, string> };
 		const missing = Object.keys(manifest.scripts).filter(
 			(name) => !text.includes(`"pnpm ${name}"`) && !text.includes(`"pnpm ${name} `) && !text.includes(`"${name}"`),
@@ -271,10 +418,12 @@ describe("the repository's Learn page", () => {
 	});
 
 	it("lists every rule of the standard and every test file", () => {
-		const text = JSON.stringify(learn.sections);
+		const text = JSON.stringify(learn.lessons);
 		for (const rule of RULES) expect(text, rule.id).toContain(`"pnpm standard --list ${rule.id}"`);
-		const tests = learn.sections.find((section) => section.id === "every-test-file");
-		const rows = tests?.blocks.flatMap((block) => (block.kind === "table" ? block.rows : [])) ?? [];
+		const tests = lesson("every-test-file");
+		const rows = [...(tests?.intro ?? []), ...(tests?.sections.flatMap((section) => section.blocks) ?? [])].flatMap(
+			(block) => (block.kind === "table" ? block.rows : []),
+		);
 		// Counted from the tree, not a fixed number: a project stripped of layers (CI's template rows) has fewer.
 		const files = learnTree().files.filter((file) => /^(tests|e2e)\/.*\.(test|spec)\.tsx?$/.test(file));
 		expect(files.length).toBeGreaterThan(0);

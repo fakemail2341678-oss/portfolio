@@ -1,23 +1,64 @@
 import "@tanstack/react-start/server-only";
 import type {
 	Learn,
+	LearnBlock,
+	LearnCourseOutline,
 	LearnEntry,
+	LearnLesson,
+	LearnLessonLink,
+	LearnLessonPage,
+	LearnModuleOutline,
 	LearnReference,
 	LearnSearchResult,
-	LearnSection,
 	LearnSectionHit,
 } from "@/features/learn/schema";
 import { SEARCH_LIMIT } from "@/features/learn/schema";
 
 /**
- * The Learn page's reads over the data `vite/learn-plugin.ts` builds from the source (decision 0316).
- * Loaded on first use, so a server that never serves /dev/learn never parses it.
+ * The Learn course's reads over the data `vite/learn-plugin.ts` builds from the source (decisions
+ * 0316, 0447). Loaded on first use, so a server that never serves /dev/learn never parses it.
  */
 const load = async (): Promise<Learn> => (await import("virtual:learn")).default;
 
-/** The path's sections, in order. */
-export async function getPath(): Promise<LearnSection[]> {
-	return (await load()).sections;
+const linkOf = ({ slug, title, summary }: LearnLesson): LearnLessonLink => ({ slug, title, summary });
+
+/** Every module with its lessons as links, in the course's order. */
+function outlineOf({ course, lessons }: Learn): LearnModuleOutline[] {
+	const bySlug = new Map(lessons.map((lesson) => [lesson.slug, lesson]));
+	return course.modules.map(({ id, title, intro, lessons: slugs }) => ({
+		id,
+		title,
+		intro,
+		lessons: slugs.flatMap((slug) => {
+			const lesson = bySlug.get(slug);
+			return lesson ? [linkOf(lesson)] : [];
+		}),
+	}));
+}
+
+/** The course page: its introduction and every module with its lessons. */
+export async function getCourse(): Promise<LearnCourseOutline> {
+	const learn = await load();
+	return { intro: learn.course.intro, modules: outlineOf(learn) };
+}
+
+/** A lesson with the course's outline and its neighbours, or null when no lesson has that slug. */
+export async function getLesson(slug: string): Promise<LearnLessonPage | null> {
+	const learn = await load();
+	const index = learn.lessons.findIndex((lesson) => lesson.slug === slug);
+	const lesson = learn.lessons[index];
+	if (!lesson) return null;
+	// Only titles in the rail: the summaries are the course page's.
+	const outline = outlineOf(learn).map((module) => ({
+		...module,
+		intro: [],
+		lessons: module.lessons.map((link) => ({ ...link, summary: "" })),
+	}));
+	const neighbour = (at: number) => {
+		const other = learn.lessons[at];
+		return other ? linkOf(other) : null;
+	};
+	return { lesson, outline, previous: neighbour(index - 1), next: neighbour(index + 1) };
 }
 
 /** Every folder of the reference (with its count), and the exports of `area` (the first folder when ""). */
@@ -30,11 +71,11 @@ export async function getReference(area: string): Promise<LearnReference> {
 	};
 }
 
-/** The text of a section, for search: its prose, tables, lists and code. */
-function sectionText(section: LearnSection): string {
+/** The text of blocks, for search: prose, tables, lists, code and its notes. */
+function blocksText(blocks: ReadonlyArray<LearnBlock>): string {
 	const runs = (inline: ReadonlyArray<{ text: string }>) => inline.map((run) => run.text).join("");
-	return section.blocks
-		.map((block) => {
+	return blocks
+		.map((block): string => {
 			switch (block.kind) {
 				case "heading":
 					return block.text;
@@ -46,7 +87,7 @@ function sectionText(section: LearnSection): string {
 				case "table":
 					return [block.head, ...block.rows].map((row) => row.map(runs).join(" ")).join(" ");
 				default:
-					return block.code;
+					return [block.code, ...(block.notes ?? []).map((note) => blocksText(note.blocks))].join(" ");
 			}
 		})
 		.join(" ")
@@ -65,20 +106,33 @@ function snippetOf(text: string, words: ReadonlyArray<string>): string {
 }
 
 /**
- * The path sections and exports that hold every word of `q` (case ignored). Exports whose name
- * matches come first, then by name; sections keep the path's order.
+ * The lessons' sections (and introductions) and the exports that hold every word of `q` (case
+ * ignored). Exports whose name matches come first, then by name; sections keep the course's order.
  */
 export async function search(q: string): Promise<LearnSearchResult> {
-	const { sections, areas } = await load();
+	const { lessons, areas } = await load();
 	const words = q.toLowerCase().split(/\s+/).filter(Boolean);
 	const holdsAll = (text: string) => {
 		const lower = text.toLowerCase();
 		return words.every((word) => lower.includes(word));
 	};
 	const sectionHits: LearnSectionHit[] = [];
-	for (const section of sections) {
-		const text = `${section.title} ${sectionText(section)}`;
-		if (holdsAll(text)) sectionHits.push({ id: section.id, title: section.title, snippet: snippetOf(text, words) });
+	for (const lesson of lessons) {
+		const parts = [
+			{ id: "", title: lesson.title, blocks: lesson.intro },
+			...lesson.sections.map(({ id, title, blocks }) => ({ id, title, blocks })),
+		];
+		for (const part of parts) {
+			const text = `${part.title} ${blocksText(part.blocks)}`;
+			if (holdsAll(text))
+				sectionHits.push({
+					lesson: lesson.slug,
+					lessonTitle: lesson.title,
+					id: part.id,
+					title: part.title,
+					snippet: snippetOf(text, words),
+				});
+		}
 	}
 	const entryText = (entry: LearnEntry) =>
 		[

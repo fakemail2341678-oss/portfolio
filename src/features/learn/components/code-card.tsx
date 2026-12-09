@@ -1,12 +1,93 @@
 import { CopyButton } from "@/components/data-display/copy-button";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import type { LearnToken } from "../schema";
 
 /**
- * A block of code with a copy button, and the file it was taken from when there is one. The code
- * scrolls sideways inside its own box (focusable, so the keyboard can scroll it too).
+ * A class per token kind, by the index of `LEARN_TOKEN_KINDS` (plain, keyword, string, comment,
+ * constant, function, type, property, punctuation). Every colour reads at 4.5:1 on the code's
+ * background in both themes (the browser review's axe pass checks it).
  */
-export function CodeCard({ code, source, className }: { code: string; source?: string; className?: string }) {
+const TOKEN_CLASSES = [
+	"",
+	"text-violet-700 dark:text-violet-300",
+	"text-emerald-700 dark:text-emerald-300",
+	"text-muted-foreground italic",
+	"text-amber-700 dark:text-amber-300",
+	"text-sky-700 dark:text-sky-300",
+	"text-teal-700 dark:text-teal-300",
+	"text-rose-700 dark:text-rose-300",
+	"text-muted-foreground",
+];
+
+/**
+ * Lines of code from their tokens, each a block, with the file's line numbers beside them when
+ * `start` is given (hidden from screen readers and from a selection: the copy button copies the code).
+ * Without tokens (data built before highlighting), the plain text. `wrap` breaks long lines instead
+ * of scrolling.
+ */
+export function CodeLines({
+	code,
+	lines,
+	start,
+	from = 0,
+	to,
+	wrap = false,
+}: {
+	code: string;
+	lines?: ReadonlyArray<ReadonlyArray<LearnToken>>;
+	start?: number;
+	from?: number;
+	to?: number;
+	wrap?: boolean;
+}) {
+	const shown = (lines ?? code.split("\n").map((line): LearnToken[] => [[0, line]])).slice(from, to);
+	return (
+		<code className={cn("block", wrap ? "whitespace-pre-wrap wrap-anywhere" : "min-w-max")}>
+			{shown.map((tokens, index) => {
+				const number = from + index;
+				return (
+					<span key={number} className="flex">
+						{start === undefined ? null : (
+							<span aria-hidden className="w-10 shrink-0 select-none pe-4 text-end text-muted-foreground tabular-nums">
+								{start + number}
+							</span>
+						)}
+						<span className="min-w-0">
+							{tokens.length === 0
+								? " "
+								: tokens.map(([kind, text], at) => (
+										// biome-ignore lint/suspicious/noArrayIndexKey: a line's tokens are fixed text in a fixed order.
+										<span key={at} className={TOKEN_CLASSES[kind]}>
+											{text}
+										</span>
+									))}
+						</span>
+					</span>
+				);
+			})}
+		</code>
+	);
+}
+
+/**
+ * A block of code, highlighted, with a copy button, and the file it was taken from (with its line
+ * numbers) when there is one. The code scrolls sideways inside its own box (focusable, so the
+ * keyboard can scroll it too).
+ */
+export function CodeCard({
+	code,
+	lines,
+	source,
+	start,
+	className,
+}: {
+	code: string;
+	lines?: ReadonlyArray<ReadonlyArray<LearnToken>>;
+	source?: string;
+	start?: number;
+	className?: string;
+}) {
 	return (
 		<figure className={cn("relative min-w-0 overflow-hidden rounded-lg border bg-muted/40", className)}>
 			{source ? (
@@ -22,7 +103,7 @@ export function CodeCard({ code, source, className }: { code: string; source?: s
 				tabIndex={0}
 				className={cn("overflow-x-auto p-3 font-mono text-caption leading-relaxed", !source && "pe-10")}
 			>
-				<code>{code}</code>
+				<CodeLines code={code} lines={lines} start={start} />
 			</pre>
 		</figure>
 	);
