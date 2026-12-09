@@ -15,6 +15,7 @@ import { pruneRateLimits } from "../http/rate-limit";
 
 export default defineCron({
 	name: "guests",
+	schedule: "41 3 * * *",
 	// The rate limits' counters too (decision 0355): guests make most of them.
 	steps: () => ({ guests: () => deleteExpiredGuests(db, imageStore), rateLimits: () => pruneRateLimits(db) }),
 }).nitro;

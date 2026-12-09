@@ -10,4 +10,5 @@ import { runChaalCron } from "../chaal/cron";
 import { db } from "../db/client";
 import { defineCron } from "../http/cron";
 
-export default defineCron({ name: "chaal", steps: () => ({ daily: () => runChaalCron(db) }) }).nitro;
+export default defineCron({ name: "chaal", schedule: "45 2 * * *", steps: () => ({ daily: () => runChaalCron(db) }) })
+	.nitro;

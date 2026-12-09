@@ -33,7 +33,7 @@ pnpm db:seed all --volume --password "…"       # and 20,000 rows in each big l
 
 ## Scheduled jobs
 
-`vercel.json` runs these jobs daily (Hobby plans allow daily crons only). Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; without `CRON_SECRET` the routes answer 404.
+`vercel.json` runs these jobs daily (Hobby plans allow daily crons only). Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; without `CRON_SECRET` the routes answer 404. Each route's `defineCron` names the same schedule, which Sentry's cron monitor expects (observability.md, 0422): change both together, and the Coolify table below.
 
 - `/api/cron/attachments` (03:17 UTC) deletes removed images and day-old unlinked uploads from Cloudinary.
 - `/api/cron/guests` (03:41 UTC) deletes guest sessions older than 7 days, with their app data and uploads (decision 0186).

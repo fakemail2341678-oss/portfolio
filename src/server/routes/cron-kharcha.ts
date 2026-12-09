@@ -11,4 +11,4 @@ import { db } from "../db/client";
 import { defineCron } from "../http/cron";
 import { kharchaCronSteps } from "../kharcha/cron";
 
-export default defineCron({ name: "kharcha", steps: () => kharchaCronSteps(db) }).nitro;
+export default defineCron({ name: "kharcha", schedule: "30 1 * * *", steps: () => kharchaCronSteps(db) }).nitro;

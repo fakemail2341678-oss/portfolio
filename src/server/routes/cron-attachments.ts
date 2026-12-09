@@ -13,5 +13,6 @@ import { defineCron } from "../http/cron";
 
 export default defineCron({
 	name: "attachments",
+	schedule: "17 3 * * *",
 	steps: () => ({ attachments: () => cleanup(db, imageStore) }),
 }).nitro;

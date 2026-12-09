@@ -9,7 +9,7 @@ import { type ApiRoute, defineApiRoute, jsonResponse } from "./api-route";
 /**
  * The one way to write a scheduled job (decision 0300). A job is a list of named steps:
  *
- *   export default defineCron({ name: "kharcha", steps: () => kharchaCronSteps(db) }).nitro;
+ *   export default defineCron({ name: "kharcha", schedule: "30 1 * * *", steps: () => kharchaCronSteps(db) }).nitro;
  *
  * - **The secret:** `Authorization: Bearer <CRON_SECRET>`, which Vercel Cron sends. Without
  *   CRON_SECRET the route doesn't exist (404); another token is a 401.
@@ -20,6 +20,10 @@ import { type ApiRoute, defineApiRoute, jsonResponse } from "./api-route";
  *   is timed. Steps must be safe to run again: that is what a failed run needs next day.
  * - **Failures reported:** a failed step is logged with its stack and sent to Sentry,
  *   and the run answers 500 with `ok: false`, so the host's cron log shows it.
+ * - **Watched by Sentry Crons** (decision 0422): each run checks in to the monitor
+ *   `cron-<name>`, created from `schedule` on the first check-in. A run with a failed step
+ *   checks in as an error; a run that never comes, or outlives the lease, is reported as
+ *   missed or timed out. Without a DSN the check-ins go nowhere and the job runs as before.
  *
  * The answer is `{ ok, ms, timings, <step>: { ok, …what it returned } }`.
  */
@@ -66,6 +70,49 @@ export async function runSteps<T extends CronSteps>(job: string, steps: T): Prom
 	};
 }
 
+/** A run whose steps did not all pass: thrown inside the monitor so its check-in is an error, then unwrapped. */
+class FailedRun<R> {
+	constructor(readonly run: R) {}
+}
+
+/** What Sentry is told about a job's monitor: its crontab in UTC, the margin and the longest run, in minutes. */
+export function monitorConfig(schedule: string, leaseMs: number) {
+	return {
+		schedule: { type: "crontab" as const, value: schedule },
+		timezone: "Etc/UTC",
+		// Vercel's Hobby plan runs a daily cron anywhere within its hour; Coolify runs it on the minute.
+		checkinMargin: 60,
+		// The lease's length: past it another run may start, so a run that long has failed.
+		maxRuntime: Math.ceil(leaseMs / 60_000),
+	};
+}
+
+/**
+ * Runs a job inside its Sentry cron monitor (`Sentry.withMonitor`): an `in_progress` check-in
+ * first, then `ok`, or `error` when a step failed or the job threw. Answers the run either way;
+ * only an error thrown outside the steps is thrown on.
+ */
+async function monitored<R extends { ok: boolean }>(
+	name: string,
+	schedule: string,
+	leaseMs: number,
+	work: () => Promise<R>,
+): Promise<R> {
+	const Sentry = await import("@sentry/tanstackstart-react");
+	return Sentry.withMonitor(
+		`cron-${name}`,
+		async () => {
+			const run = await work();
+			if (!run.ok) throw new FailedRun(run);
+			return run;
+		},
+		monitorConfig(schedule, leaseMs),
+	).catch((error: unknown) => {
+		if (error instanceof FailedRun) return error.run as R;
+		throw error;
+	});
+}
+
 const leaseKey = (job: string) => `cron:${job}`;
 
 /**
@@ -101,6 +148,8 @@ export async function releaseLease(db: Db, job: string, takenAt: number): Promis
 export type CronOptions<T extends CronSteps> = {
 	/** The job's name in the log and in its lease: "kharcha". */
 	name: string;
+	/** When the host runs it, as a crontab in UTC, the same as in vercel.json and deployment.md: "30 1 * * *". Sentry's monitor expects it. */
+	schedule: string;
 	/** The steps, in the order they run. Built per run, so each run has its own "now". */
 	steps: () => T | Promise<T>;
 	/** How long a run may hold its lease before another may start. 15 minutes. */
@@ -110,9 +159,9 @@ export type CronOptions<T extends CronSteps> = {
 	secret?: () => string | undefined;
 };
 
-/** The one way to write a cron route (decision 0300): the bearer secret, one run at a time by lease, every step logged. */
+/** The one way to write a cron route (decision 0300): the bearer secret, one run at a time by lease, every step logged, each run checked in to Sentry Crons (0422). */
 export function defineCron<T extends CronSteps>(options: CronOptions<T>): ApiRoute {
-	const { name, leaseMs = 15 * 60_000 } = options;
+	const { name, schedule, leaseMs = 15 * 60_000 } = options;
 	return defineApiRoute({
 		name: `cron-${name}`,
 		methods: ["GET"],
@@ -127,7 +176,7 @@ export function defineCron<T extends CronSteps>(options: CronOptions<T>): ApiRou
 				return jsonResponse(200, { ok: true, skipped: "running" });
 			}
 			try {
-				const run = await runSteps(name, await options.steps());
+				const run = await monitored(name, schedule, leaseMs, async () => runSteps(name, await options.steps()));
 				log(run.ok ? "info" : "error", "cron", {
 					job: name,
 					ok: run.ok,

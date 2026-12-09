@@ -11,4 +11,4 @@ import { db } from "../db/client";
 import { defineCron } from "../http/cron";
 import { tasklineCronSteps } from "../taskline/cron";
 
-export default defineCron({ name: "taskline", steps: () => tasklineCronSteps(db) }).nitro;
+export default defineCron({ name: "taskline", schedule: "15 1 * * *", steps: () => tasklineCronSteps(db) }).nitro;

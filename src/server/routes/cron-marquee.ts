@@ -12,5 +12,6 @@ import { marqueeControls, marqueeTmdb } from "../marquee/tmdb/store";
 
 export default defineCron({
 	name: "marquee",
+	schedule: "30 2 * * *",
 	steps: () => marqueeCronSteps(db, marqueeTmdb, { onRanked: marqueeControls.invalidate, controls: marqueeControls }),
 }).nitro;

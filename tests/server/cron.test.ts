@@ -1,11 +1,31 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { acquireLease, defineCron, releaseLease, runSteps } from "@/server/http/cron";
+import { acquireLease, defineCron, monitorConfig, releaseLease, runSteps } from "@/server/http/cron";
 import { createTestDb } from "../utils/test-db";
+
+/** Sentry's `withMonitor`, recording each check-in's outcome as the SDK would send it. */
+const checkIns = vi.hoisted(() => [] as { slug: string; status: "ok" | "error"; config: unknown }[]);
+vi.mock("@sentry/tanstackstart-react", () => ({
+	captureException: vi.fn(),
+	withMonitor: async (slug: string, callback: () => Promise<unknown>, config: unknown) => {
+		try {
+			const result = await callback();
+			checkIns.push({ slug, status: "ok", config });
+			return result;
+		} catch (error) {
+			checkIns.push({ slug, status: "error", config });
+			throw error;
+		}
+	},
+}));
 
 /** `defineCron` (decision 0300): the secret, one run at a time, named steps, failures reported. */
 const env = await createTestDb();
 afterAll(() => env.close());
-beforeEach(() => env.reset());
+beforeEach(() => {
+	checkIns.length = 0;
+	return env.reset();
+});
 
 const SECRET = "cron-secret-0123456789";
 const asCron = (secret = SECRET) =>
@@ -13,7 +33,7 @@ const asCron = (secret = SECRET) =>
 
 /** A job with these steps; `secret: null` is a deployment without CRON_SECRET. */
 const job = (steps: Record<string, () => Promise<object>>, secret: string | null = SECRET) =>
-	defineCron({ name: "job", steps: () => steps, db: env.db, secret: () => secret ?? undefined });
+	defineCron({ name: "job", schedule: "0 4 * * *", steps: () => steps, db: env.db, secret: () => secret ?? undefined });
 
 const quiet = () => {
 	vi.spyOn(console, "info").mockImplementation(() => {});
@@ -89,6 +109,78 @@ describe("defineCron", () => {
 		expect((await first).status).toBe(200);
 		// The lease is given back: the next run runs.
 		expect(await (await job({ again: async () => ({}) }).fetch(asCron())).json()).toMatchObject({ ok: true });
+	});
+});
+
+describe("the Sentry monitor", () => {
+	it("checks in ok with the job's schedule, margin and longest run", async () => {
+		quiet();
+		await job({ fine: async () => ({}) }).fetch(asCron());
+		expect(checkIns).toEqual([
+			{
+				slug: "cron-job",
+				status: "ok",
+				config: {
+					schedule: { type: "crontab", value: "0 4 * * *" },
+					timezone: "Etc/UTC",
+					checkinMargin: 60,
+					maxRuntime: 15,
+				},
+			},
+		]);
+	});
+
+	it("checks in an error when a step fails, and still answers the run", async () => {
+		quiet();
+		const response = await job({
+			broken: async () => {
+				throw new Error("down");
+			},
+		}).fetch(asCron());
+		expect(response.status).toBe(500);
+		expect(await response.json()).toMatchObject({ ok: false, broken: { ok: false } });
+		expect(checkIns).toMatchObject([{ slug: "cron-job", status: "error" }]);
+	});
+
+	it("checks in an error when building the steps throws", async () => {
+		quiet();
+		const broken = defineCron({
+			name: "job",
+			schedule: "0 4 * * *",
+			steps: () => {
+				throw new Error("no steps");
+			},
+			db: env.db,
+			secret: () => SECRET,
+		});
+		expect((await broken.fetch(asCron())).status).toBe(500);
+		expect(checkIns).toMatchObject([{ slug: "cron-job", status: "error" }]);
+	});
+
+	it("doesn't check in a run skipped for the lease", async () => {
+		quiet();
+		await acquireLease(env.db, "job", 15 * 60_000);
+		expect(await (await job({ fine: async () => ({}) }).fetch(asCron())).json()).toEqual({
+			ok: true,
+			skipped: "running",
+		});
+		expect(checkIns).toEqual([]);
+	});
+
+	it("gives up after the lease, rounded up to a minute", () => {
+		expect(monitorConfig("* * * * *", 90_000).maxRuntime).toBe(2);
+	});
+
+	it("knows each job by the schedule vercel.json runs it on", () => {
+		const crons: { path: string; schedule: string }[] = JSON.parse(readFileSync("vercel.json", "utf8")).crons;
+		const routes = readdirSync("src/server/routes").filter((file) => file.startsWith("cron-"));
+		expect(routes.length).toBeGreaterThan(0);
+		for (const file of routes) {
+			const source = readFileSync(`src/server/routes/${file}`, "utf8");
+			const name = /name: "([a-z-]+)"/.exec(source)?.[1];
+			const schedule = /schedule: "([^"]+)"/.exec(source)?.[1];
+			expect(crons, file).toContainEqual({ path: `/api/cron/${name}`, schedule });
+		}
 	});
 });
 

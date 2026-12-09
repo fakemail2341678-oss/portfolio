@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (420 entries)</summary>
+<summary>Index (421 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -434,5 +434,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0419](10-after-the-plan.md#0419-scheduled-runs-upload-reports-only-when-they-fail): Scheduled runs upload reports only when they fail
 - [0420](10-after-the-plan.md#0420-ci-builds-the-e2e-harness-once): CI builds the e2e harness once
 - [0421](10-after-the-plan.md#0421-the-deployed-image-is-scanned-attested-and-built-on-pinned-bases): The deployed image is scanned, attested and built on pinned bases
+- [0422](10-after-the-plan.md#0422-every-cron-job-checks-in-to-a-sentry-cron-monitor): Every cron job checks in to a Sentry cron monitor
 
 </details>
