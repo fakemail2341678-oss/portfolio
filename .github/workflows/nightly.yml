@@ -49,11 +49,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The harness's production build, under ci.yml's key: a night after a push builds nothing.
+      # The harness's production build, under ci.yml's key (the build's hash, decision 0420): a night
+      # after a push builds nothing.
+      - id: e2e-build
+        run: echo "hash=$(node e2e/harness/build.ts --hash)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .output
-          key: e2e-build-${{ runner.os }}-${{ hashFiles('src/**', 'public/**', 'messages/**', 'project.inlang/settings.json', 'vite/**', 'vite.config.ts', 'tsconfig.json', 'package.json', 'pnpm-lock.yaml', 'components.json') }}
+          key: e2e-build-${{ runner.os }}-${{ steps.e2e-build.outputs.hash }}
       - run: pnpm gates --full --only=${{ matrix.gate }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
@@ -81,10 +84,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - id: e2e-build
+        run: echo "hash=$(node e2e/harness/build.ts --hash)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .output
-          key: e2e-build-${{ runner.os }}-${{ hashFiles('src/**', 'public/**', 'messages/**', 'project.inlang/settings.json', 'vite/**', 'vite.config.ts', 'tsconfig.json', 'package.json', 'pnpm-lock.yaml', 'components.json') }}
+          key: e2e-build-${{ runner.os }}-${{ steps.e2e-build.outputs.hash }}
       # Installs Playwright's Firefox and WebKit with their system libraries, then runs the flows in
       # both against the harness Playwright starts (scripts/test-browsers.ts, decision 0407).
       - run: pnpm test:browsers --shard=${{ matrix.shard }}/8

@@ -11,11 +11,11 @@
  *
  *   node e2e/harness/server.ts       # Playwright runs this; run it yourself to keep a server up between test runs
  */
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { newPglite } from "../../scripts/lib/pglite.ts";
-import { buildCache } from "./build-hash.ts";
+import { buildCache, ensureBuild, inheritedEnv as inherited } from "./build-hash.ts";
 import { FAKE_CLOUDINARY } from "./cloudinary.ts";
 import { E2E, E2E_PUBLIC_ENV } from "./config.ts";
 import { prepareDatabase } from "./database.ts";
@@ -26,11 +26,6 @@ const log = (message: string) => console.log(`[e2e] ${message}`);
 
 // Saved sign-ins belong to the previous harness's database: start without them.
 rmSync("e2e/.auth", { recursive: true, force: true });
-
-/** App settings a developer's shell may export; the server under test gets only the harness's values. */
-const APP_ENV =
-	/^(VITE_|DATABASE_|EMAIL_|RESEND_|BETTER_AUTH_|AUTH_|TURNSTILE_|GOOGLE_|ADMIN_|DEMO_|SENTRY_|CLOUDINARY_|CRON_|TMDB_|MARQUEE_|LICHESS_|CHAAL_|GEMINI_|AI_)/;
-const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !APP_ENV.test(key)));
 
 const publicEnv = E2E_PUBLIC_ENV;
 
@@ -50,25 +45,12 @@ await assertFree(E2E.appPort, "app");
 // Same address the harness binds (the app listens on all interfaces).
 await assertFree(E2E.harnessPort, "harness", "127.0.0.1");
 
-const built = buildCache(publicEnv);
+let built: ReturnType<typeof buildCache>;
 if (process.env.E2E_SKIP_BUILD === "1") {
 	log("E2E_SKIP_BUILD=1: reusing .output");
-} else if (built.fresh) {
-	log("the source hasn't changed since the last build: reusing .output");
+	built = buildCache(publicEnv);
 } else {
-	log("building (vite build)…");
-	// Vite writes notes (plugin timings, chunk sizes) to stderr. Playwright shows the webServer's
-	// stderr as an error in UI mode, so a successful build's stderr goes to stdout instead.
-	const build = spawnSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], {
-		stdio: ["ignore", "inherit", "pipe"],
-		env: { ...inherited, ...publicEnv },
-	});
-	if (build.status !== 0) {
-		process.stderr.write(build.stderr);
-		process.exit(build.status ?? 1);
-	}
-	process.stdout.write(build.stderr);
-	built.stamp();
+	built = ensureBuild(publicEnv, log);
 }
 
 let databaseUrl = process.env.E2E_DATABASE_URL;

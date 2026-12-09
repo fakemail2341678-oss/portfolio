@@ -37,7 +37,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 
 | Workflow | When | Gates |
 | --- | --- | --- |
-| `ci.yml` | Every push to `main` and every pull request | "PR": G1–G7 and G9 (one job; each check runs on past a failed one), G8, G10–G15, G44 (`pnpm test:coverage`), G16–G17, G18–G20 (five shards, a real Postgres), G21–G22 and G7, G26 (seven template rows), and one job each for G32, G33, G39, G41, G42, G43 |
+| `ci.yml` | Every push to `main` and every pull request | "PR": G1–G7 and G9 (one job; each check runs on past a failed one), G8, G10–G15, G44 (`pnpm test:coverage`), G16–G17, G18–G20 (five shards, a real Postgres), G21–G22 and G7, G26 (seven template rows), and one job each for G32, G33, G39, G41, G42, G43. The e2e shards and those gate jobs wait for `build-e2e`, which builds the harness's `.output` once and caches it under its build hash (`node e2e/harness/build.ts`, 0420) |
 | `security.yml` | The same, and Mondays | G27, G28 (pull requests), G29, G30, G37 and G38 |
 | `nightly.yml` | Every night (19:37 UTC) and on demand | "nightly": one job each for G25, G34, G35 (a 30-minute soak: `K6_SOAK`), G36; G40 in eight shards |
 | `mutation.yml` | Sundays and on demand | G24 |
@@ -237,7 +237,7 @@ Part 9 Task 123a (0352) tried three more kinds of test and kept what found somet
 ## E2E and the browser review (`pnpm test:e2e`)
 
 One command, locally and in CI. Playwright runs `node e2e/harness/server.ts` (its `webServer`), which:
-1. **builds** the app (`vite build`) with fixed public settings, Sentry/PostHog off and `VITE_DEV_ROUTES=true` (so the `/dev` pages exist and are reviewed; a production deploy refuses the flag, 0162), whatever `.env` says. It builds only when the source changed: `.output/.e2e-build-hash` holds a hash of what the build reads (`e2e/harness/build-hash.ts`: `src`, `public`, `messages`, the Vite config, the lockfile, the public settings), and any other build empties `.output` and the hash with it (0296);
+1. **builds** the app (`vite build`) with fixed public settings, Sentry/PostHog off and `VITE_DEV_ROUTES=true` (so the `/dev` pages exist and are reviewed; a production deploy refuses the flag, 0162), whatever `.env` says. It builds only when the source changed: `.output/.e2e-build-hash` holds a hash of what the build reads (`e2e/harness/build-hash.ts`: `src`, `public`, `messages`, the Vite config, the lockfile, the public settings), and any other build empties `.output` and the hash with it (0296). In CI the `build-e2e` job builds first (`node e2e/harness/build.ts`; `--hash` prints the hash, its cache key) and every job that serves the app restores that `.output`, so this step only checks the hash (0420);
 2. **starts a database:** in-memory PGlite served over TCP (`e2e/harness/pglite-server.ts`), or the Postgres in `E2E_DATABASE_URL` (CI; its name must contain `e2e` or `test`, because it's emptied first);
 3. **migrates and seeds** it: an admin and the `db:seed demo` data, every user with the password in `e2e/harness/config.ts`;
 4. **starts the harness** on port 3101: a fake Resend API that keeps every email, plus test controls (read emails, reset rate limits, look up seeded rows);

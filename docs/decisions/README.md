@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (418 entries)</summary>
+<summary>Index (419 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -432,5 +432,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0417](10-after-the-plan.md#0417-codeql-without-code-scanning-the-job-checks-its-own-sarif): CodeQL without code scanning: the job checks its own SARIF
 - [0418](10-after-the-plan.md#0418-deploys-wait-for-green-ci): Deploys wait for green CI
 - [0419](10-after-the-plan.md#0419-scheduled-runs-upload-reports-only-when-they-fail): Scheduled runs upload reports only when they fail
+- [0420](10-after-the-plan.md#0420-ci-builds-the-e2e-harness-once): CI builds the e2e harness once
 
 </details>

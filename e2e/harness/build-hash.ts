@@ -5,7 +5,11 @@
  *
  * The hash is kept inside `.output/`: any other build (`pnpm build`, with a developer's own env)
  * empties that folder first, so its output is never mistaken for the harness's.
+ *
+ * CI builds once, in its `build-e2e` job (build.ts, decision 0420), and caches `.output` under this
+ * hash; the check here stays as the safety net for a job that restores nothing or something stale.
  */
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -66,4 +70,36 @@ export function buildCache(env: Record<string, string>) {
 		fresh: existsSync(".output/server/index.mjs") && existsSync(STAMP) && readFileSync(STAMP, "utf8") === hash,
 		stamp: () => writeFileSync(STAMP, hash),
 	};
+}
+
+/** App settings a developer's shell may export; the harness's build and server get only its own values. */
+const APP_ENV =
+	/^(VITE_|DATABASE_|EMAIL_|RESEND_|BETTER_AUTH_|AUTH_|TURNSTILE_|GOOGLE_|ADMIN_|DEMO_|SENTRY_|CLOUDINARY_|CRON_|TMDB_|MARQUEE_|LICHESS_|CHAAL_|GEMINI_|AI_)/;
+/** This process's environment without the app's settings. */
+export const inheritedEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !APP_ENV.test(key)));
+
+/**
+ * Builds the app with `env` as its public settings (`vite build`), unless `.output` is already its
+ * build of the source as it is now; stamps the hash after a build. Exits the process when the build fails.
+ */
+export function ensureBuild(env: Record<string, string>, log: (message: string) => void) {
+	const built = buildCache(env);
+	if (built.fresh) {
+		log("the source hasn't changed since the last build: reusing .output");
+		return built;
+	}
+	log("building (vite build)…");
+	// Vite writes notes (plugin timings, chunk sizes) to stderr. Playwright shows the webServer's
+	// stderr as an error in UI mode, so a successful build's stderr goes to stdout instead.
+	const build = spawnSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], {
+		stdio: ["ignore", "inherit", "pipe"],
+		env: { ...inheritedEnv, ...env },
+	});
+	if (build.status !== 0) {
+		process.stderr.write(build.stderr);
+		process.exit(build.status ?? 1);
+	}
+	process.stdout.write(build.stderr);
+	built.stamp();
+	return built;
 }
