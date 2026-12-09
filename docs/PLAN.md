@@ -49,7 +49,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 | --- | --- | --- | --- | --- |
 | 1 | `.gitignore`: add `/research_notes/` and `/reports/` (`reports/mutation` is already ignored). **Owner:** give the GitHub noreply address, then set `git config user.email` for this repo | low | none | done |
 | 2 | `docker.yml` runs on `workflow_run` of CI with `conclusion == 'success'` on `main`, keeping manual dispatch; `deployment.md`; a decision | medium | context7 | done |
-| 3 | `nightly.yml` and `mutation.yml` upload only `if: failure()`, kept 5 days; check that a failed scheduled run notifies the owner, and add a notice step if it doesn't; a decision | low | none | todo |
+| 3 | `nightly.yml` and `mutation.yml` upload only `if: failure()`, kept 5 days; check that a failed scheduled run notifies the owner, and add a notice step if it doesn't; a decision | low | none | done |
 | 4 | CI builds e2e once: a `build-e2e` job saves the `.output` cache, and the 5 e2e shards and the gate-matrix jobs restore it with `needs:` (`actions/cache/restore`); `e2e/harness/build-hash.ts` stays as the safety net; a decision | high | context7 | todo |
 | 5 | Image supply chain: a Trivy scan (pinned by SHA) on `portfolio-smoke:ci` before the push; `sbom: true` and `provenance: mode=max` on the push build; base images pinned by digest in the `Dockerfile`; the Docker ecosystem in `dependabot.yml`; a decision | medium | context7 | todo |
 | 6 | `defineCron` (`src/server/http/cron.ts`) wraps each job in `Sentry.withMonitor(slug, fn, { schedule, checkinMargin, maxRuntime })`; observability.md; tests | medium | context7 | todo |
@@ -176,6 +176,8 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 **Task 1 (2026-12-09).** `.gitignore` ignores `/research_notes/` and `/reports/`, and the 9 research files committed in `eebce3c` were removed from the index (they stay on disk). The owner chose to keep them in history rather than rewrite `main`, so Task 14's list of what becomes public includes them. The owner also chose to keep the current commit email instead of a GitHub noreply address; `git config user.email` is unchanged.
 
 **Task 2 (2026-12-09).** `docker.yml` runs on CI's `workflow_run` (`completed`, `main`) and builds only when the run succeeded, was a `push`, and came from this repository's `main`; it checks out and tags `workflow_run.head_sha`, since a `workflow_run` event's `GITHUB_SHA` is the default branch's tip. Manual dispatch is kept. Decision 0418 (taken here, so Task 16's decision takes the next free number); deployment.md and testing.md updated. Checked against the GitHub Actions docs (context7) and by parsing the YAML; the first real run happens on the next push to `main`.
+
+**Task 3 (2026-12-09).** `nightly.yml` (the gate reports and the Firefox and WebKit Playwright reports) and `mutation.yml` upload their reports only `if: failure()`, kept 5 days. No notice step: the failed scheduled Nightly run of 2026-12-09 already reached the owner's GitHub notifications (`ci_activity`). Decision 0419; testing.md updated. Checked by parsing the YAML.
 
 ## Task 8: the CodeQL findings
 

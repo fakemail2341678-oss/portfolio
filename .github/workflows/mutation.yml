@@ -1,8 +1,8 @@
 # Mutation testing (G24, docs/guides/testing.md; decisions 0352 and 0412): Stryker changes the code
 # that decides money, lists, access, auth, RBAC and guest sessions one small edit at a time and runs
 # vitest.mutation.config.ts against each change. Weekly and on demand: a whole run takes too long for
-# every push. The report (reports/mutation/) is uploaded whether the run passes or not; the job fails
-# under stryker.config.mjs's `thresholds.break`.
+# every push. The job fails under stryker.config.mjs's `thresholds.break`; only then is the report
+# (reports/mutation/) uploaded, kept 5 days (decision 0419).
 name: Mutation
 
 on:
@@ -39,8 +39,8 @@ jobs:
           key: vitest-pglite-${{ runner.os }}-${{ hashFiles('drizzle/**', 'pnpm-lock.yaml') }}
       - run: pnpm test:mutation
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: failure()
         with:
           name: mutation-report
           path: reports/mutation/
-          retention-days: 30
+          retention-days: 5
