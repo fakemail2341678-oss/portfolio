@@ -6,7 +6,7 @@ import { canEnterAdmin } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 import { LanguageSwitcher } from "./language-switcher";
 import { NavigationProgress } from "./navigation-progress";
-import { ThemeToggle } from "./theme";
+import { ThemeToggle } from "./theme-toggle";
 
 const navLink =
 	"rounded-md px-2 py-1 text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[status=active]:font-medium data-[status=active]:text-foreground";

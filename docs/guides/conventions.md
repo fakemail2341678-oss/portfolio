@@ -26,7 +26,8 @@ src/
     data-display/         StatCard, StatusBadge/StatusOf, DescriptionList, UserCell, UserAvatar, RelativeTime, CopyButton, Timeline/ActivityFeed
     charts/               AreaChart, BarChart, DonutChart (Recharts, lazy), Sparkline (SVG)
     navigation/           Pagination, SearchLink, useCloseOverlay (masked dialogs), CommandPalette + PreferenceCommands,
-                          the user menus' items (0313), Topbar + TopbarBreadcrumbs, UserMenu (0318)
+                          the user menus' items (0313), Topbar + TopbarBreadcrumbs, UserMenu (0318),
+                          DeferredMenu (a menu that loads on first use, 0432)
     filters/              FilterBar + Search/Select/MultiSelect/Boolean/NumberRange/DateRange filters, ActiveFilters chips
     dialogs/              ConfirmProvider + useConfirm, FormDialog, FormSheet, QueryDialog
     forms/                useAppForm + the field library (see the forms showcase at /dev/forms)

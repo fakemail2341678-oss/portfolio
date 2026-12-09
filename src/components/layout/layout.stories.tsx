@@ -6,7 +6,7 @@ import { PendingPage, SectionPending } from "../errors/pending-page";
 import { LanguageSwitcher } from "./language-switcher";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
-import { ThemeToggle } from "./theme";
+import { ThemeToggle } from "./theme-toggle";
 
 const meta = { title: "Layout/Site", component: SiteHeader, parameters: { layout: "fullscreen" } } satisfies Meta<
 	typeof SiteHeader

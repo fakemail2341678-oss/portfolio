@@ -2,7 +2,7 @@ import { Link, useMatches } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import { Fragment } from "react";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import {
 	Breadcrumb,
 	BreadcrumbItem,

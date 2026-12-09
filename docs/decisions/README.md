@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (430 entries)</summary>
+<summary>Index (431 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -444,5 +444,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0429](10-after-the-plan.md#0429-coolifys-deploy-webhook-is-called-with-a-post): Coolify's deploy webhook is called with a POST
 - [0430](10-after-the-plan.md#0430-the-e2e-servers-made-up-keys-are-allowed-by-value-not-by-path): The e2e server's made-up keys are allowed by value, not by path
 - [0431](10-after-the-plan.md#0431-the-backup-drill-keeps-the-bucket-secret-and-prints-only-totals): The backup drill keeps the bucket secret and prints only totals
+- [0432](10-after-the-plan.md#0432-menus-load-on-first-use-and-the-entry-trims-measured-by-every-pages-total): Menus load on first use, and the entry trims measured by every page's total
 
 </details>

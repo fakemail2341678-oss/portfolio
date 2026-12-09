@@ -3,7 +3,7 @@ import { BrandName } from "@/components/brand/brand";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { ShellShortcuts } from "@/components/layout/shell-shortcuts";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/navigation/user-menu";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";

@@ -15,7 +15,7 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { ConsentSettingsButton } from "@/components/layout/observability";
 import { ShellShortcuts } from "@/components/layout/shell-shortcuts";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { m } from "@/paraglide/messages";
 import { CardTogglesProvider } from "../../library/components/save-button";
 import { SavedContext, useLiveSaved } from "../../library/hooks/use-saved";

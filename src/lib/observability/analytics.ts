@@ -1,6 +1,5 @@
 import type { PostHog } from "posthog-js";
 import { clientEnv } from "../env/client";
-import { scrubPostHogEvent } from "./scrub";
 
 /**
  * Browser analytics (PostHog), strictly opt-in.
@@ -54,8 +53,9 @@ export function startAnalytics(): Promise<PostHog | null> {
 	}
 	const key = analyticsKey;
 	loading ??= whenShown()
-		.then(() => import("posthog-js"))
-		.then(({ default: posthog }) => {
+		// The scrubber loads with posthog-js: no page needs it before consent (Task 19).
+		.then(() => Promise.all([import("posthog-js"), import("./scrub")]))
+		.then(([{ default: posthog }, { scrubPostHogEvent }]) => {
 			// Declined after accepting, before the download finished: nothing starts, nothing queued is sent.
 			if (!consented) {
 				loading = null;

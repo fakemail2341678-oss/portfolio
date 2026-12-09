@@ -40,18 +40,27 @@ import { gzipSync } from "node:zlib";
 // Task 95 (0289): 300.5 kB, Expenses' three routes out and its old addresses' one redirect in.
 // Task 97 (0291): back to 300. Task 96 left 301.2 kB; lazy imports no longer list the chunks the
 // entry already loads (vite/entry-preloads.ts), which took it to 296.9.
-const ENTRY_BUDGET_KB = 300;
+// Task 19 of the audit plan (0432): 280. Task 18 measured 300.2 kB; the Radix menu stack left the entry
+// (menus load on first use, `DeferredMenu`) and the PostHog scrubber loads with posthog-js, which took
+// it to 271.3. Every page together averages 3.9 kB lighter (the portfolio's 27).
+const ENTRY_BUDGET_KB = 280;
 // After the plan (0294): 360 for a route, from 300. Every admin list writes through TanStack DB now,
 // so the admin's routes carry its runtime (about 100 kB gzip, one chunk the admin layout loads once):
 // the heaviest, the portfolio's project list, went to 355.4 kB. The entry is untouched (297.1 kB), and
 // NOT_IN_ENTRY still keeps DB out of every other page.
-const ROUTE_BUDGET_KB = 360;
+// Task 19 (0432): 370. The menu stack every page carried moved into the pages that use it, so a route
+// measured on top of the root grew while the page as a whole didn't: Test CRUD's list went from
+// 300.2 + 337.9 to 271.3 + 367.3 kB (+0.5).
+const ROUTE_BUDGET_KB = 370;
 const FONT_BUDGET_KB = 150;
 /** Code that must never be preloaded by every page, found by a string it always contains: its pages load it. */
 const NOT_IN_ENTRY: ReadonlyArray<{ name: string; contains: string }> = [
 	{ name: "TanStack DB", contains: "[Live Query Error]" },
 	// The about page's "Ask about my work" loads it on intent (decision 0378).
 	{ name: "TanStack AI", contains: "Connection adapter is required" },
+	// Menus load on first use (`DeferredMenu`, decision 0432); a static import of the kit's dropdown in
+	// a module the root reaches would bring the whole stack back (about 28 kB).
+	{ name: "the Radix menus", contains: "data-radix-menu-content" },
 ];
 
 /**

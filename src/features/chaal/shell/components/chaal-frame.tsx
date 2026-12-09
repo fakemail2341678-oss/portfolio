@@ -20,7 +20,7 @@ import { DbScope } from "@/components/layout/db-scope";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { ConsentSettingsButton } from "@/components/layout/observability";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";

@@ -5,7 +5,7 @@ import { ContourArt } from "@/components/brand/contour-art";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { ConsentSettingsButton } from "@/components/layout/observability";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { m } from "@/paraglide/messages";
 
 /**

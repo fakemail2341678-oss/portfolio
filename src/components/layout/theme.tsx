@@ -1,17 +1,7 @@
 import { ScriptOnce } from "@tanstack/react-router";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useId, useLayoutEffect } from "react";
-import { Button } from "@/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useLayoutEffect } from "react";
 import { type Preferences, THEMES, type ThemePreference } from "@/lib/stores/preferences";
-import { useTheme } from "@/lib/stores/use-stores";
 import { m } from "@/paraglide/messages";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -77,43 +67,3 @@ export const THEME_LABELS: Record<ThemePreference, () => string> = {
 
 /** Whether a string is a theme preference. */
 export const isTheme = (value: string): value is ThemePreference => (THEMES as ReadonlyArray<string>).includes(value);
-
-/** Light / dark / system picker for the header. */
-export function ThemeToggle() {
-	const { theme, setTheme } = useTheme();
-	const labelId = useId();
-	const Icon = THEME_ICONS[theme];
-	// Non-modal: a small menu shouldn't aria-hide the page (it closes on Escape or outside click).
-	return (
-		<DropdownMenu modal={false}>
-			<DropdownMenuTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label={`${m.theme_label()}: ${THEME_LABELS[theme]()}`}
-					data-testid="theme-toggle"
-				>
-					<Icon aria-hidden />
-				</Button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				<DropdownMenuLabel id={labelId}>{m.theme_label()}</DropdownMenuLabel>
-				<DropdownMenuRadioGroup
-					aria-labelledby={labelId}
-					value={theme}
-					onValueChange={(value) => isTheme(value) && setTheme(value)}
-				>
-					{THEMES.map((option) => {
-						const OptionIcon = THEME_ICONS[option];
-						return (
-							<DropdownMenuRadioItem key={option} value={option}>
-								<OptionIcon aria-hidden />
-								{THEME_LABELS[option]()}
-							</DropdownMenuRadioItem>
-						);
-					})}
-				</DropdownMenuRadioGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}

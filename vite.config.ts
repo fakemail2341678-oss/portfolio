@@ -129,6 +129,16 @@ export default defineConfig(async ({ command, mode }) => {
 									// dependencies along), as one chunk. Every page loads all of it anyway; left alone,
 									// Rolldown 1.2.19 cut it into 76 files, each compressed on its own (decision 0299).
 									{ name: "entry", test: /\/src\/client\.tsx$/ },
+									// The Radix menu and overlay stack (menus, popper, Floating UI, focus and scroll locks), with
+									// the kit's dropdown-menu.tsx, as one chunk. It left the entry when menus started loading on
+									// first use (Task 19); left alone, Rolldown cut it into many small files, which cost the pages
+									// that use it about 12 kB gzip more. Split in two (menus apart from what every overlay
+									// shares), it measured worse: the form kit's fields import the menu too. What the entry still
+									// needs (Slot, Primitive) stays there.
+									{
+										name: "radix-overlays",
+										test: /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:@radix-ui\/react-(?:menu|dropdown-menu|popper|collection|roving-focus|focus-scope|focus-guards|dismissable-layer|portal|arrow|use-size|use-rect|use-escape-keydown)|@floating-ui\/[^/]+|react-remove-scroll(?:-bar)?|react-style-singleton|aria-hidden|use-sidecar|use-callback-ref|detect-node-es|get-nonce)\/|\/src\/components\/ui\/dropdown-menu\.tsx$/,
+									},
 								],
 							},
 						},

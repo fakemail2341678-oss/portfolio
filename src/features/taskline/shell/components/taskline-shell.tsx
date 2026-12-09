@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { ConfirmProvider } from "@/components/dialogs/confirm";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TopbarBreadcrumbs } from "@/components/navigation/topbar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";

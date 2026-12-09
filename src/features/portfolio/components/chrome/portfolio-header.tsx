@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { m } from "@/paraglide/messages";
 import type { PrerenderTrigger } from "../../lib/prerender";
 import type { Profile } from "../../types";

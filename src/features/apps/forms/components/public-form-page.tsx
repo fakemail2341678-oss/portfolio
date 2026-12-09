@@ -4,7 +4,7 @@ import { CircleCheckIcon, ClipboardListIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { BrandName } from "@/components/brand/brand";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { ThemeToggle } from "@/components/layout/theme";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Page, PageHeader } from "@/components/page/page";
 import { Honeypot } from "@/features/auth/components/bot-check-field";
 import { useTurnstile } from "@/features/auth/hooks/use-turnstile";
