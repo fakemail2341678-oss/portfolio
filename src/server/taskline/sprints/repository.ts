@@ -45,8 +45,9 @@ export async function projectSprints(
 	db: Db,
 	projectId: string,
 ): Promise<{ sprints: SprintSummary[]; velocity: Velocity; sprintCount: number }> {
-	// One read of every sprint (a project has a few dozen at most), split here in the orders of
-	// listSprints and velocityRows (Task 24: it was three queries on every project page).
+	// One read of every sprint (a project has a few dozen at most), split here: the open ones with
+	// the active first, then by start; and the velocity rows (Task 24: it was three queries on
+	// every project page).
 	const all = await db.select().from(tlSprint).where(eq(tlSprint.projectId, projectId));
 	// completed_at desc puts nulls first, as Postgres does.
 	const time = (date: Date | null) => date?.getTime() ?? Number.POSITIVE_INFINITY;
@@ -92,19 +93,6 @@ export const sprintDto = (row: TlSprintRow): SprintSummary => ({
 			? null
 			: { points: row.completedPoints, tasks: row.completedTasks, minutes: row.completedMinutes ?? 0 },
 });
-
-/** A project's sprints in some states: the active first, then by start (and when they were made). */
-export async function listSprints(
-	db: Db,
-	projectId: string,
-	states: ReadonlyArray<SprintState>,
-): Promise<TlSprintRow[]> {
-	return db
-		.select()
-		.from(tlSprint)
-		.where(and(eq(tlSprint.projectId, projectId), inArray(tlSprint.state, [...states])))
-		.orderBy(sql`${tlSprint.state} <> 'active'`, asc(tlSprint.startOn), asc(tlSprint.createdAt));
-}
 
 /** Every sprint of a project, newest first (the report's switcher). */
 export async function allSprints(db: Db, projectId: string): Promise<TlSprintRow[]> {
