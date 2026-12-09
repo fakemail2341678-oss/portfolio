@@ -17,16 +17,17 @@ import * as repo from "./repository";
 /** The caller's workspaces: the team (when they are on it, or hold a `taskline:` permission) and their sandbox. */
 export async function listWorkspaces({ db, user }: TasklineServices): Promise<WorkspaceSummary[]> {
 	const found: WorkspaceSummary[] = [];
-	const team = user.isGuest ? null : await repo.teamWorkspace(db);
-	if (team) {
-		const member = await repo.memberOf(db, team.id, user.id);
+	for (const { workspace, member } of await repo.workspacesOf(db, user.id, { team: !user.isGuest })) {
+		// The team only to its active members and to whoever holds a taskline permission.
 		const active = member !== null && member.deactivatedAt === null;
-		if (active || user.permissions.some((permission) => permission.startsWith("taskline:"))) {
-			found.push(repo.workspaceSummary(team));
+		if (
+			workspace.kind === "sandbox" ||
+			active ||
+			user.permissions.some((permission) => permission.startsWith("taskline:"))
+		) {
+			found.push(repo.workspaceSummary(workspace));
 		}
 	}
-	const sandbox = await repo.sandboxOf(db, user.id);
-	if (sandbox) found.push(repo.workspaceSummary(sandbox));
 	return found;
 }
 

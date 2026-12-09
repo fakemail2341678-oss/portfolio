@@ -198,6 +198,7 @@ Every app function runs `requireTasklineUser` → `withTasklineServices` (signed
 - `resolveProject(db, user, ws, key)` → the above plus `{ project, projectRole, can: { view, comment, edit, manage, logTime } }`
 - `assertCan(access, "edit" | "comment" | "manage" | "logTime")`
 - **Once per page render** (Task 124): both resolvers go through `readMemo`, so the nine or so server functions of one page render share one resolution (a project list went from 55 queries to 35). A write's request (a POST) resolves afresh every time, inside its transaction, and a refusal is never kept.
+- **A page's reads with the rows they need (0437):** a task read for a page comes with its label ids and its open blocker in the same query (`repo.listTasks`, `taskByNumber`, `subtaskRows`, read as `summaryOfRow`); `summaries` (two more queries) is for rows read some other way, such as a write's answer. The project's sprints are one read split in code (`projectSprints`), its open count comes from its task rows, the shell's workspaces are one query with the caller's membership (`workspacesOf`), and a task's time totals are window sums on its latest entries (`taskTotals`). A project page sends 21–33 queries, the task page 28.
 
 | Caller | Team-visible project | Private project |
 | --- | --- | --- |

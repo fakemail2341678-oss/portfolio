@@ -175,18 +175,28 @@ export async function runningSince(db: Db, before: Date) {
 		.where(and(isRunning, sql`${tlTimeEntry.startedAt} < ${before}`));
 }
 
-/** The task's time: everyone's logged and billable minutes. */
-export async function taskTotals(db: Db, taskId: string): Promise<{ logged: number; billable: number }> {
-	const [row] = await db
+/** The task's time: everyone's logged and billable minutes, and its latest `limit` entries (newest day first). */
+export async function taskTotals(
+	db: Db,
+	taskId: string,
+	limit: number,
+): Promise<{ logged: number; billable: number; entries: TlTimeEntryRow[] }> {
+	// The sums are windows over every entry of the task, taken before the limit: one query (Task 24).
+	const rows = await db
 		.select({
-			logged: sql<number>`coalesce(sum(${tlTimeEntry.minutes}), 0)`.mapWith(Number),
-			billable: sql<number>`coalesce(sum(${tlTimeEntry.minutes}) filter (where ${tlTimeEntry.billable}), 0)`.mapWith(
-				Number,
-			),
+			entry: tlTimeEntry,
+			logged: sql<number>`coalesce(sum(${tlTimeEntry.minutes}) over (), 0)`.mapWith(Number),
+			billable:
+				sql<number>`coalesce(sum(${tlTimeEntry.minutes}) filter (where ${tlTimeEntry.billable}) over (), 0)`.mapWith(
+					Number,
+				),
 		})
 		.from(tlTimeEntry)
-		.where(eq(tlTimeEntry.taskId, taskId));
-	return { logged: row?.logged ?? 0, billable: row?.billable ?? 0 };
+		.where(eq(tlTimeEntry.taskId, taskId))
+		.orderBy(desc(tlTimeEntry.onDay), desc(tlTimeEntry.createdAt))
+		.limit(limit);
+	const [first] = rows;
+	return { logged: first?.logged ?? 0, billable: first?.billable ?? 0, entries: rows.map((row) => row.entry) };
 }
 
 /** Entries matching `where`, newest day first (then newest made), at most `limit`. */

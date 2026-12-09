@@ -143,13 +143,45 @@ export async function summaries(db: Db, rows: TlTaskRow[], key: string): Promise
 	return rows.map((row) => taskSummary(row, key, labels.get(row.id) ?? [], blocked.has(row.id)));
 }
 
-/** A project's tasks outside the trash, in board order (status, then position). */
-export async function listTasks(db: Db, projectId: string): Promise<TlTaskRow[]> {
-	return db
-		.select()
-		.from(tlTask)
+/**
+ * What a summary needs beside a task's row, read in the row's own query (Task 24): its label ids,
+ * in `labelIdsOf`'s order, and whether an open task blocks it. A page's reads take them this way
+ * instead of `summaries`' two more queries.
+ */
+const SUMMARY_COLUMNS = {
+	labelIds: sql<
+		string[]
+	>`coalesce((select json_agg(${tlTaskLabel.labelId} order by ${tlTaskLabel.labelId}) from ${tlTaskLabel} where ${tlTaskLabel.taskId} = ${tlTask.id}), '[]'::json)`,
+	blocked: sql<boolean>`${OPEN_BLOCKER}`,
+};
+
+/** A task's row with what its summary needs (read by `listTasks`, `taskByNumber`, `subtasksOf`). */
+export type SummaryRow = { task: TlTaskRow; labelIds: string[]; blocked: boolean };
+
+const selectSummaryRows = (db: Db) => db.select({ task: tlTask, ...SUMMARY_COLUMNS }).from(tlTask);
+
+/** The summary of a task read with its summary's columns. */
+export const summaryOfRow = (row: SummaryRow, key: string): TaskSummary =>
+	taskSummary(row.task, key, row.labelIds, row.blocked);
+
+/** A project's tasks outside the trash, in board order (status, then position), each with its summary's columns. */
+export async function listTasks(db: Db, projectId: string): Promise<SummaryRow[]> {
+	return selectSummaryRows(db)
 		.where(and(eq(tlTask.projectId, projectId), isNull(tlTask.deletedAt)))
 		.orderBy(asc(tlTask.statusId), byPosition(tlTask.position), asc(tlTask.id));
+}
+
+/** A task's subtasks outside the trash, by number, each with its summary's columns (the task page). */
+export async function subtaskRows(db: Db, parentId: string): Promise<SummaryRow[]> {
+	return selectSummaryRows(db)
+		.where(and(eq(tlTask.parentId, parentId), isNull(tlTask.deletedAt)))
+		.orderBy(asc(tlTask.number));
+}
+
+/** The project's task with this number (in the trash too) with its summary's columns, or null (the task page). */
+export async function taskByNumber(db: Db, projectId: string, number: number): Promise<SummaryRow | null> {
+	const [row] = await selectSummaryRows(db).where(and(eq(tlTask.projectId, projectId), eq(tlTask.number, number)));
+	return row ?? null;
 }
 
 export async function subtasksOf(db: Db, parentId: string): Promise<TlTaskRow[]> {

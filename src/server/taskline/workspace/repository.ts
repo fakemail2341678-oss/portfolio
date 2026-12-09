@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { SANDBOX_SEGMENT, type TasklineMember, type TeamRole, type WorkspaceSummary } from "@/features/taskline/types";
 import { internalError } from "@/lib/errors";
 import { type TlMemberRow, type TlWorkspaceRow, tlMember, tlWorkspace, user } from "@/server/db/schema";
@@ -46,6 +46,25 @@ export async function sandboxOf(db: Db, userId: string): Promise<TlWorkspaceRow 
 		.from(tlWorkspace)
 		.where(and(eq(tlWorkspace.kind, "sandbox"), eq(tlWorkspace.ownerId, userId)));
 	return row ?? null;
+}
+
+/**
+ * The team workspace (unless `team` is false) and the user's sandbox, the team first, each with
+ * the user's member row in it or null: `teamWorkspace`, `memberOf` and `sandboxOf` in one query
+ * (Task 24, the shell's navigation on every page).
+ */
+export async function workspacesOf(
+	db: Db,
+	userId: string,
+	{ team }: { team: boolean },
+): Promise<Array<{ workspace: TlWorkspaceRow; member: TlMemberRow | null }>> {
+	const sandbox = and(eq(tlWorkspace.kind, "sandbox"), eq(tlWorkspace.ownerId, userId));
+	return db
+		.select({ workspace: tlWorkspace, member: tlMember })
+		.from(tlWorkspace)
+		.leftJoin(tlMember, and(eq(tlMember.workspaceId, tlWorkspace.id), eq(tlMember.userId, userId)))
+		.where(team ? or(eq(tlWorkspace.kind, "team"), sandbox) : sandbox)
+		.orderBy(sql`${tlWorkspace.kind} <> 'team'`);
 }
 
 export async function insertSandbox(tx: Tx, ownerId: string, name: string): Promise<TlWorkspaceRow> {

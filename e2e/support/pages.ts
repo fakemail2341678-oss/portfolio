@@ -674,12 +674,12 @@ export const QUERY_BUDGETS: Readonly<Record<string, { budget: number; reason: st
 		reason: "the shell's workspace, nav, unread count and the page's own lists (17 to 22)",
 	},
 	"/app/taskline/$ws/p/": {
-		budget: 55,
-		reason: "the shell, the project's frame (members, views, fields, rev) and its view's tasks (30 to 42)",
+		budget: 42,
+		reason: "the shell, the project's frame (members, views, fields, rev) and its view's tasks (21 to 33)",
 	},
 	"/app/taskline/$ws/t/": {
-		budget: 50,
-		reason: "the shell, the task, its comments, activity, time and fields (30 to 40)",
+		budget: 35,
+		reason: "the shell, the task, its comments, activity, time and fields (28)",
 	},
 	// taskline:end
 	// kharcha:start

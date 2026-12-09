@@ -45,12 +45,26 @@ export async function projectSprints(
 	db: Db,
 	projectId: string,
 ): Promise<{ sprints: SprintSummary[]; velocity: Velocity; sprintCount: number }> {
-	const [open, done, [all]] = await Promise.all([
-		listSprints(db, projectId, ["active", "planned"]),
-		velocityRows(db, projectId, VELOCITY_SPRINTS),
-		db.select({ total: count() }).from(tlSprint).where(eq(tlSprint.projectId, projectId)),
-	]);
-	return { sprints: open.map(sprintDto), velocity: velocityOf(done), sprintCount: all?.total ?? 0 };
+	// One read of every sprint (a project has a few dozen at most), split here in the orders of
+	// listSprints and velocityRows (Task 24: it was three queries on every project page).
+	const all = await db.select().from(tlSprint).where(eq(tlSprint.projectId, projectId));
+	// completed_at desc puts nulls first, as Postgres does.
+	const time = (date: Date | null) => date?.getTime() ?? Number.POSITIVE_INFINITY;
+	const open = all
+		.filter((row) => row.state === "active" || row.state === "planned")
+		.sort(
+			(a, b) =>
+				Number(a.state !== "active") - Number(b.state !== "active") ||
+				a.startOn.localeCompare(b.startOn) ||
+				a.createdAt.getTime() - b.createdAt.getTime(),
+		);
+	const done = all
+		.filter((row) => row.state === "completed")
+		.sort((a, b) => time(b.completedAt) - time(a.completedAt) || b.endOn.localeCompare(a.endOn))
+		.slice(0, VELOCITY_SPRINTS)
+		.reverse()
+		.map(velocityRow);
+	return { sprints: open.map(sprintDto), velocity: velocityOf(done), sprintCount: all.length };
 }
 
 /** A sprint a task may be planned in: the project's (else NOT_FOUND), not completed (else CONFLICT). */
@@ -234,17 +248,19 @@ export async function velocityRows(db: Db, projectId: string, limit: number): Pr
 		.where(and(eq(tlSprint.projectId, projectId), eq(tlSprint.state, "completed")))
 		.orderBy(desc(tlSprint.completedAt), desc(tlSprint.endOn))
 		.limit(limit);
-	return rows.reverse().map((row) => ({
-		id: row.id,
-		name: row.name,
-		committedPoints: row.committedPoints ?? 0,
-		completedPoints: row.completedPoints ?? 0,
-		committedTasks: row.committedTasks ?? 0,
-		completedTasks: row.completedTasks ?? 0,
-		committedMinutes: row.committedMinutes ?? 0,
-		completedMinutes: row.completedMinutes ?? 0,
-	}));
+	return rows.reverse().map(velocityRow);
 }
+
+const velocityRow = (row: TlSprintRow): VelocityRow => ({
+	id: row.id,
+	name: row.name,
+	committedPoints: row.committedPoints ?? 0,
+	completedPoints: row.completedPoints ?? 0,
+	committedTasks: row.committedTasks ?? 0,
+	completedTasks: row.completedTasks ?? 0,
+	committedMinutes: row.committedMinutes ?? 0,
+	completedMinutes: row.completedMinutes ?? 0,
+});
 
 /** Moves a sprint's open tasks (not closed, not trashed) to another sprint or the backlog; returns their ids. */
 export async function moveOpenTasks(tx: Tx, fromSprintId: string, toSprintId: string | null): Promise<string[]> {

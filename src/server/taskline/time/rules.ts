@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-import { eq } from "drizzle-orm";
 import { projectSettings } from "@/features/taskline/lib/settings";
 import { TASK_TIME_ENTRIES } from "@/features/taskline/schema";
 import type { RunningTimer, TaskTime } from "@/features/taskline/types";
@@ -7,7 +6,7 @@ import { ruleError } from "@/lib/errors";
 import { isoDateInstant, todayInZone } from "@/lib/i18n/date-only";
 import { formatDate } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
-import { type TlTimeEntryRow, tlTimeEntry } from "@/server/db/schema";
+import type { TlTimeEntryRow } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import type { ProjectAccess, TasklineUser, WorkspaceAccess } from "../access";
 import { fieldError } from "../rules";
@@ -60,11 +59,8 @@ export function entryRights(access: ProjectAccess, user: TasklineUser, row: TlTi
 
 /** The time on a task as its page shows it: totals, the newest entries, and whether the caller may log. */
 export async function taskTime(db: Db, access: ProjectAccess, user: TasklineUser, taskId: string): Promise<TaskTime> {
-	const [totals, rows] = await Promise.all([
-		repo.taskTotals(db, taskId),
-		repo.latestEntries(db, eq(tlTimeEntry.taskId, taskId), TASK_TIME_ENTRIES),
-	]);
-	const described = await repo.describe(db, rows);
+	const totals = await repo.taskTotals(db, taskId, TASK_TIME_ENTRIES);
+	const described = await repo.describe(db, totals.entries);
 	return {
 		loggedMinutes: totals.logged,
 		billableMinutes: totals.billable,

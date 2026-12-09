@@ -94,11 +94,20 @@ export async function taskDetail(
 	db: Db,
 	access: ProjectAccess,
 	row: TlTaskRow,
-	{ imageStore: store, user }: { imageStore: ImageStore | null | undefined; user: TasklineServices["user"] },
+	{
+		imageStore: store,
+		user,
+		summary: read,
+	}: {
+		imageStore: ImageStore | null | undefined;
+		user: TasklineServices["user"];
+		/** The task's summary when its row was read with it (`repo.taskByNumber`): not read again. */
+		summary?: TaskSummary;
+	},
 ): Promise<TaskDetail> {
 	const [summary, subtasks, activity, comments, watcherIds, files, time, dependencies] = await Promise.all([
-		summaryOf(db, access, row),
-		repo.subtasksOf(db, row.id).then((rows) => repo.summaries(db, rows, access.project.key)),
+		read ?? summaryOf(db, access, row),
+		repo.subtaskRows(db, row.id).then((rows) => rows.map((each) => repo.summaryOfRow(each, access.project.key))),
 		taskActivity(db, row.id).then((entries) => hideUnseenTasks(db, access, entries)),
 		collab.listComments(db, row.id),
 		collab.watcherIds(db, row.id),
@@ -214,30 +223,29 @@ function taskType(access: ProjectAccess, type: TaskType | undefined): TaskType {
 
 export async function listTasks({ db, user }: TasklineServices, ws: string, key: string): Promise<ProjectTasks> {
 	const access = await resolveProject(db, user, ws, key);
-	const [statuses, labels, memberRows, rows, stars, counts, planning, milestones, dependencies, fields] =
-		await Promise.all([
-			workflow.listStatuses(db, access.project.id),
-			workflow.listLabels(db, access.workspace.id, access.project.id),
-			members.listMembers(db, access.workspace.id, { deactivated: true }),
-			repo.listTasks(db, access.project.id),
-			projects.starsOf(db, access.member?.id ?? null, [access.project.id]),
-			projects.openTaskCounts(db, [access.project.id]),
-			sprints.projectSprints(db, access.project.id),
-			timeline.listMilestones(db, access.project.id),
-			timeline.projectDependencies(db, access.project.id),
-			fieldRepo.listFields(db, access.workspace.id, access.project.id),
-		]);
+	const [statuses, labels, memberRows, rows, stars, planning, milestones, dependencies, fields] = await Promise.all([
+		workflow.listStatuses(db, access.project.id),
+		workflow.listLabels(db, access.workspace.id, access.project.id),
+		members.listMembers(db, access.workspace.id, { deactivated: true }),
+		repo.listTasks(db, access.project.id),
+		projects.starsOf(db, access.member?.id ?? null, [access.project.id]),
+		sprints.projectSprints(db, access.project.id),
+		timeline.listMilestones(db, access.project.id),
+		timeline.projectDependencies(db, access.project.id),
+		fieldRepo.listFields(db, access.workspace.id, access.project.id),
+	]);
 	return {
 		project: projects.projectDetail(access.project, {
 			starred: stars.has(access.project.id),
-			openTasks: counts.get(access.project.id) ?? 0,
+			// openTaskCounts' count, from the rows just read: outside the trash and not completed.
+			openTasks: rows.filter((row) => row.task.completedAt === null).length,
 			role: access.projectRole,
 			can: access.can,
 		}),
 		statuses: statuses.map(workflow.statusDto),
 		labels: labels.map(workflow.labelDto),
 		members: memberRows.map(members.memberDto),
-		tasks: await repo.summaries(db, rows, access.project.key),
+		tasks: rows.map((row) => repo.summaryOfRow(row, access.project.key)),
 		today: todayInZone(access.settings.timeZone),
 		doneColumnDays: projectSettings.parse(access.project.settings).doneColumnDays ?? access.settings.doneColumnDays,
 		taskTypes: access.settings.taskTypes,
@@ -437,8 +445,14 @@ export async function getTask(
 	ws: string,
 	ref: string,
 ): Promise<TaskDetail> {
-	const { access, task } = await resolveTask(db, user, ws, ref);
-	return taskDetail(db, access, task, { imageStore, user });
+	// resolveTask's lookup, with the task's labels and blocker read in the same query (Task 24).
+	const parsed = parseTaskRef(ref);
+	if (!parsed) throw notFound("Task");
+	const access = await resolveProject(db, user, ws, parsed.key);
+	const found = await repo.taskByNumber(db, access.project.id, parsed.number);
+	if (!found) throw notFound("Task");
+	const summary = repo.summaryOfRow(found, access.project.key);
+	return taskDetail(db, access, found.task, { imageStore, user, summary });
 }
 
 /**
