@@ -4,18 +4,19 @@
 # Not part of CI: it never runs on a pull request, and nothing it downloads leaves the runner.
 #
 # Needs, in the repo's settings (deployment.md, "Backups"):
-# - the Actions variables BACKUP_S3_ENDPOINT (e.g. https://<account>.r2.cloudflarestorage.com),
-#   BACKUP_S3_REGION (`auto` on R2), BACKUP_S3_BUCKET and BACKUP_S3_PREFIX (the folder of the
-#   database's backups, from a backup execution's S3 path);
-# - the Actions secrets BACKUP_S3_ACCESS_KEY_ID and BACKUP_S3_SECRET_ACCESS_KEY, a token that
-#   can only read that bucket.
-# Without BACKUP_S3_BUCKET the job is skipped.
+# - the Actions variables BACKUP_S3_ENDPOINT (e.g. https://<account>.r2.cloudflarestorage.com)
+#   and BACKUP_S3_REGION (`auto` on R2);
+# - the Actions secrets BACKUP_S3_BUCKET and BACKUP_S3_PREFIX (the folder of the database's
+#   backups, from a backup execution's S3 path), secrets so that the logs mask them (0431), and
+#   BACKUP_S3_ACCESS_KEY_ID and BACKUP_S3_SECRET_ACCESS_KEY, a token that can only read that bucket.
+# Without BACKUP_S3_ENDPOINT the job is skipped (a job's `if` can't read secrets).
 #
 # It fails when the newest dump is older than 36 hours (the backup is daily), when pg_restore
 # reports any error, when the restored tables and columns differ from a fresh database built
 # by the same migrations, or when the "user" table is empty. The log and the job summary show
-# only the dump's name, size and age, the migrations applied and each table's row count: never
-# a row. Once the repository is public, its Actions logs are too.
+# only the dump's size and age, the migrations applied, and the number of tables and of rows in
+# all of them: never the bucket, a table's own count or a row. Once the repository is public,
+# its Actions logs are too.
 name: Backup drill
 
 on:
@@ -34,7 +35,7 @@ concurrency:
 jobs:
   drill:
     name: Restore the newest backup
-    if: vars.BACKUP_S3_BUCKET != ''
+    if: vars.BACKUP_S3_ENDPOINT != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -70,14 +71,14 @@ jobs:
           # R2 and B2 don't take the CLI's default request checksums.
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
-          PREFIX: ${{ vars.BACKUP_S3_PREFIX }}
+          BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          PREFIX: ${{ secrets.BACKUP_S3_PREFIX }}
         run: |
           set -euo pipefail
           query="sort_by(Contents[?ends_with(Key, '.dmp')] || \`[]\`, &LastModified)[-1].[Key, LastModified, Size]"
           newest=$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$PREFIX" --query "$query" --output text)
           if [ -z "$newest" ] || [ "$newest" = "None" ]; then
-            echo "::error::No .dmp file under s3://$BUCKET/$PREFIX"; exit 1
+            echo "::error::No .dmp file under BACKUP_S3_PREFIX in BACKUP_S3_BUCKET"; exit 1
           fi
           read -r key modified size <<<"$newest"
           age_hours=$(( ($(date -u +%s) - $(date -u -d "$modified" +%s)) / 3600 ))
@@ -85,7 +86,7 @@ jobs:
           {
             echo "## Backup drill"
             echo
-            echo "- Dump: \`$key\` ($(( size / 1024 )) KiB, written $modified, $age_hours hours ago)"
+            echo "- Dump: $(( size / 1024 )) KiB, written $modified, $age_hours hours ago"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$age_hours" -gt 36 ]; then
             echo "::error::The newest dump is $age_hours hours old: the daily backup has stopped"; exit 1
@@ -149,12 +150,10 @@ jobs:
             from information_schema.tables
             where table_schema = 'public' and table_type = 'BASE TABLE'
             order by 1")
-          {
-            echo
-            echo "| Table | Rows |"
-            echo "| --- | ---: |"
-            while read -r table rows; do echo "| \`$table\` | $rows |"; done <<<"$counts"
-          } >> "$GITHUB_STEP_SUMMARY"
+          # Only the totals: a table's own count (users, expenses) would be public with the logs.
+          tables=$(wc -l <<<"$counts")
+          rows=$(awk '{ sum += $2 } END { print sum + 0 }' <<<"$counts")
+          echo "- Rows: $rows in $tables tables" >> "$GITHUB_STEP_SUMMARY"
           users=$(awk '$1 == "user" { print $2 }' <<<"$counts")
           if [ "${users:-0}" -eq 0 ]; then
             echo "::error::The restored \"user\" table is empty: production always has its admin"; exit 1
