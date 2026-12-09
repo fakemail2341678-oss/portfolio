@@ -73,5 +73,6 @@
 	"0071_core_audit_user_agent.sql": "01e21b5101911e7857e8a3a215fc725403929d45de0d3a36af2b9207b33c6bef",
 	"0072_portfolio_split_write.sql": "d505d56f2c11e289db6a0f6fe90445f52afcfdb560a84f9c6e91c9d185646738",
 	"0073_core_roles_split_manage.sql": "2f4d307c5c74e349221bd37350131d322f804b5a4e345f933a74fd69bf758d6c",
-	"0074_portfolio_split_media_messages.sql": "f46d834dd0eb1bfce74f27fcce054bf4623e03370a3e0aea986db215de8f579e"
+	"0074_portfolio_split_media_messages.sql": "f46d834dd0eb1bfce74f27fcce054bf4623e03370a3e0aea986db215de8f579e",
+	"0075_core_default_roles.sql": "d39ead4d612c1641d9c98c274ec6c140ecf9f727a5c61494eaed21d418028eea"
 }

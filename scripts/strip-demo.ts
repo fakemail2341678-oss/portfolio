@@ -4,9 +4,8 @@
  * Turns the template into a clean starting point (docs/guides/new-project.md) by
  * removing layers, each whole: its files, its marked code in shared files, its
  * package scripts, crons, knip entries and tables, and every message nothing uses
- * any more. Run it on a fresh clone. The core always stays: auth, admin, RBAC,
- * audit, attachments, i18n, SEO, Test CRUD and all of /dev (the dev-only
- * references, decision 0163).
+ * any more. Run it on a fresh clone. The core always stays: auth, admin, RBAC, audit,
+ * attachments, i18n, SEO, Test CRUD and all of /dev (the dev-only references, 0163).
  *
  * - `portfolio`: the portfolio at `/` (src/routes/_site, features/portfolio). A neutral
  *   landing page takes its place (scripts/templates/landing).

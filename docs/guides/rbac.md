@@ -11,6 +11,7 @@ Who may do what, how it's enforced, how to add a permission, and the audit log, 
 | Admin | Better Auth `user.role = "admin"` | Every permission, always. Created with `pnpm db:seed admin`; made or unmade on the Users page by another admin. |
 | Baseline | system role `user` | Applies to every signed-in user. Empty by default. Edit it in the matrix. |
 | Custom roles | `role`, `role_permission`, `user_role` tables | Created on the Roles page; permissions ticked in the matrix; assigned on the Users page. |
+| Default roles | migration `0075_core_default_roles` | Editor (writes and publishes Test CRUD, the portfolio and its media), Viewer (reads Test CRUD, users, roles, the portfolio and media) and Moderator (the inbox, short links, Marquee takedowns and reports, Chaal connections and blocks), made on every new database (0443). Ordinary custom roles: rename, edit or delete them. A database that already had a role with one of these keys or names keeps its own. `DEFAULT_ROLES` in `scripts/seed/core.ts` holds the same lists (`tests/server/rbac-default-roles.test.ts`). |
 
 A user's permissions are: everything (admin), or the baseline plus their custom roles. Banned users have none. They are resolved from the database on every request (`getServerSession` → `permissionsForUser`) and carried in the `Session`.
 
@@ -116,9 +117,11 @@ An edit records only what changed: `changes(before, after, compared, recorded)` 
 - **An admin without two-factor, when `AUTH_REQUIRE_ADMIN_2FA=true`:** their session carries no permissions (`twoFactorRequired`), so every guarded function refuses; entering `/admin` redirects to `/account?twoFactor=required#two-factor` (FORBIDDEN with the `two-factor-required` reason, 0126). Turning two-factor on gives the permissions back on the next request.
 - **An action they may not take:** the server function answers FORBIDDEN and the caller shows `errorMessage(error)` in a toast. Hide the control with `useCan`/`<Can>` so this is rare.
 
+Each refusal by `requirePermission` writes one `authz.denied` log line at `warn` (0443) with `required`, `missing`, and `impersonatedBy` or `twoFactorRequired` when they apply; the request id and user id come with every line. Since the UI hides what a user can't do, a run of them means a stale page, a missing `<Can>` or someone probing. It is a log line, not an audit row: nothing changed.
+
 ## Trying it by hand
 
-`pnpm db:seed demo --password "<12+ characters>"` adds `editor@example.com` (Test CRUD editor), `viewer@example.com` (read-only admin) and `member@example.com` (no role: `/admin` shows the forbidden page), all with that password (0117).
+`pnpm db:seed demo --password "<12+ characters>"` adds `editor@example.com` (the Editor role), `viewer@example.com` (the Viewer role) and `member@example.com` (no role: `/admin` shows the forbidden page), all with that password (0117). It makes a default role again only if an admin deleted it; one that is there keeps the permissions an admin gave it (0443).
 
 ## Pages
 

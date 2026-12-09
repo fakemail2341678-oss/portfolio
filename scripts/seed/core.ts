@@ -19,12 +19,16 @@ import {
 	VOLUME_DOMAIN,
 } from "./kit.ts";
 
-/** The demo roles the core seed creates, with their permissions. */
-export const DEMO_ROLES: ReadonlyArray<{ key: string; name: string; description: string; permissions: string[] }> = [
+/**
+ * The default roles (decision 0443), which migration 0075_core_default_roles creates with these
+ * permissions (tests/server/rbac-default-roles.test.ts holds the two together). The demo seed makes
+ * one again only if an admin deleted it, and its users hold them.
+ */
+export const DEFAULT_ROLES: ReadonlyArray<{ key: string; name: string; description: string; permissions: string[] }> = [
 	{
 		key: "editor",
 		name: "Editor",
-		description: "Writes and publishes Test CRUD items.",
+		description: "Writes and publishes content.",
 		permissions: [
 			"test-crud:read",
 			"test-crud:create",
@@ -46,7 +50,28 @@ export const DEMO_ROLES: ReadonlyArray<{ key: string; name: string; description:
 		key: "viewer",
 		name: "Viewer",
 		description: "Sees the admin area without changing anything.",
-		permissions: ["test-crud:read", "users:read", "roles:read"],
+		permissions: [
+			"test-crud:read",
+			"users:read",
+			"roles:read",
+			"portfolio:read", // @portfolio
+			"media:read", // @portfolio
+		],
+	},
+	{
+		key: "moderator",
+		name: "Moderator",
+		description: "Answers the inbox and acts on what visitors share or report.",
+		permissions: [
+			"messages:read", // @portfolio
+			"messages:archive", // @portfolio
+			"messages:delete", // @portfolio
+			"links:moderate", // @apps
+			"marquee:read", // @marquee
+			"marquee:moderate", // @marquee
+			"chaal:read", // @chaal
+			"chaal:moderate", // @chaal
+		],
 	},
 ];
 
@@ -80,27 +105,35 @@ const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-"
 const DEMO_SLUGS = Array.from({ length: DEMO_ITEM_COUNT }, (_, index) => slugOf(itemTitle(index)));
 
 /**
- * Writes the demo roles, users (sharing `passwordHash`, a Better Auth hash) and
- * Test CRUD items. Returns how many items were new.
+ * Writes the demo users (sharing `passwordHash`, a Better Auth hash) with their roles, and
+ * Test CRUD items. A default role an admin deleted is made again with its permissions; one that
+ * is there keeps what the admin gave it. Returns how many items were new.
  */
 export async function seedDemo(
 	query: SeedQuery,
 	{ passwordHash, now = new Date() }: { passwordHash: string; now?: Date },
 ): Promise<{ created: number }> {
-	for (const role of DEMO_ROLES) {
+	for (const role of DEFAULT_ROLES) {
 		const unknown = role.permissions.filter((permission) => !isPermission(permission));
 		if (unknown.length) throw new Error(`role ${role.key} has unknown permissions: ${unknown.join(", ")}`);
 	}
 
 	const roleIds = new Map<string, string>();
-	for (const role of DEMO_ROLES) {
-		const { rows } = await query(
+	for (const role of DEFAULT_ROLES) {
+		const { rows: made } = await query(
 			`insert into "role" ("id", "key", "name", "description") values ($1, $2, $3, $4)
-			 on conflict ("key") do update set "key" = excluded."key" returning "id"`,
+			 on conflict do nothing returning "id"`,
 			[stableId("role", role.key), role.key, role.name, role.description],
 		);
+		const { rows } = made.length
+			? { rows: made }
+			: await query(
+					`select "id" from "role" where "key" = $1 or lower("name") = lower($2) order by "key" = $1 desc limit 1`,
+					[role.key, role.name],
+				);
 		const roleId = firstId(rows, `role ${role.key}`);
 		roleIds.set(role.key, roleId);
+		if (!made.length) continue;
 		for (const permission of role.permissions) {
 			await query(`insert into "role_permission" ("role_id", "permission") values ($1, $2) on conflict do nothing`, [
 				roleId,
@@ -223,14 +256,15 @@ export const adminSeed: Seed = {
 	},
 };
 
-/** Roles, users who hold them and Test CRUD items; `--volume` fills the core's big lists. */
+/** Users who hold the default roles and Test CRUD items; `--volume` fills the core's big lists. */
 export const coreSeed: Seed = {
 	name: "demo",
-	about: "roles editor and viewer, three users (editor@, viewer@, member@example.com), 30 Test CRUD items",
+	about:
+		"three users (editor@, viewer@, member@example.com) holding the default roles editor and viewer or none, 30 Test CRUD items",
 	needsPassword: true,
 	run: async ({ query, passwordHash }) => {
 		const { created } = await seedDemo(query, { passwordHash });
-		return `roles ${DEMO_ROLES.map((role) => role.key).join(", ")}; users ${DEMO_USERS.map((user) => user.email).join(", ")}; ${created} new Test CRUD items`;
+		return `roles ${DEFAULT_ROLES.map((role) => role.key).join(", ")}; users ${DEMO_USERS.map((user) => user.email).join(", ")}; ${created} new Test CRUD items`;
 	},
 	reset: async (query) => {
 		// By the ids the seed gave: an owner's item titled "Volume knob" (slug volume-knob) stays.
@@ -246,7 +280,7 @@ export const coreSeed: Seed = {
 			DEMO_USERS.map((user) => user.email),
 		);
 		await query(`delete from "user" where "email" like $1`, [`%@${VOLUME_DOMAIN}`]);
-		await query(`delete from "role" where "key" = any($1::text[])`, [DEMO_ROLES.map((role) => role.key)]);
+		// The default roles stay: the migration made them, not the seed (decision 0443).
 	},
 	volume: coreVolume,
 };

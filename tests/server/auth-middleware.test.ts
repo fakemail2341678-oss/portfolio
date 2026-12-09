@@ -112,6 +112,30 @@ describe("auth middleware", () => {
 		});
 	});
 
+	it("requirePermission logs one authz.denied line per refusal, naming what was missing", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		try {
+			const middleware = requirePermission("test-crud:read", "test-crud:delete");
+			await expect(
+				runServer(middleware, { permissions: ["test-crud:read"], impersonatedBy: "admin-1" }),
+			).rejects.toMatchObject({ code: "FORBIDDEN" });
+			expect(warn).toHaveBeenCalledOnce();
+			expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+				level: "warn",
+				msg: "authz.denied",
+				required: ["test-crud:read", "test-crud:delete"],
+				missing: ["test-crud:delete"],
+				impersonatedBy: "admin-1",
+			});
+
+			warn.mockClear();
+			await runServer(middleware, { permissions: ["test-crud:read", "test-crud:delete"] });
+			expect(warn).not.toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
 	it("requirePermission lets users with every required permission through", async () => {
 		const middleware = requirePermission("test-crud:read", "test-crud:delete");
 		const { next } = await runServer(middleware, { permissions: ["test-crud:delete", "test-crud:read", "users:read"] });

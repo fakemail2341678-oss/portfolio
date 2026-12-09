@@ -2,7 +2,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { permissionsForUser } from "@/server/rbac/repository";
 import { listPublishedTestCrud } from "@/server/test-crud/repository";
-import { DEMO_ITEM_COUNT, seedDemo } from "../../scripts/seed/core.ts";
+import { DEFAULT_ROLES, DEMO_ITEM_COUNT, seedDemo } from "../../scripts/seed/core.ts";
 import { createTestDb } from "../utils/test-db";
 
 /** `pnpm db:seed demo`'s data, run against the real migrations. */
@@ -14,7 +14,7 @@ describe("demo seed", async () => {
 	};
 	afterAll(() => testDb.close());
 
-	it("creates roles, users and items, and running it again changes nothing", async () => {
+	it("gives users the default roles, creates items, and running it again changes nothing", async () => {
 		const passwordHash = await hashPassword("demo-password-123");
 		expect(await seedDemo(query, { passwordHash })).toEqual({ created: DEMO_ITEM_COUNT });
 		expect(await seedDemo(query, { passwordHash })).toEqual({ created: 0 });
@@ -53,8 +53,35 @@ describe("demo seed", async () => {
 			"media:update", // @portfolio
 			"media:delete", // @portfolio
 		]);
-		expect(await permissions("viewer@example.com")).toEqual(["test-crud:read", "users:read", "roles:read"]);
+		expect(await permissions("viewer@example.com")).toEqual([
+			"test-crud:read",
+			"users:read",
+			"roles:read",
+			"portfolio:read", // @portfolio
+			"media:read", // @portfolio
+		]);
 		expect(await permissions("member@example.com")).toEqual([]);
+	});
+
+	it("makes a deleted default role again, and leaves an edited one as the admin left it", async () => {
+		const grants = async (key: string) =>
+			(
+				await query(
+					`select rp."permission" from "role_permission" rp join "role" r on r."id" = rp."role_id"
+					 where r."key" = $1 order by rp."permission"`,
+					[key],
+				)
+			).rows.map((row) => String(row.permission));
+		await query(`delete from "role" where "key" = 'viewer'`);
+		await query(
+			`delete from "role_permission" where "permission" = 'test-crud:publish'
+			 and "role_id" = (select "id" from "role" where "key" = 'editor')`,
+		);
+		const viewer = [...(DEFAULT_ROLES.find((role) => role.key === "viewer")?.permissions ?? [])].sort();
+
+		await seedDemo(query, { passwordHash: await hashPassword("demo-password-123") });
+		expect(await grants("viewer")).toEqual(viewer);
+		expect(await grants("editor")).not.toContain("test-crud:publish");
 	});
 
 	it("leaves enough published items to page through", async () => {

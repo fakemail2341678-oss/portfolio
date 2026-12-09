@@ -105,7 +105,7 @@ One entry, `pnpm db:seed <name|all>` (`scripts/db-seed.ts`), over the seeds in `
 | Seed | Writes | `--volume` fills |
 | --- | --- | --- |
 | `admin` | the first admin (`--email`, `--name`); an existing account becomes one | |
-| `demo` (`core.ts`) | roles editor and viewer, three users who hold them (one with none), 30 Test CRUD items | users, Test CRUD, the media library, the audit log |
+| `demo` (`core.ts`) | three users holding the default roles editor and viewer (one with none; a deleted default role is made again), 30 Test CRUD items | users, Test CRUD, the media library, the audit log |
 | `portfolio` | the demo content, only while there is no profile <!-- @portfolio --> | contact messages, posts <!-- @portfolio --> |
 | `taskline` | the demo team: 5 accounts, every admin as a member, 3 projects, 60 tasks <!-- @taskline --> | placeholder members, projects, and in project `V1` tasks, activity and time <!-- @taskline --> |
 | `marquee` | nothing (the catalogue is TMDB's) <!-- @marquee --> | reports, takedowns <!-- @marquee --> |

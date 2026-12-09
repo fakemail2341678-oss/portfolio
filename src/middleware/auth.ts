@@ -64,15 +64,25 @@ export const requireAccountOwner = createMiddleware({ type: "function" })
 /**
  * Rejects calls from users missing ANY of `required` with FORBIDDEN (anonymous:
  * UNAUTHORIZED). Runs on the server for every call, so roles changed a moment
- * ago apply at once and nothing in the UI can bypass it.
+ * ago apply at once and nothing in the UI can bypass it. A refusal writes one
+ * `authz.denied` log line (decision 0443): the UI hides what a user can't do, so
+ * a run of them is a stale page, a missing `<Can>` or someone probing. It is a
+ * log line, not an audit row: nothing changed.
  *
  *   createServerFn({ method: "POST" }).middleware([requirePermission("test-crud:delete")])
  */
 export const requirePermission = (...required: [Permission, ...Permission[]]) =>
 	createMiddleware({ type: "function" })
 		.middleware([requireUser])
-		.server(({ next, context }) => {
+		.server(async ({ next, context }) => {
 			if (!hasAll(context.permissions, required)) {
+				const { log } = await import("@/server/log");
+				log("warn", "authz.denied", {
+					required,
+					missing: required.filter((permission) => !context.permissions.includes(permission)),
+					...(context.twoFactorRequired ? { twoFactorRequired: true } : {}),
+					...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
+				});
 				throw new AppError("FORBIDDEN", `Missing permission: ${required.join(", ")}`);
 			}
 			return next();

@@ -38,7 +38,7 @@ How it works: each layer's files, package scripts, crons, knip entries and table
 ## 4. Database and first admin
 
 - [ ] `pnpm db:migrate`, then `pnpm db:seed admin --email you@example.com --password "…" --name "You"`.
-- [ ] Optional: `pnpm db:seed demo` for roles, users and 30 Test CRUD items to click through.
+- [ ] Optional: `pnpm db:seed demo` for users holding the default roles and 30 Test CRUD items to click through.
 
 ## 5. Your first feature
 

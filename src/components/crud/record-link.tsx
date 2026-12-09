@@ -18,7 +18,7 @@ export type RecordLinkProps<TRouter extends RegisteredRouter = RegisteredRouter,
  * A record's name in a list's first column: a link to its page for users who may
  * open it, plain text for the rest (the route refuses them anyway).
  *
- *   cell: (row) => <RecordLink link={{ to: "/admin/projects/$id", params: { id: row.id } }} permission="projects:update">{row.title}</RecordLink>
+ *   cell: (row) => <RecordLink link={{ to: "/admin/test-crud/$id", params: { id: row.id } }} permission="test-crud:update">{row.title}</RecordLink>
  */
 export function RecordLink<TRouter extends RegisteredRouter, TOptions>(
 	props: RecordLinkProps<TRouter, TOptions>,
