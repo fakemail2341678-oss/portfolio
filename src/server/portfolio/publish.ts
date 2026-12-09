@@ -7,7 +7,7 @@ import type { Services } from "@/server/services";
 /**
  * What is public on the portfolio changes only with `portfolio:publish` (decisions 0176, 0355,
  * 0358): publishing and unpublishing by a save, and deleting what is published, which takes it
- * off the site as unpublishing does. `portfolio:write` alone edits drafts and published text.
+ * off the site as unpublishing does. `portfolio:update` alone edits drafts and published text.
  */
 
 /** Whether the actor may change what is public. */

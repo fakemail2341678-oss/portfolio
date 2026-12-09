@@ -58,7 +58,7 @@ export const projectColumns: ReadonlyArray<DataTableColumn<ProjectListItem>> = [
 		cell: (row) => (
 			<RecordLink
 				link={{ to: "/admin/portfolio/projects/$id", params: { id: row.id } }}
-				permission="portfolio:write"
+				permission="portfolio:update"
 				detail={row.slug}
 			>
 				{row.title}
@@ -107,7 +107,7 @@ export const postColumns: ReadonlyArray<DataTableColumn<PostListItem>> = [
 		cell: (row) => (
 			<RecordLink
 				link={{ to: "/admin/portfolio/journal/$id", params: { id: row.id } }}
-				permission="portfolio:write"
+				permission="portfolio:update"
 				detail={row.slug}
 			>
 				{localizedValue(row.title)}

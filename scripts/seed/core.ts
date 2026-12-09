@@ -32,7 +32,9 @@ export const DEMO_ROLES: ReadonlyArray<{ key: string; name: string; description:
 			"test-crud:publish",
 			"attachments:upload",
 			"portfolio:read", // @portfolio
-			"portfolio:write", // @portfolio
+			"portfolio:create", // @portfolio
+			"portfolio:update", // @portfolio
+			"portfolio:delete", // @portfolio
 			"portfolio:publish", // @portfolio
 			"media:read", // @portfolio
 			"media:write", // @portfolio

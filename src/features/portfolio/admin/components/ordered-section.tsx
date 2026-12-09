@@ -58,7 +58,9 @@ export function OrderedSection<TInput, TItem extends SectionRow>({
 	const collection = useCrudCollection(rows);
 	// The entries as the collection has them, in its order: a move shows before the server answers.
 	const items = [...useLiveRows(collection, read)].sort((a, b) => a.sortOrder - b.sortOrder);
-	const canWrite = useCan("portfolio:write");
+	const canCreate = useCan("portfolio:create");
+	const canUpdate = useCan("portfolio:update");
+	const canDelete = useCan("portfolio:delete");
 	const confirm = useConfirm();
 	// The entry being edited, by id: read from the cache, so a reloaded newer version remounts the sheet (crudFormKey).
 	const [editing, setEditing] = useState<{ id?: string } | null>(null);
@@ -91,7 +93,7 @@ export function OrderedSection<TInput, TItem extends SectionRow>({
 		remove.mutate([item.id], { onSuccess: () => toast.success(m.crud_toast_deleted({ label: name })) });
 	};
 
-	const add = canWrite ? (
+	const add = canCreate ? (
 		<Button onClick={() => setEditing({})}>
 			<PlusIcon aria-hidden />
 			{addLabel}
@@ -110,11 +112,11 @@ export function OrderedSection<TInput, TItem extends SectionRow>({
 						getId={(item) => item.id}
 						getLabel={(item) => label(item)}
 						onMove={(from, to) => {
-							if (canWrite) reorder.mutate(moveItem(items, from, to).map((item) => item.id));
+							if (canUpdate) reorder.mutate(moveItem(items, from, to).map((item) => item.id));
 						}}
 						renderItem={(item, _index, handle) => (
 							<div className="flex items-center gap-3 rounded-lg border bg-card p-3 shadow-xs">
-								{canWrite ? handle : null}
+								{canUpdate ? handle : null}
 								<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 									<p className="flex flex-wrap items-center gap-2 font-medium">
 										<span className="truncate">{label(item)}</span>
@@ -122,24 +124,28 @@ export function OrderedSection<TInput, TItem extends SectionRow>({
 									</p>
 									{detail ? <div className="line-clamp-2 text-muted-foreground text-sm">{detail(item)}</div> : null}
 								</div>
-								{canWrite ? (
+								{canUpdate || canDelete ? (
 									<div className="flex shrink-0 gap-1">
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={m.portfolio_admin_edit_named({ name: label(item) })}
-											onClick={() => setEditing({ id: item.id })}
-										>
-											<PencilIcon aria-hidden />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={m.portfolio_admin_delete_named({ name: label(item) })}
-											onClick={() => void askDelete(item)}
-										>
-											<Trash2Icon aria-hidden />
-										</Button>
+										{canUpdate ? (
+											<Button
+												variant="ghost"
+												size="icon"
+												aria-label={m.portfolio_admin_edit_named({ name: label(item) })}
+												onClick={() => setEditing({ id: item.id })}
+											>
+												<PencilIcon aria-hidden />
+											</Button>
+										) : null}
+										{canDelete ? (
+											<Button
+												variant="ghost"
+												size="icon"
+												aria-label={m.portfolio_admin_delete_named({ name: label(item) })}
+												onClick={() => void askDelete(item)}
+											>
+												<Trash2Icon aria-hidden />
+											</Button>
+										) : null}
 									</div>
 								) : null}
 							</div>

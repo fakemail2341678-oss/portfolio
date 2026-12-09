@@ -22,7 +22,7 @@ const route = getRouteApi("/_admin/admin/portfolio/journal/");
 /** "New post", for users who may write. */
 export function NewPostButton() {
 	return (
-		<NewButton to="/admin/portfolio/journal/new" permission="portfolio:write">
+		<NewButton to="/admin/portfolio/journal/new" permission="portfolio:create">
 			{m.portfolio_admin_posts_new()}
 		</NewButton>
 	);
@@ -75,7 +75,7 @@ export function PostList() {
 		{
 			id: "edit",
 			label: m.crud_edit(),
-			permission: "portfolio:write",
+			permission: "portfolio:update",
 			render: (label) => (
 				<Link to="/admin/portfolio/journal/$id" params={{ id: row.id }}>
 					{label}
@@ -112,7 +112,7 @@ export function PostList() {
 			search={search}
 			filters={{ controls: <PostFilterControls search={search} />, ...postFilters.applied(search) }}
 			rowActions={rowActions}
-			remove={{ permission: "portfolio:write", run: (ids) => remove.mutateAsync(ids) }}
+			remove={{ permission: "portfolio:delete", run: (ids) => remove.mutateAsync(ids) }}
 			empty={{
 				description: m.portfolio_admin_posts_empty(),
 				filtered: m.portfolio_admin_empty_filtered(),

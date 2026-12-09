@@ -505,6 +505,13 @@
 			"when": 1796824033510,
 			"tag": "0071_core_audit_user_agent",
 			"breakpoints": true
+		},
+		{
+			"idx": 72,
+			"version": "7",
+			"when": 1796826623459,
+			"tag": "0072_portfolio_split_write",
+			"breakpoints": true
 		}
 	]
 }

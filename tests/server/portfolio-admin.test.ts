@@ -36,8 +36,12 @@ beforeEach(async () => {
 });
 
 const ADMIN: Actor = { id: "admin-1", isAdmin: true, permissions: [] };
-/** A writer who may not publish (portfolio:write only). */
-const WRITER: Actor = { id: "admin-1", isAdmin: false, permissions: ["portfolio:read", "portfolio:write"] };
+/** A writer who may not publish (create, update and delete only). */
+const WRITER: Actor = {
+	id: "admin-1",
+	isAdmin: false,
+	permissions: ["portfolio:read", "portfolio:create", "portfolio:update", "portfolio:delete"],
+};
 const services = (actor: Actor = ADMIN) => ({ db: testDb.db, actor, imageStore: cloud.store });
 const text = (en: string, ne = "") => ({ en, ne });
 

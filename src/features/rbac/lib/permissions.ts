@@ -19,8 +19,8 @@ export const PERMISSION_CATALOG = {
 	/** The audit log of admin actions (/admin/audit). */
 	audit: ["read"],
 	// portfolio:start
-	/** The portfolio's content (/admin/portfolio): read covers draft previews, publish the status of projects and posts. */
-	portfolio: ["read", "write", "publish"],
+	/** The portfolio's content (/admin/portfolio): read covers draft previews, update reorders too, publish the status of projects and posts (0441). */
+	portfolio: ["read", "create", "update", "delete", "publish"],
 	/** The contact form's inbox: manage marks, archives and deletes. */
 	messages: ["read", "manage"],
 	/** The media library (/admin/media): write uploads, describes and deletes. */

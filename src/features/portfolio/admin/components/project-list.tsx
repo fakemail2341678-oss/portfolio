@@ -30,7 +30,7 @@ const route = getRouteApi("/_admin/admin/portfolio/projects/");
 /** "New project", for users who may write. */
 export function NewProjectButton() {
 	return (
-		<NewButton to="/admin/portfolio/projects/new" permission="portfolio:write">
+		<NewButton to="/admin/portfolio/projects/new" permission="portfolio:create">
 			{m.portfolio_admin_projects_new()}
 		</NewButton>
 	);
@@ -44,7 +44,7 @@ export function NewProjectButton() {
 export function ProjectList() {
 	const search = route.useSearch();
 	const list = useListPage({ tableId: PROJECTS_TABLE_ID, search, query: projectListQueryOptions });
-	const canWrite = useCan("portfolio:write");
+	const canReorder = useCan("portfolio:update");
 	const [reordering, setReordering] = useState(false);
 
 	const collection = useCrudCollection(projectRows);
@@ -76,7 +76,7 @@ export function ProjectList() {
 		{
 			id: "edit",
 			label: m.crud_edit(),
-			permission: "portfolio:write",
+			permission: "portfolio:update",
 			render: (label) => (
 				<Link to="/admin/portfolio/projects/$id" params={{ id: row.id }}>
 					{label}
@@ -102,7 +102,7 @@ export function ProjectList() {
 
 	const actions = (
 		<>
-			{canWrite ? (
+			{canReorder ? (
 				<Button variant="outline" onClick={() => setReordering(true)}>
 					<ArrowDownUpIcon aria-hidden />
 					{m.portfolio_admin_reorder()}
@@ -125,7 +125,7 @@ export function ProjectList() {
 			search={search}
 			filters={{ controls: <ProjectFilterControls search={search} />, ...projectFilters.applied(search) }}
 			rowActions={rowActions}
-			remove={{ permission: "portfolio:write", run: (ids) => remove.mutateAsync(ids) }}
+			remove={{ permission: "portfolio:delete", run: (ids) => remove.mutateAsync(ids) }}
 			empty={{
 				description: m.portfolio_admin_projects_empty(),
 				filtered: m.portfolio_admin_empty_filtered(),

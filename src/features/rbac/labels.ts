@@ -36,7 +36,9 @@ export const PERMISSION_LABELS: Record<Permission, () => string> = {
 	"audit:read": m.perm_audit_read,
 	// portfolio:start
 	"portfolio:read": m.perm_portfolio_read,
-	"portfolio:write": m.perm_portfolio_write,
+	"portfolio:create": m.perm_portfolio_create,
+	"portfolio:update": m.perm_portfolio_update,
+	"portfolio:delete": m.perm_portfolio_delete,
 	"portfolio:publish": m.perm_portfolio_publish,
 	"messages:read": m.perm_messages_read,
 	"messages:manage": m.perm_messages_manage,

@@ -57,6 +57,8 @@ The matrix shows the new permission at once. Admins have it automatically; every
 
 Removing a permission from the catalog makes stored grants of it inert: resolution filters unknown strings out.
 
+**Splitting a permission** (0441, `portfolio:write` into `portfolio:create`, `update` and `delete`): the catalog, labels, both message files, every guard, `GUARDED_FUNCTIONS`, `<Can>`/`useCan` and the seeds change in one commit, with a data migration that grants the new names to every role holding the old one (`INSERT … SELECT … ON CONFLICT DO NOTHING`, `drizzle/0072_portfolio_split_write.sql`). The old rows stay: the release still running during the deploy keeps its checks, and the new code skips the unknown name. A verb the old one covered without saying so (a reorder) goes to `update`.
+
 ## Rules (server-side, `src/server/rbac/service.ts`)
 
 - The Admin role is fixed and only admins make or unmake admins.

@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/_admin/admin/portfolio/projects/$id")({
 	// Only UUIDs match ("new" is its own route and matches first).
 	params: { parse: (raw) => parseParams(idSchema, raw) },
-	beforeLoad: ({ context }) => assertRoutePermission(context.session, "portfolio:write"),
+	beforeLoad: ({ context }) => assertRoutePermission(context.session, "portfolio:update"),
 	loader: async ({ context, params }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
 		const { projectDetailQueryOptions } = await import("@/features/portfolio/admin/queries");
