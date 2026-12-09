@@ -243,6 +243,8 @@ Genre names are our own messages (`src/features/marquee/lib/genres.ts`), because
 
 **Fixtures:** `pnpm tmdb:record` writes `tests/fixtures/tmdb/` from the real API (`TMDB_READ_TOKEN` in `.env`): every rail of every page, each billboard's details with its full credits and first season, the popular lists, a few actors and every recorded movie's collection. `marqueeFixturePath` (`e2e/harness/tmdb.ts`) gives the review a page of each kind from them. Tests inject them as the fetcher, and `e2e/harness/tmdb.ts` serves them. CI never calls TMDB. A file's name (`fixtureName`) is the path plus the parameters that pick the answer, without date values. Details are trimmed (long lists cut) and every file is one line. Tests take their ids from the recorded lists, so recording again changes no test.
 
+**The weekly contract check:** `pnpm api:contracts` (`api-contracts.yml`, Mondays, 0428) records TMDB again into `.data/contracts` (`FIXTURES_OUT`: the committed fixtures stay) and runs Marquee's unit and server tests on the new recordings. It fails when an answer no longer parses (`TMDB: unexpected …` more often than on the committed fixtures). It needs the Actions secret `TMDB_READ_TOKEN`. <!-- @marquee -->
+
 ## Sources and the player
 
 A source is a row in `pd_source`, not code, so the admin can change one without a deploy.

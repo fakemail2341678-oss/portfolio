@@ -573,6 +573,10 @@ for (const layer of stripped) {
 	vercel.crons = vercel.crons?.filter((cron) => !SPECS[layer].crons.includes(cron.path));
 	knip.entry = knip.entry.filter((entry) => !SPECS[layer].knipEntries.includes(entry));
 }
+for (const shared of SHARED) {
+	if (!shared.layers.every((layer) => stripped.includes(layer))) continue;
+	for (const script of shared.packageScripts ?? []) delete pkg.scripts[script];
+}
 if (allGone) delete pkg.scripts["strip-demo"];
 writeJson("package.json", pkg);
 writeJson("vercel.json", vercel);

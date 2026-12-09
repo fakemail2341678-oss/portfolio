@@ -30,6 +30,7 @@
 		"i18n:check": "inlang check --project ./project.inlang --missing-translations --empty-translations --empty-variants --missing-variables --unknown-variables --missing-markup --missing-variants --missing-selectors",
 		"db:seed": "node scripts/db-seed.ts",
 		"tmdb:record": "node scripts/record-tmdb-fixtures.ts",
+		"api:contracts": "node scripts/check-api-contracts.ts",
 		"marquee:probe": "node scripts/probe-sources.ts",
 		"lichess:record": "node scripts/record-lichess-fixtures.ts",
 		"chaal:sounds": "node scripts/chaal-sounds.ts",

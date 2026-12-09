@@ -43,6 +43,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `mutation.yml` | Sundays and on demand | G24 |
 | `docker.yml` | A push to `main` once CI has passed on it (decision 0418), once the repository is set up to deploy | G42 again, on the image it pushes, then a Trivy scan that fails on a fixable HIGH or CRITICAL vulnerability (0421) |
 | `marquee-probe.yml` | Daily | G31's live probe <!-- @marquee --> |
+| `api-contracts.yml` | Mondays (03:20 UTC) and on demand | None: `pnpm api:contracts` re-records the TMDB and Lichess fixtures and runs the tests that read them on the new recordings; fails when an answer no longer parses (0428). Needs the Actions secret `TMDB_READ_TOKEN`; `LICHESS_APP_TOKEN` is optional |
 | `backup-drill.yml` | The 3rd of each month and on demand, once the bucket is set up | None: restores the newest production backup into a scratch Postgres and checks it (deployment.md, "Backups", 0426) |
 
 The jobs of new gates run `pnpm gates --full --only=<id>`, the command used locally, so the runner starts the harness, fetches the pinned tools and judges the gate the same way in both places. The older jobs (G1–G22, G26–G30) run the suites' own commands; the e2e job and G40's shards call Playwright directly to pass `--shard`. G23 stays on Windows.

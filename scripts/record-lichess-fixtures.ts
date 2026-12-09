@@ -37,7 +37,8 @@ const BASES: Record<LichessHost, string> = {
 	tablebase: process.env.LICHESS_TABLEBASE_BASE ?? "https://tablebase.lichess.org",
 };
 const APP_TOKEN = process.env.LICHESS_APP_TOKEN;
-const OUT = path.resolve(import.meta.dirname, "../tests/fixtures/lichess");
+/** FIXTURES_OUT: record into that folder instead (pnpm api:contracts copies the committed files there first). */
+const OUT = path.resolve(process.env.FIXTURES_OUT ?? path.join(import.meta.dirname, "../tests/fixtures/lichess"));
 /** In English, as Chaal asks (Lichess names a round "Round 1" in the language it's asked in). */
 const HEADERS = {
 	"user-agent": "Chaal-recorder/1 (template fixtures)",
@@ -109,6 +110,12 @@ async function recordStream({ host = "api", pathname, params = {}, token, file, 
 		controller.abort();
 	}
 	const name = file ?? lichessFixtureName(host, pathname, Object.entries(params)).replace(/\.json$/, ".ndjson");
+	// A list that is empty today (a team with no arena coming): keep the fixture there is and go on.
+	if (kept.length === 0 && ended) {
+		console.log(`  ${name}: empty today, kept as it was`);
+		await pause();
+		return;
+	}
 	// Nothing came in time, or a stream whose last lines matter was cut: keep the fixture there is.
 	if (kept.length === 0 || (keep === "last" && !ended)) {
 		throw new Error(
@@ -391,4 +398,4 @@ if (APP_TOKEN) {
 } else {
 	console.log("  (the explorer needs LICHESS_APP_TOKEN: kept what's there)");
 }
-console.log(`record-lichess-fixtures: ${readdirSync(OUT).length} files in tests/fixtures/lichess`);
+console.log(`record-lichess-fixtures: ${readdirSync(OUT).length} files in ${path.relative(process.cwd(), OUT)}`);

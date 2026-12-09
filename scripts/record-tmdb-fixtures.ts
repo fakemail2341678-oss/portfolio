@@ -48,9 +48,15 @@ if (!token) {
 const API = process.env.TMDB_API_BASE ?? "https://api.themoviedb.org/3";
 const FIXTURES = path.resolve(import.meta.dirname, "../tests/fixtures/tmdb");
 const KIDS_ONLY = process.argv.includes("--kids");
+/** FIXTURES_OUT: record into that folder and leave the committed fixtures alone (pnpm api:contracts). */
+const ELSEWHERE = process.env.FIXTURES_OUT;
 // A whole run records into a folder of its own and swaps it in at the end: a request that fails
 // halfway (a 429, the network) leaves the committed fixtures as they were. --kids adds beside them.
-const OUT = KIDS_ONLY ? FIXTURES : path.resolve(import.meta.dirname, "../.data/tmdb-recording");
+const OUT = ELSEWHERE
+	? path.resolve(ELSEWHERE)
+	: KIDS_ONLY
+		? FIXTURES
+		: path.resolve(import.meta.dirname, "../.data/tmdb-recording");
 const LANGUAGES = ["en-US", "ne-NP"];
 
 type Item = {
@@ -266,7 +272,7 @@ const recordKids = async () => {
 	}
 };
 
-if (!KIDS_ONLY) rmSync(OUT, { recursive: true, force: true });
+if (!KIDS_ONLY && !ELSEWHERE) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 if (KIDS_ONLY) {
 	await recordKids();
@@ -337,6 +343,10 @@ if (keyword) {
 	await discover({ keyword: keyword.id });
 }
 await recordKids();
+if (ELSEWHERE) {
+	console.log(`record-tmdb-fixtures: wrote ${readdirSync(OUT).length} files to ${OUT}`);
+	process.exit(0);
+}
 // Every request answered: the new set replaces the old one whole, so no stale file stays.
 rmSync(FIXTURES, { recursive: true, force: true });
 renameSync(OUT, FIXTURES);

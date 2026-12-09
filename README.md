@@ -181,6 +181,7 @@ Production runs as a Docker image (`Dockerfile`) on a VPS with Coolify (decision
 | `pnpm tmdb:record` | Re-record Marquee's TMDB fixtures in `tests/fixtures/tmdb/` from the real API (`TMDB_READ_TOKEN`). <!-- @marquee --> |
 | `pnpm marquee:probe` | Run Marquee's source probe. <!-- @marquee --> |
 | `pnpm lichess:record` | Re-record Chaal's Lichess fixtures in `tests/fixtures/lichess/` from the real API. <!-- @chaal --> |
+| `pnpm api:contracts` | Check that TMDB and Lichess still answer as the fixtures say (weekly on GitHub). |
 | `pnpm engine:copy` | Copy Stockfish into `public/chaal/engine/` (Vite runs it before dev and build). <!-- @chaal --> |
 | `pnpm chaal:sounds` | Make Chaal's sound files in `public/chaal/sounds/`. <!-- @chaal --> |
 | `pnpm i18n:translate` | Machine-translate Nepali for messages that have none (review the diff). |

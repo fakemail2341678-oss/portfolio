@@ -78,7 +78,7 @@ export const LEGACY_MARKER =
  * Files more than one layer uses: `pnpm strip-demo` removes them only when every one of those layers
  * goes (tests/unit/strip-markers.test.ts reads it too: a removed file has no unused import).
  */
-export const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
+export const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[]; packageScripts?: string[] }> = [
 	{ paths: ["src/components/forms/csv-source.tsx"], layers: ["taskline", "kharcha"] },
 	{ paths: ["src/server/db/quota.ts"], layers: ["apps", "portfolio", "taskline", "marquee", "kharcha"] },
 	{ paths: [".impeccable/config.json"], layers: ["portfolio", "marquee"] },
@@ -87,6 +87,12 @@ export const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[] }> = [
 	{ paths: ["src/components/data-display/rail.tsx"], layers: ["marquee"] },
 	// The server's LRU cache (decision 0255) is core; Marquee's TMDB answers and Chaal's Lichess answers use it.
 	{ paths: ["src/server/cache/lru.ts", "tests/unit/lru-cache.test.ts"], layers: ["marquee", "chaal"] },
+	// The weekly check of the TMDB and Lichess fixtures against the live APIs (decision 0428).
+	{
+		paths: ["scripts/check-api-contracts.ts", ".github/workflows/api-contracts.yml"],
+		layers: ["marquee", "chaal"],
+		packageScripts: ["api:contracts"],
+	},
 	// The segmented nav (Task 79) is core; only Marquee's, Chaal's and Kharcha's pages use it so far (Task 85's matrix).
 	{ paths: ["src/components/navigation/segment-nav.tsx"], layers: ["marquee", "chaal", "kharcha"] },
 	// The realtime service's token and publish (decision 0383): Taskline's live boards and Marquee's watch parties.
