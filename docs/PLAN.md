@@ -22,6 +22,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 
 **Features**
 - **`/learn` is a public course at `/learn`.** `/dev/examples` stays dev-only. This needs a decision that supersedes 0316's dev-only build and 0386's one-page shape.
+- **`/dev/learn` stays as Task 38 left it** (asked after Task 38): `/learn` is a new, separate public course with its own design, and both read `docs/learn/`.
 - **Permissions:**
   - `portfolio:write` splits into `portfolio:create`, `portfolio:update` and `portfolio:delete`.
   - `media`, `messages` and `roles` split too.
@@ -121,7 +122,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
 | 38 | The engine (split at task start: the public route is 38a): a decision superseding 0386's one-page shape. The course in `docs/learn/` as lessons (`docs/learn.md` split, one lesson per page); Shiki at build time sending tokens, rendered as React spans; line notes in `docs/learn/notes/*.md` keyed by region and anchor; drift tests (an anchor matching zero or several lines, a line without a note in a `lines: all` region). Still at `/dev/learn` | xhigh | context7 | done |
-| 38a | The public route: a decision superseding 0316's dev-only build. `/learn` with the data built in every production build (the Docker build context included); the read functions without `requireDev`, search rate-limited; English indexed (`seo()`, the sitemap), Nepali `noindex` until translated; the course's shell designed; `/dev/learn` moves; `/dev/examples` stays dev-only | high | context7, frontend-design | todo |
+| 38a | The public route: a decision superseding 0316's dev-only build. `/learn` with the data built in every production build (the Docker build context included); the read functions without `requireDev`, search rate-limited; English indexed (`seo()`, the sitemap), Nepali `noindex` until translated; the course's shell designed; `/dev/learn` stays as it is (owner); `/dev/examples` stays dev-only | high | context7, frontend-design, impeccable, ui-ux-pro-max | todo |
 | 39 | Content phase 1: Start here, a request end to end, Test CRUD line by line (12–15 core files fully annotated) | high | none | todo |
 | 40 | The exercises: quizzes, including "click the line" anchored to notes; progress in `localStorage` after hydration; the guided "Build Bookmarks" exercise from `pnpm new:feature`, checked step by step by `pnpm learn:check`, with the expected diffs generated from the templates | xhigh | frontend-design | todo |
 | 41 | Content phase 2: every server-function pattern, data and state, the UI kit (one lesson per `src/components` folder), shared libs and hooks, one lesson per test suite with how to write one | high | none | todo |
