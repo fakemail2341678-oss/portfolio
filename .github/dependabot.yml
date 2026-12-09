@@ -35,6 +35,21 @@ updates:
       types:
         patterns: ["@types/*"]
         exclude-patterns: ["@types/react", "@types/react-dom"]
+  # The Dockerfile's base images, pinned by digest (decision 0421): a pull request when a tag's
+  # digest moves (a patched Node or OS package). Both stages move together.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Node's major moves with .nvmrc and engines (decision 0369), not on its own.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    groups:
+      node:
+        patterns: ["node"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

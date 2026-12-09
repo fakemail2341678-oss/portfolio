@@ -85,10 +85,27 @@ jobs:
         env:
           DOCKER_SMOKE_IMAGE: portfolio-smoke:ci
         run: node scripts/gates/docker.ts
+      # Decision 0421: the same image is scanned before it is pushed. A HIGH or CRITICAL
+      # vulnerability with a released fix stops the deploy; one without a fix is reported only,
+      # since nothing could be done about it. The action is pinned by commit, not tag: on 2026-03-19
+      # most of its tags were force-pushed to a credential stealer (CVE-2026-33634). To accept a finding, list its ID with the
+      # reason in a .trivyignore and pass it as `trivyignores`.
+      - name: Scan the image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: portfolio-smoke:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      # The pushed image carries an SBOM and full (mode=max) SLSA provenance as attestations, so
+      # the registry records what is in it and how it was built.
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           push: true
+          sbom: true
+          provenance: mode=max
           tags: |
             ${{ steps.name.outputs.image }}:latest
             ${{ steps.name.outputs.image }}:${{ env.SHA }}
