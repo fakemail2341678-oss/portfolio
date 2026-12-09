@@ -16,3 +16,13 @@ paths = [
   '''\.stories\.tsx$''',
   '''^drizzle/shipped\.json$''',
 ]
+
+# The e2e server's made-up keys (e2e/harness/server.ts) are allowed by value, not by path, so a
+# real key pasted into that file still fails: a value ending "-not-for-production", or "lip_e2e_…".
+[[allowlists]]
+description = "The e2e server's made-up keys"
+regexTarget = "match"
+regexes = [
+  '''e2e-[A-Za-z0-9-]*-not-for-production''',
+  '''lip_e2e_[A-Za-z0-9_]+''',
+]

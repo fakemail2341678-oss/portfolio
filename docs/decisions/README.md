@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (428 entries)</summary>
+<summary>Index (429 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -442,5 +442,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0427](10-after-the-plan.md#0427-the-node-server-stops-gracefully-answers-close-their-connection-then-the-pool-ends): The Node server stops gracefully: answers close their connection, then the pool ends
 - [0428](10-after-the-plan.md#0428-a-weekly-check-that-tmdb-and-lichess-still-answer-as-their-fixtures-say): A weekly check that TMDB and Lichess still answer as their fixtures say
 - [0429](10-after-the-plan.md#0429-coolifys-deploy-webhook-is-called-with-a-post): Coolify's deploy webhook is called with a POST
+- [0430](10-after-the-plan.md#0430-the-e2e-servers-made-up-keys-are-allowed-by-value-not-by-path): The e2e server's made-up keys are allowed by value, not by path
 
 </details>
