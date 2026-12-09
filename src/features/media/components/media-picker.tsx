@@ -51,7 +51,7 @@ export function MediaPicker({
 }) {
 	const queryClient = useQueryClient();
 	const searchId = useId();
-	const canUpload = useCan("attachments:upload", "media:write");
+	const canUpload = useCan("attachments:upload", "media:upload");
 	const [q, setQ] = useState("");
 	const [page, setPage] = useState(1);
 	const [selected, setSelected] = useState<Array<{ id: string; preview: ImageAsset }>>([]);

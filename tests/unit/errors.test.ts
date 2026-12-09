@@ -217,7 +217,7 @@ describe("the envelope (toEnvelope)", () => {
 	});
 
 	it("logs nothing for a refusal the code meant", () => {
-		const { lines } = logged(() => toEnvelope(new AppError("FORBIDDEN", "Missing permission: roles:manage"), "req-8"));
+		const { lines } = logged(() => toEnvelope(new AppError("FORBIDDEN", "Missing permission: roles:grant"), "req-8"));
 		expect(lines).toEqual([]);
 	});
 

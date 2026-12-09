@@ -75,7 +75,7 @@ export function MessagesPending() {
 export function MessagesInbox() {
 	const search = route.useSearch();
 	const list = useListPage({ tableId: MESSAGES_TABLE_ID, search, query: messageListQueryOptions });
-	const canManage = useCan("messages:manage");
+	const canArchive = useCan("messages:archive");
 	const [open, setOpen] = useState<ContactMessageItem | null>(null);
 
 	const collection = useCrudCollection(messageRows);
@@ -93,7 +93,7 @@ export function MessagesInbox() {
 
 	const view = (row: ContactMessageItem) => {
 		setOpen(row);
-		if (canManage && !row.readAt) change(row, "read");
+		if (canArchive && !row.readAt) change(row, "read");
 	};
 
 	const rowActions = (row: ContactMessageItem): RowAction[] => [
@@ -106,13 +106,13 @@ export function MessagesInbox() {
 		{
 			id: "read",
 			label: row.readAt ? m.messages_mark_unread() : m.messages_mark_read(),
-			permission: "messages:manage",
+			permission: "messages:archive",
 			onSelect: () => change(row, row.readAt ? "unread" : "read"),
 		},
 		{
 			id: "archive",
 			label: row.archivedAt ? m.messages_unarchive() : m.messages_archive(),
-			permission: "messages:manage",
+			permission: "messages:archive",
 			onSelect: () =>
 				change(
 					row,
@@ -134,7 +134,7 @@ export function MessagesInbox() {
 			search={search}
 			filters={{ controls: <MessageFilterControls search={search} />, ...messageFilters.applied(search) }}
 			rowActions={rowActions}
-			remove={{ permission: "messages:manage", run: (ids) => remove.mutateAsync(ids) }}
+			remove={{ permission: "messages:delete", run: (ids) => remove.mutateAsync(ids) }}
 			empty={{ description: m.messages_empty(), filtered: m.portfolio_admin_empty_filtered() }}
 			exportName="messages"
 			data-testid="messages-table"
@@ -153,7 +153,7 @@ export function MessagesInbox() {
 						</DialogHeader>
 						<p className="max-h-[50dvh] overflow-y-auto whitespace-pre-line text-body">{open.message}</p>
 						<DialogFooter className="flex-wrap gap-2">
-							{canManage && !open.archivedAt ? (
+							{canArchive && !open.archivedAt ? (
 								<Button
 									variant="outline"
 									onClick={() => {

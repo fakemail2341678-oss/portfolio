@@ -9,7 +9,8 @@ import * as messages from "@/server/portfolio/messages/service";
 
 /**
  * The contact form's inbox (/admin/portfolio/messages, decision 0176): reading
- * needs messages:read; marking, archiving and deleting messages:manage. The form
+ * needs messages:read; marking and archiving messages:archive, deleting
+ * messages:delete. The form
  * itself is public (src/functions/portfolio-public.ts).
  */
 
@@ -19,11 +20,11 @@ export const listContactMessages = createServerFn({ method: "GET" })
 	.handler(({ data, context }): Promise<ContactMessagePage> => messages.list(context, data));
 
 export const setContactMessageState = createServerFn({ method: "POST" })
-	.middleware([requirePermission("messages:manage"), withServices])
+	.middleware([requirePermission("messages:archive"), withServices])
 	.validator(zodInput(messageStateSchema))
 	.handler(({ data, context }): Promise<{ changed: number }> => messages.setState(context, data));
 
 export const deleteContactMessages = createServerFn({ method: "POST" })
-	.middleware([requirePermission("messages:manage"), withServices])
+	.middleware([requirePermission("messages:delete"), withServices])
 	.validator(zodInput(bulkIdsSchema()))
 	.handler(({ data, context }): Promise<{ deleted: number }> => messages.remove(context, data.ids));

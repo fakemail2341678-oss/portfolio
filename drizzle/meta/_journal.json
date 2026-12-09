@@ -512,6 +512,20 @@
 			"when": 1796826623459,
 			"tag": "0072_portfolio_split_write",
 			"breakpoints": true
+		},
+		{
+			"idx": 73,
+			"version": "7",
+			"when": 1796827255224,
+			"tag": "0073_core_roles_split_manage",
+			"breakpoints": true
+		},
+		{
+			"idx": 74,
+			"version": "7",
+			"when": 1796827259429,
+			"tag": "0074_portfolio_split_media_messages",
+			"breakpoints": true
 		}
 	]
 }

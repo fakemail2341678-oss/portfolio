@@ -18,7 +18,16 @@ const admin = { id: "admin-1", isAdmin: true, permissions: [...ALL_PERMISSIONS] 
 const manager = {
 	id: "manager-1",
 	isAdmin: false,
-	permissions: ["test-crud:read", "roles:read", "roles:manage", "users:read", "users:update"] satisfies Permission[],
+	permissions: [
+		"test-crud:read",
+		"roles:read",
+		"roles:create",
+		"roles:update",
+		"roles:delete",
+		"roles:grant",
+		"users:read",
+		"users:update",
+	] satisfies Permission[],
 };
 
 /** The matrix over the (mocked) roles query, like the Permissions page. */

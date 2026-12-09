@@ -9,11 +9,11 @@ import { rolesQueryOptions } from "../queries";
 import { PermissionMatrix } from "./permission-matrix-grid";
 import { RoleTabs } from "./role-tabs";
 
-/** /admin/roles/permissions: the matrix, editable with roles:manage (within the actor's own permissions). */
+/** /admin/roles/permissions: the matrix, editable with roles:grant (within the actor's own permissions). */
 export function PermissionsPage() {
 	const { data: roles } = useSuspenseQuery(rolesQueryOptions());
 	const actor = useActor();
-	const canEdit = useCan("roles:manage");
+	const canEdit = useCan("roles:grant");
 	return (
 		<Page width="full">
 			<PageHeader title={m.matrix_title()} description={m.matrix_description()} tabs={<RoleTabs />} />

@@ -53,7 +53,7 @@ The server builds the URLs. An `ImageAsset` has `full`, `cover` (16:9) and `thum
 
 ## The media library <!-- @portfolio -->
 
-The portfolio's images and PDFs live in a library at `/admin/media` (0177): the `media` scope (PDFs too; `media:write` on top of `attachments:upload`) records uploads straight into it (entity type `media`, never pending). Records reference library items by id (foreign keys `on delete restrict`, a gallery as `uuid[]`), lock them while saving, and an item is deleted only when nothing uses it. Forms pick with `MediaField`; `ImageGalleryField` stays for images a record owns. See [portfolio.md](portfolio.md). <!-- @portfolio -->
+The portfolio's images and PDFs live in a library at `/admin/media` (0177): the `media` scope (PDFs too; `media:upload` on top of `attachments:upload`) records uploads straight into it (entity type `media`, never pending). Records reference library items by id (foreign keys `on delete restrict`, a gallery as `uuid[]`), lock them while saving, and an item is deleted only when nothing uses it. Forms pick with `MediaField`; `ImageGalleryField` stays for images a record owns. See [portfolio.md](portfolio.md). <!-- @portfolio -->
 
 ## Rules (server-side)
 

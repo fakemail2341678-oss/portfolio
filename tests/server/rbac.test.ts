@@ -228,9 +228,9 @@ describe("role rename conflicts", () => {
 });
 
 describe("escalation and lockout guards", () => {
-	it("a roles:manage holder can't grant themselves (or anyone) a permission they lack", async () => {
+	it("a roles:grant holder can't grant themselves (or anyone) a permission they lack", async () => {
 		const id = await addUser("manager");
-		const managers = await createEditor(["roles:read", "roles:manage"]);
+		const managers = await createEditor(["roles:read", "roles:grant"]);
 		await rbac.setUserRoles(svc(await ADMIN()), await versioned({ userId: id, admin: false, roleIds: [managers] }));
 		const manager = await actorFor(id);
 		const error = await rejection(async () =>
@@ -247,7 +247,7 @@ describe("escalation and lockout guards", () => {
 		const id = await addUser("updater");
 		const updaters = await createEditor(["users:read", "users:update"]);
 		await rbac.setUserRoles(svc(await ADMIN()), await versioned({ userId: id, admin: false, roleIds: [updaters] }));
-		const powerful = await createEditor(["roles:manage"]);
+		const powerful = await createEditor(["roles:grant"]);
 		const self = await rejection(async () =>
 			rbac.setUserRoles(
 				svc(await actorFor(id)),
@@ -266,7 +266,7 @@ describe("escalation and lockout guards", () => {
 		const target = await addUser("target");
 		const updaters = await createEditor(["users:read", "users:update"]);
 		await rbac.setUserRoles(svc(await ADMIN()), await versioned({ userId: id, admin: false, roleIds: [updaters] }));
-		const managers = await createEditor(["roles:manage"]);
+		const managers = await createEditor(["roles:grant"]);
 		const error = await rejection(async () =>
 			rbac.setUserRoles(
 				svc(await actorFor(id)),
@@ -369,7 +369,7 @@ describe("escalation edges (decision 0412, the mutation run)", () => {
 	};
 
 	it("deleting a role is revoking its permissions: refused outside the actor's own", async () => {
-		const manager = await holder("manager", ["roles:read", "roles:manage"]);
+		const manager = await holder("manager", ["roles:read", "roles:delete"]);
 		const strong = await createEditor(["users:ban"]);
 		const error = await rejection(async () => rbac.deleteRole(svc(manager), strong));
 		expect(error.code).toBe("FORBIDDEN");
@@ -419,7 +419,7 @@ describe("escalation edges (decision 0412, the mutation run)", () => {
 	it("counts only the roles that change: keeping a stronger role is not handing it out", async () => {
 		const updater = await holder("updater", ["users:read", "users:update"]);
 		const target = await addUser("target");
-		const strong = await createEditor(["roles:manage"]);
+		const strong = await createEditor(["roles:grant"]);
 		const weak = await createEditor(["users:read"]);
 		await rbac.setUserRoles(svc(await ADMIN()), await versioned({ userId: target, admin: false, roleIds: [strong] }));
 		// Adding a weak role, keeping the strong one: allowed.
@@ -432,7 +432,7 @@ describe("escalation edges (decision 0412, the mutation run)", () => {
 		// Both roles kept (catalog order).
 		expect(await permissionsForUser(db(), { id: target, role: "user", banned: false })).toEqual([
 			"users:read",
-			"roles:manage",
+			"roles:grant",
 		]);
 	});
 

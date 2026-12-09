@@ -82,7 +82,7 @@ const post = (overrides: Partial<PostInput> = {}): PostInput => ({
 
 /** A verified upload into the media library. */
 const libraryImage = async () => {
-	const uploader = { id: testDb.adminId, permissions: ["attachments:upload", "media:write"] };
+	const uploader = { id: testDb.adminId, permissions: ["attachments:upload", "media:upload"] };
 	const ticket = cloud.store.signUpload("media");
 	cloud.put(ticket.publicId);
 	return confirmUpload(testDb.db, cloud.store, { publicId: ticket.publicId, scope: "media" }, uploader);

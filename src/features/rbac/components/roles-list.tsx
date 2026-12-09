@@ -41,7 +41,7 @@ export function RolesList() {
 					{
 						id: "rename",
 						label: m.roles_rename(),
-						permission: "roles:manage",
+						permission: "roles:update",
 						onSelect: () => setEditing({ id: row.id }),
 					},
 				];
@@ -52,7 +52,7 @@ export function RolesList() {
 			description={m.roles_description()}
 			tabs={<RoleTabs />}
 			actions={
-				<Can permission="roles:manage">
+				<Can permission="roles:create">
 					<Button onClick={() => setEditing({})}>
 						<PlusIcon aria-hidden />
 						{m.roles_new()}
@@ -66,7 +66,7 @@ export function RolesList() {
 			getRowLabel={roleLabel}
 			rowActions={rowActions}
 			remove={{
-				permission: "roles:manage",
+				permission: "roles:delete",
 				run: (ids) => Promise.all(ids.map((id) => remove.mutateAsync(id))),
 				can: (row) => !row.system,
 				bulk: false,

@@ -745,3 +745,13 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 - **Reorder is `update`:** it changes the `sort_order` of existing rows and creates or deletes nothing. A verb of its own would be a fourth tick for the same people.
 - **The seeded editor role** gets all three, as it had `write`.
 - **Alternatives considered:** renaming in place with an `UPDATE` (the running release would lose the grant mid-deploy); a fourth `reorder` permission (see above); keeping `write` beside the new names (two ways to grant the same action).
+
+## 0442: `roles:manage`, `media:write` and `messages:manage` split by verb
+
+- **Date:** 2026-12-09.
+- **Decision:** the three broad permissions split as `portfolio:write` did (0441; Task 33 of the 2026-12-09 audit). `roles` is `["read", "create", "update", "delete", "grant"]`: `createRole` needs `create`, `updateRole` (a rename) `update`, `deleteRole` `delete`, and `updateRolePermissions` (the matrix) `grant`, as does the permissions example's ping. `media` is `["read", "upload", "update", "delete"]`: the `media` upload scope checks `upload`, `updateMediaAlt` `update`, `deleteMedia` `delete`. `messages` is `["read", "archive", "delete"]`: `setContactMessageState` needs `archive`, `deleteContactMessages` `delete`.
+- **Marking read or unread is `archive`:** it is the same function and the same kind of change (a message's state, never its content). A verb of its own would be a tick nobody sets apart. Opening a message marks it read only for an `archive` holder, as before for `manage`.
+- **Grant is its own verb** and not `update`: a rename changes a label, a grant changes what people can do. 0096's rules stay as they are: a non-admin grants, revokes or deletes only within their own permissions, whichever verb lets them in.
+- **The data migrations** (`0073_core_roles_split_manage` for the core layer, `0074_portfolio_split_media_messages` for the portfolio's two) grant the new names to every role holding an old one and keep the old rows, as in 0441. One per layer, not one per permission: each adds a full schema snapshot.
+- **The seeded editor role** gets `media:upload`, `update` and `delete` for its `media:write`.
+- **Alternatives considered:** `messages:update` for read and unread (a third verb for the same function); `roles:manage` kept for the matrix (the plan names `grant`, and `manage` would read as all four).

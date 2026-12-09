@@ -13,5 +13,5 @@ export const pingExampleReadItems = createServerFn({ method: "POST" })
 	.handler(() => ping());
 
 export const pingExampleManageRoles = createServerFn({ method: "POST" })
-	.middleware([requirePermission("roles:manage")])
+	.middleware([requirePermission("roles:grant")])
 	.handler(() => ping());

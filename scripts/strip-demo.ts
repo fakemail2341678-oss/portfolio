@@ -92,6 +92,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/portfolio-admin.test.ts",
 			"tests/server/portfolio-public.test.ts",
 			"tests/server/portfolio-ask.test.ts",
+			"tests/server/portfolio-split-write-migration.test.ts",
 			"e2e/flows/portfolio.spec.ts",
 			"docs/guides/portfolio.md",
 			"docs/design/portfolio.md",

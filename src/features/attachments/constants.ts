@@ -31,7 +31,7 @@ const MEDIA: UploadRule = {
 	formats: [...IMAGE_FORMATS, ...DOCUMENT_FORMATS],
 	mimeTypes: [...IMAGE_MIME_TYPES, ...DOCUMENT_MIME_TYPES],
 	library: "media",
-	permission: "media:write",
+	permission: "media:upload",
 };
 // portfolio:end
 

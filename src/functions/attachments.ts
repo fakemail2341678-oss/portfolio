@@ -17,7 +17,7 @@ import { confirmUpload, discardUpload, signUpload } from "@/server/attachments/s
  * in that item's own save, under its permissions.
  */
 
-/** The caller as an uploader: library scopes check their own permission too (media:write). */
+/** The caller as an uploader: library scopes check their own permission too (media:upload). */
 const uploader = (context: { user: { id: string }; permissions: ReadonlyArray<string> }) => ({
 	id: context.user.id,
 	permissions: context.permissions,

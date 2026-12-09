@@ -38,22 +38,22 @@ export const listRoleOptions = createServerFn({ method: "GET" })
 	.handler(({ context }): Promise<RoleSummary[]> => rbac.listRoles(context));
 
 export const createRole = createServerFn({ method: "POST" })
-	.middleware([requirePermission("roles:manage"), withServices])
+	.middleware([requirePermission("roles:create"), withServices])
 	.validator(zodInput(roleInputSchema))
 	.handler(({ data, context }): Promise<{ id: string; key: string }> => rbac.createRole(context, data));
 
 export const updateRole = createServerFn({ method: "POST" })
-	.middleware([requirePermission("roles:manage"), withServices])
+	.middleware([requirePermission("roles:update"), withServices])
 	.validator(zodInput(roleUpdateSchema))
 	.handler(({ data, context }): Promise<void> => rbac.updateRole(context, data));
 
 export const deleteRole = createServerFn({ method: "POST" })
-	.middleware([requirePermission("roles:manage"), withServices])
+	.middleware([requirePermission("roles:delete"), withServices])
 	.validator(zodInput(idSchema))
 	.handler(({ data, context }): Promise<void> => rbac.deleteRole(context, data.id));
 
 export const updateRolePermissions = createServerFn({ method: "POST" })
-	.middleware([requirePermission("roles:manage"), withServices])
+	.middleware([requirePermission("roles:grant"), withServices])
 	.validator(zodInput(rolePermissionsUpdateSchema))
 	.handler(({ data, context }): Promise<void> => rbac.updateRolePermissions(context, data));
 

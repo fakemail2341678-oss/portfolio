@@ -46,8 +46,9 @@ export function MediaLibrary() {
 	const search = route.useSearch();
 	const list = useListPage({ tableId: TABLE_ID, search, query: mediaListQueryOptions });
 	const queryClient = useQueryClient();
-	const canWrite = useCan("media:write");
-	const canUpload = useCan("attachments:upload", "media:write");
+	const canUpdate = useCan("media:update");
+	const canDelete = useCan("media:delete");
+	const canUpload = useCan("attachments:upload", "media:upload");
 	const confirm = useConfirm();
 	const [editing, setEditing] = useState<MediaItemDto | null>(null);
 	const [uploads, setUploads] = useState<Upload[]>([]);
@@ -194,26 +195,30 @@ export function MediaLibrary() {
 										<span className="text-muted-foreground">{m.media_unused()}</span>
 									)}
 								</p>
-								{canWrite ? (
+								{canUpdate || canDelete ? (
 									<div className="mt-auto flex gap-1">
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={m.media_edit_alt({ name: item.name })}
-											onClick={() => setEditing(item)}
-										>
-											<PencilIcon aria-hidden />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={m.crud_delete_title({ label: item.name })}
-											disabled={item.usage.length > 0}
-											title={item.usage.length > 0 ? m.media_delete_used() : undefined}
-											onClick={() => void askDelete(item)}
-										>
-											<Trash2Icon aria-hidden />
-										</Button>
+										{canUpdate ? (
+											<Button
+												variant="ghost"
+												size="icon"
+												aria-label={m.media_edit_alt({ name: item.name })}
+												onClick={() => setEditing(item)}
+											>
+												<PencilIcon aria-hidden />
+											</Button>
+										) : null}
+										{canDelete ? (
+											<Button
+												variant="ghost"
+												size="icon"
+												aria-label={m.crud_delete_title({ label: item.name })}
+												disabled={item.usage.length > 0}
+												title={item.usage.length > 0 ? m.media_delete_used() : undefined}
+												onClick={() => void askDelete(item)}
+											>
+												<Trash2Icon aria-hidden />
+											</Button>
+										) : null}
 									</div>
 								) : null}
 							</li>

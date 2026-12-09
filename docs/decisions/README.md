@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (440 entries)</summary>
+<summary>Index (441 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -454,5 +454,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0439](10-after-the-plan.md#0439-a-file-has-at-most-500-lines-and-a-product-imports-no-other-product): A file has at most 500 lines, and a product imports no other product
 - [0440](10-after-the-plan.md#0440-a-users-own-security-changes-go-in-the-audit-log-with-their-ip-and-browser): A user's own security changes go in the audit log, with their IP and browser
 - [0441](10-after-the-plan.md#0441-portfoliowrite-splits-into-create-update-and-delete): `portfolio:write` splits into create, update and delete
+- [0442](10-after-the-plan.md#0442-rolesmanage-mediawrite-and-messagesmanage-split-by-verb): `roles:manage`, `media:write` and `messages:manage` split by verb
 
 </details>

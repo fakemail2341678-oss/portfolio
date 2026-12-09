@@ -13,7 +13,8 @@ export const PERMISSION_CATALOG = {
 	// learn:end catalog
 	/** ban also covers signing a user out everywhere (revoking their sessions). */
 	users: ["read", "invite", "update", "ban"],
-	roles: ["read", "manage"],
+	/** create, update (rename) and delete custom roles; grant edits the permission matrix (0442). */
+	roles: ["read", "create", "update", "delete", "grant"],
 	/** Images go into an item through its own save (test-crud:create/update); uploading needs this too. */
 	attachments: ["upload"],
 	/** The audit log of admin actions (/admin/audit). */
@@ -21,10 +22,10 @@ export const PERMISSION_CATALOG = {
 	// portfolio:start
 	/** The portfolio's content (/admin/portfolio): read covers draft previews, update reorders too, publish the status of projects and posts (0441). */
 	portfolio: ["read", "create", "update", "delete", "publish"],
-	/** The contact form's inbox: manage marks, archives and deletes. */
-	messages: ["read", "manage"],
-	/** The media library (/admin/media): write uploads, describes and deletes. */
-	media: ["read", "write"],
+	/** The contact form's inbox: archive also marks read and unread (0442). */
+	messages: ["read", "archive", "delete"],
+	/** The media library (/admin/media): update describes an item (its alt text, 0442). */
+	media: ["read", "upload", "update", "delete"],
 	// portfolio:end
 	// apps:start
 	/** The showcase apps' usage (/admin/apps): who has data, and how much. Never the data itself. */

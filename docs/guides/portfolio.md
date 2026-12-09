@@ -53,13 +53,13 @@ scripts/lib/portfolio-fixtures.ts the tests' extra rows (articles, a job, a skil
 - **Experience, skills, process, testimonials:** short lists in display order, reordered by drag and edited in a sheet. Testimonials have a "Show on the site" switch.
 - **Permissions** (0441): `portfolio:read` sees the admin and previews; `portfolio:create` adds projects, posts and section entries; `portfolio:update` edits them, the profile included, and reorders; `portfolio:delete` deletes. The edit pages need `update`, the new pages `create`.
 - **Publishing:** needs `portfolio:publish` (from the list, or the status in the form; a testimonial's "show" switch too, 0355); without it a save keeps the status and a new record is a draft (a testimonial, hidden). Deleting something published takes it off the site, so it needs the permission too (0358). One guard for all of it: `src/server/portfolio/publish.ts`. Previews need `portfolio:read`.
-- **Messages:** the contact form's inbox: open (marks read), reply (your mail app), mark read/unread, archive, delete (`messages:manage`).
+- **Messages:** the contact form's inbox: open (marks read), reply (your mail app), mark read/unread and archive (`messages:archive`), delete (`messages:delete`).
 - **A new block type:** add it to `caseStudyBlockSchema` in `schema.ts` and to `CaseStudyBlocks` in `admin/components/case-study-blocks-editor.tsx`; typecheck then fails in `case-study-body-section.tsx` until it has a renderer.
 - New slugs reach the sitemap once published (`listSitemap` in `server/portfolio/public.ts`).
 
 ## Media library
 
-Images and PDFs at `/admin/media` (decision 0177): upload (the attachments flow with the `media` scope: `attachments:upload` and `media:write`), describe in both languages, see where each is used, delete what nothing uses (the server refuses the rest, and a save that references a removed item is refused on its field). Forms pick from it with `MediaField` (`features/media/components/media-field.tsx`): "Choose from the library" opens a picker that also uploads. Library items keep their alt text; it shows wherever they're used.
+Images and PDFs at `/admin/media` (decision 0177): upload (the attachments flow with the `media` scope: `attachments:upload` and `media:upload`), describe in both languages (`media:update`), see where each is used, delete what nothing uses (`media:delete`; the server refuses the rest, and a save that references a removed item is refused on its field). Forms pick from it with `MediaField` (`features/media/components/media-field.tsx`): "Choose from the library" opens a picker that also uploads. Library items keep their alt text; it shows wherever they're used.
 
 ## Content and seeding
 

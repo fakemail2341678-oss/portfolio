@@ -27,7 +27,7 @@ export const Route = createFileRoute("/dev/examples/permissions")({
 
 function PermissionsExample() {
 	const actor = useActor();
-	const canManageRoles = useCan("roles:manage");
+	const canManageRoles = useCan("roles:grant");
 	return (
 		<ExamplePage slug="permissions">
 			<Demo title={m.examples_permissions_you()} note={m.examples_permissions_you_note()}>
@@ -64,7 +64,7 @@ function PermissionsExample() {
 			</Demo>
 			<Demo title={m.examples_permissions_server()} note={m.examples_permissions_server_note()}>
 				<ServerCall label="test-crud:read" call={() => pingExampleReadItems()} />
-				<ServerCall label="roles:manage" call={() => pingExampleManageRoles()} />
+				<ServerCall label="roles:grant" call={() => pingExampleManageRoles()} />
 			</Demo>
 		</ExamplePage>
 	);

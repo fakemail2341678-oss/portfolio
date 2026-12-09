@@ -49,7 +49,9 @@ describe("demo seed", async () => {
 			"portfolio:delete", // @portfolio
 			"portfolio:publish", // @portfolio
 			"media:read", // @portfolio
-			"media:write", // @portfolio
+			"media:upload", // @portfolio
+			"media:update", // @portfolio
+			"media:delete", // @portfolio
 		]);
 		expect(await permissions("viewer@example.com")).toEqual(["test-crud:read", "users:read", "roles:read"]);
 		expect(await permissions("member@example.com")).toEqual([]);

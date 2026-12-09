@@ -37,7 +37,9 @@ export const DEMO_ROLES: ReadonlyArray<{ key: string; name: string; description:
 			"portfolio:delete", // @portfolio
 			"portfolio:publish", // @portfolio
 			"media:read", // @portfolio
-			"media:write", // @portfolio
+			"media:upload", // @portfolio
+			"media:update", // @portfolio
+			"media:delete", // @portfolio
 		],
 	},
 	{

@@ -31,7 +31,10 @@ export const PERMISSION_LABELS: Record<Permission, () => string> = {
 	"users:update": m.perm_users_update,
 	"users:ban": m.perm_users_ban,
 	"roles:read": m.perm_roles_read,
-	"roles:manage": m.perm_roles_manage,
+	"roles:create": m.perm_roles_create,
+	"roles:update": m.perm_roles_update,
+	"roles:delete": m.perm_roles_delete,
+	"roles:grant": m.perm_roles_grant,
 	"attachments:upload": m.perm_attachments_upload,
 	"audit:read": m.perm_audit_read,
 	// portfolio:start
@@ -41,9 +44,12 @@ export const PERMISSION_LABELS: Record<Permission, () => string> = {
 	"portfolio:delete": m.perm_portfolio_delete,
 	"portfolio:publish": m.perm_portfolio_publish,
 	"messages:read": m.perm_messages_read,
-	"messages:manage": m.perm_messages_manage,
+	"messages:archive": m.perm_messages_archive,
+	"messages:delete": m.perm_messages_delete,
 	"media:read": m.perm_media_read,
-	"media:write": m.perm_media_write,
+	"media:upload": m.perm_media_upload,
+	"media:update": m.perm_media_update,
+	"media:delete": m.perm_media_delete,
 	// portfolio:end
 	"apps:read": m.perm_apps_read, // @apps
 	"links:moderate": m.perm_links_moderate, // @apps

@@ -120,9 +120,9 @@ describe("confirmUpload (server-side verification)", () => {
 
 // portfolio:start
 describe("the media library scope (decision 0177)", () => {
-	const librarian = () => uploader(testDb.adminId, ["attachments:upload", "media:write"]);
+	const librarian = () => uploader(testDb.adminId, ["attachments:upload", "media:upload"]);
 
-	it("needs media:write on top of attachments:upload, to sign and to confirm", async () => {
+	it("needs media:upload on top of attachments:upload, to sign and to confirm", async () => {
 		expect(await rejection(async () => signUpload(cloud.store, "media", uploader()))).toMatchObject({
 			code: "FORBIDDEN",
 		});

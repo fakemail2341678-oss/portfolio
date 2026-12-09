@@ -71,5 +71,7 @@
 	"0069_core_trigram_search.sql": "2fdb48de75c01ed206dde925c31be7e26b15954b5dfa1c7159cf8d87b148f556",
 	"0070_core_push_subscriptions.sql": "b76289494bbd4fc59672d0ff73d5eef7ccdf31f7d7a560f705b64da40e527178",
 	"0071_core_audit_user_agent.sql": "01e21b5101911e7857e8a3a215fc725403929d45de0d3a36af2b9207b33c6bef",
-	"0072_portfolio_split_write.sql": "d505d56f2c11e289db6a0f6fe90445f52afcfdb560a84f9c6e91c9d185646738"
+	"0072_portfolio_split_write.sql": "d505d56f2c11e289db6a0f6fe90445f52afcfdb560a84f9c6e91c9d185646738",
+	"0073_core_roles_split_manage.sql": "2f4d307c5c74e349221bd37350131d322f804b5a4e345f933a74fd69bf758d6c",
+	"0074_portfolio_split_media_messages.sql": "f46d834dd0eb1bfce74f27fcce054bf4623e03370a3e0aea986db215de8f579e"
 }

@@ -57,7 +57,7 @@ The matrix shows the new permission at once. Admins have it automatically; every
 
 Removing a permission from the catalog makes stored grants of it inert: resolution filters unknown strings out.
 
-**Splitting a permission** (0441, `portfolio:write` into `portfolio:create`, `update` and `delete`): the catalog, labels, both message files, every guard, `GUARDED_FUNCTIONS`, `<Can>`/`useCan` and the seeds change in one commit, with a data migration that grants the new names to every role holding the old one (`INSERT … SELECT … ON CONFLICT DO NOTHING`, `drizzle/0072_portfolio_split_write.sql`). The old rows stay: the release still running during the deploy keeps its checks, and the new code skips the unknown name. A verb the old one covered without saying so (a reorder) goes to `update`.
+**Splitting a permission** (0441, `portfolio:write` into `portfolio:create`, `update` and `delete`): the catalog, labels, both message files, every guard, `GUARDED_FUNCTIONS`, `<Can>`/`useCan` and the seeds change in one commit, with a data migration that grants the new names to every role holding the old one (`INSERT … SELECT … ON CONFLICT DO NOTHING`, `drizzle/0072_portfolio_split_write.sql`). The old rows stay: the release still running during the deploy keeps its checks, and the new code skips the unknown name. A verb the old one covered without saying so (a reorder) goes to `update`. The same was done for `roles:manage`, `media:write` and `messages:manage` (0442, `drizzle/0073_core_roles_split_manage.sql` and `0074_portfolio_split_media_messages.sql`).
 
 ## Rules (server-side, `src/server/rbac/service.ts`)
 
@@ -123,8 +123,8 @@ An edit records only what changed: `changes(before, after, compared, recorded)` 
 ## Pages
 
 - `/admin/users` (`users:read`): filter by role or status. Inviting needs `users:invite`; edit roles needs `users:update`; ban/unban and sign out everywhere need `users:ban`; view as this user needs the admin flag.
-- `/admin/roles` (`roles:read`): create, rename or delete custom roles (`roles:manage`).
-- `/admin/roles/permissions` (`roles:read`): the matrix. Editing needs `roles:manage`, and each change saves at once with rollback.
+- `/admin/roles` (`roles:read`): create, rename or delete custom roles (`roles:create`, `roles:update`, `roles:delete`).
+- `/admin/roles/permissions` (`roles:read`): the matrix. Editing needs `roles:grant`, and each change saves at once with rollback.
 - `/admin/audit` (`audit:read`): the audit log, read only.
 
 ## Testing

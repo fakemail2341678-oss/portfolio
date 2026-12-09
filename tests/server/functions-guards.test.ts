@@ -24,10 +24,10 @@ const GUARDED_FUNCTIONS: Record<string, ReadonlyArray<[name: string, permission:
 	"rbac.ts": [
 		["listRoles", "roles:read"],
 		["listRoleOptions", "users:read"],
-		["createRole", "roles:manage"],
-		["updateRole", "roles:manage"],
-		["deleteRole", "roles:manage"],
-		["updateRolePermissions", "roles:manage"],
+		["createRole", "roles:create"],
+		["updateRole", "roles:update"],
+		["deleteRole", "roles:delete"],
+		["updateRolePermissions", "roles:grant"],
 		["listUsers", "users:read"],
 		["setUserRoles", "users:update"],
 		["setUserBanned", "users:ban"],
@@ -46,7 +46,7 @@ const GUARDED_FUNCTIONS: Record<string, ReadonlyArray<[name: string, permission:
 	],
 	"examples-permissions.ts": [
 		["pingExampleReadItems", "test-crud:read"],
-		["pingExampleManageRoles", "roles:manage"],
+		["pingExampleManageRoles", "roles:grant"],
 	],
 	// portfolio:start
 	"portfolio.ts": [
@@ -93,13 +93,13 @@ const GUARDED_FUNCTIONS: Record<string, ReadonlyArray<[name: string, permission:
 	],
 	"portfolio-messages.ts": [
 		["listContactMessages", "messages:read"],
-		["setContactMessageState", "messages:manage"],
-		["deleteContactMessages", "messages:manage"],
+		["setContactMessageState", "messages:archive"],
+		["deleteContactMessages", "messages:delete"],
 	],
 	"media.ts": [
 		["listMedia", "media:read"],
-		["updateMediaAlt", "media:write"],
-		["deleteMedia", "media:write"],
+		["updateMediaAlt", "media:update"],
+		["deleteMedia", "media:delete"],
 	],
 	// portfolio:end
 	// apps:start
