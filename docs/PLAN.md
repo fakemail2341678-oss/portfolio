@@ -54,14 +54,15 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 | 5 | Image supply chain: a Trivy scan (pinned by SHA) on `portfolio-smoke:ci` before the push; `sbom: true` and `provenance: mode=max` on the push build; base images pinned by digest in the `Dockerfile`; the Docker ecosystem in `dependabot.yml`; a decision | medium | context7 | done |
 | 6 | `defineCron` (`src/server/http/cron.ts`) wraps each job in `Sentry.withMonitor(slug, fn, { schedule, checkinMargin, maxRuntime })`; observability.md; tests | medium | context7 | done |
 | 7 | `pnpm-workspace.yaml`: `minimumReleaseAge: 1440` and `trustPolicy: no-downgrade` (after confirming that pnpm 10.33 supports both); security.md; a decision | low | context7 | done |
-| 8 | Fix or justify the 8 CodeQL findings (listed below) | medium | none | todo |
+| 8 | Fix or justify the 8 CodeQL findings (see Done) | medium | none | done |
+| 8b | The other 20 CodeQL findings of the same run (listed below; found at Task 8): reshape the code where it can be, then a filter for what can't, as the owner chooses; the CodeQL config file moves here from Task 16 if a filter is needed | medium | context7 | todo |
 | 9 | Backup restore: a monthly workflow that downloads the newest dump, `pg_restore`s it into `postgres:17`, runs `db:migrate` as a no-op and compares row counts. **Owner:** runs the first drill from the guide; `deployment.md` is then corrected; a decision | high | context7 | todo |
 | 10 | Graceful shutdown: test `docker stop` during a slow request on the built image; add a Nitro `close` hook if requests don't drain; deployment.md | medium | context7 | todo |
 | 11 | Flake tracking: the gates summary lists the e2e tests that passed only on retry (`status: "flaky"`); testing.md | medium | none | todo |
 | 12 | A weekly contract check of the Lichess and TMDB fixtures: re-record into a temporary folder, parse with the Zod schemas, diff against the committed fixtures; a workflow like `marquee-probe.yml`; chaal.md and marquee.md | medium | none | todo |
 | 13 | **Owner** live steps, from prepared instructions: `AUTH_REQUIRE_ADMIN_2FA=true` on Coolify, an outside uptime monitor on `GET /api/health`, the full `COOLIFY_WEBHOOK` URL, and the Marquee probe's HTTP 402. Claude adds a rollback and Vercel-failover runbook to `deployment.md` and checks each step afterwards | medium | none | todo |
 
-### Part B: going public (after Task 8)
+### Part B: going public (after Tasks 8 and 8b)
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
@@ -187,16 +188,18 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 
 **Task 7 (2026-12-09).** `pnpm-workspace.yaml` sets `minimumReleaseAge: 1440` and `trustPolicy: no-downgrade` (pnpm 10.16 and 10.21; the repository pins 10.33.2, checked against the pnpm docs with context7). A full re-resolution (`pnpm install --lockfile-only --resolution-only`) failed once, on `solid-js@1.9.20` (via `@tanstack/react-query-devtools`): its 1.x line is still published by hand by the maintainer who published 1.9.19, and only 2.x uses trusted publishing, so `trustPolicyExclude` lists that exact version with its reason. The re-resolution then passed with the lockfile unchanged, and `pnpm install --frozen-lockfile` passes. Decision 0423; security.md updated.
 
-## Task 8: the CodeQL findings
+**Task 8 (2026-12-09).** The eight listed CodeQL findings are fixed in the code, none filtered (decision 0424). Real: the Marquee redirect e2e test built a regular expression from a path without escaping it (now `endsWith`), and `setup:local` and `buildHash` checked a file with `existsSync` before using it (now `copyFileSync` with `COPYFILE_EXCL`, and one `statSync` with `throwIfNoEntry: false`). Reshaped false positives: Kharcha's query field names must start with a letter in `wordNeedsQuotes` and `FIELD_PREFIX` (same behaviour); the rich-text "Nepali missing" check calls `richTextPlainText`, the validator's own rule (so `&nbsp;` alone now counts as missing, as the validator already says); Chaal's import takes "address given" from the anchored match's group; the env test uses `toContain`. security.md updated. **Deviation:** the run had 28 findings, not 8; the other 20 are Task 8b, and Part B waits for it. Checked: typecheck, Biome, the standard, and the three affected unit files (107 tests). Not checked locally: CodeQL itself (no CLI here); the next Security run on a push confirms the eight are gone.
 
-From the last Security run:
-- `src/features/kharcha/spend/lib/query/print.ts:18` and `suggest.ts:27`: js/bad-tag-filter.
-- `src/components/forms/fields/localized-fields.tsx:151`: js/incomplete-multi-character-sanitization.
-- `e2e/flows/marquee.spec.ts:345`: js/identity-replacement.
-- `e2e/harness/build-hash.ts:53` and `scripts/setup-local.ts:38`: js/file-system-race.
-- `src/features/chaal/analysis/lib/import.ts:24` and `tests/unit/env.test.ts:233`: js/regex/missing-regexp-anchor.
+## Task 8b: the other 20 CodeQL findings
 
-A real problem is fixed in the code. A false positive goes in the `query-filters` file that Task 16 adds, with its reason.
+Found at Task 8: the last Security run (48239799694, at `eebce3c`) had 28 findings, not 8; the audit listed only eight. The other 20:
+- `src/server/attachments/cloudinary.ts:60`: js/weak-cryptographic-algorithm (the upload signature is SHA-1). Cloudinary can sign with SHA-256 (`signature_algorithm`); check its docs and the account setting with context7 first.
+- `e2e/harness/inbox.ts:33`: js/stack-trace-exposure (the harness answers with an error's stack).
+- `scripts/new-feature.ts:152,263,271,451`: js/regex-injection (a regular expression built from the feature name given on the command line).
+- js/file-access-to-http (6): `e2e/flows/admin-users.spec.ts:152`, `scripts/record-lichess-fixtures.ts:58,195,210,323`, `tests/utils/api-contract.ts:12`.
+- js/http-to-file-access (8): `scripts/record-lichess-fixtures.ts:62,119,198,215,328`, `scripts/record-tmdb-fixtures.ts:224`, `scripts/tools-install.ts:69,72`.
+
+The first three groups can be reshaped in the code (0424). The last two are what fixture recorders, the tools installer and API tests are for. **Owner:** choose between `query-filters` for those two queries (after checking that nothing in `src/` reads a file to send it or writes fetched data) and `paths-ignore` for `scripts/` (which drops every query there).
 
 ## Task 16: the revert, in order
 

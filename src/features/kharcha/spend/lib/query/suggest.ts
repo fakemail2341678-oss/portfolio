@@ -24,7 +24,7 @@ export type Suggestions = { from: number; to: number; items: Suggestion[] };
 export const SUGGESTIONS_MAX = 8;
 
 const NONE: Suggestions = { from: 0, to: 0, items: [] };
-const FIELD_PREFIX = /^(-?)([A-Za-z-]+)(>=|<=|:|=|>|<)(.*)$/;
+const FIELD_PREFIX = /^(-?)([A-Za-z][A-Za-z-]*)(>=|<=|:|=|>|<)(.*)$/;
 
 const startsLike = (value: string, typed: string) => value.toLocaleLowerCase().startsWith(typed.toLocaleLowerCase());
 const containsLike = (value: string, typed: string) => value.toLocaleLowerCase().includes(typed.toLocaleLowerCase());

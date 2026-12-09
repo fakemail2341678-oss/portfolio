@@ -17,12 +17,13 @@ export function lichessGameId(input: string): string | null {
 	const match = input
 		.trim()
 		.match(
-			/^(?:https?:\/\/)?(?:www\.)?(?:lichess\.org\/)?([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:\/(?:white|black))?\/?(?:[?#]\S*)?$/,
+			/^(?:https?:\/\/)?(?:www\.)?(lichess\.org\/)?([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:\/(?:white|black))?\/?(?:[?#]\S*)?$/,
 		);
 	// An eight-letter word on its own ("Ruy_Lopez" isn't one, "e4e5Nf3c" could be) needs a digit or the address.
-	if (!match?.[1]) return null;
-	const bare = !/lichess\.org\//.test(input);
-	return bare && !/\d/.test(match[1]) ? null : match[1];
+	const id = match?.[2];
+	if (!id) return null;
+	const bare = !match[1];
+	return bare && !/\d/.test(id) ? null : id;
 }
 
 export function readImport(input: string): ImportKind {

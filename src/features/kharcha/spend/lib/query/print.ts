@@ -15,7 +15,7 @@ export const valueNeedsQuotes = (value: string) => value === "" || /[\s,"]/u.tes
 
 /** Whether a word must be quoted to read back as a word. */
 export const wordNeedsQuotes = (value: string) =>
-	value === "" || /[\s"]/u.test(value) || value.startsWith("-") || /^[A-Za-z-]+(:|=|<|>)/.test(value);
+	value === "" || /[\s"]/u.test(value) || value.startsWith("-") || /^[A-Za-z][A-Za-z-]*[:=<>]/.test(value);
 
 export const printValue = (value: string) => (valueNeedsQuotes(value) ? quote(value) : value);
 

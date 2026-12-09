@@ -13,7 +13,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { LOCAL_ADMIN, LOCAL_DB_DIR, startLocalDatabase } from "./lib/local-db.ts";
 
 const step = (message: string) => console.log(`\n▸ ${message}`);
@@ -27,10 +27,13 @@ if (major < 24) {
 console.log(`  Node ${process.versions.node}`);
 
 step(".env");
-if (existsSync(".env")) console.log("  .env exists: kept as it is");
-else {
-	copyFileSync(".env.example", ".env");
+// COPYFILE_EXCL refuses to overwrite, so no existsSync first: nothing can change between a check and the write.
+try {
+	copyFileSync(".env.example", ".env", constants.COPYFILE_EXCL);
 	console.log("  created .env from .env.example");
+} catch (error) {
+	if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+	console.log("  .env exists: kept as it is");
 }
 const env = readFileSync(".env", "utf8");
 if (/^BETTER_AUTH_SECRET=("")?\s*$/m.test(env)) {

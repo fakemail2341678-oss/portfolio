@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (422 entries)</summary>
+<summary>Index (423 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -436,5 +436,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0421](10-after-the-plan.md#0421-the-deployed-image-is-scanned-attested-and-built-on-pinned-bases): The deployed image is scanned, attested and built on pinned bases
 - [0422](10-after-the-plan.md#0422-every-cron-job-checks-in-to-a-sentry-cron-monitor): Every cron job checks in to a Sentry cron monitor
 - [0423](10-after-the-plan.md#0423-pnpm-resolves-only-day-old-versions-and-refuses-a-trust-downgrade): pnpm resolves only day-old versions and refuses a trust downgrade
+- [0424](10-after-the-plan.md#0424-codeql-findings-are-reshaped-in-the-code-before-any-filter): CodeQL findings are reshaped in the code before any filter
 
 </details>

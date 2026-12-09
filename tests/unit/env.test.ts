@@ -234,8 +234,8 @@ describe("server env: auth", () => {
 			["VAPID_PUBLIC_KEY", "a".repeat(87), "VAPID_PRIVATE_KEY", "b".repeat(43)],
 		];
 		for (const [first, firstValue, second, secondValue] of pairs) {
-			expect(failure({ ...base, [first]: firstValue })).toMatch(new RegExp(`${second}: Set both`));
-			expect(failure({ ...base, [second]: secondValue })).toMatch(new RegExp(`${first}: Set both`));
+			expect(failure({ ...base, [first]: firstValue })).toContain(`${second}: Set both`);
+			expect(failure({ ...base, [second]: secondValue })).toContain(`${first}: Set both`);
 			expect(failure({ ...base, [first]: firstValue, [second]: secondValue })).toBe("");
 		}
 	});

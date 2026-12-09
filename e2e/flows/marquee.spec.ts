@@ -342,7 +342,8 @@ test.describe("Marquee's title pages", () => {
 		]) {
 			const response = await request.get(path, { maxRedirects: 0 });
 			expect(response.status(), path).toBe(301);
-			expect(response.headers().location, path).toMatch(new RegExp(`${canonical.replace(/\//g, "/")}$`));
+			const location = response.headers().location ?? "";
+			expect(location.endsWith(canonical), `${path} -> ${location}`).toBe(true);
 		}
 		expect(
 			(await request.get(`${canonical}/credits`.replace(/-[a-z0-9-]+\//, "/"), { maxRedirects: 0 })).status(),

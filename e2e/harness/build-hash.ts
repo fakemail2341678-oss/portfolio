@@ -52,8 +52,10 @@ function buildHash(env: Record<string, string>) {
 		}
 	};
 	for (const input of INPUTS) {
-		if (!existsSync(input)) continue;
-		if (statSync(input).isDirectory()) add(input);
+		// One stat, no existsSync first: nothing can change between the check and the read.
+		const stat = statSync(input, { throwIfNoEntry: false });
+		if (!stat) continue;
+		if (stat.isDirectory()) add(input);
 		else hash.update(input).update(readFileSync(input));
 	}
 	// The public settings are compiled into the bundle.

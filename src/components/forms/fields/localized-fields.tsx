@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Localized } from "@/lib/i18n/localized";
+import { richTextPlainText } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { withFieldGroup } from "../index";
 
@@ -147,8 +148,8 @@ export const LocalizedRichTextField = withFieldGroup({
 		const hasError = (language: (typeof LANGUAGES)[number]) =>
 			(errors[group.getFormFieldName(language) as keyof typeof errors]?.errors?.length ?? 0) > 0;
 		const [tab, setTab] = useErrorTab({ en: hasError("en"), ne: hasError("ne") }, attempts);
-		// Rich text is HTML: "<p></p>" is empty too.
-		const nepaliMissing = !values.ne.replace(/<[^>]*>/g, "").trim();
+		// Rich text is HTML: "<p></p>" is empty too, by the same rule as the `richText` validator.
+		const nepaliMissing = !richTextPlainText(values.ne);
 		return (
 			<LocalizedTabs
 				label={label}
