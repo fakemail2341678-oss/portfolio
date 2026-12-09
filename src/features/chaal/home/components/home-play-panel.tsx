@@ -6,8 +6,8 @@ import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
 import { m } from "@/paraglide/messages";
 import { canConnect, connectionState, useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
-import { canPlay } from "../../play/components/online-play-panel";
 import { QuickPair } from "../../play/components/quick-pair-panel";
+import { canPlay } from "../../play/lib/online";
 import { chaalPlayMutations } from "../../play/queries";
 
 const focusRing = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";

@@ -18,7 +18,8 @@ import { DEFAULT_WATCH_LIMITS } from "../../watch/lib/limits";
 import { DEFAULT_PLAY_LIMITS } from "../lib/controls";
 import type { PlayCalls } from "../queries";
 import type { ChaalLiveGame } from "../schema";
-import { MyGames, OnlinePlay } from "./online-play-panel";
+import { MyGamesList } from "./my-games-list";
+import { OnlinePlay } from "./online-play-panel";
 import { QuickPair } from "./quick-pair-panel";
 
 /**
@@ -351,7 +352,7 @@ export const MyGamesAndTheBell: Story = {
 			<div className="flex justify-end">
 				<NoticeBell />
 			</div>
-			<MyGames />
+			<MyGamesList />
 		</Ground>
 	),
 	play: async ({ canvas, userEvent }) => {

@@ -8,6 +8,7 @@ import {
 	type Paid,
 	payersProblem,
 	type Share,
+	SPLIT_METHODS,
 	type Split,
 	type SplitMethod,
 	type SplitProblem,
@@ -295,4 +296,30 @@ export function assignedOf(built: BuiltSplit, amountMinor: number): number | nul
 	if (problem.code === "unassigned") return amountMinor - problem.left;
 	if (problem.code === "percent") return amountMinor - Math.round((amountMinor * problem.left) / FULL_BP);
 	return null;
+}
+
+/** The split step's draft, changed a few fields at a time. */
+export type SplitPatch = (patch: Partial<SplitDraft>) => void;
+
+/** The draft's per-person fields: what the step's number inputs write. */
+export type SplitKeyed = "exact" | "percent" | "shares" | "adjust" | "paid";
+
+/**
+ * Who "Give it to" gives the remainder of `rest` to: the last person on the split with
+ * nothing typed in that field yet (the rows are typed top down), else `target` (the row
+ * focused last) while they are on it, else the last person. Never someone only offered
+ * (`outside`), who isn't on it. Null when there is no remainder or nobody on the split.
+ */
+export function restReceiver(draft: SplitDraft, rest: RestField | null, target: string | null): string | null {
+	if (rest === null) return null;
+	const blank = [...draft.people]
+		.reverse()
+		.find((personId) => !draft.outside.includes(personId) && !draft[rest][personId]?.trim());
+	return blank ?? (target && draft.people.includes(target) ? target : (draft.people.at(-1) ?? null));
+}
+
+/** The method a digit key chooses (`Digit1` the first of `SPLIT_METHODS`), or null for any other key. */
+export function methodOfKey(code: string): SplitMethod | null {
+	const digit = /^Digit([1-7])$/.exec(code);
+	return digit ? (SPLIT_METHODS[Number(digit[1]) - 1] ?? null) : null;
 }
