@@ -96,35 +96,35 @@ export default defineConfig({
 			 */
 			thresholds: {
 				"src/server/!(taskline|marquee|chaal|kharcha|portfolio|apps|guests)/**": {
-					lines: 83,
-					branches: 80,
-					functions: 71,
+					lines: 84,
+					branches: 81,
+					functions: 73,
 				},
-				"src/server/*.ts": { lines: 94, branches: 85, functions: 99 },
-				"src/lib/**": { lines: 90, branches: 85, functions: 86 },
-				"src/hooks/**": { lines: 89, branches: 89, functions: 87 },
+				"src/server/*.ts": { lines: 98, branches: 93, functions: 99 },
+				"src/lib/**": { lines: 90, branches: 85, functions: 87 },
+				"src/hooks/**": { lines: 89, branches: 90, functions: 88 },
 				"src/middleware/**": { lines: 99, branches: 92, functions: 99 },
-				"src/components/**": { lines: 62, branches: 45, functions: 58 },
+				"src/components/**": { lines: 63, branches: 47, functions: 59 },
 				"src/features/!(taskline|marquee|chaal|kharcha|portfolio|apps|dev)/**": {
-					lines: 32,
-					branches: 17,
-					functions: 21,
+					lines: 33,
+					branches: 20,
+					functions: 22,
 				},
 				// Thin createServerFn wrappers: their bodies run only inside Start (functions-contract.test.ts calls their chains).
 				"src/functions/**": { lines: 51 },
 				"src/routes/**": { lines: 32, branches: 15, functions: 23 },
 				"src/server/taskline/**": { lines: 96, branches: 79, functions: 96 }, // @taskline
-				"src/features/taskline/**": { lines: 40, branches: 31, functions: 23 }, // @taskline
-				"src/server/marquee/**": { lines: 95, branches: 80, functions: 95 }, // @marquee
-				"src/features/marquee/**": { lines: 31, branches: 22, functions: 17 }, // @marquee
-				"src/server/chaal/**": { lines: 95, branches: 80, functions: 95 }, // @chaal
-				"src/features/chaal/**": { lines: 48, branches: 34, functions: 29 }, // @chaal
+				"src/features/taskline/**": { lines: 40, branches: 32, functions: 23 }, // @taskline
+				"src/server/marquee/**": { lines: 95, branches: 82, functions: 95 }, // @marquee
+				"src/features/marquee/**": { lines: 39, branches: 27, functions: 21 }, // @marquee
+				"src/server/chaal/**": { lines: 96, branches: 80, functions: 95 }, // @chaal
+				"src/features/chaal/**": { lines: 50, branches: 36, functions: 32 }, // @chaal
 				"src/server/kharcha/**": { lines: 97, branches: 83, functions: 96 }, // @kharcha
-				"src/features/kharcha/**": { lines: 35, branches: 24, functions: 21 }, // @kharcha
-				"src/server/portfolio/**": { lines: 95, branches: 69, functions: 91 }, // @portfolio
-				"src/features/portfolio/**": { lines: 41, branches: 33, functions: 18 }, // @portfolio
-				"src/server/{apps,guests}/**": { lines: 97, branches: 81, functions: 97 }, // @apps
-				"src/features/apps/**": { lines: 31, branches: 20, functions: 18 }, // @apps
+				"src/features/kharcha/**": { lines: 35, branches: 25, functions: 22 }, // @kharcha
+				"src/server/portfolio/**": { lines: 95, branches: 72, functions: 93 }, // @portfolio
+				"src/features/portfolio/**": { lines: 42, branches: 36, functions: 20 }, // @portfolio
+				"src/server/{apps,guests}/**": { lines: 98, branches: 84, functions: 98 }, // @apps
+				"src/features/apps/**": { lines: 32, branches: 21, functions: 18 }, // @apps
 			},
 		},
 		/*
