@@ -99,7 +99,8 @@ describe("strip-demo markers", () => {
 				});
 			});
 		expect([...new Set(problems)]).toEqual([]);
-	});
+		// About 13 s alone; v8 coverage (`pnpm test:coverage`) slows it past the 15 s default.
+	}, 60_000);
 
 	// new:feature adds its section's icon to sections.ts's import; once a layer went, the name before
 	// it could carry a `// @layer` comment, and Biome commented the icon out.

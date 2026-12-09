@@ -37,7 +37,8 @@ beforeAll(async () => {
 			 '[{"type":"screens","items":[{"screen":"parda-home"}]}]', '[{"label":{"en":"Open Parda","ne":"पर्दा खोल्नुहोस्"},"href":"/app/parda"}]');
 	`);
 	await database.migrate("./drizzle");
-});
+	// Two full migration runs on PGlite; under v8 coverage they pass the 10 s hook default.
+}, 30_000);
 
 afterAll(async () => {
 	await database.close();
