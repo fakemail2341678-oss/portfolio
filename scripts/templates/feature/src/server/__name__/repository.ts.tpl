@@ -15,12 +15,21 @@ import {
 	__camel__ListItemSchema,
 } from "@/features/__name__/schema";
 import type { __Pascal__ListInput{{#public}}, __Pascal__PublicListInput{{/public}} } from "@/features/__name__/search";
+import type { RecordAccessOf } from "@/lib/crud/access";
 {{#public}}
 import { m } from "@/paraglide/messages";
-import { findOrThrow, insertOnce, isValueFree, listPage, uniqueViolation, updateVersioned } from "@/server/db/crud";
+import {
+	createdByOf,
+	findOrThrow,
+	insertOnce,
+	isValueFree,
+	listPage,
+	uniqueViolation,
+	updateVersioned,
+} from "@/server/db/crud";
 {{/public}}
 {{^public}}
-import { findOrThrow, insertOnce, listPage, updateVersioned } from "@/server/db/crud";
+import { createdByOf, findOrThrow, insertOnce, listPage, updateVersioned } from "@/server/db/crud";
 {{/public}}
 import { allOf, textSearch } from "@/server/db/list";
 import { __camel__ } from "@/server/db/schema";
@@ -29,7 +38,8 @@ import type { Db, Tx } from "@/server/db/types";
 /**
  * __Title__ data access: plain functions over an injected Drizzle database (Neon
  * in the app, PGlite in tests), built from the CRUD helpers (src/server/db/crud.ts).
- * Writes take the service's transaction.
+ * Writes take the service's transaction. Every admin DTO carries what the caller may
+ * do to it (`access`, the service's `recordAccess`, decision 0444).
  */
 
 const WHAT = "__Title__ item";
@@ -51,18 +61,22 @@ const SORT_COLUMNS = { updated: __camel__.updatedAt, title: __camel__.title };
 const SEARCHED = [__camel__.title, __camel__.summary];
 {{/localized}}
 
-export function list__Pascal__(db: Db, input: __Pascal__ListInput): Promise<__Pascal__Page> {
+export function list__Pascal__(db: Db, input: __Pascal__ListInput, access: RecordAccessOf): Promise<__Pascal__Page> {
 	return listPage(db, __camel__, {
 		input,
 		where: allOf(textSearch(input.q, SEARCHED)),
 		sort: { columns: SORT_COLUMNS, fallback: "updated" },
-		map: (rows) => rows.map((row): __Pascal__ListItem => __camel__ListItemSchema.parse(row)),
+		map: (rows) => rows.map((row): __Pascal__ListItem => __camel__ListItemSchema.parse({ ...row, ...access(row) })),
 	});
 }
 
-export async function get__Pascal__(db: Db, id: string): Promise<__Pascal__Detail> {
-	return __camel__DetailSchema.parse(await findOrThrow(db, __camel__, id, WHAT));
+export async function get__Pascal__(db: Db, id: string, access: RecordAccessOf): Promise<__Pascal__Detail> {
+	const row = await findOrThrow(db, __camel__, id, WHAT);
+	return __camel__DetailSchema.parse({ ...row, ...access(row) });
 }
+
+/** Who made each of these items (an own-records scope's check, decision 0444). */
+export const __camel__Creators = (db: Db, ids: ReadonlyArray<string>) => createdByOf(db, __camel__, ids);
 {{#public}}
 
 /** Whether no item but `exceptId` (the one being edited) uses `slug`: the form's check while typing. */
@@ -74,7 +88,7 @@ const saveError = (error: unknown) =>
 	uniqueViolation(error, { __snake___slug_unique: { field: "slug", message: m.validation_slug_taken } });
 {{/public}}
 
-type WriteOptions = { userId: string };
+type WriteOptions = { userId: string; access: RecordAccessOf };
 
 /**
  * Creates an item.
@@ -98,7 +112,7 @@ export async function create__Pascal__(
 			},
 			{ isOwn: (existing) => existing.createdBy === options.userId, what: WHAT },
 		);
-		return { item: __camel__DetailSchema.parse(row), repeat };
+		return { item: __camel__DetailSchema.parse({ ...row, ...options.access(row) }), repeat };
 	} catch (error) {
 		throw saveError(error);
 	}
@@ -113,7 +127,7 @@ export async function create__Pascal__(
 		},
 		{ isOwn: (existing) => existing.createdBy === options.userId, what: WHAT },
 	);
-	return { item: __camel__DetailSchema.parse(row), repeat };
+	return { item: __camel__DetailSchema.parse({ ...row, ...options.access(row) }), repeat };
 {{/public}}
 }
 
@@ -126,11 +140,12 @@ export async function update__Pascal__(
 	tx: Tx,
 	id: string,
 	input: __Pascal__Input,
-	options: { version: string },
+	options: { version: string; access: RecordAccessOf },
 ): Promise<{ item: __Pascal__Detail; before: __Pascal__Detail }> {
 {{#public}}
 	try {
-		const before = __camel__DetailSchema.parse(await findOrThrow(tx, __camel__, id, WHAT));
+		const found = await findOrThrow(tx, __camel__, id, WHAT);
+		const before = __camel__DetailSchema.parse({ ...found, ...options.access(found) });
 		const row = await updateVersioned(tx, __camel__, {
 			id,
 			version: options.version,
@@ -139,13 +154,14 @@ export async function update__Pascal__(
 			// Sent again after it landed: the item already holds the edit (decision 0304).
 			repeat: () => true,
 		});
-		return { item: __camel__DetailSchema.parse(row), before };
+		return { item: __camel__DetailSchema.parse({ ...row, ...options.access(row) }), before };
 	} catch (error) {
 		throw saveError(error);
 	}
 {{/public}}
 {{^public}}
-	const before = __camel__DetailSchema.parse(await findOrThrow(tx, __camel__, id, WHAT));
+	const found = await findOrThrow(tx, __camel__, id, WHAT);
+	const before = __camel__DetailSchema.parse({ ...found, ...options.access(found) });
 	const row = await updateVersioned(tx, __camel__, {
 		id,
 		version: options.version,
@@ -154,17 +170,20 @@ export async function update__Pascal__(
 		// Sent again after it landed: the item already holds the edit (decision 0304).
 		repeat: () => true,
 	});
-	return { item: __camel__DetailSchema.parse(row), before };
+	return { item: __camel__DetailSchema.parse({ ...row, ...options.access(row) }), before };
 {{/public}}
 }
 
 /** Deletes rows. `items` are the rows deleted, for the audit log. */
-export async function delete__Pascal__(tx: Tx, ids: ReadonlyArray<string>): Promise<{ items: __Pascal__Detail[] }> {
+export async function delete__Pascal__(
+	tx: Tx,
+	ids: ReadonlyArray<string>,
+): Promise<{ items: Array<Pick<typeof __camel__.$inferSelect, "id" | "title">> }> {
 	const items = await tx
 		.delete(__camel__)
 		.where(inArray(__camel__.id, [...ids]))
-		.returning();
-	return { items: items.map((row) => __camel__DetailSchema.parse(row)) };
+		.returning({ id: __camel__.id, title: __camel__.title });
+	return { items };
 }
 {{#public}}
 

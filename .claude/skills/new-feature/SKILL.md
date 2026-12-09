@@ -27,7 +27,7 @@ The one "add a feature" recipe is `docs/guides/crud.md`. Read it first. Test CRU
 ## Rules that the generator already follows, and you must keep
 
 - The names: `<feature>Keys`, `<thing>QueryOptions`, `<feature>Mutations`, `<feature>Rows`, `<thing>Schema`; components `<name>-list.tsx`, `<name>-form.tsx`, `<name>-detail.tsx`, `<name>-pending.tsx`.
-- Functions: `requirePermission("<name>:<action>")` then `withServices`, `zodInput(schema)`, one call into the service.
+- Functions: `requirePermission("<name>:<action>")` then `withServices`, `zodInput(schema)`, one call into the service. Update and delete take `requireAnyPermission` with the `-own` permission, and the service checks `assertOwnRecords` (rbac.md, "Own records", 0444).
 - Routes import `search.ts` statically and `queries.ts` inside the loader.
 - Writes go through `useCrudMutation` and `useCrudForm`, optimistic over the feature's collection.
 

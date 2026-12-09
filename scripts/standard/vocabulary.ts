@@ -177,6 +177,7 @@ const GUARD_LAYERS = ["Taskline", "Marquee", "Chaal", "Kharcha", "Apps"];
 /** `require<Who>` refuses. */
 export const REQUIRE_GUARDS: ReadonlySet<string> = new Set([
 	"requirePermission",
+	"requireAnyPermission",
 	"requireUser",
 	"requireAccountOwner",
 	"requireAdminAccess",

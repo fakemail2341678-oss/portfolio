@@ -12,7 +12,7 @@ import { testCrudList } from "@/features/test-crud/search";
 import { zodInput } from "@/functions/_lib/validator";
 import { idSchema } from "@/lib/crud/schema";
 import { bulkIdsSchema } from "@/lib/list/paging";
-import { requirePermission } from "@/middleware/auth";
+import { requireAnyPermission, requirePermission } from "@/middleware/auth";
 import { withServices } from "@/middleware/services";
 import * as testCrud from "@/server/test-crud/service";
 
@@ -20,6 +20,8 @@ import * as testCrud from "@/server/test-crud/service";
  * Test CRUD admin server functions: the permission check first (anonymous calls
  * get UNAUTHORIZED, users without it FORBIDDEN, whatever the UI shows), the
  * input validated with the shared schema, then one call into the service.
+ * Editing and deleting let in the `-own` permission too: the service then
+ * refuses an item the user didn't create (decision 0444).
  * Images are attachment ids (uploaded beforehand, straight to Cloudinary).
  */
 
@@ -54,7 +56,7 @@ export const createTestCrud = createServerFn({ method: "POST" })
 	.handler(({ data, context }): Promise<TestCrudDetail> => testCrud.create(context, data));
 
 export const updateTestCrud = createServerFn({ method: "POST" })
-	.middleware([requirePermission("test-crud:update"), withServices])
+	.middleware([requireAnyPermission("test-crud:update", "test-crud:update-own"), withServices])
 	.validator(zodInput(testCrudUpdateSchema))
 	.handler(({ data, context }): Promise<TestCrudDetail> => testCrud.update(context, data));
 
@@ -65,6 +67,6 @@ export const setTestCrudStatus = createServerFn({ method: "POST" })
 
 /** Deletes one or many (bulk delete). Missing ids are ignored; returns how many were deleted. */
 export const deleteTestCrud = createServerFn({ method: "POST" })
-	.middleware([requirePermission("test-crud:delete"), withServices])
+	.middleware([requireAnyPermission("test-crud:delete", "test-crud:delete-own"), withServices])
 	.validator(zodInput(bulkIdsSchema()))
 	.handler(({ data, context }): Promise<{ deleted: number }> => testCrud.remove(context, data.ids));

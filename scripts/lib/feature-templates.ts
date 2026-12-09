@@ -14,6 +14,22 @@ import path from "node:path";
 
 /** The generator's switches: public pages, localized content. */
 export type FeatureFlags = { public: boolean; localized: boolean };
+
+/**
+ * A generated feature's permissions, in catalog order, with their labels (English, Nepali).
+ * update-own and delete-own are the own-records scope (decision 0444).
+ */
+export const FEATURE_PERMISSIONS: ReadonlyArray<[action: string, en: string, ne: string]> = [
+	["read", "View items", "वस्तुहरू हेर्ने"],
+	["create", "Create items", "वस्तुहरू बनाउने"],
+	["update", "Edit items", "वस्तुहरू सम्पादन गर्ने"],
+	["update-own", "Edit own items", "आफ्ना वस्तुहरू सम्पादन गर्ने"],
+	["delete", "Delete items", "वस्तुहरू मेटाउने"],
+	["delete-own", "Delete own items", "आफ्ना वस्तुहरू मेटाउने"],
+];
+
+/** A permission's message key: `perm_<feature>_<action>`, `update-own` as `update_own`. */
+export const permissionMessage = (snake: string, action: string) => `perm_${snake}_${action.replace("-", "_")}`;
 /** A feature's name in every spelling the templates need. */
 export type FeatureNames = {
 	name: string;

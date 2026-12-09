@@ -60,6 +60,25 @@ Removing a permission from the catalog makes stored grants of it inert: resoluti
 
 **Splitting a permission** (0441, `portfolio:write` into `portfolio:create`, `update` and `delete`): the catalog, labels, both message files, every guard, `GUARDED_FUNCTIONS`, `<Can>`/`useCan` and the seeds change in one commit, with a data migration that grants the new names to every role holding the old one (`INSERT … SELECT … ON CONFLICT DO NOTHING`, `drizzle/0072_portfolio_split_write.sql`). The old rows stay: the release still running during the deploy keeps its checks, and the new code skips the unknown name. A verb the old one covered without saying so (a reorder) goes to `update`. The same was done for `roles:manage`, `media:write` and `messages:manage` (0442, `drizzle/0073_core_roles_split_manage.sql` and `0074_portfolio_split_media_messages.sql`).
 
+## Own records: `update-own` and `delete-own` (0444)
+
+A role can hold a write on every record of a feature, or only on the records its holder created (the row's `createdBy`). Test CRUD has `test-crud:update-own` and `test-crud:delete-own` beside `update` and `delete`, and `pnpm new:feature` gives every new feature the same pair. Reading stays unscoped: a user with only the `-own` permissions sees every item and changes their own.
+
+- **The scopes** are one constant in the feature's `schema.ts`, read by the server and the UI:
+
+  ```ts
+  export const TEST_CRUD_SCOPES = {
+  	edit: { all: "test-crud:update", own: "test-crud:update-own" },
+  	delete: { all: "test-crud:delete", own: "test-crud:delete-own" },
+  } as const satisfies RecordScopes; // src/lib/crud/access.ts
+  ```
+
+- **Server function:** `requireAnyPermission("test-crud:update", "test-crud:update-own")` lets either in (its `GUARDED_FUNCTIONS` row is a pair). It logs `authz.denied` with `requiredAny` when it refuses.
+- **Service:** `assertOwnRecords(actor, TEST_CRUD_SCOPES.edit, () => repo.testCrudCreators(tx, [id]))` (`src/server/rbac/own.ts`) runs inside the write's transaction, before the write. With the whole permission it reads nothing; with only `own`, every record must be the actor's, or the call is FORBIDDEN with a message and nothing is written (one stranger's row in a bulk delete refuses all of it). The repository's `<feature>Creators` wraps `createdByOf(db, table, ids)` (`src/server/db/crud.ts`). A record whose creator's account was deleted belongs to no one.
+- **Rows say what the caller may do:** the service hands its repository `recordAccess(actor, scopes)`, and every list row and detail carries `canEdit` and `canDelete`. The list follows them: `RecordLink allowed={row.canEdit}`, Edit actions with `hidden: !row.canEdit`, and `remove={{ permission, own, can: (row) => row.canDelete, … }}` on `CrudListPage` ("Delete selected" deletes only the rows `can` allows). An optimistic create's row takes `useOwnAccess(scopes)`; `useCanAny(…)` (`src/hooks/use-can.ts`) offers a page or dialog either permission opens.
+- **Route:** `assertRouteAnyPermission(context.session, "test-crud:update", "test-crud:update-own")` in `beforeLoad`, and `loadEditableOr403` in the loader gives the forbidden page for someone else's record.
+- **Granting it:** the matrix shows both rows; no role has them by default (the default roles hold the whole permissions). An admin holds everything, so every row is theirs to change.
+
 ## Rules (server-side, `src/server/rbac/service.ts`)
 
 - The Admin role is fixed and only admins make or unmake admins.

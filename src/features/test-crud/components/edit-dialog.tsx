@@ -34,8 +34,15 @@ export function TestCrudEditDialog({ id }: { id: string }) {
 			className="sm:max-w-3xl"
 			data-testid="edit-dialog"
 		>
-			{/* Another item, or a reloaded newer version, gets fresh form defaults. */}
-			{(item) => <TestCrudForm key={crudFormKey(item)} item={item} onSaved={close} onCancel={close} />}
+			{/* Another item, or a reloaded newer version, gets fresh form defaults. Someone else's item, for a
+			    user who may edit only their own (decision 0444), says so instead. */}
+			{(item) =>
+				item.canEdit ? (
+					<TestCrudForm key={crudFormKey(item)} item={item} onSaved={close} onCancel={close} />
+				) : (
+					<p className="text-muted-foreground text-sm">{m.rbac_error_not_own()}</p>
+				)
+			}
 		</QueryDialog>
 	);
 }

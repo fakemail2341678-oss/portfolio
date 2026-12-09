@@ -16,7 +16,8 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/features/admin/components/admin-sidebar";
 import { sessionQueryOptions } from "@/features/auth/queries";
 import type { Permission } from "@/features/rbac/lib/permissions";
-import { Can, useCan } from "@/hooks/use-can";
+import { TEST_CRUD_SCOPES } from "@/features/test-crud/schema";
+import { Can, useCan, useCanAny, useOwnAccess } from "@/hooks/use-can";
 import type { Session } from "@/lib/session";
 import { createPreferencesStore, DEFAULT_PREFERENCES } from "@/lib/stores/preferences";
 import type { RouterContext } from "@/router";
@@ -71,6 +72,29 @@ describe("<Can> and useCan", () => {
 	it("signed out: nothing is allowed", async () => {
 		await renderAs(null, <Probe />);
 		expect(screen.getByRole("status")).toHaveTextContent("cannot");
+	});
+});
+
+describe("useCanAny and useOwnAccess (the own-records scope, decision 0444)", () => {
+	function ScopeProbe() {
+		const any = useCanAny(TEST_CRUD_SCOPES.edit.all, TEST_CRUD_SCOPES.edit.own);
+		const own = useOwnAccess(TEST_CRUD_SCOPES);
+		return <output>{`${any} ${own.canEdit} ${own.canDelete} ${useCanAny()}`}</output>;
+	}
+
+	it("either permission of a scope offers it; naming none offers nothing", async () => {
+		await renderAs(["test-crud:update-own"], <ScopeProbe />);
+		expect(screen.getByRole("status")).toHaveTextContent("true true false false");
+	});
+
+	it("the whole permission counts for the user's own records too", async () => {
+		await renderAs(["test-crud:update", "test-crud:delete"], <ScopeProbe />);
+		expect(screen.getByRole("status")).toHaveTextContent("true true true false");
+	});
+
+	it("neither: not offered", async () => {
+		await renderAs(["test-crud:read"], <ScopeProbe />);
+		expect(screen.getByRole("status")).toHaveTextContent("false false false false");
 	});
 });
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TEST_CRUD_MAX_IMAGES } from "@/features/attachments/constants";
 import { ALT_MAX, attachmentRefSchema, type ImageAsset } from "@/features/attachments/schema";
 import { versionSchema } from "@/lib/concurrency";
+import type { RecordScopes } from "@/lib/crud/access";
 import { clientIdSchema, isoDateTime } from "@/lib/crud/schema";
 import type { Paged } from "@/lib/list/paging";
 import { phone } from "@/lib/phone";
@@ -11,6 +12,15 @@ import { currency, localizedText, optionalText, required, richText, slug, tags }
 import { TEST_CRUD_STATUSES } from "./constants";
 
 export * from "./constants";
+
+/**
+ * Who may edit and delete which items (decision 0444): `all` any item, `own` only the ones the
+ * user created. The service checks them, and each row says what they allow (`canEdit`, `canDelete`).
+ */
+export const TEST_CRUD_SCOPES = {
+	edit: { all: "test-crud:update", own: "test-crud:update-own" },
+	delete: { all: "test-crud:delete", own: "test-crud:delete-own" },
+} as const satisfies RecordScopes;
 
 // ---------------------------------------------------------------------------
 // Create / update: ONE schema shared by the form (client) and the server functions
@@ -87,6 +97,9 @@ export const testCrudListItemSchema = z.object({
 	image: image.nullable(),
 	publishedAt: isoDateTime().nullable(),
 	updatedAt: isoDateTime(),
+	/** What the caller may do to it (TEST_CRUD_SCOPES): the server's answer, so the list offers only that. */
+	canEdit: z.boolean(),
+	canDelete: z.boolean(),
 });
 export type TestCrudListItem = z.output<typeof testCrudListItemSchema>;
 export type TestCrudPage = Paged<TestCrudListItem>;

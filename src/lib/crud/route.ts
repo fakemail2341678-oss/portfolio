@@ -1,7 +1,7 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { notFound, stripSearchParams } from "@tanstack/react-router";
 import type { z } from "zod";
-import { isAppError } from "@/lib/errors";
+import { AppError, isAppError } from "@/lib/errors";
 import { tableListInput } from "@/lib/list/paging";
 import { ensureQuery, type LoaderQueryOptions, loadList } from "@/lib/query";
 import { pageTitle } from "@/lib/seo";
@@ -92,6 +92,22 @@ export async function loadDetailOr404<TData, TKey extends QueryKey>(
 		await setErrorStatus(error);
 		throw error;
 	}
+}
+
+/**
+ * An edit route's read: `loadDetailOr404`, then the forbidden page (a real 403 during SSR) when
+ * the server says the user may not change this record (its `canEdit`): a user who may edit only
+ * their own records, on someone else's (decision 0444).
+ */
+export async function loadEditableOr403<TData extends { canEdit: boolean }, TKey extends QueryKey>(
+	queryClient: QueryClient,
+	options: LoaderQueryOptions<TData, TKey>,
+): Promise<TData> {
+	const item = await loadDetailOr404(queryClient, options);
+	if (item.canEdit) return item;
+	const error = new AppError("FORBIDDEN", "Not the user's own record");
+	await setErrorStatus(error);
+	throw error;
 }
 
 /** An admin page's `head`: its title (the admin layout already makes every page noindex). */

@@ -76,17 +76,44 @@ export const requirePermission = (...required: [Permission, ...Permission[]]) =>
 		.middleware([requireUser])
 		.server(async ({ next, context }) => {
 			if (!hasAll(context.permissions, required)) {
-				const { log } = await import("@/server/log");
-				log("warn", "authz.denied", {
+				await refuse(context, {
 					required,
 					missing: required.filter((permission) => !context.permissions.includes(permission)),
-					...(context.twoFactorRequired ? { twoFactorRequired: true } : {}),
-					...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
 				});
-				throw new AppError("FORBIDDEN", `Missing permission: ${required.join(", ")}`);
 			}
 			return next();
 		});
+
+/**
+ * Rejects calls from users holding NONE of `anyOf` (FORBIDDEN; anonymous: UNAUTHORIZED).
+ * For an own-records scope (decision 0444): `requireAnyPermission("test-crud:update",
+ * "test-crud:update-own")` lets both in, and the service then refuses a record that
+ * isn't the caller's when they hold only the `-own` one (`assertOwnRecords`).
+ */
+export const requireAnyPermission = (...anyOf: [Permission, Permission, ...Permission[]]) =>
+	createMiddleware({ type: "function" })
+		.middleware([requireUser])
+		.server(async ({ next, context }) => {
+			if (!anyOf.some((permission) => context.permissions.includes(permission))) {
+				await refuse(context, { requiredAny: anyOf });
+			}
+			return next();
+		});
+
+/** The refusal of both: one `authz.denied` line (decision 0443), then FORBIDDEN. */
+async function refuse(
+	context: { twoFactorRequired: boolean; impersonatedBy: string | null },
+	fields: { required: Permission[]; missing: Permission[] } | { requiredAny: Permission[] },
+): Promise<never> {
+	const { log } = await import("@/server/log");
+	log("warn", "authz.denied", {
+		...fields,
+		...(context.twoFactorRequired ? { twoFactorRequired: true } : {}),
+		...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
+	});
+	const named = "required" in fields ? fields.required.join(", ") : `one of ${fields.requiredAny.join(", ")}`;
+	throw new AppError("FORBIDDEN", `Missing permission: ${named}`);
+}
 
 /**
  * The admin area's gate: any admin permission is enough (pages and functions check

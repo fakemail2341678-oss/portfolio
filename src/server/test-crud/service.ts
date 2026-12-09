@@ -10,6 +10,7 @@ import type {
 	TestCrudPage,
 	TestCrudStatus,
 } from "@/features/test-crud/schema";
+import { TEST_CRUD_SCOPES } from "@/features/test-crud/schema";
 import type { TestCrudListInput, TestCrudPublicListInput } from "@/features/test-crud/search";
 import { ruleError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
@@ -17,6 +18,7 @@ import { captureServerEvent } from "@/server/analytics/posthog";
 import { purge } from "@/server/attachments/service";
 import { changes } from "@/server/audit/record";
 import { notFound, withAudit } from "@/server/db/crud";
+import { assertOwnRecords, recordAccess } from "@/server/rbac/own";
 import type { Services } from "@/server/services";
 import * as repo from "./repository";
 
@@ -25,9 +27,13 @@ import * as repo from "./repository";
  * validation have passed (src/functions/test-crud*.ts call these and nothing
  * else). Plain functions over the call's services, tested on PGlite. Every
  * change is audited in its own transaction (withAudit, decisions 0132 and 0173).
+ * Editing and deleting have an own-records scope (TEST_CRUD_SCOPES, decision 0444).
  */
 
 type Reads = Pick<Services, "db" | "imageStore">;
+
+/** What the actor may do to each item they read (`canEdit`, `canDelete`). */
+const accessOf = (actor: Services["actor"]) => recordAccess(actor, TEST_CRUD_SCOPES);
 
 const target = (item: { id: string; title: string }) => ({
 	type: "test-crud" as const,
@@ -50,13 +56,13 @@ const summary = (item: Omit<TestCrudDetail, "images"> & { images: ReadonlyArray<
 	images: item.images.map((image) => image.id),
 });
 
-export const list = ({ db, imageStore }: Reads, input: TestCrudListInput): Promise<TestCrudPage> =>
-	repo.listTestCrud(db, input, imageStore);
+export const list = ({ db, imageStore, actor }: Services, input: TestCrudListInput): Promise<TestCrudPage> =>
+	repo.listTestCrud(db, input, imageStore, accessOf(actor));
 
 export const listTags = ({ db }: Pick<Services, "db">): Promise<string[]> => repo.listTestCrudTags(db);
 
-export const get = ({ db, imageStore }: Reads, id: string): Promise<TestCrudDetail> =>
-	repo.getTestCrud(db, id, imageStore);
+export const get = ({ db, imageStore, actor }: Services, id: string): Promise<TestCrudDetail> =>
+	repo.getTestCrud(db, id, imageStore, accessOf(actor));
 
 export const isSlugFree = ({ db }: Pick<Services, "db">, input: { slug: string; id?: string | undefined }) =>
 	repo.isSlugFree(db, input.slug, input.id);
@@ -78,7 +84,11 @@ function assertMayPublish(actor: Services["actor"], before: TestCrudStatus, afte
 export async function create({ db, actor, imageStore }: Services, input: TestCrudCreateInput): Promise<TestCrudDetail> {
 	assertMayPublish(actor, "draft", input.status);
 	const { item, repeat } = await withAudit(db, actor, async (tx, audit) => {
-		const created = await repo.createTestCrud(tx, input, { userId: actor.id, store: imageStore });
+		const created = await repo.createTestCrud(tx, input, {
+			userId: actor.id,
+			store: imageStore,
+			access: accessOf(actor),
+		});
 		if (!created.repeat) {
 			audit({
 				action: "test-crud.create",
@@ -95,7 +105,7 @@ export async function create({ db, actor, imageStore }: Services, input: TestCru
 
 /**
  * Saves the item and its images, if nobody changed it since `updatedAt` (else a
- * stale CONFLICT).
+ * stale CONFLICT). With only `test-crud:update-own`, only an item the actor created.
  * Images it no longer uses are deleted from Cloudinary right away; if that fails,
  * the scheduled cleanup retries.
  */
@@ -104,7 +114,13 @@ export async function update(
 	{ id, updatedAt, ...input }: TestCrudInput & { id: string; updatedAt: string },
 ): Promise<TestCrudDetail> {
 	const { item, removed } = await withAudit(db, actor, async (tx, audit) => {
-		const saved = await repo.updateTestCrud(tx, id, input, { userId: actor.id, store: imageStore, version: updatedAt });
+		await assertOwnRecords(actor, TEST_CRUD_SCOPES.edit, () => repo.testCrudCreators(tx, [id]));
+		const saved = await repo.updateTestCrud(tx, id, input, {
+			userId: actor.id,
+			store: imageStore,
+			access: accessOf(actor),
+			version: updatedAt,
+		});
 		assertMayPublish(actor, saved.before.status, saved.item.status);
 		const changed = changes(summary(saved.before), summary(saved.item), COMPARED, SUMMARIZED);
 		if (changed) audit({ action: "test-crud.update", target: target(saved.item), ...changed });
@@ -121,7 +137,7 @@ export async function setStatus(
 	{ id, status }: { id: string; status: TestCrudStatus },
 ): Promise<TestCrudListItem> {
 	const item = await withAudit(db, actor, async (tx, audit) => {
-		const result = await repo.setTestCrudStatus(tx, id, status, imageStore);
+		const result = await repo.setTestCrudStatus(tx, id, status, imageStore, accessOf(actor));
 		if (result.changed) {
 			audit({
 				action: status === "published" ? "test-crud.publish" : "test-crud.unpublish",
@@ -136,12 +152,16 @@ export async function setStatus(
 	return item;
 }
 
-/** Deletes one or many (and their images), one audit row each; missing ids are ignored. */
+/**
+ * Deletes one or many (and their images), one audit row each; missing ids are ignored.
+ * With only `test-crud:delete-own`, every item must be the actor's, or nothing is deleted.
+ */
 export async function remove(
 	{ db, actor, imageStore }: Services,
 	ids: ReadonlyArray<string>,
 ): Promise<{ deleted: number }> {
 	const { items, removed } = await withAudit(db, actor, async (tx, audit) => {
+		await assertOwnRecords(actor, TEST_CRUD_SCOPES.delete, () => repo.testCrudCreators(tx, ids));
 		const result = await repo.deleteTestCrud(tx, ids);
 		audit(
 			...result.items.map((item) => ({

@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/page/empty-state";
 import { Page, PageHeader } from "@/components/page/page";
 import { Button } from "@/components/ui/button";
 import type { Permission } from "@/features/rbac/lib/permissions";
-import { useCan } from "@/hooks/use-can";
+import { useCan, useCanAny } from "@/hooks/use-can";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
 import type { CrudCollection } from "@/lib/crud/collection";
 import type { FilterChip } from "@/lib/crud/filters";
@@ -35,9 +35,14 @@ export type CrudList<Row> =
 /** Deleting rows: a "Delete" row action, "Delete selected", the confirm and the toasts. */
 export type CrudRemove<Row> = {
 	permission: Permission;
+	/**
+	 * An own-records scope's other permission (`test-crud:delete-own`, decision 0444): holding
+	 * either offers Delete, on the rows `can` allows (the row's `canDelete`, from the server).
+	 */
+	own?: Permission;
 	/** Deletes after the user confirmed; rejects when it failed (the mutation already said why). */
 	run: (ids: string[]) => Promise<unknown>;
-	/** Rows that can be deleted (system roles can't); default all. */
+	/** Rows that can be deleted (system roles can't); default all. "Delete selected" deletes only these. */
 	can?: (row: Row) => boolean;
 	/** Selection checkboxes and "Delete selected" (default true). */
 	bulk?: boolean;
@@ -142,7 +147,7 @@ function ListView<Row extends { id: string }>({
 	rowMark,
 }: ViewProps<Row>) {
 	const confirm = useConfirm();
-	const canDelete = useCan(...(remove ? [remove.permission] : []));
+	const canDelete = useCanAny(...(remove ? [remove.permission, ...(remove.own ? [remove.own] : [])] : []));
 	const canBulk = useCan(...(bulkActions ? [bulkActions.permission] : []));
 	const deletes = Boolean(remove && canDelete && remove.bulk !== false);
 	const more = Boolean(bulkActions && canBulk);
@@ -176,12 +181,11 @@ function ListView<Row extends { id: string }>({
 
 	const actionsOf = (row: Row): RowAction[] => [
 		...(rowActions?.(row) ?? []),
-		...(remove && (remove.can?.(row) ?? true)
+		...(remove && canDelete && (remove.can?.(row) ?? true)
 			? [
 					{
 						id: "delete",
 						label: m.crud_delete(),
-						permission: remove.permission,
 						destructive: true,
 						separated: true,
 						onSelect: () => void askDelete([row]),
@@ -234,7 +238,7 @@ function ListView<Row extends { id: string }>({
 													size="sm"
 													onClick={() =>
 														void askDelete(
-															rows.filter((row) => selection.ids.includes(row.id)),
+															rows.filter((row) => selection.ids.includes(row.id) && (remove?.can?.(row) ?? true)),
 															selection.clear,
 														)
 													}

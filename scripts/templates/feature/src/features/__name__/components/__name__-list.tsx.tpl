@@ -14,7 +14,7 @@ import { __camel__Columns } from "../columns";
 import { __Pascal__FilterControls, __camel__Filters } from "../filters";
 import { __camel__Keys } from "../keys";
 import { __camel__ListQueryOptions, __camel__Mutations } from "../queries";
-import type { __Pascal__ListItem } from "../schema";
+import { __UPPER___SCOPES, type __Pascal__ListItem } from "../schema";
 import { __UPPER___TABLE_ID } from "../search";
 import { New__Pascal__Button } from "./__name__-pending";
 
@@ -32,12 +32,13 @@ export function __Pascal__List() {
 		// No confirm: the rows leave at once, and Undo puts them back before the delete is sent.
 		undo: (ids) => deletedMessage(collection, ids, (row) => {{#localized}}localizedValue(row.title){{/localized}}{{^localized}}row.title{{/localized}}),
 	});
-	// Each action names its permission: users without it never see it (the server checks again).
+	// Each action names its permission, or the row says whether this user may (canEdit, an
+	// own-records scope): users who may not never see it (the server checks again).
 	const rowActions = (row: __Pascal__ListItem): RowAction[] => [
 		{
 			id: "edit",
 			label: m.crud_edit(),
-			permission: "__name__:update",
+			hidden: !row.canEdit,
 			render: (label) => (
 				<Link to="/admin/__name__/$id" params={{ id: row.id }}>
 					{label}
@@ -59,7 +60,13 @@ export function __Pascal__List() {
 			search={search}
 			filters={{ controls: <__Pascal__FilterControls search={search} />, ...__camel__Filters.applied(search) }}
 			rowActions={rowActions}
-			remove={{ permission: "__name__:delete", run: (ids) => remove.mutateAsync(ids), undo: true }}
+			remove={{
+				permission: __UPPER___SCOPES.delete.all,
+				own: __UPPER___SCOPES.delete.own,
+				can: (row) => row.canDelete,
+				run: (ids) => remove.mutateAsync(ids),
+				undo: true,
+			}}
 			empty={{
 				description: m.__snake___empty(),
 				filtered: m.__snake___empty_filtered(),

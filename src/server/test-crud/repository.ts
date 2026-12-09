@@ -16,6 +16,7 @@ import {
 	testCrudListItemSchema,
 } from "@/features/test-crud/schema";
 import type { TestCrudListInput, TestCrudPublicListInput } from "@/features/test-crud/search";
+import type { RecordAccessOf } from "@/lib/crud/access";
 import { ruleError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
 import type { ImageStore } from "@/server/attachments/cloudinary";
@@ -27,6 +28,7 @@ import {
 	syncEntityAttachments,
 } from "@/server/attachments/repository";
 import {
+	createdByOf,
 	findOrThrow,
 	insertOnce,
 	isValueFree,
@@ -43,7 +45,8 @@ import { sanitizeRichText } from "@/server/rich-text/sanitize";
 /**
  * Test CRUD data access: plain functions over an injected Drizzle database (Neon
  * in the app, PGlite in tests), built from the CRUD helpers (src/server/db/crud.ts).
- * Writes take the service's transaction.
+ * Writes take the service's transaction. Every admin DTO carries what the caller may
+ * do to it (`access`, the service's `recordAccess`, decision 0444).
  * Images are attachments (src/server/attachments): `store` builds their URLs;
  * without one (Cloudinary not configured) items simply have no images.
  */
@@ -81,12 +84,22 @@ async function withImages<T>(
 	return rows.map((row) => toDto(row, images.get(row.id) ?? []));
 }
 
-const listItem = (row: TestCrudRow, images: ImageAsset[]): TestCrudListItem =>
-	testCrudListItemSchema.parse({ ...row, image: images[0] ?? null });
+const listItem =
+	(access: RecordAccessOf) =>
+	(row: TestCrudRow, images: ImageAsset[]): TestCrudListItem =>
+		testCrudListItemSchema.parse({ ...row, ...access(row), image: images[0] ?? null });
 
 /** The body is sanitized again on the way out: defence in depth for rows not written by this code. */
-const detail = (row: TestCrudRow, images: ImageAsset[]): TestCrudDetail =>
-	testCrudDetailSchema.parse({ ...row, image: images[0] ?? null, images, body: sanitizeRichText(row.body) });
+const detail =
+	(access: RecordAccessOf) =>
+	(row: TestCrudRow, images: ImageAsset[]): TestCrudDetail =>
+		testCrudDetailSchema.parse({
+			...row,
+			...access(row),
+			image: images[0] ?? null,
+			images,
+			body: sanitizeRichText(row.body),
+		});
 
 const one = async <T>(
 	db: Db,
@@ -103,7 +116,12 @@ const one = async <T>(
 const hasImages = sql`exists (select 1 from ${attachment} where ${attachment.entityType} = ${ENTITY} and ${attachment.entityId} = ${testCrud.id}::text and ${attachment.deletedAt} is null)`;
 
 // learn:start list
-export function listTestCrud(db: Db, input: TestCrudListInput, store: ImageStore | null): Promise<TestCrudPage> {
+export function listTestCrud(
+	db: Db,
+	input: TestCrudListInput,
+	store: ImageStore | null,
+	access: RecordAccessOf,
+): Promise<TestCrudPage> {
 	return listPage(db, testCrud, {
 		input,
 		where: allOf(
@@ -115,7 +133,7 @@ export function listTestCrud(db: Db, input: TestCrudListInput, store: ImageStore
 			input.hasImage === undefined ? undefined : input.hasImage ? hasImages : sql`not ${hasImages}`,
 		),
 		sort: { columns: SORT_COLUMNS, fallback: "updated" },
-		map: (rows) => withImages(db, store, rows, listItem),
+		map: (rows) => withImages(db, store, rows, listItem(access)),
 	});
 }
 // learn:end list
@@ -130,9 +148,17 @@ export async function listTestCrudTags(db: Db): Promise<string[]> {
 	return rows.map((row) => row.tag);
 }
 
-export async function getTestCrud(db: Db, id: string, store: ImageStore | null): Promise<TestCrudDetail> {
-	return one(db, store, await findOrThrow(db, testCrud, id, WHAT), detail);
+export async function getTestCrud(
+	db: Db,
+	id: string,
+	store: ImageStore | null,
+	access: RecordAccessOf,
+): Promise<TestCrudDetail> {
+	return one(db, store, await findOrThrow(db, testCrud, id, WHAT), detail(access));
 }
+
+/** Who made each of these items (an own-records scope's check, decision 0444). */
+export const testCrudCreators = (db: Db, ids: ReadonlyArray<string>) => createdByOf(db, testCrud, ids);
 
 /** Whether no item but `exceptId` (the one being edited) uses `slug`: the form's check while typing. */
 export const isSlugFree = (db: Db, slug: string, exceptId?: string) =>
@@ -159,7 +185,7 @@ const fields = (input: TestCrudInput) => ({
 	tags: input.tags,
 });
 
-type WriteOptions = { userId: string; store: ImageStore | null; now?: Date };
+type WriteOptions = { userId: string; store: ImageStore | null; access: RecordAccessOf; now?: Date };
 
 /** Whether the item's images are `wanted`, in order and with the same alt text. */
 const sameImages = (current: ReadonlyArray<ImageAsset>, wanted: TestCrudInput["images"]) =>
@@ -192,7 +218,7 @@ export async function createTestCrud(
 		if (!repeat) {
 			await syncEntityAttachments(tx, { entityType: ENTITY, entityId: row.id, ownerId: options.userId }, input.images);
 		}
-		return { item: await one(tx, options.store, row, detail), repeat };
+		return { item: await one(tx, options.store, row, detail(options.access)), repeat };
 	} catch (error) {
 		throw saveError(error);
 	}
@@ -212,7 +238,7 @@ export async function updateTestCrud(
 	options: WriteOptions & { version: string },
 ): Promise<{ item: TestCrudDetail; before: TestCrudDetail; removed: AttachmentRow[] }> {
 	try {
-		const before = await one(tx, options.store, await findOrThrow(tx, testCrud, id, WHAT), detail);
+		const before = await one(tx, options.store, await findOrThrow(tx, testCrud, id, WHAT), detail(options.access));
 		const row = await updateVersioned(tx, testCrud, {
 			id,
 			version: options.version,
@@ -227,7 +253,7 @@ export async function updateTestCrud(
 			input.images,
 			options.now,
 		);
-		return { item: await one(tx, options.store, row, detail), before, removed };
+		return { item: await one(tx, options.store, row, detail(options.access)), before, removed };
 	} catch (error) {
 		throw saveError(error);
 	}
@@ -243,6 +269,7 @@ export async function setTestCrudStatus(
 	id: string,
 	status: TestCrudStatus,
 	store: ImageStore | null,
+	access: RecordAccessOf,
 	now = new Date(),
 ): Promise<{ item: TestCrudListItem; changed: boolean }> {
 	const [row] = await tx
@@ -250,8 +277,8 @@ export async function setTestCrudStatus(
 		.set({ status, publishedAt: publishedAt(status, now) })
 		.where(and(eq(testCrud.id, id), ne(testCrud.status, status)))
 		.returning();
-	if (row) return { item: await one(tx, store, row, listItem), changed: true };
-	return { item: await one(tx, store, await findOrThrow(tx, testCrud, id, WHAT), listItem), changed: false };
+	if (row) return { item: await one(tx, store, row, listItem(access)), changed: true };
+	return { item: await one(tx, store, await findOrThrow(tx, testCrud, id, WHAT), listItem(access)), changed: false };
 }
 
 /** Deletes rows; their images are marked removed (returned, for asset deletion). `items` are the rows deleted. */

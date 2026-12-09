@@ -135,7 +135,7 @@ tests/{unit,server,components}/    <subject>[-<topic>].test.ts
 | `queries.ts` exports `<thing>QueryOptions` functions and one `<feature>Mutations` object | `testCrudListQueryOptions`, `testCrudMutations` | `export-name` |
 | `collection.ts` exports `<feature>Rows` | `testCrudRows` | `export-name` |
 | A schema is `<thing>Schema`, its type the same name without `Schema` | `testCrudInputSchema` and `TestCrudInput`, `testCrudListItemSchema` and `TestCrudListItem` | `export-name` |
-| Guards: `require<Who>` refuses, `with<What>` provides, with the same words in every layer | `requirePermission("test-crud:read")`, `withServices`, `withPublic`; a product: `require<Product>User`, `with<Product>Services`, `with<Product>Public` | `function-guards` |
+| Guards: `require<Who>` refuses, `with<What>` provides, with the same words in every layer | `requirePermission("test-crud:read")`, `requireAnyPermission("test-crud:update", "test-crud:update-own")` (an own-records scope, 0444), `withServices`, `withPublic`; a product: `require<Product>User`, `with<Product>Services`, `with<Product>Public` | `function-guards` |
 | A table carries its layer's prefix (a product's two letters, `portfolio_`, an app's name); the core's have none. Columns are snake_case | `test_crud` | `table-name` |
 | A migration is `NNNN_<layer>_<what>.sql` (`core`, `apps`, `portfolio`, a product). The 59 that shipped before the rule keep their names | `pnpm db:generate --name core_projects` | `migration-name` |
 | A message is `<feature>_<part>_<name>`: it starts with the feature's name spelled out, or with a word of the shared kit | `test_crud_title`, `crud_edit` | `message-name` |

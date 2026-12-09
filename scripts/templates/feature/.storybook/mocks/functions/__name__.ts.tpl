@@ -21,6 +21,8 @@ export const sample__Pascal__: __Pascal__Detail = {
 {{/public}}
 	createdAt: "2026-01-10T09:00:00.000Z",
 	updatedAt: "2026-01-12T15:30:00.000Z",
+	canEdit: true,
+	canDelete: true,
 };
 
 export const sample__Pascal__Rows: __Pascal__ListItem[] = [
@@ -33,6 +35,8 @@ export const sample__Pascal__Rows: __Pascal__ListItem[] = [
 		published: false,
 {{/public}}
 		updatedAt: "2026-01-11T08:00:00.000Z",
+		canEdit: true,
+		canDelete: true,
 	},
 ];
 

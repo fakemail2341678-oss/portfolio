@@ -159,6 +159,9 @@ const functionVerb: Rule = {
 
 const guardName = (guard: string) => guard.replace(/\(.*$/s, "");
 
+/** One permission as a guard names it: `"<resource>:<action>"`. */
+const PERMISSION = '"[a-z][a-z-]*:[a-z][a-z-]*"';
+
 const functionGuards: Rule = {
 	id: "function-guards",
 	rule: "A server function's middleware is require<Who> guards, then with<What> providers, from the guard vocabulary.",
@@ -172,8 +175,10 @@ const functionGuards: Rule = {
 			const lastRequire = names.map((name) => REQUIRE_GUARDS.has(name)).lastIndexOf(true);
 			if (firstWith !== -1 && lastRequire > firstWith)
 				return "a require… guard comes after a with… provider: refuse first";
-			const permission = fn.guards.find((guard) => guard.startsWith("requirePermission("));
-			if (permission && !/^requirePermission\("[a-z][a-z-]*:[a-z][a-z-]*"\)$/.test(permission)) {
+			const permission = fn.guards.find((guard) => /^require(Any)?Permission\(/.test(guard));
+			// requireAnyPermission names two or more (an own-records scope, decision 0444).
+			const named = /^requireAny/.test(permission ?? "") ? `${PERMISSION}(, ${PERMISSION})+` : PERMISSION;
+			if (permission && !new RegExp(`^require(Any)?Permission\\(${named}\\)$`).test(permission)) {
 				return `${permission}: a permission is "<resource>:<action>"`;
 			}
 			return undefined;

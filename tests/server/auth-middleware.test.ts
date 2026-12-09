@@ -6,6 +6,7 @@ import { requireAppsUser } from "@/middleware/apps"; // @apps
 import {
 	requireAccountOwner,
 	requireAdminAccess,
+	requireAnyPermission,
 	requirePermission,
 	requireUser,
 	withSession,
@@ -140,6 +141,30 @@ describe("auth middleware", () => {
 		const middleware = requirePermission("test-crud:read", "test-crud:delete");
 		const { next } = await runServer(middleware, { permissions: ["test-crud:delete", "test-crud:read", "users:read"] });
 		expect(next).toHaveBeenCalledOnce();
+	});
+
+	it("requireAnyPermission lets in a user holding either permission, and logs a refusal (0444)", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		try {
+			const middleware = requireAnyPermission("test-crud:update", "test-crud:update-own");
+			for (const held of [["test-crud:update"], ["test-crud:update-own"]] as const) {
+				const { next } = await runServer(middleware, { permissions: [...held] });
+				expect(next).toHaveBeenCalledOnce();
+			}
+			expect(warn).not.toHaveBeenCalled();
+
+			await expect(runServer(middleware, { permissions: ["test-crud:read"] })).rejects.toMatchObject({
+				code: "FORBIDDEN",
+				status: 403,
+			});
+			expect(warn).toHaveBeenCalledOnce();
+			expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+				msg: "authz.denied",
+				requiredAny: ["test-crud:update", "test-crud:update-own"],
+			});
+		} finally {
+			warn.mockRestore();
+		}
 	});
 
 	it("the admin gate needs at least one permission", async () => {

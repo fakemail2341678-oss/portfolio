@@ -327,3 +327,66 @@ describe("status, delete and reads", () => {
 		expect(captureServerEvent).not.toHaveBeenCalled();
 	});
 });
+
+describe("the own-records scope (decision 0444)", () => {
+	/** A contributor: creates, and edits and deletes only what they created. */
+	const OWNER: Actor = {
+		id: "sita",
+		isAdmin: false,
+		permissions: ["test-crud:read", "test-crud:create", "test-crud:update-own", "test-crud:delete-own"],
+	};
+	const save = (actor: Actor, item: { id: string; updatedAt: string }, title: string) =>
+		testCrud.update(services(actor), { ...input({ title }), id: item.id, updatedAt: item.updatedAt });
+	const notOwn = { code: "FORBIDDEN", fieldErrors: { _form: [expect.any(String)] } };
+	beforeEach(async () => {
+		await testDb.db.insert(schema.user).values({ id: OWNER.id, name: "Sita", email: "sita@example.com" });
+	});
+
+	it("edits and deletes only the actor's own items, and each row says so", async () => {
+		const mine = await testCrud.create(services(OWNER), input({ title: "Mine", slug: "mine" }));
+		const theirs = await testCrud.create(services(), input({ title: "Theirs", slug: "theirs" }));
+		expect(mine).toMatchObject({ canEdit: true, canDelete: true });
+
+		const page = await testCrud.list(services(OWNER), {
+			q: "",
+			status: "all",
+			tags: [],
+			sort: "title",
+			page: 1,
+			pageSize: 10,
+		});
+		expect(page.items.map(({ title, canEdit, canDelete }) => ({ title, canEdit, canDelete }))).toEqual([
+			{ title: "Mine", canEdit: true, canDelete: true },
+			{ title: "Theirs", canEdit: false, canDelete: false },
+		]);
+		expect(await testCrud.get(services(OWNER), theirs.id)).toMatchObject({ canEdit: false, canDelete: false });
+		// The admin (every permission) may change both.
+		expect(await testCrud.get(services(), mine.id)).toMatchObject({ canEdit: true, canDelete: true });
+
+		expect(await save(OWNER, mine, "Mine, edited")).toMatchObject({ title: "Mine, edited", canEdit: true });
+		await expect(save(OWNER, theirs, "Taken")).rejects.toMatchObject(notOwn);
+		expect((await testCrud.get(services(), theirs.id)).title).toBe("Theirs");
+
+		// One item that isn't theirs refuses the whole delete: nothing goes.
+		await expect(testCrud.remove(services(OWNER), [mine.id, theirs.id])).rejects.toMatchObject(notOwn);
+		expect(await testDb.db.select().from(schema.testCrud)).toHaveLength(2);
+		expect(await testCrud.remove(services(OWNER), [mine.id, MISSING])).toEqual({ deleted: 1 });
+	});
+
+	it("an item whose creator's account is gone belongs to no one", async () => {
+		const orphan = await testCrud.create(services(OWNER), input({ title: "Orphan", slug: "orphan" }));
+		await testDb.db.delete(schema.user).where(eq(schema.user.id, OWNER.id));
+		await testDb.db.insert(schema.user).values({ id: OWNER.id, name: "Sita", email: "sita@example.com" });
+		expect(await testCrud.get(services(OWNER), orphan.id)).toMatchObject({ canEdit: false, canDelete: false });
+		await expect(testCrud.remove(services(OWNER), [orphan.id])).rejects.toMatchObject(notOwn);
+	});
+
+	it("the scope is two permissions: edit-own doesn't delete, and neither covers another's item", async () => {
+		const EDITOR_OWN: Actor = { ...OWNER, permissions: ["test-crud:read", "test-crud:create", "test-crud:update-own"] };
+		const mine = await testCrud.create(services(EDITOR_OWN), input());
+		expect(mine).toMatchObject({ canEdit: true, canDelete: false });
+		await expect(testCrud.remove(services(EDITOR_OWN), [mine.id])).rejects.toMatchObject({ code: "FORBIDDEN" });
+		// With the whole permission, any item: the writer edits the contributor's.
+		expect(await save({ ...WRITER, id: "admin-1" }, mine, "Edited by the team")).toMatchObject({ canEdit: true });
+	});
+});

@@ -6,20 +6,24 @@ import type { Permission } from "@/features/rbac/lib/permissions";
  * Every server function file is declared here, so a new one can't ship unguarded
  * by accident: a file in src/functions/ that is in neither list fails the test.
  *
- * GUARDED_FUNCTIONS: each function and the permission it requires, in file order.
+ * GUARDED_FUNCTIONS: each function and the permission it requires, in file order; a pair
+ * is an own-records scope (decision 0444): requireAnyPermission lets in either.
  * Add a new feature's functions file here (README, "Test CRUD: the template for
  * new features", step 4).
  */
-const GUARDED_FUNCTIONS: Record<string, ReadonlyArray<[name: string, permission: Permission]>> = {
+const GUARDED_FUNCTIONS: Record<
+	string,
+	ReadonlyArray<[name: string, permission: Permission | readonly [all: Permission, own: Permission]]>
+> = {
 	"test-crud.ts": [
 		["listTestCrud", "test-crud:read"],
 		["listTestCrudTags", "test-crud:read"],
 		["getTestCrud", "test-crud:read"],
 		["isTestCrudSlugFree", "test-crud:read"],
 		["createTestCrud", "test-crud:create"],
-		["updateTestCrud", "test-crud:update"],
+		["updateTestCrud", ["test-crud:update", "test-crud:update-own"]],
 		["setTestCrudStatus", "test-crud:publish"],
-		["deleteTestCrud", "test-crud:delete"],
+		["deleteTestCrud", ["test-crud:delete", "test-crud:delete-own"]],
 	],
 	"rbac.ts": [
 		["listRoles", "roles:read"],
@@ -858,14 +862,18 @@ describe("guarded server functions", () => {
 	// the wrong permission. The live 403 replay is recorded in decision 0095.
 	// `withServices` may follow it (decision 0173): it builds nothing for a refused call.
 	for (const [file, expected] of Object.entries(GUARDED_FUNCTIONS)) {
-		it(`every function in ${file} runs requirePermission with its permission first`, () => {
+		it(`every function in ${file} runs requirePermission (or requireAnyPermission) with its permission first`, () => {
 			const functions = serverFunctions(file);
 			expect(functions.map((fn) => fn.name)).toEqual(expected.map(([name]) => name));
 			for (const [index, { definition }] of functions.entries()) {
 				const permission = expected[index]?.[1];
+				const guard =
+					typeof permission === "string"
+						? `requirePermission\\("${permission}"\\)`
+						: `requireAnyPermission\\("${permission?.[0]}", "${permission?.[1]}"\\)`;
 				expect(definition).toMatch(
 					new RegExp(
-						`= createServerFn\\(\\{ method: "(GET|POST)" \\}\\)\\s*\\.middleware\\(\\[requirePermission\\("${permission}"\\)(, withServices)?\\]\\)`,
+						`= createServerFn\\(\\{ method: "(GET|POST)" \\}\\)\\s*\\.middleware\\(\\[${guard}(, withServices)?\\]\\)`,
 					),
 				);
 			}

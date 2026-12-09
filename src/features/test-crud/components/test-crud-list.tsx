@@ -4,7 +4,7 @@ import { CrudListPage } from "@/components/crud/crud-list-page";
 import { deletedMessage, useCrudCollection } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import type { RowAction } from "@/components/data-table";
-import { useCan } from "@/hooks/use-can";
+import { useCanAny } from "@/hooks/use-can";
 import { useListPage } from "@/hooks/use-list-page";
 import { useListQuery } from "@/hooks/use-list-query";
 import { deleteRows, updateRows } from "@/lib/crud/collection";
@@ -14,7 +14,7 @@ import { testCrudColumns } from "../columns";
 import { TestCrudFilterControls, testCrudFilters } from "../filters";
 import { testCrudKeys } from "../keys";
 import { testCrudListQueryOptions, testCrudMutations, testCrudTagsQueryOptions } from "../queries";
-import type { TestCrudListItem } from "../schema";
+import { TEST_CRUD_SCOPES, type TestCrudListItem } from "../schema";
 import { TEST_CRUD_TABLE_ID } from "../search";
 import { TestCrudEditDialog } from "./edit-dialog";
 import { EditItemLink } from "./masked-link";
@@ -34,7 +34,7 @@ export function TestCrudList() {
 	// learn:start list
 	const list = useListPage({ tableId: TEST_CRUD_TABLE_ID, search, query: testCrudListQueryOptions });
 	const { data: tags = [] } = useListQuery(testCrudTagsQueryOptions());
-	const canEdit = useCan("test-crud:update");
+	const canEdit = useCanAny(TEST_CRUD_SCOPES.edit.all, TEST_CRUD_SCOPES.edit.own);
 
 	const collection = useCrudCollection(testCrudRows);
 	const remove = useCrudMutation(testCrudMutations.delete(), {
@@ -62,18 +62,19 @@ export function TestCrudList() {
 		);
 	};
 
-	// Each action names its permission: users without it never see it (the server checks again).
+	// Each action names its permission, or the row says whether this user may (canEdit, an
+	// own-records scope): users who may not never see it (the server checks again).
 	const rowActions = (row: TestCrudListItem): RowAction[] => [
 		{
 			id: "edit-dialog",
 			label: m.test_crud_edit_in_dialog(),
-			permission: "test-crud:update",
+			hidden: !row.canEdit,
 			render: (label) => <EditItemLink id={row.id}>{label}</EditItemLink>,
 		},
 		{
 			id: "edit",
 			label: m.crud_edit(),
-			permission: "test-crud:update",
+			hidden: !row.canEdit,
 			render: (label) => (
 				<Link to="/admin/test-crud/$id" params={{ id: row.id }}>
 					{label}
@@ -101,7 +102,13 @@ export function TestCrudList() {
 			search={search}
 			filters={{ controls: <TestCrudFilterControls search={search} tags={tags} />, ...testCrudFilters.applied(search) }}
 			rowActions={rowActions}
-			remove={{ permission: "test-crud:delete", run: (ids) => remove.mutateAsync(ids), undo: true }}
+			remove={{
+				permission: TEST_CRUD_SCOPES.delete.all,
+				own: TEST_CRUD_SCOPES.delete.own,
+				can: (row) => row.canDelete,
+				run: (ids) => remove.mutateAsync(ids),
+				undo: true,
+			}}
 			empty={{
 				description: m.test_crud_empty(),
 				filtered: m.test_crud_empty_filtered(),

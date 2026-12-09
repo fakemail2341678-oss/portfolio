@@ -40,13 +40,9 @@ export const testCrudColumns: ReadonlyArray<DataTableColumn<TestCrudListItem>> =
 		header: m.test_crud_col_title,
 		sort: "title",
 		cellClassName: "max-w-72",
-		// The edit page for users who may edit; the slug under it.
+		// The edit page for users who may edit this item (the server's canEdit); the slug under it.
 		cell: (row) => (
-			<RecordLink
-				link={{ to: "/admin/test-crud/$id", params: { id: row.id } }}
-				permission="test-crud:update"
-				detail={row.slug}
-			>
+			<RecordLink link={{ to: "/admin/test-crud/$id", params: { id: row.id } }} allowed={row.canEdit} detail={row.slug}>
 				{row.title}
 			</RecordLink>
 		),

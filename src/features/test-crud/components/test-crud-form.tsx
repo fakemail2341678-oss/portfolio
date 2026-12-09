@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ImageGalleryField } from "@/features/attachments/components/image-gallery-field";
 import { TEST_CRUD_MAX_IMAGES } from "@/features/attachments/constants";
 import { isTestCrudSlugFree } from "@/functions/test-crud";
-import { useCan } from "@/hooks/use-can";
+import { useCan, useOwnAccess } from "@/hooks/use-can";
 import { insertRows, updateRows } from "@/lib/crud/collection";
 import { m } from "@/paraglide/messages";
 import { testCrudRows } from "../collection";
@@ -20,6 +20,7 @@ import { STATUS_LABELS } from "../labels";
 import { draftTestCrudRow } from "../lib/draft-row";
 import { testCrudMutations } from "../queries";
 import {
+	TEST_CRUD_SCOPES,
 	TEST_CRUD_STATUSES,
 	type TestCrudDetail,
 	type TestCrudFormValues,
@@ -100,6 +101,8 @@ export function TestCrudForm({
 	/** Image uploads in progress (submitting waits for them). */
 	const uploading = useRef(false);
 	const rows = useCrudCollection(testCrudRows);
+	// A new row is the user's own: what they may do to it until the server's row arrives.
+	const own = useOwnAccess(TEST_CRUD_SCOPES);
 	const close = onSaved ?? (() => navigate({ to: "/admin/test-crud" }));
 	// learn:start form
 	const crud = useCrudForm({
@@ -112,9 +115,9 @@ export function TestCrudForm({
 		onSaved: close,
 		// The save shows in the list at once; a refusal (a slug taken since, a stale version) reopens the form.
 		optimistic: {
-			create: (input, values) => insertRows(rows, [draftTestCrudRow(input.id, input, values)]),
+			create: (input, values) => insertRows(rows, [draftTestCrudRow(input.id, input, values, own)]),
 			update: (input, values) =>
-				updateRows(rows, [input.id], (row) => Object.assign(row, draftTestCrudRow(input.id, input, values, row))),
+				updateRows(rows, [input.id], (row) => Object.assign(row, draftTestCrudRow(input.id, input, values, row, row))),
 			close,
 		},
 	});

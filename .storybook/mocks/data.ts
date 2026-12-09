@@ -49,6 +49,8 @@ export const sampleItems: TestCrudListItem[] = [
 		image: sampleImageAsset,
 		publishedAt: "2026-09-01T08:00:00.000Z",
 		updatedAt: "2026-09-20T10:30:00.000Z",
+		canEdit: true,
+		canDelete: true,
 	},
 	{
 		id: "6f1c0a52-0b6c-4c43-9a55-1f4a6f0d0002",
@@ -60,6 +62,8 @@ export const sampleItems: TestCrudListItem[] = [
 		image: null,
 		publishedAt: null,
 		updatedAt: "2026-09-18T07:15:00.000Z",
+		canEdit: true,
+		canDelete: true,
 	},
 	{
 		id: "6f1c0a52-0b6c-4c43-9a55-1f4a6f0d0003",
@@ -71,6 +75,8 @@ export const sampleItems: TestCrudListItem[] = [
 		image: null,
 		publishedAt: "2026-08-10T12:00:00.000Z",
 		updatedAt: "2026-09-02T09:45:00.000Z",
+		canEdit: true,
+		canDelete: true,
 	},
 ];
 

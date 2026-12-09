@@ -20,15 +20,9 @@ export const __camel__Columns: ReadonlyArray<DataTableColumn<__Pascal__ListItem>
 		header: m.__snake___col_title,
 		sort: "title",
 		cellClassName: "max-w-72",
-		// The edit page for users who may edit{{#public}}; the slug under it{{/public}}.
+		// The edit page for users who may edit this item (the server's canEdit){{#public}}; the slug under it{{/public}}.
 		cell: (row) => (
-			<RecordLink
-				link={{ to: "/admin/__name__/$id", params: { id: row.id } }}
-				permission="__name__:update"
-{{#public}}
-				detail={row.slug}
-{{/public}}
-			>
+			<RecordLink link={{ to: "/admin/__name__/$id", params: { id: row.id } }} allowed={row.canEdit}{{#public}} detail={row.slug}{{/public}}>
 				{{{#localized}}localizedValue(row.title){{/localized}}{{^localized}}row.title{{/localized}}}
 			</RecordLink>
 		),

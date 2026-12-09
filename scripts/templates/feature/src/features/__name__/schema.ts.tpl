@@ -1,11 +1,21 @@
 import { z } from "zod";
 import { versionSchema } from "@/lib/concurrency";
+import type { RecordScopes } from "@/lib/crud/access";
 import { clientIdSchema, isoDateTime } from "@/lib/crud/schema";
 import type { Paged } from "@/lib/list/paging";
 {{#public}}
 import { SLUG_PATTERN } from "@/lib/slug";
 {{/public}}
 import { {{#localized}}localizedText{{/localized}}{{^localized}}optionalText, required{{/localized}}{{#public}}, slug{{/public}} } from "@/lib/validation";
+
+/**
+ * Who may edit and delete which items (decision 0444): `all` any item, `own` only the ones the
+ * user created. The service checks them, and each row says what they allow (`canEdit`, `canDelete`).
+ */
+export const __UPPER___SCOPES = {
+	edit: { all: "__name__:update", own: "__name__:update-own" },
+	delete: { all: "__name__:delete", own: "__name__:delete-own" },
+} as const satisfies RecordScopes;
 
 // ---------------------------------------------------------------------------
 // Create / update: ONE schema shared by the form (client) and the server functions
@@ -70,6 +80,9 @@ export const __camel__ListItemSchema = z.object({
 	published: z.boolean(),
 {{/public}}
 	updatedAt: isoDateTime(),
+	/** What the caller may do to it (__UPPER___SCOPES): the server's answer, so the list offers only that. */
+	canEdit: z.boolean(),
+	canDelete: z.boolean(),
 });
 export type __Pascal__ListItem = z.output<typeof __camel__ListItemSchema>;
 export type __Pascal__Page = Paged<__Pascal__ListItem>;

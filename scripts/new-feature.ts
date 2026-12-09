@@ -34,11 +34,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	FEATURE_PERMISSIONS,
 	featureNames,
 	moduleNames,
 	PRODUCT_HOSTS,
 	type ProductModuleHost,
 	type ProductName,
+	permissionMessage,
 	productNames,
 	renderTemplates,
 	withIcon,
@@ -281,7 +283,7 @@ function makeFeature() {
 
 	// 2. Entries in shared lists, above each `// @new-feature:<slot>` line
 	const { name: n, snake: s, camel: c, Pascal: P } = names;
-	const ACTIONS = ["read", "create", "update", "delete"];
+	const ACTIONS = FEATURE_PERMISSIONS.map(([action]) => action);
 	insert("src/server/db/schema/index.ts", "schema", [`export * from "./${n}";`]);
 	insert("src/features/rbac/lib/permissions.ts", "permissions", [
 		`"${n}": ${JSON.stringify(ACTIONS).replaceAll(",", ", ")},`,
@@ -290,7 +292,7 @@ function makeFeature() {
 	insert(
 		"src/features/rbac/labels.ts",
 		"permission-labels",
-		ACTIONS.map((action) => `"${n}:${action}": m.perm_${s}_${action},`),
+		ACTIONS.map((action) => `"${n}:${action}": m.${permissionMessage(s, action)},`),
 	);
 	insert(
 		"src/features/audit/schema.ts",
@@ -324,8 +326,8 @@ function makeFeature() {
 		`\t["get${P}", "${n}:read"],`,
 		...(flags.public ? [`\t["is${P}SlugFree", "${n}:read"],`] : []),
 		`\t["create${P}", "${n}:create"],`,
-		`\t["update${P}", "${n}:update"],`,
-		`\t["delete${P}", "${n}:delete"],`,
+		`\t["update${P}", ["${n}:update", "${n}:update-own"]],`,
+		`\t["delete${P}", ["${n}:delete", "${n}:delete-own"]],`,
 		"],",
 	]);
 	insert("e2e/support/pages.ts", "reviewed-pages", [
@@ -381,10 +383,7 @@ function makeFeature() {
 			? ["What the item says, and the address it lives at.", "वस्तुले के भन्छ, र यो कुन ठेगानामा रहन्छ।"]
 			: ["What the item says.", "वस्तुले के भन्छ।"],
 		[`perm_resource_${s}`]: [Title, TitleNe],
-		[`perm_${s}_read`]: ["View items", "वस्तुहरू हेर्ने"],
-		[`perm_${s}_create`]: ["Create items", "वस्तुहरू बनाउने"],
-		[`perm_${s}_update`]: ["Edit items", "वस्तुहरू सम्पादन गर्ने"],
-		[`perm_${s}_delete`]: ["Delete items", "वस्तुहरू मेटाउने"],
+		...Object.fromEntries(FEATURE_PERMISSIONS.map(([action, en, ne]) => [permissionMessage(s, action), [en, ne]])),
 		[`audit_action_${s}_create`]: [`${Title}: item created`, `${TitleNe}: वस्तु बनाइयो`],
 		[`audit_action_${s}_update`]: [`${Title}: item edited`, `${TitleNe}: वस्तु सम्पादन गरियो`],
 		[`audit_action_${s}_delete`]: [`${Title}: item deleted`, `${TitleNe}: वस्तु मेटाइयो`],
@@ -423,7 +422,7 @@ function makeFeature() {
 new:feature: created "${n}" (${created.length} files, ${changed.size} shared files updated).
 
   Admin pages   /admin/${n}, /admin/${n}/new, /admin/${n}/<id>${publicPages}
-  Permissions   ${n}:read, :create, :update, :delete (grant them in /admin/roles/permissions)
+  Permissions   ${n}:read, :create, :update, :update-own, :delete, :delete-own (grant them in /admin/roles/permissions)
   Next          pnpm db:migrate, then add your columns (schema, form, columns, messages);
                 their migration: pnpm db:generate, then pnpm db:lint --ship
 ${titleNeOption ? "" : `  Translate     the Nepali name in messages/ne.json (search for "अनुवाद गर्नुहोस्")\n`}`);

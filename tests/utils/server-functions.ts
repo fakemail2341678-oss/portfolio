@@ -54,8 +54,8 @@ export const allDeclaredFunctions = (): Array<DeclaredFunction & { file: string 
 export const refusesAnonymous = (guard: string): boolean => guard.startsWith("require") && guard !== "requireDev";
 
 /** Guards that need an account, not a guest's session (the core's; the products and the apps take guests). */
-export const ACCOUNT_GUARDS = /^(requireUser|requireAccountOwner|requireAdminAccess|requirePermission\()/;
+export const ACCOUNT_GUARDS = /^(requireUser|requireAccountOwner|requireAdminAccess|require(Any)?Permission\()/;
 
 /** Whether a first guard refuses a signed-in caller without the right role. */
 export const refusesNoRole = (guard: string): boolean =>
-	guard.startsWith("requirePermission(") || guard === "requireAdminAccess";
+	/^require(Any)?Permission\(/.test(guard) || guard === "requireAdminAccess";

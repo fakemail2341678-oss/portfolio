@@ -9,7 +9,8 @@
  */
 // learn:start catalog
 export const PERMISSION_CATALOG = {
-	"test-crud": ["read", "create", "update", "publish", "delete"],
+	/** update-own and delete-own: only the items the user created (an own-records scope, decision 0444). */
+	"test-crud": ["read", "create", "update", "update-own", "publish", "delete", "delete-own"],
 	// learn:end catalog
 	/** ban also covers signing a user out everywhere (revoking their sessions). */
 	users: ["read", "invite", "update", "ban"],

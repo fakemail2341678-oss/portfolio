@@ -153,3 +153,31 @@ describe("repeats", () => {
 		expect(isStaleError(stale)).toBe(true);
 	});
 });
+
+/** The own-records scope (decision 0444): with only the `-own` permissions, a user changes what they created. */
+describe("own items", () => {
+	const OWNER: Actor = {
+		id: "sita",
+		isAdmin: false,
+		permissions: ["__name__:read", "__name__:create", "__name__:update-own", "__name__:delete-own"],
+	};
+
+	it("edits and deletes only the actor's own items, and each row says so", async () => {
+		await testDb.db.insert(schema.user).values({ id: OWNER.id, name: "Sita", email: "sita@example.com" });
+		const mine = await __camel__.create(services(OWNER), input({{#public}}{ slug: "mine" }{{/public}}));
+		const theirs = await create("Theirs");
+		const rows = (await __camel__.list(services(OWNER), { ...__camel__List.defaults, pageSize: 20 })).items;
+		expect(rows.map((row) => [row.id, row.canEdit, row.canDelete])).toEqual(
+			expect.arrayContaining([
+				[mine.id, true, true],
+				[theirs.id, false, false],
+			]),
+		);
+		const edit = (item: { id: string; updatedAt: string }) =>
+			__camel__.update(services(OWNER), { ...input({{#public}}{ slug: "mine" }{{/public}}), id: item.id, updatedAt: item.updatedAt });
+		expect(await edit(mine)).toMatchObject({ canEdit: true });
+		await expect(edit(theirs)).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(__camel__.remove(services(OWNER), [mine.id, theirs.id])).rejects.toMatchObject({ code: "FORBIDDEN" });
+		expect(await __camel__.remove(services(OWNER), [mine.id])).toEqual({ deleted: 1 });
+	});
+});

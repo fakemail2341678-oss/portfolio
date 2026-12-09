@@ -262,6 +262,12 @@ const DEVIATING: Record<string, string> = {
 				return gadgets.update(context, before, data);
 			});
 		export const createGadget = guarded(createServerFn({ method: "POST" }));
+		export const removeGadget = createServerFn({ method: "POST" })
+			.middleware([requireAnyPermission("gadgets:delete"), withServices])
+			.handler(({ context }) => gadgets.remove(context));
+		export const restoreGadget = createServerFn({ method: "POST" })
+			.middleware([requireAnyPermission("gadgets:update", "gadgets:update-own"), withServices])
+			.handler(({ context }) => gadgets.restore(context));
 	`,
 	// server-route
 	"src/server/routes/gadget-feed.ts": `
@@ -352,6 +358,7 @@ export const EXPECTED: Record<string, Record<string, number>> = {
 		"src/functions/gadgets.ts#listGadgets": 1,
 		"src/functions/gadgets.ts#getGadget": 1,
 		"src/functions/gadgets.ts#deleteGadget": 1,
+		"src/functions/gadgets.ts#removeGadget": 1,
 	},
 	"function-validator": { "src/functions/gadgets.ts#getGadget": 1, "src/functions/gadgets.ts#deleteGadget": 1 },
 	"function-handler": { "src/functions/gadgets.ts#updateGadget": 1 },

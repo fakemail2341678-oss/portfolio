@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useSearch } from "@tanstack/react-router";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, mocked, waitFor, within } from "storybook/test";
 import { DataTable } from "@/components/data-table";
-import { createTestCrud } from "@/functions/test-crud";
+import { createTestCrud, getTestCrud } from "@/functions/test-crud";
 import { m } from "@/paraglide/messages";
 import { sampleAdmin, sampleDetail, sampleItems, samplePublicCard } from "../../../../.storybook/mocks/data";
 import { testCrudColumns } from "../columns";
+import type { TestCrudListItem } from "../schema";
 import { TEST_CRUD_TABLE_ID } from "../search";
 import { TestCrudEditDialog } from "./edit-dialog";
 import { PublicCard, PublicCardSkeleton } from "./public-card";
@@ -73,12 +74,12 @@ export const CardSkeleton: Story = {
 // ---------------------------------------------------------------------------
 
 /** The admin list's real columns in the shared DataTable; sort comes from the URL like on the page. */
-function TableDemo() {
+function TableDemo({ rows = sampleItems }: { rows?: TestCrudListItem[] }) {
 	const { sort } = useSearch({ strict: false });
 	return (
 		<DataTable
 			tableId={TEST_CRUD_TABLE_ID}
-			rows={sampleItems}
+			rows={rows}
 			columns={testCrudColumns}
 			getRowId={(row) => row.id}
 			getRowLabel={(row) => row.title}
@@ -103,6 +104,25 @@ export const Table: Story = {
 				"ascending",
 			),
 		);
+	},
+};
+
+/**
+ * A user who may edit only their own items (decision 0444): the server says so per row
+ * (`canEdit`), and another's title is plain text instead of a link to its edit page.
+ */
+export const TableOwnRecords: Story = {
+	parameters: { app: { route: "/admin/test-crud" } },
+	render: () => (
+		<TableDemo
+			rows={sampleItems.map((item, index) => (index === 1 ? { ...item, canEdit: false, canDelete: false } : item))}
+		/>
+	),
+	play: async ({ canvas }) => {
+		const [mine, theirs] = sampleItems;
+		await expect(canvas.getByRole("link", { name: mine?.title })).toBeInTheDocument();
+		await expect(canvas.queryByRole("link", { name: theirs?.title })).toBeNull();
+		await expect(canvas.getByText(theirs?.title ?? "")).toBeInTheDocument();
 	},
 };
 
@@ -131,6 +151,21 @@ export const EditDialog: Story = {
 			sampleDetail.title,
 		);
 		await waitFor(() => expect(dialog.getByRole("button", { name: m.common_cancel() })).toBeVisible());
+	},
+};
+
+/** Someone else's item for a user who may edit only their own (decision 0444): no form, the reason instead. */
+export const EditDialogNotOwn: Story = {
+	parameters: { app: { session: sampleAdmin, route: `/admin/test-crud?edit=${sampleDetail.id}` } },
+	beforeEach: () => {
+		mocked(getTestCrud).mockResolvedValue({ ...sampleDetail, canEdit: false, canDelete: false });
+	},
+	render: () => <TestCrudEditDialog id={sampleDetail.id} />,
+	play: async ({ canvasElement }) => {
+		const dialog = within(canvasElement.ownerDocument.body);
+		const reason = await dialog.findByText(m.rbac_error_not_own());
+		await waitFor(() => expect(reason).toBeVisible());
+		await expect(dialog.queryByRole("textbox", { name: m.test_crud_field_title() })).toBeNull();
 	},
 };
 

@@ -12,7 +12,7 @@ import { __camel__List } from "@/features/__name__/search";
 import { zodInput } from "@/functions/_lib/validator";
 import { idSchema } from "@/lib/crud/schema";
 import { bulkIdsSchema } from "@/lib/list/paging";
-import { requirePermission } from "@/middleware/auth";
+import { requireAnyPermission, requirePermission } from "@/middleware/auth";
 import { withServices } from "@/middleware/services";
 import * as __camel__ from "@/server/__name__/service";
 
@@ -20,6 +20,8 @@ import * as __camel__ from "@/server/__name__/service";
  * __Title__ admin server functions: the permission check first (anonymous calls
  * get UNAUTHORIZED, users without it FORBIDDEN, whatever the UI shows), the
  * input validated with the shared schema, then one call into the service.
+ * Editing and deleting let in the `-own` permission too: the service then
+ * refuses an item the user didn't create (decision 0444).
  */
 
 export const list__Pascal__ = createServerFn({ method: "GET" })
@@ -47,12 +49,12 @@ export const create__Pascal__ = createServerFn({ method: "POST" })
 	.handler(({ data, context }): Promise<__Pascal__Detail> => __camel__.create(context, data));
 
 export const update__Pascal__ = createServerFn({ method: "POST" })
-	.middleware([requirePermission("__name__:update"), withServices])
+	.middleware([requireAnyPermission("__name__:update", "__name__:update-own"), withServices])
 	.validator(zodInput(__camel__UpdateSchema))
 	.handler(({ data, context }): Promise<__Pascal__Detail> => __camel__.update(context, data));
 
 /** Deletes one or many (bulk delete). Missing ids are ignored; returns how many were deleted. */
 export const delete__Pascal__ = createServerFn({ method: "POST" })
-	.middleware([requirePermission("__name__:delete"), withServices])
+	.middleware([requireAnyPermission("__name__:delete", "__name__:delete-own"), withServices])
 	.validator(zodInput(bulkIdsSchema()))
 	.handler(({ data, context }): Promise<{ deleted: number }> => __camel__.remove(context, data.ids));

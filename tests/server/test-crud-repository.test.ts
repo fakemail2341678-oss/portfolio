@@ -49,10 +49,13 @@ const input = (overrides: Partial<TestCrudInput> = {}): TestCrudInput => ({
 });
 const cloud = createFakeCloudinary();
 const store = cloud.store;
+/** What the caller may do to a row (the service's recordAccess): here, edit only USER_ID's rows. */
+const access = (record: { createdBy: string | null }) => ({ canEdit: record.createdBy === USER_ID, canDelete: true });
 /** `version` is only checked by updates (any value for the others). */
 const opts = (extra: { now?: Date; userId?: string; version?: string } = {}) => ({
 	userId: USER_ID,
 	store,
+	access,
 	version: "",
 	...extra,
 });
@@ -62,7 +65,7 @@ const create = (data: TestCrudInput, options: Parameters<typeof createTestCrud>[
 const update = (id: string, data: TestCrudInput, options: Parameters<typeof updateTestCrud>[3]) =>
 	db.transaction((tx) => updateTestCrud(tx, id, data, options));
 const status = (id: string, value: TestCrudInput["status"], now?: Date) =>
-	db.transaction((tx) => setTestCrudStatus(tx, id, value, store, now));
+	db.transaction((tx) => setTestCrudStatus(tx, id, value, store, access, now));
 const remove = (ids: string[]) => db.transaction((tx) => deleteTestCrud(tx, ids));
 let uploads = 0;
 /** A verified pending upload by `ownerId` (what confirmUpload records). */
@@ -132,9 +135,9 @@ describe("create and read", () => {
 		const [row] = await db.select().from(schema.testCrud).where(eq(schema.testCrud.id, created.id));
 		expect(row?.createdBy).toBe(USER_ID);
 		expect(row?.body).toBe("<p>Hi</p>");
-		expect(await getTestCrud(db, created.id, store)).toEqual(created);
+		expect(await getTestCrud(db, created.id, store, access)).toEqual(created);
 		// Without a configured store the item still loads, with no images.
-		expect((await getTestCrud(db, created.id, null))?.images).toEqual([]);
+		expect((await getTestCrud(db, created.id, null, access))?.images).toEqual([]);
 	});
 
 	it("sets published_at when created as published", async () => {
@@ -155,7 +158,7 @@ describe("create and read", () => {
 	});
 
 	it("reports NOT_FOUND for unknown ids", async () => {
-		await expect(getTestCrud(db, "00000000-0000-4000-8000-000000000000", store)).rejects.toMatchObject({
+		await expect(getTestCrud(db, "00000000-0000-4000-8000-000000000000", store, access)).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
 	});
@@ -177,7 +180,7 @@ describe("create and read", () => {
 		await expect(create(input({ slug: "second", images: [mine] }), opts())).rejects.toMatchObject({
 			code: "BAD_REQUEST",
 		});
-		expect((await getTestCrud(db, first.id, store))?.images).toHaveLength(1);
+		expect((await getTestCrud(db, first.id, store, access))?.images).toHaveLength(1);
 	});
 });
 
@@ -194,12 +197,18 @@ describe("listTestCrud", () => {
 			await create(input({ title, slug: `item-${index}`, status, price, summary: "" }), {
 				userId: USER_ID,
 				store,
+				access,
 				now: new Date(Date.UTC(2026, 0, index + 1)),
 			});
 		}
 	});
 	const list = (overrides: Partial<Parameters<typeof listTestCrud>[1]> = {}) =>
-		listTestCrud(db, { q: "", status: "all", tags: [], sort: "title", page: 1, pageSize: 10, ...overrides }, store);
+		listTestCrud(
+			db,
+			{ q: "", status: "all", tags: [], sort: "title", page: 1, pageSize: 10, ...overrides },
+			store,
+			access,
+		);
 
 	it("paginates with totals and clamps out-of-range pages", async () => {
 		const first = await list({ pageSize: 2 });
@@ -260,6 +269,7 @@ describe("listTestCrud filters", () => {
 				db,
 				{ q: "", status: "all", tags: [], sort: "title", page: 1, pageSize: 10, ...overrides },
 				store,
+				access,
 			)
 		).items.map((item) => item.title);
 
@@ -292,6 +302,7 @@ describe("listTestCrud filters", () => {
 			db,
 			{ q: "", status: "all", tags: ["nepal"], hasImage: true, sort: "-price", page: 1, pageSize: 10 },
 			store,
+			access,
 		);
 		expect(page).toMatchObject({ total: 2, pageCount: 1 });
 		expect(page.items.map((item) => item.title)).toEqual(["Topi", "Momo"]);
@@ -330,7 +341,7 @@ describe("update, status and delete", () => {
 		const created = await create(input(), opts());
 		const first = new Date("2026-02-01T00:00:00Z");
 		expect((await status(created.id, "published", first)).item.publishedAt).toBe(first.toISOString());
-		const published = await getTestCrud(db, created.id, store);
+		const published = await getTestCrud(db, created.id, store, access);
 		const edited = await update(
 			created.id,
 			input({ status: "published" }),
@@ -357,7 +368,7 @@ describe("update, status and delete", () => {
 			(caught: unknown) => caught,
 		);
 		expect(stale).toMatchObject({ code: "CONFLICT", reason: "stale" });
-		expect(await getTestCrud(db, created.id, store)).toMatchObject({ title: "One" });
+		expect(await getTestCrud(db, created.id, store, access)).toMatchObject({ title: "One" });
 		// A publish from the list is a change too.
 		await status(created.id, "published");
 		await expect(
@@ -383,7 +394,7 @@ describe("update, status and delete", () => {
 		expect(result.items.map((item) => item.title).sort()).toEqual(["First item", "First item"]);
 		expect(result.removed).toHaveLength(2);
 		expect(await liveAttachments()).toBe(0);
-		expect(await getTestCrud(db, c.id, store)).not.toBeNull();
+		expect(await getTestCrud(db, c.id, store, access)).not.toBeNull();
 	});
 });
 

@@ -44,6 +44,9 @@ const store = {
 	owns: () => true,
 } as unknown as ImageStore;
 
+/** Row flags for lists with an own-records scope (decision 0444): costs no query, so any answer does. */
+const EVERY_ROW = () => ({ canEdit: true, canDelete: true });
+
 /** A list of one layer: its name, its query budget and a page of it (db-budgets, db-explain). */
 export type List = { name: string; budget: number; run: (db: Db, pageSize: number, q?: string) => Promise<unknown> };
 
@@ -56,7 +59,11 @@ export const page = <T>(schema: { parse: (value: unknown) => T }, pageSize: numb
  * db-explain times them on the volume seed (0303). A layer's new list adds its row.
  */
 export const LISTS: List[] = [
-	{ name: "test-crud", budget: 3, run: (db, size, q) => listTestCrud(db, page(testCrudList.input, size, q), store) },
+	{
+		name: "test-crud",
+		budget: 3,
+		run: (db, size, q) => listTestCrud(db, page(testCrudList.input, size, q), store, EVERY_ROW),
+	},
 	{ name: "rbac users", budget: 3, run: (db, size, q) => listUsers(db, page(userList.input, size, q)) },
 	{ name: "media", budget: 5, run: (db, size, q) => listMedia(db, page(mediaList.input, size, q), store) }, // @portfolio
 	{ name: "audit", budget: 2, run: (db, size, q) => listAuditEvents(db, page(auditList.input, size, q)) },

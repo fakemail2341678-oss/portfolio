@@ -7,25 +7,36 @@ import { useCan } from "@/hooks/use-can";
 export type RecordLinkProps<TRouter extends RegisteredRouter = RegisteredRouter, TOptions = unknown> = {
 	/** Where the record opens (its edit page), type-checked like a Link's props. */
 	link: ValidateLinkOptions<TRouter, TOptions>;
-	/** Who may open it: everyone else gets the name as plain text. */
-	permission: Permission;
 	children: ReactNode;
 	/** A second, quieter line under the name (a slug, an address). */
 	detail?: ReactNode;
-};
+} & (
+	| {
+			/** Who may open it: everyone else gets the name as plain text. */
+			permission: Permission;
+			allowed?: never;
+	  }
+	| {
+			/** Whether this user may open this record, as the server said (a row's `canEdit`, an own-records scope, decision 0444). */
+			allowed: boolean;
+			permission?: never;
+	  }
+);
 
 /**
  * A record's name in a list's first column: a link to its page for users who may
  * open it, plain text for the rest (the route refuses them anyway).
  *
- *   cell: (row) => <RecordLink link={{ to: "/admin/test-crud/$id", params: { id: row.id } }} permission="test-crud:update">{row.title}</RecordLink>
+ *   cell: (row) => <RecordLink link={{ to: "/admin/test-crud/$id", params: { id: row.id } }} allowed={row.canEdit}>{row.title}</RecordLink>
+ *
+ * A list whose rows carry no `canEdit` names the permission instead (`permission="portfolio:update"`).
  */
 export function RecordLink<TRouter extends RegisteredRouter, TOptions>(
 	props: RecordLinkProps<TRouter, TOptions>,
 ): ReactNode;
-/** A link to a record when the user has `permission`, plain text otherwise. */
-export function RecordLink({ link, permission, children, detail }: RecordLinkProps) {
-	const can = useCan(permission);
+/** A link to a record when the user has `permission` (or `allowed` says so), plain text otherwise. */
+export function RecordLink({ link, permission, allowed, children, detail }: RecordLinkProps) {
+	const can = useCan(...(permission ? [permission] : [])) && (allowed ?? true);
 	return (
 		<>
 			{can ? (

@@ -66,7 +66,7 @@ export const updateProject = createServerFn({ method: "POST" })
 	.handler(({ data, context }): Promise<ProjectDetail> => projects.update(context, data));
 ```
 
-- **Order:** `requirePermission` first (the guard test checks it), then `withServices`, which adds `context.db`, `context.actor` (the one `Actor` type, `features/rbac/types.ts`) and `context.imageStore`. Public reads use `withPublic` (no actor).
+- **Order:** `requirePermission` first (the guard test checks it; `requireAnyPermission` for an own-records scope's two, below), then `withServices`, which adds `context.db`, `context.actor` (the one `Actor` type, `features/rbac/types.ts`) and `context.imageStore`. Public reads use `withPublic` (no actor).
 - **Names:** `listX`, `getX`, `createX`, `updateX`, `deleteX`, `setXStatus`, with explicit return types. Services are called through their module (`projects.update`) and take the call's services first: `update({ db, actor }: Services, input)`. Tests pass their own (`{ db, actor: { id, isAdmin, permissions }, imageStore: null }`).
 - **Repository helpers** (`src/server/db/crud.ts`), one rule each:
 
@@ -80,6 +80,7 @@ export const updateProject = createServerFn({ method: "POST" })
   | `uniqueSlug(tx, table, column, base, reserved)` | `base`, `base-2`, `base-3`… (role keys) |
   | `withAudit(db, actor, (tx, audit) => …)` | the transaction, and the audit rows the change reports, in it |
 
+- **Own records (0444):** editing and deleting let in `<name>:update-own` and `delete-own` too: the functions use `requireAnyPermission("<name>:update", "<name>:update-own")`, the service calls `assertOwnRecords(actor, SCOPES.edit, () => repo.<name>Creators(tx, ids))` before it writes, and every DTO carries `canEdit` and `canDelete` (the service hands the repository `recordAccess(actor, SCOPES)`). [rbac.md](rbac.md), "Own records".
 - **Audit:** every change of admin data and content is audited, creates and edits too (0173 widens 0132). Edits record `changes(before, after, compared, recorded)`: only the fields that changed, long ones (a body) counted but not copied; an unchanged save records nothing.
 
 ## Routes
@@ -117,15 +118,15 @@ loader: async ({ context, params }) => {
 	tableId={PROJECTS_TABLE_ID} list={useListPage({ tableId, search, query: projectListQueryOptions })}
 	collection={collection} columns={projectColumns} getRowLabel={(row) => row.title} search={search}
 	filters={{ controls: <ProjectFilterControls search={search} />, ...projectFilters.applied(search) }}
-	rowActions={(row) => [{ id: "edit", label: m.crud_edit(), permission: "projects:update", render: … }]}
-	remove={{ permission: "projects:delete", run: (ids) => remove.mutateAsync(ids) }}
+	rowActions={(row) => [{ id: "edit", label: m.crud_edit(), hidden: !row.canEdit, render: … }]}
+	remove={{ permission: "projects:delete", own: "projects:delete-own", can: (row) => row.canDelete, run: (ids) => remove.mutateAsync(ids) }}
 	empty={{ description: m.projects_empty(), filtered: m.projects_empty_filtered(), action: <NewProjectButton /> }}
 />
 ```
 
 - **It renders:** the header, `FilterBar` and the chips, the DataTable, `Pagination`, the empty state (nothing yet, or nothing matching with "Clear filters"), and for `remove` a Delete row action and "Delete selected", each confirmed (`useConfirm`) and toasted with the shared messages. A short list read whole passes `list={{ rows }}` (roles). With `collection` (every list that writes passes it), each row shows as the collection has it now: an optimistic change, a deleted row gone.
 - **Filters:** `defineFilters<ProjectSearch>([textChip("q", m.crud_search), choiceChip("status", label, text), eachChip, rangeChip, flagChip])`. Each spec makes the chip of one applied filter; their keys are what "Clear all" resets.
-- **Columns:** a constant (a factory only when they depend on something: the users list marks the signed-in user). The name column is a `RecordLink` (a link for users who may edit, text for the rest).
+- **Columns:** a constant (a factory only when they depend on something: the users list marks the signed-in user). The name column is a `RecordLink` (a link for users who may edit, text for the rest): `allowed={row.canEdit}` where rows carry it, `permission` where they don't.
 - **"New":** `NewButton` (`to`, `permission`); the pending component reuses it.
 
 ## Writes
@@ -182,7 +183,7 @@ return <CrudForm form={form} crud={crud}>…fields, StickyFormBar…</CrudForm>;
 
 ## Tests and the gates
 
-A PGlite service test per feature (create, list, a stale edit, delete, the audit rows, a create and an edit sent twice), the function file in `tests/server/functions-guards.test.ts`, every page in `e2e/support/pages.ts` and, if public, in `tests/unit/route-seo.test.ts`. The generator writes all of these.
+A PGlite service test per feature (create, list, a stale edit, delete, the audit rows, a create and an edit sent twice, own items with only the `-own` permissions), the function file in `tests/server/functions-guards.test.ts`, every page in `e2e/support/pages.ts` and, if public, in `tests/unit/route-seo.test.ts`. The generator writes all of these.
 
 ## Pitfalls already solved
 

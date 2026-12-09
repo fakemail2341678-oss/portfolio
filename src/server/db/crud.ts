@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { type AnyColumn, and, eq, is, ne, or, SQL, sql } from "drizzle-orm";
+import { type AnyColumn, and, eq, inArray, is, ne, or, SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { staleError } from "@/lib/concurrency";
@@ -22,6 +22,8 @@ type WithId = PgTable & { id: AnyPgColumn };
 /** …and an `updatedAt` kept by Drizzle's `$onUpdate`: the version an edit started from (0122). */
 type Versioned = WithId & { updatedAt: AnyPgColumn };
 type RowOf<T extends PgTable> = T["$inferSelect"];
+/** …that remembers who made each row: a `createdBy` user id (Test CRUD's and every generated feature's tables). */
+type Owned = WithId & { createdBy: AnyPgColumn };
 
 /** The record doesn't exist (or isn't visible to this caller): a 404 for pages, NOT_FOUND for functions. */
 export const notFound = (what: string) => new AppError("NOT_FOUND", `${what} not found`);
@@ -147,6 +149,20 @@ export async function rowById<T extends WithId>(db: Db, table: T, id: string): P
 		.from(table as PgTable)
 		.where(eq(table.id, id))) as RowOf<T>[];
 	return row ?? null;
+}
+
+/**
+ * Who made each of the rows with these ids (`createdBy`, null once that account is gone); ids
+ * that match no row have no entry. What `assertOwnRecords` checks for an own-records scope
+ * (decision 0444): a repository wraps it for its table.
+ */
+export async function createdByOf<T extends Owned>(db: Db, table: T, ids: ReadonlyArray<string>) {
+	if (ids.length === 0) return [];
+	const rows = (await db
+		.select({ createdBy: table.createdBy })
+		.from(table as PgTable)
+		.where(inArray(table.id, [...ids]))) as Array<{ createdBy: string | null }>;
+	return rows.map((row) => row.createdBy);
 }
 
 /**

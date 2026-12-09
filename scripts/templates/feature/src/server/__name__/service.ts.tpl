@@ -9,12 +9,14 @@ import type {
 	__Pascal__Input,
 	__Pascal__Page,
 } from "@/features/__name__/schema";
+import { __UPPER___SCOPES } from "@/features/__name__/schema";
 import type { __Pascal__ListInput{{#public}}, __Pascal__PublicListInput{{/public}} } from "@/features/__name__/search";
 import { changes } from "@/server/audit/record";
 import { {{#public}}notFound, {{/public}}withAudit } from "@/server/db/crud";
 {{#public}}
 import type { SitemapEntry } from "@/server/seo/sitemap";
 {{/public}}
+import { assertOwnRecords, recordAccess } from "@/server/rbac/own";
 import type { Services } from "@/server/services";
 import * as repo from "./repository";
 
@@ -23,9 +25,13 @@ import * as repo from "./repository";
  * validation have passed (src/functions/__name__*.ts call these and nothing
  * else). Plain functions over the call's services, tested on PGlite. Every
  * change is audited in its own transaction (withAudit, decisions 0132 and 0173).
+ * Editing and deleting have an own-records scope (__UPPER___SCOPES, decision 0444).
  */
 
 type Reads = Pick<Services, "db">;
+
+/** What the actor may do to each item they read (`canEdit`, `canDelete`). */
+const accessOf = (actor: Services["actor"]) => recordAccess(actor, __UPPER___SCOPES);
 
 const target = (item: { id: string; title: {{#localized}}{ en: string }{{/localized}}{{^localized}}string{{/localized}} }) => ({
 	type: "__name__" as const,
@@ -57,9 +63,11 @@ const summary = (item: __Pascal__Detail) => ({
 {{/public}}
 });
 
-export const list = ({ db }: Reads, input: __Pascal__ListInput): Promise<__Pascal__Page> => repo.list__Pascal__(db, input);
+export const list = ({ db, actor }: Services, input: __Pascal__ListInput): Promise<__Pascal__Page> =>
+	repo.list__Pascal__(db, input, accessOf(actor));
 
-export const get = ({ db }: Reads, id: string): Promise<__Pascal__Detail> => repo.get__Pascal__(db, id);
+export const get = ({ db, actor }: Services, id: string): Promise<__Pascal__Detail> =>
+	repo.get__Pascal__(db, id, accessOf(actor));
 {{#public}}
 
 export const isSlugFree = ({ db }: Pick<Services, "db">, input: { slug: string; id?: string | undefined }) =>
@@ -72,7 +80,7 @@ export const isSlugFree = ({ db }: Pick<Services, "db">, input: { slug: string; 
  */
 export async function create({ db, actor }: Services, input: __Pascal__CreateInput): Promise<__Pascal__Detail> {
 	const { item } = await withAudit(db, actor, async (tx, audit) => {
-		const created = await repo.create__Pascal__(tx, input, { userId: actor.id });
+		const created = await repo.create__Pascal__(tx, input, { userId: actor.id, access: accessOf(actor) });
 		if (!created.repeat) {
 			audit({
 				action: "__name__.create",
@@ -87,14 +95,15 @@ export async function create({ db, actor }: Services, input: __Pascal__CreateInp
 
 /**
  * Saves the item, if nobody changed it since `updatedAt` (else a
- * stale CONFLICT).
+ * stale CONFLICT). With only `__name__:update-own`, only an item the actor created.
  */
 export async function update(
 	{ db, actor }: Services,
 	{ id, updatedAt, ...input }: __Pascal__Input & { id: string; updatedAt: string },
 ): Promise<__Pascal__Detail> {
 	const { item } = await withAudit(db, actor, async (tx, audit) => {
-		const saved = await repo.update__Pascal__(tx, id, input, { version: updatedAt });
+		await assertOwnRecords(actor, __UPPER___SCOPES.edit, () => repo.__camel__Creators(tx, [id]));
+		const saved = await repo.update__Pascal__(tx, id, input, { version: updatedAt, access: accessOf(actor) });
 		const changed = changes(summary(saved.before), summary(saved.item), COMPARED, SUMMARIZED);
 		if (changed) audit({ action: "__name__.update", target: target(saved.item), ...changed });
 		return saved;
@@ -102,9 +111,13 @@ export async function update(
 	return item;
 }
 
-/** Deletes one or many, one audit row each; missing ids are ignored. */
+/**
+ * Deletes one or many, one audit row each; missing ids are ignored.
+ * With only `__name__:delete-own`, every item must be the actor's, or nothing is deleted.
+ */
 export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
 	const { items } = await withAudit(db, actor, async (tx, audit) => {
+		await assertOwnRecords(actor, __UPPER___SCOPES.delete, () => repo.__camel__Creators(tx, ids));
 		const result = await repo.delete__Pascal__(tx, ids);
 		audit(
 			...result.items.map((item) => ({

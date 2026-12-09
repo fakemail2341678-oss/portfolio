@@ -14,13 +14,19 @@ import { Button } from "@/components/ui/button";
 {{#public}}
 import { is__Pascal__SlugFree } from "@/functions/__name__";
 {{/public}}
+import { useOwnAccess } from "@/hooks/use-can";
 import { insertRows, updateRows } from "@/lib/crud/collection";
 import { m } from "@/paraglide/messages";
 import { __camel__Rows } from "../collection";
 import { __camel__Keys } from "../keys";
 import { draft__Pascal__Row } from "../lib/draft-row";
 import { __camel__Mutations } from "../queries";
-import { type __Pascal__Detail, type __Pascal__FormValues, __camel__InputSchema } from "../schema";
+import {
+	__UPPER___SCOPES,
+	type __Pascal__Detail,
+	type __Pascal__FormValues,
+	__camel__InputSchema,
+} from "../schema";
 
 /** The form's values for an item (or a new one) and its validation: shared by the form and its sections. */
 export const __camel__FormOptions = (item?: __Pascal__Detail) =>
@@ -58,6 +64,8 @@ export const __camel__FormOptions = (item?: __Pascal__Detail) =>
 export function __Pascal__Form({ item }: { item?: __Pascal__Detail }) {
 	const navigate = useNavigate();
 	const rows = useCrudCollection(__camel__Rows);
+	// A new row is the user's own: what they may do to it until the server's row arrives.
+	const own = useOwnAccess(__UPPER___SCOPES);
 	const close = () => navigate({ to: "/admin/__name__" });
 	const crud = useCrudForm({
 		item,
@@ -69,8 +77,8 @@ export function __Pascal__Form({ item }: { item?: __Pascal__Detail }) {
 		onSaved: close,
 		// The save shows in the list at once; a refusal ({{#public}}a slug taken since, {{/public}}a stale version) reopens the form.
 		optimistic: {
-			create: (input) => insertRows(rows, [draft__Pascal__Row(input.id, input)]),
-			update: (input) => updateRows(rows, [input.id], (row) => Object.assign(row, draft__Pascal__Row(input.id, input))),
+			create: (input) => insertRows(rows, [draft__Pascal__Row(input.id, input, own)]),
+			update: (input) => updateRows(rows, [input.id], (row) => Object.assign(row, draft__Pascal__Row(input.id, input, row))),
 			close,
 		},
 	});
