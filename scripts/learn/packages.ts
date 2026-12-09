@@ -73,11 +73,9 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	"@tiptap/suggestion": "The mention list's suggestions",
 	uqr: "QR codes (two-factor setup, short links)",
 	"@fontsource-variable/inter": "The admin's and the kit's typeface",
-	"@fontsource-variable/noto-sans-devanagari": "Nepali text beside Inter",
 	"@fontsource-variable/eczar": "The portfolio's display face",
 	"@fontsource-variable/jetbrains-mono": "The portfolio's monospace",
-	"@fontsource-variable/anek-devanagari": "Marquee's typeface",
-	"@fontsource/anek-devanagari": "Marquee's typeface, static weights",
+	"@fontsource/anek-devanagari": "Marquee's typeface in Devanagari",
 	"@fontsource/mukta": "Chaal's typeface",
 	"@fontsource/laila": "Kharcha's typeface",
 

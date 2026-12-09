@@ -437,7 +437,7 @@ Marquee is the only part of the app with ads: Monetag's MultiTag, which runs the
 - **A billboard title box of two lines everywhere left a void under short titles on laptops;** one line from `md`, with long titles at half size, keeps one height without it.
 
 - **Marquee's tokens must outrank the visitor's presets:** `html[data-radius]` comes later in `app.css` with the same specificity, and `.dark[data-accent]` outranks the light rule, so `--radius` has its own `:root` rule and the dark rule repeats `--primary`. The "Marquee/Tokens" stories check this with a rose accent and a round radius.
-- **Anek's Devanagari is too big as a variable font** (258 and 726 kB), so Devanagari uses the static 700 cut, mapped to every weight and width. Only Latin takes the width axis.
+- **Anek's Devanagari is too big as a variable font** (258 and 726 kB), so Devanagari uses the static 700 cut, mapped to every weight and width. Latin is one instance of the variable font, 700 at 125% wide, made with fontTools (`src/styles/fonts/`, 19 kB in place of 114; decision 0434): `pd-display` is the only setting. A new weight or width needs a new instance (the command is in `marquee.css`).
 - **A route `select` can't return `links`:** `useMatches` refuses functions in a selection, so `useSectionBrand` picks the plain fields with `structuralSharing`, and the head still reads the whole brand through `sectionBrandOf`.
 - **`x-frame-options`:** `/**` sends `DENY` to every response, so `/marquee/api/**` needs its own Nitro route rule (`SAMEORIGIN`), and the document sets `frame-ancestors 'self'`.
 - **Nitro routes own their CSP:** the request middleware that adds the app's nonce doesn't run for them, so the placeholder sets its own policy with its own nonce.

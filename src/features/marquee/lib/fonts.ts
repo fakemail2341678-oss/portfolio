@@ -1,29 +1,13 @@
 /**
- * Preloads for Marquee's first paint (same approach as src/lib/fonts.ts): at most two
- * per locale, the display face and the text face of that locale's script. Latin
- * titles on a Nepali page load on demand, since TMDB's text falls back to English.
- * Each file is under the bundle check's 150 kB budget (Latin 114 kB, Devanagari
- * 95 kB; decision 0232). Production only: Vite's dev stylesheets make the browser
- * fetch fonts twice (decision 0026).
+ * Preloads for Marquee's first paint (src/lib/fonts.ts): in English the display face and
+ * Inter, in Nepali only Noto Sans Devanagari (decision 0434). Anek's Latin file is the
+ * one instance pd-display sets, 700 at 125% wide (19 kB; marquee.css); its Devanagari
+ * file and Latin titles on a Nepali page (TMDB's text falls back to English) load from
+ * marquee.css. The `_marquee` layout adds these to its head.
  */
-import anekDevanagari from "@fontsource/anek-devanagari/files/anek-devanagari-devanagari-700-normal.woff2?url";
-import anekLatin from "@fontsource-variable/anek-devanagari/files/anek-devanagari-latin-wdth-normal.woff2?url";
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import notoDevanagari from "@fontsource-variable/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2?url";
+import { fontPreloads } from "@/lib/fonts";
 import type { Locale } from "@/paraglide/runtime";
+import anekLatin from "@/styles/fonts/anek-latin-700-wdth125.woff2?url";
 
-const preload = (href: string) =>
-	({
-		rel: "preload",
-		href,
-		as: "font",
-		type: "font/woff2",
-		crossOrigin: "anonymous",
-	}) as const;
-
-export const marqueeFontPreloads = (locale: Locale) => {
-	if (import.meta.env.DEV) return [];
-	return locale === "ne"
-		? [preload(anekDevanagari), preload(notoDevanagari)]
-		: [preload(anekLatin), preload(interLatin)];
-};
+export const marqueeFontPreloads = (locale: Locale) => fontPreloads(locale, [anekLatin, interLatin]);

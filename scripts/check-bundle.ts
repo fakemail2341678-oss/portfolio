@@ -145,7 +145,10 @@ const preloadedFonts = (): Array<{ file: string; kb: number }> => {
 	const fonts: Array<{ file: string; kb: number }> = [];
 	for (const source of sources) {
 		for (const [, specifier] of readFileSync(source, "utf8").matchAll(/from "([^"]+\.woff2)\?url"/g)) {
-			const file = join(ROOT, "node_modules", specifier ?? "");
+			// A package file, or one of ours under src/ (the `@/` alias).
+			const file = specifier?.startsWith("@/")
+				? join(ROOT, "src", specifier.slice(2))
+				: join(ROOT, "node_modules", specifier ?? "");
 			fonts.push({ file: specifier ?? "", kb: statSync(file).size / 1024 });
 		}
 	}

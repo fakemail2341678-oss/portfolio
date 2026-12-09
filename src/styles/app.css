@@ -1,11 +1,11 @@
 /*
- * Fonts are self-hosted via Fontsource (no third-party requests).
- * Each subset is split by unicode-range, so a browser only downloads the
- * Devanagari file when a page actually renders Devanagari text.
- * The two subsets we render first are preloaded from src/lib/fonts.ts.
+ * Fonts are self-hosted (no third-party requests): Inter through Fontsource, Noto Sans
+ * Devanagari from ./fonts (its face is declared below the imports). Each subset is split
+ * by unicode-range, so a browser only downloads the Devanagari file when a page actually
+ * renders Devanagari text. The subsets each locale renders first are preloaded from
+ * src/lib/fonts.ts.
  */
 @import "@fontsource-variable/inter/wght.css";
-@import "@fontsource-variable/noto-sans-devanagari/wght.css";
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -28,6 +28,26 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
+
+/*
+ * Noto Sans Devanagari: Fontsource's variable Devanagari file narrowed to the weights the
+ * interface sets, 400 to 800 (121 to 87 kB; decision 0434), with fontTools:
+ *   uvx --from "fonttools[woff]" fonttools varLib.instancer \
+ *     <@fontsource-variable/noto-sans-devanagari 5.3.0>/files/noto-sans-devanagari-devanagari-wght-normal.woff2 \
+ *     wght=400:800 -o src/styles/fonts/noto-sans-devanagari-wght400-800.woff2
+ * Only the Devanagari subset: Inter comes first in --font-sans and covers every Latin
+ * character, so Fontsource's Latin subsets of Noto were never downloaded. OFL 1.1
+ * (./fonts/OFL-noto.txt), no reserved font name.
+ */
+@font-face {
+	font-family: "Noto Sans Devanagari Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400 800;
+	src: url("./fonts/noto-sans-devanagari-wght400-800.woff2") format("woff2-variations");
+	unicode-range:
+		U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
 
 /*
  * Metric-matched fallback faces prevent layout shift while the web fonts swap in.

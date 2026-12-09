@@ -130,13 +130,13 @@ describe("Kharcha tokens", () => {
 describe("Kharcha's font preloads", () => {
 	afterEach(() => vi.unstubAllEnvs());
 
-	it("preloads at most two files per locale, in production only", () => {
+	it("preloads two files in English and only the Devanagari text face in Nepali, in production only", () => {
 		expect(kharchaFontPreloads("en")).toEqual([]);
 		vi.stubEnv("DEV", false);
 		expect(kharchaFontPreloads("en")).toHaveLength(2);
 		const nepali = kharchaFontPreloads("ne");
-		expect(nepali).toHaveLength(2);
-		expect(nepali.map((link) => link.href).join()).toContain("devanagari");
+		expect(nepali).toHaveLength(1);
+		expect(nepali[0]?.href).toContain("noto-sans-devanagari");
 		expect(nepali.every((link) => link.crossOrigin === "anonymous")).toBe(true);
 	});
 });

@@ -201,7 +201,7 @@ Content is visible and at rest by default. Animations run on screens where suppo
 
 ### Fonts and layout shift
 
-- **Preloads:** the layout preloads Eczar Latin and Inter, plus both Devanagari files on Nepali pages (`lib/fonts.ts`, production only). All are under the bundle check's 150 kB.
+- **Preloads:** the layout preloads Eczar Latin and Inter on English pages and only Noto Sans Devanagari, the face of the LCP sentence, on Nepali pages (`lib/fonts.ts`, production only; decision 0434). All are under the bundle check's 150 kB.
 - **Fallbacks:** "Eczar Fallback" (Times New Roman or Liberation Serif) and "Eczar Devanagari Fallback" (Nirmala UI), one face per weight range, with `size-adjust` and ascent/descent measured in Chrome. A new weight for large type needs its own measurement.
 - **Eczar's own metrics are overridden:** `himal.css` declares the Eczar faces itself (not Fontsource's stylesheet) with `ascent-override`/`descent-override` (0.88/0.24 em Latin, 1.0/0.36 em Devanagari). Eczar ships 1.14/0.63 em, and large type's text box then spilled half an em past its line, so a big link caught clicks on the text above it. The fallbacks are measured against these overrides.
 - **Never inline fonts:** the CSP's `font-src 'self'` blocks `data:` fonts.

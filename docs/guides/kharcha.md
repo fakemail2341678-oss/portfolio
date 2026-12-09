@@ -85,7 +85,7 @@ Everything points at `kh_person`, never at a user: a payer, a share, a payment's
 - **Money** is drawn only by `Money` or `BalancePill` (tabular, through `formatMoney`). Balances are signed: above zero, the caller is owed.
 - **A page** is `LedgerPage` with `LedgerLine`s (a day in the margin, a card or a `SystemLine` beside it). `ExpenseCard` and `PaymentCard` take the views from `types.ts`; with `onOpen` the title becomes the card's one keyboard stop.
 - **People** are `PersonAvatar` plates in their `KHARCHA_COLORS` colour (`--kh-c-<name>`), initials by grapheme so Devanagari keeps its vowel signs.
-- **Type:** Laila 700 for titles, hero amounts and the wordmark (`kh-display`); Inter and Noto Sans Devanagari for the rest. `kharchaFontPreloads` goes in the `_kharcha` head (Task 88).
+- **Type:** Laila 700 for titles, hero amounts and the wordmark (`kh-display`); Inter and Noto Sans Devanagari for the rest. `kharchaFontPreloads` goes in the `_kharcha` head (Task 88): Laila and Inter Latin in English, only Noto Sans Devanagari in Nepali (decision 0434).
 - **Changing a colour:** edit `kharcha.css` and run `tests/unit/kharcha-tokens.test.ts` (text 4.5:1 in both themes, white initials on each person's colour, red never for money).
 
 ## Server patterns

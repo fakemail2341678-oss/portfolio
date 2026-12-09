@@ -17,10 +17,17 @@
  */
 
 /*
- * Anek Devanagari sets display type in both scripts (decision 0232). Latin uses the
- * variable file with the width axis (114 kB), for the wide setting. Devanagari uses
- * the static 700 cut (95 kB), because its variable files are 258 and 726 kB, over
- * the 150 kB preload budget, and Nepali display type doesn't use the width axis.
+ * Anek Devanagari sets display type in both scripts (decision 0232), always at 700 and
+ * (in Latin) 125% wide: the pd-display utility. Latin is Fontsource's variable file
+ * pinned at that one instance (114 to 19 kB; decision 0434) with fontTools, for each
+ * subset (latin, latin-ext):
+ *   uvx --from "fonttools[woff]" fonttools varLib.instancer \
+ *     <@fontsource-variable/anek-devanagari 5.3.0>/files/anek-devanagari-<subset>-wdth-normal.woff2 \
+ *     wght=700 wdth=125 --static -o src/styles/fonts/anek-<subset>-700-wdth125.woff2
+ * A new weight or width means a new instance. OFL 1.1 (./fonts/OFL-anek.txt), no
+ * reserved font name. Devanagari uses the static 700 cut (95 kB), because its
+ * variable files are 258 and 726 kB, over the 150 kB preload budget, and Nepali
+ * display type doesn't use the width axis.
  * Declared here rather than through Fontsource's stylesheets, to override the
  * vertical metrics: Anek ships 1.01 / 0.69 em, so large type's text box would spill
  * far past its line (the problem of decision 0184).
@@ -31,8 +38,7 @@
 	font-display: swap;
 	font-weight: 100 800;
 	font-stretch: 75% 125%;
-	src: url("../../node_modules/@fontsource-variable/anek-devanagari/files/anek-devanagari-latin-wdth-normal.woff2")
-		format("woff2-variations");
+	src: url("./fonts/anek-latin-700-wdth125.woff2") format("woff2");
 	unicode-range:
 		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 	ascent-override: 92%;
@@ -46,8 +52,7 @@
 	font-display: swap;
 	font-weight: 100 800;
 	font-stretch: 75% 125%;
-	src: url("../../node_modules/@fontsource-variable/anek-devanagari/files/anek-devanagari-latin-ext-wdth-normal.woff2")
-		format("woff2-variations");
+	src: url("./fonts/anek-latin-ext-700-wdth125.woff2") format("woff2");
 	unicode-range:
 		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 	ascent-override: 92%;

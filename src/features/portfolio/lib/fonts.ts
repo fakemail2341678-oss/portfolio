@@ -1,29 +1,13 @@
 /**
- * Preloads for the portfolio's first paint (same approach as src/lib/fonts.ts):
- * the hero name is Eczar and the sentence under it is Inter, so those two files
- * are preloaded by the `_site` layout; Nepali pages add both faces' Devanagari
- * files. Every file is under the bundle check's 150 kB budget (Eczar Latin
- * 25.8 kB, Devanagari 85.8 kB). The `?url` imports resolve to the same hashed
- * files the stylesheets reference. Production only: Vite's dev stylesheets make
- * the browser fetch fonts twice (decision 0026).
+ * Preloads for the portfolio's first paint (src/lib/fonts.ts): the hero name is Eczar
+ * and the sentence under it, the LCP text, is Inter, so English pages preload those two
+ * (Eczar Latin 25.8 kB). Nepali pages preload only Noto Sans Devanagari, the face of
+ * their LCP text (decision 0434); Eczar's Devanagari file loads from himal.css. The
+ * `_site` layout adds these to its head.
  */
-import eczarDevanagari from "@fontsource-variable/eczar/files/eczar-devanagari-wght-normal.woff2?url";
 import eczarLatin from "@fontsource-variable/eczar/files/eczar-latin-wght-normal.woff2?url";
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import notoDevanagari from "@fontsource-variable/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2?url";
+import { fontPreloads } from "@/lib/fonts";
 import type { Locale } from "@/paraglide/runtime";
 
-const preload = (href: string) =>
-	({
-		rel: "preload",
-		href,
-		as: "font",
-		type: "font/woff2",
-		crossOrigin: "anonymous",
-	}) as const;
-
-export const portfolioFontPreloads = (locale: Locale) => {
-	if (import.meta.env.DEV) return [];
-	const latin = [preload(eczarLatin), preload(interLatin)];
-	return locale === "ne" ? [...latin, preload(eczarDevanagari), preload(notoDevanagari)] : latin;
-};
+export const portfolioFontPreloads = (locale: Locale) => fontPreloads(locale, [eczarLatin, interLatin]);
