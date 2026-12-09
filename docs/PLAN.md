@@ -77,7 +77,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 18 | A source-mapped production build: the size of every module in the entry chunk, recorded here; it decides the order of Task 19's cuts | medium | none | todo |
+| 18 | A source-mapped production build: the size of every module in the entry chunk, recorded here; it decides the order of Task 19's cuts | medium | none | done |
 | 19 | Entry trims: the root `ErrorPage` and `NotFoundPage` behind inline `lazy()` wrappers; Radix menu content mounted on first open; `web-vitals` and `scrub.ts` loaded with analytics after consent; the TanStack DB chunk deferred to the first write on the Chaal and Marquee landings; `zod/mini` for search schemas only if Task 18 shows Zod is still large, with a decision; the budget in `check-bundle.ts` noted | high | context7 | todo |
 | 20 | CSS per product: `himal.css`, `marquee.css`, `chaal.css` and `kharcha.css` move from `app.css` into each section layout's `head()`, keeping the strip-demo markers; design-system.md; a decision | high | none | todo |
 | 21 | Fonts: preload only the face that paints the LCP text (`/ne` preloads 4 today); instance Anek's Latin face at `wdth` 125 with `fonttools` and drop `@fontsource-variable/anek-devanagari` if the OFL allows; narrow Noto Sans Devanagari's weight range; one `fontPreload()` in `src/lib/fonts.ts` for the four product `fonts.ts` files; i18n.md | medium | none | todo |
@@ -216,6 +216,36 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 - **`.gitleaks.toml`:** the e2e server's made-up keys are allowed by value (`e2e-…-not-for-production`, `lip_e2e_…`), not by path, so a real key pasted into `e2e/harness/server.ts` still fails. None of today's values trips a default rule. Checked on a sample file: `lip_e2e_` plus 30 random characters fails without the entry and passes with it, and a random key beside it still fails. Decision 0430; security.md.
 
 Checked: the three scans above, the allowlist sample, and the decisions-index test. Not checked: GitHub's own secret scanning (it starts at the flip and doesn't read `.gitleaks.toml`).
+
+**Task 18 (2026-12-09).** A build with `vite build --sourcemap`, each byte of the five entry files traced to its source module through the maps (a one-off script, not kept: `@jridgewell/trace-mapping` over `.output/public/assets/*.js.map`). The gzip column is each module's share of its file's gzip size, so it is an estimate; only a cut measures the saving exactly. **The entry is over budget on `main`:** a normal build measures 300.2 kB against 300 (`check-bundle.ts` fails), so Task 19 starts from there.
+
+| Files | Raw | Gzip |
+| --- | --- | --- |
+| `entry` (one chunk, decision 0299) | 783.6 kB | 233.8 kB |
+| `react-vendor` | 213.5 kB | 66.0 kB |
+| `rolldown-runtime`, `clsx`, `index` | 1.2 kB | 0.7 kB |
+
+| What | Gzip (est.) | Notes |
+| --- | --- | --- |
+| React DOM, React, scheduler | 66.0 | `react-vendor`; not cuttable |
+| TanStack Router, Start, history, seroval | 35.0 | 90 modules; `load-client.js` 5.7, `router.js` 4.8, seroval 7.5 |
+| Route definitions (`src/routes`, 262 files) and `routeTree.gen.ts` | 31.5 | 23.1 + 8.4; every route's options are in the entry (0151) |
+| **Vite's preload lists** (`__vite__mapDeps`) | **28.3, measured** | 1,225 chunk names on line 1 (15.1 kB) and the index arrays of 437 lazy imports (13.2 kB): measured by removing them and gzipping again. Not on Task 19's list; the largest cut available |
+| Zod (20 modules) | 27.7 | `core/schemas` 7.6, `classic/schemas` 4.2; `to-json-schema` and `json-schema-processors` 5.1, which `src` never calls (Zod's classic API attaches it to every schema); locales 0.8 |
+| Radix menu stack (dropdown, menu, popper, Floating UI, focus scope, dismissable layer, remove-scroll and helpers) | about 25 | `react-menu` 2.9, `react-collection` 2.4, Floating UI 6.3, `ui/dropdown-menu.tsx` 1.5; Slot and Primitive stay for Button |
+| TanStack Query | 10.1 | |
+| `src/lib` (40 modules) | 9.4 | `i18n/intl.ts` 1.0, `validation.ts` 0.9, `stores/preferences.ts` 0.9 |
+| `src/features` (52 modules) | 9.4 | Taskline 2.2, Marquee 1.7, Chaal 1.6: search schemas and helpers the routes import |
+| TanStack Hotkeys | 9.0 | `hotkey-manager.js` 3.3 |
+| tailwind-merge | 8.9 | one module |
+| Paraglide | 7.0 | runtime 3.3; 331 message functions 3.7 |
+| `src/components` (17 modules) | 6.0 | |
+| The error, not-found and pending pages | 1.8 | `status-page.tsx` 0.9, `error-page.tsx` 0.4, `pending-page.tsx` 0.3 |
+| Observability (`observability.tsx`, `scrub.ts`, `analytics.ts`, `sentry-client.ts`) | 2.1 | `web-vitals` is already a lazy chunk, not in the entry |
+| Lucide (19 icons) | 1.3 | |
+| Export list and helpers without a mapping | about 2.5 | the entry's `export{…}` line (6 kB raw) and the preload helper |
+
+**The order for Task 19, by size:** (1) the preload lists, 28.3 kB: find whether Vite or TanStack Start can keep a lazy import's dependency list out of the entry (`build.modulePreload` already resolves them through `vite/entry-preloads.ts`, decision 0291); (2) the Radix menu stack, about 25 kB, mounted on first open; (3) Zod's JSON Schema code, 5.1 kB, and then `zod/mini` for search schemas only if a cut shows the rest of Zod's 27.7 goes with it; (4) the error and not-found pages, 1.8 kB; (5) `scrub.ts` and the analytics glue, about 1 kB. TanStack DB is not in the entry (the `NOT_IN_ENTRY` check holds), so its deferral on the Chaal and Marquee landings is a route cut, measured in the route table. No decision (nothing chosen yet). Checked: the sourcemapped and the normal build, `check-bundle.ts` on each.
 
 ## Task 8b: the other 20 CodeQL findings
 
