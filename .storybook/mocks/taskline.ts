@@ -301,7 +301,7 @@ export const sampleProjectTasks: ProjectTasks = {
 			doneColumnDays: null,
 		},
 		role: "lead",
-		can: { view: true, comment: true, edit: true, manage: true, logTime: true },
+		can: { view: true, comment: true, contribute: true, edit: true, manage: true, logTime: true },
 		rev: 12,
 		version: 1,
 	},
@@ -455,7 +455,7 @@ export const sampleTaskDetail: TaskDetail = {
 			at: "2026-10-30T09:00:00.000Z",
 		},
 	],
-	can: { view: true, comment: true, edit: true, manage: true, logTime: true },
+	can: { view: true, comment: true, contribute: true, edit: true, manage: true, logTime: true },
 	comments: [
 		{
 			id: "cm1",

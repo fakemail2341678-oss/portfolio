@@ -75,7 +75,10 @@ export const Conversation: Story = {
 /** A viewer reads it: no form, no trash. */
 export const ReadOnly: Story = {
 	args: {
-		task: { ...sampleTaskDetail, can: { view: true, comment: true, edit: false, manage: false, logTime: false } },
+		task: {
+			...sampleTaskDetail,
+			can: { view: true, comment: true, contribute: false, edit: false, manage: false, logTime: false },
+		},
 	},
 	play: async ({ canvas }) => {
 		await expect(canvas.queryByTestId("task-form")).toBeNull();

@@ -18,6 +18,6 @@ export function systemAccess(workspace: TlWorkspaceRow, project: TlProjectRow): 
 		canCreateProject: false,
 		project,
 		projectRole: null,
-		can: { view: true, comment: true, edit: true, manage: false, logTime: false },
+		can: { view: true, comment: true, contribute: true, edit: true, manage: false, logTime: false },
 	};
 }

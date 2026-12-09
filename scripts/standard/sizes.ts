@@ -49,6 +49,6 @@ export const OVERSIZED_FILES: Readonly<Record<string, number>> = {
 	"src/server/taskline/admin/projects.ts": 551, // @taskline
 	"src/server/taskline/sandbox/seed.ts": 787, // @taskline
 	"src/server/taskline/tasks/repository.ts": 630, // @taskline
-	"src/server/taskline/tasks/service.ts": 760, // @taskline
+	"src/server/taskline/tasks/service.ts": 690, // @taskline
 	"src/server/taskline/time/service.ts": 548, // @taskline
 };

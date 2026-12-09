@@ -10,7 +10,8 @@ import type { AiModel } from "@/server/ai/client";
 import { runAi, startAiCall } from "@/server/ai/service";
 import { richTextToText } from "@/server/rich-text/sanitize";
 import { assertCan, type ProjectAccess, type TasklineServices } from "../access";
-import { resolveTask, taskDetail } from "../tasks/service";
+import { taskDetail } from "../tasks/detail";
+import { resolveTask } from "../tasks/service";
 import * as workflow from "../workflow/repository";
 import * as members from "../workspace/repository";
 

@@ -131,6 +131,7 @@ export function BoardPage() {
 				hiddenClosed={hiddenClosed}
 				doneColumnDays={project.doneColumnDays}
 				canEdit={project.project.can.edit}
+				canAdd={project.project.can.contribute}
 				onMove={(task, move) => writes.move(task, move.statusId, move.position)}
 				onAdd={(status, lane, title) => {
 					const siblings = tasks.filter((task) => task.statusId === status.id);

@@ -14,8 +14,8 @@ export const SANDBOX_SEGMENT = "sandbox";
 /** A team member's role: `viewer` reads and comments, `member` also edits team-visible projects. */
 export const TEAM_ROLES = ["member", "viewer"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
-
-export const PROJECT_ROLES = ["lead", "member", "viewer"] as const;
+/** On a project; a `contributor` (`can.contribute`) creates tasks and edits only their own, `TaskDetail.can` (0446). */
+export const PROJECT_ROLES = ["lead", "member", "contributor", "viewer"] as const;
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
 
 /** `team`: every team member sees it. `private`: only its project members (and the admins). */
@@ -180,7 +180,7 @@ export type TasklineQuotas = { projects: number; tasks: number; statusesPerProje
 export type WorkspaceSummary = { id: string; kind: WorkspaceKind; slug: string; name: string; segment: string };
 
 /** What a caller may do in a project (src/server/taskline/access.ts, the table in docs/guides/taskline.md). */
-export type ProjectCan = { view: boolean; comment: boolean; edit: boolean; manage: boolean; logTime: boolean };
+export type ProjectCan = Record<"view" | "comment" | "contribute" | "edit" | "manage" | "logTime", boolean>;
 
 export type TasklineMember = {
 	id: string;

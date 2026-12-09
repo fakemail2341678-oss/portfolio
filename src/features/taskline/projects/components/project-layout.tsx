@@ -93,7 +93,9 @@ export function ProjectLayout() {
 								<ArchiveIcon className="size-3" aria-hidden />
 								{m.taskline_project_archived_note()}
 							</span>
-						) : project.can.edit ? null : (
+						) : project.can.edit ? null : project.can.contribute ? (
+							<span data-testid="project-contributor">{m.taskline_project_contributor()}</span>
+						) : (
 							<span data-testid="project-read-only">{m.taskline_project_read_only()}</span>
 						)}
 					</span>

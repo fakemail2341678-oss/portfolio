@@ -68,6 +68,7 @@ function Harness() {
 			hiddenClosed={new Map()}
 			doneColumnDays={14}
 			canEdit
+			canAdd
 			onMove={(moved, move) =>
 				setTasks((all) => all.map((each) => (each.id === moved.id ? { ...each, ...move } : each)))
 			}

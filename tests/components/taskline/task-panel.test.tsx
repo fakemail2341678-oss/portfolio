@@ -209,7 +209,7 @@ describe("the task's fields", () => {
 	it("is read-only for someone who may not edit", async () => {
 		await renderPanel({
 			...sampleTaskDetail,
-			can: { view: true, comment: true, edit: false, manage: false, logTime: false },
+			can: { view: true, comment: true, contribute: false, edit: false, manage: false, logTime: false },
 		});
 		expect(screen.queryByTestId("task-form")).toBeNull();
 		expect(screen.queryByTestId("task-status")).toBeNull();

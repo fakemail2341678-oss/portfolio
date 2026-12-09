@@ -22,7 +22,8 @@ import { runAutomations } from "../automations/engine";
 import { actorOf, produce, taskData, viewers } from "../notify/produce";
 import { bumpRev } from "../rev";
 import { fieldError, notMemberError, richText } from "../rules";
-import { resolveTask, taskDetail } from "../tasks/service";
+import { taskDetail } from "../tasks/detail";
+import { resolveTask } from "../tasks/service";
 import * as repo from "./repository";
 
 /**

@@ -1,0 +1,2 @@
+ALTER TABLE "tl_project_member" DROP CONSTRAINT "tl_project_member_role_valid";--> statement-breakpoint
+ALTER TABLE "tl_project_member" ADD CONSTRAINT "tl_project_member_role_valid" CHECK ("tl_project_member"."role" in ('lead', 'member', 'contributor', 'viewer'));

@@ -65,8 +65,9 @@ export type BoardProps = {
 	/** Closed tasks hidden in each status (closed before the done-column window). */
 	hiddenClosed: ReadonlyMap<string, number>;
 	doneColumnDays: number;
-	/** Moves and quick add; false for a reader (no handles, no "Add task"). */
+	/** Moves (no handles when false); `canAdd` the "Add task", which a contributor has too (0446). */
 	canEdit: boolean;
+	canAdd: boolean;
 	onMove: (task: TaskSummary, move: TaskMove) => void;
 	onAdd: (status: TasklineStatus, lane: BoardLane, title: string) => void;
 	/** The task's title as a link that opens it (the sheet over the board, masked as its own page). */
@@ -339,7 +340,7 @@ function BoardColumn({
 						{m.taskline_closed_hidden({ count: formatNumber(hidden), days: formatNumber(props.doneColumnDays) })}
 					</p>
 				) : null}
-				{props.canEdit ? <AddTask status={status} onAdd={(title) => props.onAdd(status, lane, title)} /> : null}
+				{props.canAdd ? <AddTask status={status} onAdd={(title) => props.onAdd(status, lane, title)} /> : null}
 			</section>
 		</li>
 	);
@@ -485,11 +486,10 @@ function AddTask({ status, onAdd }: { status: TasklineStatus; onAdd: (title: str
 	}
 	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		const form = event.currentTarget;
-		const value = String(new FormData(form).get("title") ?? "").trim();
+		const value = String(new FormData(event.currentTarget).get("title") ?? "").trim();
 		if (!value) return;
 		onAdd(value);
-		form.reset();
+		event.currentTarget.reset();
 	};
 	return (
 		<form method="post" onSubmit={onSubmit} className="flex flex-col gap-2" data-testid="taskline-add-task">

@@ -533,6 +533,13 @@
 			"when": 1796827914818,
 			"tag": "0075_core_default_roles",
 			"breakpoints": true
+		},
+		{
+			"idx": 76,
+			"version": "7",
+			"when": 1796834155748,
+			"tag": "0076_taskline_project_contributor",
+			"breakpoints": true
 		}
 	]
 }

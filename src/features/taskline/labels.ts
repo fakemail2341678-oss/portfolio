@@ -66,6 +66,7 @@ export const CATEGORY_LABELS: Record<StatusCategory, () => string> = {
 export const PROJECT_ROLE_LABELS: Record<ProjectRole, () => string> = {
 	lead: m.taskline_role_lead,
 	member: m.taskline_role_member,
+	contributor: m.taskline_role_contributor,
 	viewer: m.taskline_role_viewer,
 };
 

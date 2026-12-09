@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { FORM_ERROR_KEY, isAppError } from "@/lib/errors";
+import { m } from "@/paraglide/messages";
 import type { TlProjectRow } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
-import { assertCan, assertCanArchive, projectAccess, type WorkspaceAccess } from "@/server/taskline/access";
+import {
+	assertCan,
+	assertCanArchive,
+	type ProjectAccess,
+	projectAccess,
+	taskAccess,
+	type WorkspaceAccess,
+} from "@/server/taskline/access";
 import { code } from "../utils/outcome";
 
 /**
@@ -27,6 +36,7 @@ describe("Taskline's access at its edges", () => {
 		expect(await canOf({ admin: "read" })).toEqual({
 			view: true,
 			comment: false,
+			contribute: false,
 			edit: false,
 			manage: false,
 			logTime: false,
@@ -37,6 +47,7 @@ describe("Taskline's access at its edges", () => {
 		expect(await canOf({ admin: "manage" })).toEqual({
 			view: true,
 			comment: true,
+			contribute: true,
 			edit: true,
 			manage: true,
 			logTime: true,
@@ -44,6 +55,7 @@ describe("Taskline's access at its edges", () => {
 		expect(await canOf({ sandboxOwner: true }, true)).toEqual({
 			view: true,
 			comment: false,
+			contribute: false,
 			edit: false,
 			manage: true,
 			logTime: false,
@@ -66,5 +78,44 @@ describe("Taskline's access at its edges", () => {
 		const access = await projectAccess(noDatabase, workspace({ admin: "read" }), project(false));
 		expect(() => assertCan(access, "comment")).toThrow("Taskline: cannot comment");
 		expect(() => assertCanArchive(access)).toThrow("Taskline: cannot manage");
+	});
+});
+
+describe("Taskline's contributor (0446)", () => {
+	const contributor = {
+		member: { id: "me" },
+		can: { view: true, comment: true, contribute: true, edit: false, manage: false, logTime: true },
+		project: { archivedAt: null },
+	} as unknown as ProjectAccess;
+	const task = (reporterId: string | null, assigneeId: string | null) => ({ reporterId, assigneeId });
+	const reasonOf = (access: ProjectAccess) => {
+		try {
+			assertCan(access, "edit");
+		} catch (error) {
+			if (isAppError(error)) return error.fieldErrors?.[FORM_ERROR_KEY]?.[0];
+			throw error;
+		}
+		return null;
+	};
+
+	it("edits a task they reported or are assigned, and no other", () => {
+		expect(taskAccess(contributor, task("me", null)).can.edit).toBe(true);
+		expect(taskAccess(contributor, task(null, "me")).can.edit).toBe(true);
+		expect(taskAccess(contributor, task("someone", "else")).can.edit).toBe(false);
+		expect(taskAccess(contributor, task(null, null)).can.manage).toBe(false);
+	});
+
+	it("is refused another's task with its own reason; a viewer keeps the read-only one", () => {
+		expect(reasonOf(taskAccess(contributor, task("someone", null)))).toBe(m.taskline_error_not_your_task());
+		expect(reasonOf(taskAccess(contributor, task("me", null)))).toBeNull();
+		const viewer = { ...contributor, can: { ...contributor.can, contribute: false } };
+		expect(reasonOf(taskAccess(viewer, task("me", null)))).toBe(m.taskline_error_read_only());
+	});
+
+	it("leaves a member's and a reader's rights as they are", () => {
+		const member = { ...contributor, can: { ...contributor.can, edit: true } };
+		expect(taskAccess(member, task(null, null))).toBe(member);
+		const noMember = { ...contributor, member: null };
+		expect(taskAccess(noMember, task(null, null)).can.edit).toBe(false);
 	});
 });

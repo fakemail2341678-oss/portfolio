@@ -7,7 +7,7 @@ import { projectLevel } from "@/server/taskline/access";
  * project over every combination of their grants, the part of `resolveProject` that needs no database.
  */
 
-const LEVELS = ["none", "read", "comment", "edit", "manage"] as const;
+const LEVELS = ["none", "read", "comment", "contribute", "edit", "manage"] as const;
 const rank = (level: (typeof LEVELS)[number]) => LEVELS.indexOf(level);
 
 describe("Taskline: a caller's level in a project", () => {
@@ -17,7 +17,7 @@ describe("Taskline: a caller's level in a project", () => {
 		member: fc.option(fc.record({ role: fc.constantFrom("member", "viewer") })),
 	});
 	const project = fc.record({ visibility: fc.constantFrom("team", "private") });
-	const role = fc.constantFrom("lead", "member", "viewer", null);
+	const role = fc.constantFrom("lead", "member", "contributor", "viewer", null);
 
 	it("no grant lowers it: a project role, a team place or an admin permission only adds", () => {
 		fc.assert(
@@ -35,6 +35,9 @@ describe("Taskline: a caller's level in a project", () => {
 				// A project role gives at least what the role names.
 				if (projectRole === "lead") expect(level).toBe(rank("manage"));
 				if (projectRole !== null) expect(level).toBeGreaterThanOrEqual(rank("comment"));
+				if (projectRole === "contributor" || projectRole === "member") {
+					expect(level).toBeGreaterThanOrEqual(rank(projectRole === "member" ? "edit" : "contribute"));
+				}
 			}),
 		);
 	});

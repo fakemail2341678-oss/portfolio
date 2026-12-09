@@ -13,8 +13,9 @@ import { assertCan, type ProjectAccess, resolveProject, type TasklineServices } 
 import { recordActivity } from "../activity";
 import { bumpRev } from "../rev";
 import { fieldError } from "../rules";
+import { taskDetail } from "../tasks/detail";
 import * as tasks from "../tasks/repository";
-import { resolveTask, taskDetail } from "../tasks/service";
+import { resolveTask } from "../tasks/service";
 import * as repo from "./repository";
 
 /**

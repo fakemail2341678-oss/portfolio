@@ -195,8 +195,9 @@ Kanban's old addresses (`/apps/kanban`, `/apps/kanban/<id>`) redirected here unt
 Every app function runs `requireTasklineUser` → `withTasklineServices` (signed in, guests included; `context.user` has `isGuest` and the RBAC `permissions`). Every service then calls **one resolver** before anything else:
 
 - `resolveWorkspace(db, user, ws)` → `{ workspace, settings, member, sandboxOwner, admin, canCreateProject }`
-- `resolveProject(db, user, ws, key)` → the above plus `{ project, projectRole, can: { view, comment, edit, manage, logTime } }`
-- `assertCan(access, "edit" | "comment" | "manage" | "logTime")`
+- `resolveProject(db, user, ws, key)` → the above plus `{ project, projectRole, can: { view, comment, contribute, edit, manage, logTime } }`
+- `taskAccess(access, task)` → the access on one task: a contributor's `edit` is on for the tasks they reported or are assigned (0446). `resolveTask` answers with it, and `TaskDetail.can` is it.
+- `assertCan(access, "comment" | "contribute" | "edit" | "manage" | "logTime")`
 - **Once per page render** (Task 124): both resolvers go through `readMemo`, so the nine or so server functions of one page render share one resolution (a project list went from 55 queries to 35). A write's request (a POST) resolves afresh every time, inside its transaction, and a refusal is never kept.
 - **A page's reads with the rows they need (0437):** a task read for a page comes with its label ids and its open blocker in the same query (`repo.listTasks`, `taskByNumber`, `subtaskRows`, read as `summaryOfRow`); `summaries` (two more queries) is for rows read some other way, such as a write's answer. The project's sprints are one read split in code (`projectSprints`), its open count comes from its task rows, the shell's workspaces are one query with the caller's membership (`workspacesOf`), and a task's time totals are window sums on its latest entries (`taskTotals`). A project page sends 21–33 queries, the task page 28.
 
@@ -205,13 +206,15 @@ Every app function runs `requireTasklineUser` → `withTasklineServices` (signed
 | Account not on the team, or a guest | not found | not found |
 | Team viewer | view, comment | not found unless a project member (then their project role) |
 | Team member | view, comment, edit; may join if the settings allow | not found unless a project member |
+| Project contributor (0446) | view, comment, create tasks, log time; edit only the tasks they reported or are assigned | same |
 | Project lead | everything, project settings included | same |
 | `taskline:read` / `taskline:manage` | read only / lead-equivalent | read only / lead-equivalent |
 | Deactivated member | not found (history kept) | not found |
 | Sandbox owner | lead on everything in their own sandbox | n/a |
 
 - **What the caller can't see is NOT_FOUND** (as the apps, 0187): someone else's data is simply not there. **What they can see but not do is FORBIDDEN**, with a reason the UI shows ("You can see this project but not change it", "This project is archived").
-- The highest of the caller's levels wins: their project role, their team role on a team-visible project, and their `taskline:` permission.
+- The highest of the caller's levels wins: their project role, their team role on a team-visible project, and their `taskline:` permission. The levels: read, comment, contribute, edit, manage.
+- **A contributor (0446)** is a project role, not a team role. They change their own tasks in the task panel (fields, checklist, files, dependencies, sprint, trash); the board, list and calendar stay still for them, save the board's quick add. A bulk change refuses unless every task is theirs. Another's task is refused with its own reason (`taskline_error_not_your_task`). Sprints, milestones, shared views, the import and the settings need `edit` or more.
 - **Archived projects** read only, for everyone, comments included: `assertCan` refuses every action with "This project is archived". A lead (or `taskline:manage`) still has `can.manage`, so the settings open, and `assertCanArchive` lets them restore it (0226).
 - **Creating projects:** a sandbox owner always; in the team, `taskline:manage`, or every team `member` when `projectCreation` is `members`.
 - **Ids from the browser are checked against the resolved project:** an assignee must be an active member of the workspace, a status and a parent task must be the project's, a label the project's or the workspace's. Anything else is NOT_FOUND.

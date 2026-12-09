@@ -91,7 +91,7 @@ export const tlProjectMember = pgTable(
 	(table) => [
 		primaryKey({ columns: [table.projectId, table.memberId] }),
 		index("tl_project_member_member_idx").on(table.memberId),
-		check("tl_project_member_role_valid", sql`${table.role} in ('lead', 'member', 'viewer')`),
+		check("tl_project_member_role_valid", sql`${table.role} in ('lead', 'member', 'contributor', 'viewer')`),
 	],
 );
 

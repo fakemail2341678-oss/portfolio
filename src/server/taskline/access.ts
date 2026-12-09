@@ -10,6 +10,7 @@ import { notFound } from "@/server/db/crud";
 import {
 	type TlMemberRow,
 	type TlProjectRow,
+	type TlTaskRow,
 	type TlWorkspaceRow,
 	tlMember,
 	tlProject,
@@ -60,14 +61,22 @@ export type ProjectAccess = WorkspaceAccess & {
 	can: ProjectCan;
 };
 
-/** How much a caller may do in a project, from least to most. */
-const LEVELS = ["none", "read", "comment", "edit", "manage"] as const;
+/**
+ * How much a caller may do in a project, from least to most. `contribute` (0446) creates
+ * tasks and edits only the ones the caller reported or is assigned (`taskAccess`).
+ */
+const LEVELS = ["none", "read", "comment", "contribute", "edit", "manage"] as const;
 type Level = (typeof LEVELS)[number];
 const rank = (level: Level) => LEVELS.indexOf(level);
 const highest = (levels: Level[]): Level =>
 	levels.reduce<Level>((best, level) => (rank(level) > rank(best) ? level : best), "none");
 
-const PROJECT_ROLE_LEVEL: Record<ProjectRole, Level> = { lead: "manage", member: "edit", viewer: "comment" };
+const PROJECT_ROLE_LEVEL: Record<ProjectRole, Level> = {
+	lead: "manage",
+	member: "edit",
+	contributor: "contribute",
+	viewer: "comment",
+};
 
 const adminLevel = (permissions: ReadonlyArray<string>): WorkspaceAccess["admin"] =>
 	permissions.includes("taskline:manage") ? "manage" : permissions.includes("taskline:read") ? "read" : null;
@@ -134,9 +143,11 @@ async function readWorkspace(db: Db, user: TasklineUser, ws: string): Promise<Wo
 const canAt = (level: Level, archived: boolean): ProjectCan => ({
 	view: rank(level) >= rank("read"),
 	comment: !archived && rank(level) >= rank("comment"),
+	contribute: !archived && rank(level) >= rank("contribute"),
 	edit: !archived && rank(level) >= rank("edit"),
 	manage: rank(level) >= rank("manage"),
-	logTime: !archived && rank(level) >= rank("edit"),
+	// Time is the person's own record, not a change to the task: a contributor logs on any task (0446).
+	logTime: !archived && rank(level) >= rank("contribute"),
 });
 
 /** The caller's level in a project of a workspace they resolved (the table in the guide). */
@@ -201,14 +212,29 @@ function accessAt(access: WorkspaceAccess, project: TlProjectRow, projectRole: P
 }
 
 /**
+ * The caller's rights on one task of a project (0446): a contributor may edit the tasks they
+ * reported or are assigned, as a member may every task. `resolveTask` answers with it, so every
+ * task service checks the task, not the project.
+ */
+export function taskAccess(access: ProjectAccess, task: Pick<TlTaskRow, "reporterId" | "assigneeId">): ProjectAccess {
+	if (access.can.edit || !access.can.contribute || !access.member) return access;
+	const me = access.member.id;
+	if (task.reporterId !== me && task.assigneeId !== me) return access;
+	return { ...access, can: { ...access.can, edit: true } };
+}
+
+/**
  * Refuses what the caller may see but not do: FORBIDDEN, with why (an archived
- * project, or a read-only role).
+ * project, a read-only role, or a contributor's task that isn't theirs).
  */
 export function assertCan(access: ProjectAccess, action: Exclude<keyof ProjectCan, "view">): void {
 	if (access.project.archivedAt) {
 		throw ruleError("FORBIDDEN", `Project archived: ${action}`, m.taskline_error_archived());
 	}
-	if (!access.can[action]) throw ruleError("FORBIDDEN", `Taskline: cannot ${action}`, m.taskline_error_read_only());
+	if (access.can[action]) return;
+	const reason =
+		action === "edit" && access.can.contribute ? m.taskline_error_not_your_task() : m.taskline_error_read_only();
+	throw ruleError("FORBIDDEN", `Taskline: cannot ${action}`, reason);
 }
 
 /** Archiving or restoring: the one change `manage` still allows on an archived project. */

@@ -39,7 +39,17 @@ import { createTestDb } from "../utils/test-db";
  */
 let env: Awaited<ReturnType<typeof createTestDb>>;
 
-const USERS = ["lead", "member", "viewer", "spare", "deactivated", "outsider", "reader", "manager"] as const;
+const USERS = [
+	"lead",
+	"member",
+	"viewer",
+	"contributor",
+	"spare",
+	"deactivated",
+	"outsider",
+	"reader",
+	"manager",
+] as const;
 
 beforeAll(async () => {
 	env = await createTestDb("admin-1", async (db) => {
@@ -64,18 +74,21 @@ const as = (id: Caller): TasklineServices => ({
 	},
 });
 
-/** The team (lead, member, viewer, spare and a deactivated member), its projects WEB (team) and SEC (private), and the guest's sandbox. */
+/**
+ * The team (lead, member, viewer, a viewer who contributes to both projects, spare and a deactivated
+ * member), its projects WEB (team) and SEC (private), and the guest's sandbox.
+ */
 async function setUp() {
 	await env.reset();
 	const team = await workspaceRepo.ensureTeamWorkspace(env.db);
 	const rows = await env.db.transaction((tx) =>
 		workspaceRepo.insertMembers(
 			tx,
-			(["lead", "member", "viewer", "spare", "deactivated"] as const).map((id) => ({
+			(["lead", "member", "viewer", "contributor", "spare", "deactivated"] as const).map((id) => ({
 				workspaceId: team.id,
 				userId: id,
 				displayName: id === "spare" ? "Spare" : id,
-				role: id === "viewer" ? ("viewer" as const) : ("member" as const),
+				role: id === "viewer" || id === "contributor" ? ("viewer" as const) : ("member" as const),
 			})),
 		),
 	);
@@ -87,7 +100,11 @@ async function setUp() {
 	await projects.createProject(as("lead"), { ws: "team", key: "WEB", name: "Website" });
 	await projects.createProject(as("lead"), { ws: "team", key: "SEC", name: "Security", visibility: "private" });
 	const deactivated = rows.find((row) => row.userId === "deactivated");
-	if (!deactivated) throw new Error("no deactivated member");
+	const contributor = rows.find((row) => row.userId === "contributor");
+	if (!deactivated || !contributor) throw new Error("no deactivated member or contributor");
+	for (const key of ["WEB", "SEC"]) {
+		await projects.setProjectMember(as("lead"), { ws: "team", key, memberId: contributor.id, role: "contributor" });
+	}
 	await projects.setProjectMember(as("lead"), { ws: "team", key: "SEC", memberId: deactivated.id, role: "member" });
 	await env.db.transaction((tx) => workspaceRepo.setMemberDeactivated(tx, deactivated.id, new Date()));
 	await env.db.update(schema.tlWorkspace).set({ settings: {} }).where(eq(schema.tlWorkspace.id, team.id));
@@ -97,7 +114,7 @@ async function setUp() {
 }
 
 type Context = { ws: string; key: string; owner: Caller };
-type Need = "read" | "comment" | "edit" | "manage";
+type Need = "read" | "comment" | "contribute" | "edit" | "manage";
 /** A rule any scope can hold (it names nothing of a project's). */
 const AUTOMATION = () => ({
 	name: unique("Rule").slice(0, 80),
@@ -219,7 +236,7 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 	// Editing tasks
 	{
 		name: "createTask",
-		need: "edit",
+		need: "contribute",
 		run: ({ ws, key }, caller) => tasks.createTask(caller, { ws, key, title: "New" }),
 	},
 	{
@@ -579,20 +596,20 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 	// Task 53: time is a member's (memberOnly), logged where they may edit.
 	{
 		name: "startTimer",
-		need: "edit",
+		need: "contribute",
 		memberOnly: true,
 		run: async (context, caller) => time.startTimer(caller, context.ws, (await ownerTask(context)).ref),
 	},
 	{
 		name: "logTime",
-		need: "edit",
+		need: "contribute",
 		memberOnly: true,
 		run: async (context, caller) =>
 			time.logTime(caller, { ws: context.ws, ref: (await ownerTask(context)).ref, onDay: TODAY(), minutes: 30 }),
 	},
 	{
 		name: "updateTimeEntry (own)",
-		need: "edit",
+		need: "contribute",
 		memberOnly: true,
 		run: async (context, caller) => {
 			const ref = (await ownerTask(context)).ref;
@@ -602,7 +619,7 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 	},
 	{
 		name: "deleteTimeEntry (own)",
-		need: "edit",
+		need: "contribute",
 		memberOnly: true,
 		run: async (context, caller) => {
 			const ref = (await ownerTask(context)).ref;
@@ -612,7 +629,7 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 	},
 	{
 		name: "setTimesheetCell",
-		need: "edit",
+		need: "contribute",
 		memberOnly: true,
 		run: async (context, caller) =>
 			time.setCell(caller, { ws: context.ws, ref: (await ownerTask(context)).ref, onDay: TODAY(), minutes: 60 }),
@@ -777,8 +794,9 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 
 const TODAY = () => todayInZone(APP_TIME_ZONE);
 
-type Level = "none" | "read" | "comment" | "edit" | "manage";
-const RANK: Record<Level, number> = { none: 0, read: 1, comment: 2, edit: 3, manage: 4 };
+type Level = "none" | "read" | "comment" | "contribute" | "edit" | "manage";
+/** `contribute` (0446): the matrix's tasks are the owner's, so a contributor's `edit` is refused. */
+const RANK: Record<Level, number> = { none: 0, read: 1, comment: 2, contribute: 3, edit: 4, manage: 5 };
 const expected = (level: Level, need: Need) =>
 	RANK[level] >= RANK[need] ? "ok" : level === "none" ? "NOT_FOUND" : "FORBIDDEN";
 
@@ -791,6 +809,7 @@ const MATRIX: ReadonlyArray<{ context: Context; title: string; levels: Partial<R
 			lead: "manage",
 			member: "edit",
 			viewer: "comment",
+			contributor: "contribute",
 			deactivated: "none",
 			outsider: "none",
 			guest: "none",
@@ -805,6 +824,7 @@ const MATRIX: ReadonlyArray<{ context: Context; title: string; levels: Partial<R
 			lead: "manage",
 			member: "none",
 			viewer: "none",
+			contributor: "contribute",
 			deactivated: "none",
 			outsider: "none",
 			guest: "none",
@@ -839,6 +859,65 @@ describe("the Taskline access matrix", () => {
 			}
 		});
 	}
+});
+
+describe("a contributor (0446)", () => {
+	beforeEach(setUp);
+	const ws = "team";
+	const key = "WEB";
+	const contributorId = async () => {
+		const people = await projects.listProjectMembers(as("lead"), ws, key);
+		const found = people.find((person) => person.name === "contributor");
+		if (!found) throw new Error("no contributor");
+		return found.memberId;
+	};
+
+	it("changes the tasks they reported, from the panel to the trash and back", async () => {
+		const own = await tasks.createTask(as("contributor"), { ws, key, title: "Mine" });
+		expect(own.can.edit).toBe(true);
+		expect((await tasks.patchTask(as("contributor"), { ws, ref: own.ref, priority: 3 })).priority).toBe(3);
+		await tasks.trashTask(as("contributor"), ws, own.ref);
+		expect((await tasks.restoreTask(as("contributor"), ws, own.ref)).deletedAt).toBeNull();
+	});
+
+	it("changes a task assigned to them, and not one that isn't", async () => {
+		const assigned = await tasks.createTask(as("lead"), {
+			ws,
+			key,
+			title: "Theirs",
+			assigneeId: await contributorId(),
+		});
+		const other = await tasks.createTask(as("lead"), { ws, key, title: "Not theirs" });
+		expect((await tasks.getTask(as("contributor"), ws, assigned.ref)).can.edit).toBe(true);
+		expect((await tasks.getTask(as("contributor"), ws, other.ref)).can.edit).toBe(false);
+		expect(await code(tasks.patchTask(as("contributor"), { ws, ref: assigned.ref, priority: 1 }))).toBe("ok");
+		expect(await code(tasks.patchTask(as("contributor"), { ws, ref: other.ref, priority: 1 }))).toBe("FORBIDDEN");
+		expect(await code(tasks.trashTask(as("contributor"), ws, other.ref))).toBe("FORBIDDEN");
+	});
+
+	it("loses a task handed to someone else", async () => {
+		const own = await tasks.createTask(as("contributor"), { ws, key, title: "Handed on" });
+		const member = (await projects.listProjectMembers(as("lead"), ws, key)).find((person) => person.name === "lead");
+		await tasks.patchTask(as("lead"), { ws, ref: own.ref, assigneeId: member?.memberId ?? null });
+		expect(await code(tasks.patchTask(as("contributor"), { ws, ref: own.ref, priority: 2 }))).toBe("ok");
+		await env.db.update(schema.tlTask).set({ reporterId: null }).where(eq(schema.tlTask.id, own.id));
+		expect(await code(tasks.patchTask(as("contributor"), { ws, ref: own.ref, priority: 1 }))).toBe("FORBIDDEN");
+	});
+
+	it("changes many tasks at once only when every one is theirs", async () => {
+		const own = await tasks.createTask(as("contributor"), { ws, key, title: "Mine" });
+		const other = await tasks.createTask(as("lead"), { ws, key, title: "Not theirs" });
+		const bulk = (ids: string[]) => tasks.bulkUpdate(as("contributor"), { ws, key, ids, priority: 2 });
+		expect(await code(bulk([own.id]))).toBe("ok");
+		expect(await code(bulk([own.id, other.id]))).toBe("FORBIDDEN");
+		expect((await tasks.getTask(as("lead"), ws, other.ref)).priority).not.toBe(2);
+	});
+
+	it("reads the project as a contributor: `contribute` on, `edit` off", async () => {
+		const project = await projects.getProject(as("contributor"), ws, key);
+		expect(project.role).toBe("contributor");
+		expect(project.can).toMatchObject({ comment: true, contribute: true, edit: false, manage: false, logTime: true });
+	});
 });
 
 describe("the workspace", () => {

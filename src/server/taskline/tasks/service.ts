@@ -30,17 +30,14 @@ import { generateKeysBetween } from "@/lib/fractional-index";
 import { addDays, todayInZone } from "@/lib/i18n/date-only";
 import type { Paged } from "@/lib/list/paging";
 import { m } from "@/paraglide/messages";
-import { aiConfigured } from "@/server/ai/client";
-import type { ImageStore } from "@/server/attachments/cloudinary";
 import { notFound, saveVersioned } from "@/server/db/crud";
 import { lockQuota } from "@/server/db/quota";
 import { type TlTaskRow, tlTask } from "@/server/db/schema";
 import { inTransaction } from "@/server/db/transaction";
 import type { Db, Tx } from "@/server/db/types";
 import { deliverAfter } from "@/server/notify/deliver-after";
-import { sanitizeRichText } from "@/server/rich-text/sanitize";
-import { assertCan, type ProjectAccess, resolveProject, type TasklineServices } from "../access";
-import { type ActivityEntry, fieldChanges, hideUnseenTasks, recordActivity, taskActivity } from "../activity";
+import { assertCan, type ProjectAccess, resolveProject, type TasklineServices, taskAccess } from "../access";
+import { type ActivityEntry, fieldChanges, hideUnseenTasks, recordActivity } from "../activity";
 import { runAutomations } from "../automations/engine";
 import { afterStatusChanges } from "../automations/hooks";
 import * as collab from "../collab/repository";
@@ -52,11 +49,11 @@ import * as projects from "../projects/repository";
 import { bumpRev, nextTaskNumber } from "../rev";
 import { fieldError, quotaError, quotaScope, quotasOf, richText } from "../rules";
 import * as sprints from "../sprints/repository";
-import { taskTime } from "../time/rules";
 import * as timeline from "../timeline/repository";
-import { assertCompletable, taskDependencies } from "../timeline/rules";
+import { assertCompletable } from "../timeline/rules";
 import * as workflow from "../workflow/repository";
 import * as members from "../workspace/repository";
+import { summaryOf, taskDetail } from "./detail";
 import * as repo from "./repository";
 
 /**
@@ -68,14 +65,14 @@ import * as repo from "./repository";
 
 type Resolved = { access: ProjectAccess; task: TlTaskRow };
 
-/** The task `ref` ("WEB-12") of workspace `ws`, with the caller's access; NOT_FOUND unless they may see it. */
+/** The task `ref` ("WEB-12") of workspace `ws`, with the caller's access to it (0446); NOT_FOUND unless seen. */
 export async function resolveTask(db: Db, user: TasklineServices["user"], ws: string, ref: string): Promise<Resolved> {
 	const parsed = parseTaskRef(ref);
 	if (!parsed) throw notFound("Task");
 	const access = await resolveProject(db, user, ws, parsed.key);
 	const task = await repo.getByNumber(db, access.project.id, parsed.number);
 	if (!task) throw notFound("Task");
-	return { access, task };
+	return { access: taskAccess(access, task), task };
 }
 
 /** For changes: the caller may edit, and the task isn't in the trash. */
@@ -84,74 +81,6 @@ async function resolveEditable(tx: Tx, user: TasklineServices["user"], ws: strin
 	assertCan(resolved.access, "edit");
 	if (resolved.task.deletedAt) throw ruleError("CONFLICT", "Taskline: task in trash", m.taskline_error_in_trash());
 	return resolved;
-}
-
-const summaryOf = async (db: Db, access: ProjectAccess, row: TlTaskRow): Promise<TaskSummary> =>
-	(await repo.summaries(db, [row], access.project.key))[0] as TaskSummary;
-
-/** A task as its page shows it: the fields, subtasks, history, and (Task 50) the conversation, files and watchers. */
-export async function taskDetail(
-	db: Db,
-	access: ProjectAccess,
-	row: TlTaskRow,
-	{
-		imageStore: store,
-		user,
-		summary: read,
-	}: {
-		imageStore: ImageStore | null | undefined;
-		user: TasklineServices["user"];
-		/** The task's summary when its row was read with it (`repo.taskByNumber`): not read again. */
-		summary?: TaskSummary;
-	},
-): Promise<TaskDetail> {
-	const [summary, subtasks, activity, comments, watcherIds, files, time, dependencies] = await Promise.all([
-		read ?? summaryOf(db, access, row),
-		repo.subtaskRows(db, row.id).then((rows) => rows.map((each) => repo.summaryOfRow(each, access.project.key))),
-		taskActivity(db, row.id).then((entries) => hideUnseenTasks(db, access, entries)),
-		collab.listComments(db, row.id),
-		collab.watcherIds(db, row.id),
-		collab.filesOf(db, store, collab.TASK_FILES, [row.id]),
-		taskTime(db, access, user, row.id),
-		taskDependencies(db, access, row.id),
-	]);
-	const commentFiles = await collab.filesOf(
-		db,
-		store,
-		collab.COMMENT_FILES,
-		comments.map((comment) => comment.id),
-	);
-	const me = access.member?.id ?? null;
-	const open = row.deletedAt === null;
-	return {
-		...summary,
-		description: sanitizeRichText(row.descriptionHtml),
-		checklistItems: row.checklist,
-		reporterId: row.reporterId,
-		subtasks,
-		deletedAt: row.deletedAt?.toISOString() ?? null,
-		version: row.version,
-		activity,
-		can: access.can,
-		comments: comments.map((comment) => ({
-			id: comment.id,
-			authorId: comment.authorId,
-			automation: comment.automation,
-			html: sanitizeRichText(comment.bodyHtml),
-			mentions: comment.mentions,
-			attachments: commentFiles.get(comment.id) ?? [],
-			createdAt: comment.createdAt.toISOString(),
-			editedAt: comment.editedAt?.toISOString() ?? null,
-			canEdit: open && access.can.comment && me !== null && comment.authorId === me,
-			canDelete: access.can.comment && ((me !== null && comment.authorId === me) || access.can.manage),
-		})),
-		attachments: files.get(row.id) ?? [],
-		watching: me !== null && watcherIds.includes(me),
-		watcherIds,
-		time,
-		dependencies,
-		assist: aiConfigured(),
-	};
 }
 
 /** The status-change notices of tasks that moved: their watchers hear the new status's name. */
@@ -316,9 +245,10 @@ export async function bulkUpdate(services: TasklineServices, input: BulkTasksInp
 	const { db, user } = services;
 	const { result, notify } = await inTransaction(db, async (tx) => {
 		const access = await resolveProject(tx, user, input.ws, input.key);
-		assertCan(access, "edit");
+		assertCan(access, "contribute");
 		const rows = await repo.getByIds(tx, access.project.id, input.ids);
 		if (rows.length !== new Set(input.ids).size || rows.some((row) => row.deletedAt)) throw notFound("Task");
+		for (const row of rows) assertCan(taskAccess(access, row), "edit"); // a contributor's own only (0446)
 		const ids = rows.map((row) => row.id);
 		const entries: ActivityEntry[] = [];
 		const events: NotifyEvent[] = [];
@@ -477,7 +407,7 @@ export async function createTask(
 	const { db, user, imageStore } = services;
 	const { access, task, notify } = await inTransaction(db, async (tx) => {
 		const access = await resolveProject(tx, user, ws, key);
-		assertCan(access, "edit");
+		assertCan(access, "contribute");
 		const repeat = id ? await repeatOf(tx, access, id) : null;
 		if (repeat) return { access, task: repeat, notify: [] };
 		await lockQuota(tx, quotaScope(access.workspace.id));
