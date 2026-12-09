@@ -57,6 +57,7 @@ export const NO_EXAMPLE: Readonly<Record<string, string>> = {
 	"src/lib/section-brand": "a branded section's look: the portfolio and the products",
 	"src/lib/sortable-groups": "the order a drag between lists keeps (decision 0394): Taskline's board and backlog", // @taskline
 	"src/lib/session-scope": "routes that skip the session: the root route and /api",
+	"src/lib/stylesheet": "a section's own stylesheet (decision 0433): the portfolio's and each product's layout",
 	"src/lib/zod": "the jitless Zod that `zod` resolves to (decision 0086): every schema",
 };
 

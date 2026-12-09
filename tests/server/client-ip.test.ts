@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { devRoutesInProduction } from "@/lib/env/client-schema";
 import {
 	CLIENT_IP_HEADER,
@@ -15,6 +15,11 @@ import { insecureAuthUrl, serverEnv } from "@/server/env";
 
 /** The client's IP for rate limits, self-hosted behind a proxy (decision 0344). */
 const env = serverEnv as { TRUSTED_IP_HEADER?: string };
+
+// A local .env may name a proxy header: each test starts with none, as on CI.
+beforeEach(() => {
+	env.TRUSTED_IP_HEADER = undefined;
+});
 
 afterEach(() => {
 	env.TRUSTED_IP_HEADER = undefined;

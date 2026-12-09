@@ -96,7 +96,12 @@ describe("ThemeToggle + ThemeSync", () => {
 		);
 		const trigger = await screen.findByRole("button", { name: "Theme: System" });
 		await user.click(trigger);
-		expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["Light", "Dark", "System"]);
+		// The menu's content loads on first open (Task 19).
+		expect((await screen.findAllByRole("menuitemradio")).map((item) => item.textContent)).toEqual([
+			"Light",
+			"Dark",
+			"System",
+		]);
 		expect(screen.getByRole("menuitemradio", { name: "System" })).toHaveAttribute("aria-checked", "true");
 		await user.click(screen.getByRole("menuitemradio", { name: "Dark" }));
 		expect(preferences.state.theme).toBe("dark");
