@@ -11,7 +11,8 @@ import { dueNotices, expireInvitations, purgeTrash, runTasklineCron } from "@/se
 import { deliverInstant, sendDigests } from "@/server/taskline/notify/deliver";
 import * as inbox from "@/server/taskline/notify/inbox";
 import * as projects from "@/server/taskline/projects/service";
-import { claimSandbox, seedSandbox } from "@/server/taskline/sandbox";
+import { claimSandbox } from "@/server/taskline/sandbox/claim";
+import { seedSandbox } from "@/server/taskline/sandbox/seed";
 import * as tasks from "@/server/taskline/tasks/service";
 import * as workspaceRepo from "@/server/taskline/workspace/repository";
 import { code } from "../utils/outcome";

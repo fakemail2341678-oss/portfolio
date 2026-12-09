@@ -17,7 +17,7 @@ import * as home from "@/server/taskline/home/service";
 import * as projects from "@/server/taskline/projects/service";
 import * as updates from "@/server/taskline/projects/updates";
 import * as reports from "@/server/taskline/reports/service";
-import { seedSandbox } from "@/server/taskline/sandbox";
+import { seedSandbox } from "@/server/taskline/sandbox/seed";
 import * as sprints from "@/server/taskline/sprints/service";
 import * as imports from "@/server/taskline/tasks/import";
 import * as tasks from "@/server/taskline/tasks/service";

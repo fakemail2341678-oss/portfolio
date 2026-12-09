@@ -4,7 +4,7 @@ import { todayInZone } from "@/lib/i18n/date-only";
 import { getLocale } from "@/paraglide/runtime";
 import { inTransaction } from "@/server/db/transaction";
 import { resolveWorkspace, type TasklineServices } from "../access";
-import { seedSandbox } from "../sandbox";
+import { seedSandbox } from "../sandbox/seed";
 import * as repo from "./repository";
 
 /**
