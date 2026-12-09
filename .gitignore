@@ -16,6 +16,9 @@ coverage
 # mutation testing (pnpm test:mutation): the sandbox and the reports
 .stryker-tmp
 reports/mutation
+# research and audit write-ups: kept local, never committed
+/research_notes/
+/reports/
 # pnpm dev:local database (scripts/dev-local.ts)
 .data
 test-results

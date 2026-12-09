@@ -12,7 +12,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 - **Old history:** `refs/pull/1-11/head` points into the history from before 2026-12-07, which has 133 files not on `main`. Scan it with gitleaks over a mirror that includes `refs/pull/*`. If the scan is clean, accept the history as it is: no Support ticket and no new repository.
 - **G30 after the revert, option (b):** CodeQL uploads to the Security tab again, and the job still fails on any finding. A false positive is excluded with `query-filters` in a CodeQL config file, not by dismissing the alert in the UI.
 - **The ghcr image stays private.** The VPS pulls it with a `read:packages` token.
-- **The contact email stays as it is** in `scripts/lib/portfolio-data/profile.ts`. Future commits use the owner's GitHub noreply address.
+- **The contact email stays as it is** in `scripts/lib/portfolio-data/profile.ts`. Commits keep the current author email (changed at Task 1: no noreply address).
 - **The research files are git-ignored:** `research_notes/` and `reports/`.
 
 **CI and operations**
@@ -47,7 +47,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `.gitignore`: add `/research_notes/` and `/reports/` (`reports/mutation` is already ignored). **Owner:** give the GitHub noreply address, then set `git config user.email` for this repo | low | none | todo |
+| 1 | `.gitignore`: add `/research_notes/` and `/reports/` (`reports/mutation` is already ignored). **Owner:** give the GitHub noreply address, then set `git config user.email` for this repo | low | none | done |
 | 2 | `docker.yml` runs on `workflow_run` of CI with `conclusion == 'success'` on `main`, keeping manual dispatch; `deployment.md`; a decision | medium | context7 | todo |
 | 3 | `nightly.yml` and `mutation.yml` upload only `if: failure()`, kept 5 days; check that a failed scheduled run notifies the owner, and add a notice step if it doesn't; a decision | low | none | todo |
 | 4 | CI builds e2e once: a `build-e2e` job saves the `.output` cache, and the 5 e2e shards and the gate-matrix jobs restore it with `needs:` (`actions/cache/restore`); `e2e/harness/build-hash.ts` stays as the safety net; a decision | high | context7 | todo |
@@ -170,6 +170,10 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 | 62 | Links and visuals: the lichess.org links (`game/lib/lichess-links.ts`, `PlayerStrip`, the players page, the puzzle board, the TV channel, studies and "Save to study", the frame, settings) get neutral labels or go, as Task 60 decides; check for any Lichess logo, icon or colour; update the stories | medium | none | todo |
 | 63 | The admin copy: `chaal_admin_*`, the lab, the dashboard's attention item, the admin keywords, and the audit action and target labels | medium | none | todo |
 | 64 | The About page and SEO: `chaal_description`, `chaal_home_title` and `chaal_home_intro`, metas, OG text and JSON-LD rewritten; the About page keeps only the approved disclosure. A unit test fails when a new message mentions Lichess outside the keep-list. chaal.md gets a "Chaal speaks as Chaal" rule; a decision | medium | none | todo |
+
+## Done
+
+**Task 1 (2026-12-09).** `.gitignore` ignores `/research_notes/` and `/reports/`, and the 9 research files committed in `eebce3c` were removed from the index (they stay on disk). The owner chose to keep them in history rather than rewrite `main`, so Task 14's list of what becomes public includes them. The owner also chose to keep the current commit email instead of a GitHub noreply address; `git config user.email` is unchanged.
 
 ## Task 8: the CodeQL findings
 
