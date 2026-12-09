@@ -7,13 +7,21 @@
 #   VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, VITE_MONETAG_TAG_URL, VITE_MONETAG_ZONE.
 # - Secrets: COOLIFY_WEBHOOK (the resource's Deploy Webhook URL) and COOLIFY_TOKEN (an API token
 #   from Coolify's Keys & Tokens with the deploy permission). Without them the image is still pushed.
+#
+# A push to main deploys only after CI passes on that commit (decision 0418): the workflow runs on
+# CI's `workflow_run` and goes on only for a successful push run of this repository's main. A
+# workflow_run event carries the default branch's tip in GITHUB_SHA, not the commit CI tested, so
+# the checkout and the tags use the run's head_sha. Manual dispatch still builds the chosen ref.
 name: Docker
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
+# One deploy at a time: a newer green commit cancels an older build still running.
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: true
@@ -22,14 +30,25 @@ permissions:
   contents: read
   packages: write
 
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
 jobs:
   image:
     name: Build, push, deploy
     runs-on: ubuntu-latest
-    if: ${{ vars.VITE_SITE_URL != '' }}
+    # `branches` matches the head branch's name only, which a fork's pull request can share, so
+    # the event and the repository are checked too.
+    if: >-
+      ${{ vars.VITE_SITE_URL != '' && (github.event_name == 'workflow_dispatch' || (
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: ${{ env.SHA }}
           persist-credentials: false
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -72,7 +91,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.name.outputs.image }}:latest
-            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:${{ env.SHA }}
           build-args: |
             VITE_APP_TITLE=${{ vars.VITE_APP_TITLE }}
             VITE_SITE_URL=${{ vars.VITE_SITE_URL }}

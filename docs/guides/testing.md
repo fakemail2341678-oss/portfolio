@@ -41,7 +41,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | `security.yml` | The same, and Mondays | G27, G28 (pull requests), G29, G30, G37 and G38 |
 | `nightly.yml` | Every night (19:37 UTC) and on demand | "nightly": one job each for G25, G34, G35 (a 30-minute soak: `K6_SOAK`), G36; G40 in eight shards |
 | `mutation.yml` | Sundays and on demand | G24 |
-| `docker.yml` | Pushes to `main`, once the repository is set up to deploy | G42 again, on the image it pushes |
+| `docker.yml` | A push to `main` once CI has passed on it (decision 0418), once the repository is set up to deploy | G42 again, on the image it pushes |
 | `marquee-probe.yml` | Daily | G31's live probe <!-- @marquee --> |
 
 The jobs of new gates run `pnpm gates --full --only=<id>`, the command used locally, so the runner starts the harness, fetches the pinned tools and judges the gate the same way in both places. The older jobs (G1–G22, G26–G30) run the suites' own commands; the e2e job and G40's shards call Playwright directly to pass `--shard`. G23 stays on Windows.

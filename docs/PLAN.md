@@ -48,7 +48,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
 | 1 | `.gitignore`: add `/research_notes/` and `/reports/` (`reports/mutation` is already ignored). **Owner:** give the GitHub noreply address, then set `git config user.email` for this repo | low | none | done |
-| 2 | `docker.yml` runs on `workflow_run` of CI with `conclusion == 'success'` on `main`, keeping manual dispatch; `deployment.md`; a decision | medium | context7 | todo |
+| 2 | `docker.yml` runs on `workflow_run` of CI with `conclusion == 'success'` on `main`, keeping manual dispatch; `deployment.md`; a decision | medium | context7 | done |
 | 3 | `nightly.yml` and `mutation.yml` upload only `if: failure()`, kept 5 days; check that a failed scheduled run notifies the owner, and add a notice step if it doesn't; a decision | low | none | todo |
 | 4 | CI builds e2e once: a `build-e2e` job saves the `.output` cache, and the 5 e2e shards and the gate-matrix jobs restore it with `needs:` (`actions/cache/restore`); `e2e/harness/build-hash.ts` stays as the safety net; a decision | high | context7 | todo |
 | 5 | Image supply chain: a Trivy scan (pinned by SHA) on `portfolio-smoke:ci` before the push; `sbom: true` and `provenance: mode=max` on the push build; base images pinned by digest in the `Dockerfile`; the Docker ecosystem in `dependabot.yml`; a decision | medium | context7 | todo |
@@ -67,7 +67,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 | --- | --- | --- | --- | --- |
 | 14 | Checks before the flip: gitleaks over a mirror with `refs/pull/*` (install gitleaks through `pnpm tools:install` or by hand); a list of the artifacts and log lines that would become public (`marquee-probe.yml:47` prints `MARQUEE_PROBE_URL`); the made-up `e2e-` secrets in `e2e/harness/server.ts:121,137,141` added to the `.gitleaks.toml` allowlist. Report to the owner | medium | none | todo |
 | 15 | **Owner:** delete the unwanted artifacts, make the repository public, turn on private vulnerability reporting and Dependabot alerts and security updates, confirm the dependency graph is on, and keep Actions fork-PR approval and read permissions. Leave CodeQL default setup off | low | none | todo |
-| 16 | The revert (C1–C13 of the report): in `security.yml`, `security-events: write`, `actions: read` kept with a neutral comment, no `upload: never`, the "Fail on findings" step kept (option b), and the SARIF artifact step removed; a CodeQL config with `query-filters`; `lighthouse.ts` without `CI_MOBILE_MARGIN`; the G30 text in `registry.ts`; `testing.md` lines 16 and 80; `security.md` with the new settings; decision 0418; `pnpm docs:index` | medium | context7 | todo |
+| 16 | The revert (C1–C13 of the report): in `security.yml`, `security-events: write`, `actions: read` kept with a neutral comment, no `upload: never`, the "Fail on findings" step kept (option b), and the SARIF artifact step removed; a CodeQL config with `query-filters`; `lighthouse.ts` without `CI_MOBILE_MARGIN`; the G30 text in `registry.ts`; `testing.md` lines 16 and 80; `security.md` with the new settings; a decision (the next free number); `pnpm docs:index` | medium | context7 | todo |
 | 17 | **Owner:** a ruleset on `main` (no force push or deletion, CI and Security required, the owner as a bypass actor). Claude watches the first CI, Security and Nightly runs: G32 at full floors, the CodeQL upload, dependency review, the nightly uploads. If G32 fails, the fix is Part C, not the margin | low | none | todo |
 
 ### Part C: performance and dependencies
@@ -175,6 +175,8 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 
 **Task 1 (2026-12-09).** `.gitignore` ignores `/research_notes/` and `/reports/`, and the 9 research files committed in `eebce3c` were removed from the index (they stay on disk). The owner chose to keep them in history rather than rewrite `main`, so Task 14's list of what becomes public includes them. The owner also chose to keep the current commit email instead of a GitHub noreply address; `git config user.email` is unchanged.
 
+**Task 2 (2026-12-09).** `docker.yml` runs on CI's `workflow_run` (`completed`, `main`) and builds only when the run succeeded, was a `push`, and came from this repository's `main`; it checks out and tags `workflow_run.head_sha`, since a `workflow_run` event's `GITHUB_SHA` is the default branch's tip. Manual dispatch is kept. Decision 0418 (taken here, so Task 16's decision takes the next free number); deployment.md and testing.md updated. Checked against the GitHub Actions docs (context7) and by parsing the YAML; the first real run happens on the next push to `main`.
+
 ## Task 8: the CodeQL findings
 
 From the last Security run:
@@ -189,6 +191,6 @@ A real problem is fixed in the code. A false positive goes in the `query-filters
 ## Task 16: the revert, in order
 
 1. Tasks 14 and 15 are done, and the repository is public. If the revert lands first, the CodeQL upload fails again ("Code scanning is not enabled for this repository") and the full phone floors fail on 2-vCPU runners.
-2. Make the file changes listed in the table, and add decision 0418 after 0417. Decisions 0416 and 0417 are left as they are.
+2. Make the file changes listed in the table, and add a decision at the bottom of the newest decisions file. Decisions 0416 and 0417 are left as they are.
 3. Run `pnpm docs:index`, commit and push.
 4. Confirm that Code scanning shows the uploaded analysis (Task 17).

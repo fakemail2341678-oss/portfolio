@@ -80,11 +80,11 @@ The production setup since 0344: the `Dockerfile` at the root, run by Coolify on
 
 **Option A, build on GitHub, run on the VPS (recommended; any VPS with 2 GB or more).**
 
-1. In the GitHub repository: Settings → Variables: `VITE_APP_TITLE`, `VITE_SITE_URL` (your domain) and any optional `VITE_` keys. `.github/workflows/docker.yml` builds the image on every push to `main` and pushes `ghcr.io/<owner>/<repo>:latest`.
+1. In the GitHub repository: Settings → Variables: `VITE_APP_TITLE`, `VITE_SITE_URL` (your domain) and any optional `VITE_` keys. `.github/workflows/docker.yml` builds the image once CI has passed on a push to `main` (decision 0418) and pushes `ghcr.io/<owner>/<repo>:latest` and `:<commit sha>`. A push that fails CI is not built or deployed; Actions → Docker → Run workflow builds a branch by hand.
 2. On the VPS, let Docker read the private image: `docker login ghcr.io -u <github user>` with a classic token that has `read:packages` (or make the package public in GitHub).
 3. In Coolify: New Resource → Docker Image → `ghcr.io/<owner>/<repo>:latest`. Port `3000`, your domain (Coolify's Traefik gets the certificate).
 4. Environment variables (runtime): everything from "First deploy" step 2 except the `VITE_` ones, with `BETTER_AUTH_URL` your domain, plus `TRUSTED_IP_HEADER=x-real-ip` (`cf-connecting-ip` if Cloudflare proxies the domain) and `CRON_SECRET`.
-5. Coolify → the resource → Webhooks: copy the Deploy Webhook; Keys & Tokens: create an API token with deploy access. Put them in the GitHub repository's secrets as `COOLIFY_WEBHOOK` and `COOLIFY_TOKEN`. From then on, each push to `main` builds and deploys.
+5. Coolify → the resource → Webhooks: copy the Deploy Webhook; Keys & Tokens: create an API token with deploy access. Put them in the GitHub repository's secrets as `COOLIFY_WEBHOOK` and `COOLIFY_TOKEN`. From then on, each push to `main` that passes CI builds and deploys.
 
 **Option B, build on the VPS (8 GB of memory or more).** In Coolify: New Resource → your Git repository → Build Pack **Dockerfile**. Add the `VITE_` variables with "Build Variable" ticked, the rest as in step 4. On a VPS with less memory, add the build variable `BUILD_HEAP_MB=4096` (the build may then run out of memory; use option A).
 
