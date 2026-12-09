@@ -131,6 +131,7 @@ It's a cookie by default, so read it in an effect (the server-rendered page can'
 - **Dependency review** on a pull request: a new dependency with a moderate advisory fails it.
 - **Gitleaks** over the whole history (a secret deleted later is still public), pinned by version and checksum. A finding means rotating the secret first; rewriting history comes second. `.gitleaks.toml` keeps the default rules and skips only the paths that hold made-up values on purpose (tests, the e2e harness's config, stories, `drizzle/shipped.json`'s hashes; 0356): a real secret never goes there.
 - **CodeQL** (`security-extended`) on the TypeScript and the workflows; findings in the repository's Security tab.
+- **Install policy** (`pnpm-workspace.yaml`, 0423): `minimumReleaseAge: 1440` keeps pnpm from resolving a version less than a day old, and `trustPolicy: no-downgrade` fails an install when a version has weaker publishing evidence (trusted publisher, provenance) than an earlier release of the same package. A false positive goes in `trustPolicyExclude` as an exact version with its reason, after checking who published it (`npm view <pkg>@<version> _npmUser dist.attestations`). Both act when pnpm resolves (adding or updating a dependency), not on a frozen install of the committed lockfile.
 - **Actions** are pinned to a commit, with the tag in a comment (Dependabot keeps both), and checkouts keep no token (`persist-credentials: false`).
 
 ## Pitfalls already solved

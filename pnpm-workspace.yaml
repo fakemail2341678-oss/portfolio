@@ -1,6 +1,15 @@
 allowBuilds:
   esbuild: true
   lightningcss: true
+# Supply chain (decision 0423): a version must be a day old before pnpm resolves it, and a
+# package whose publishing evidence got weaker than in its earlier releases fails the install.
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+# Exact versions only, each with its reason; drop a line once nothing resolves to that version.
+trustPolicyExclude:
+  # The 1.x line is still published by hand by its maintainer, as 1.9.19 was; only 2.x moved to
+  # trusted publishing, so a 1.x release after a 2.x one reads as a downgrade (TanStack Query devtools).
+  - solid-js@1.9.20
 # Fixed versions of packages that a dependency still asks for an older, vulnerable one of
 # (pnpm audit, decision 0355). Drop a line once nothing asks for the old version.
 overrides:
