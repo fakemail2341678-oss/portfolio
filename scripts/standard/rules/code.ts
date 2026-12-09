@@ -1,6 +1,6 @@
 /**
  * The standard's "one way for each thing" rules: writes, reads, thin routes, key handlers, timers,
- * refusals, import boundaries and documented exports (docs/guides/conventions.md, "The standard").
+ * refusals, import boundaries (shared code, products) and documented exports (docs/guides/conventions.md, "The standard").
  *
  * Each deviation names its file and line; any one fails (decision 0363).
  */
@@ -22,7 +22,7 @@ import {
 	type Tree,
 	visit,
 } from "../tree.ts";
-import { FORBIDDEN_IMPORTS, REASON_WORDS, WIDTH_REASONS, WRITE_CLASSES } from "../vocabulary.ts";
+import { FORBIDDEN_IMPORTS, PRODUCTS, REASON_WORDS, WIDTH_REASONS, WRITE_CLASSES } from "../vocabulary.ts";
 
 /** Every call in the files, with its file's syntax tree. */
 function calls(
@@ -362,16 +362,22 @@ const serverRoute: Rule = {
 	},
 };
 
-/** The folder under src/ a specifier points into, for `@/x/…` and for relative paths. */
-function targetRoot(file: string, specifier: string): string | undefined {
-	if (specifier.startsWith("@/")) return specifier.split("/")[1];
+/** The path under the root a specifier points to, for `@/x/…` and for relative paths. */
+function targetPath(file: string, specifier: string): string | undefined {
+	if (specifier.startsWith("@/")) return `src/${specifier.slice(2)}`;
 	if (!specifier.startsWith(".")) return undefined;
 	const parts = dirOf(file).split("/");
 	for (const part of specifier.split("/")) {
 		if (part === "..") parts.pop();
 		else if (part !== ".") parts.push(part);
 	}
-	return parts[0] === "src" ? parts[1] : undefined;
+	return parts.join("/");
+}
+
+/** The folder under src/ a specifier points into, for `@/x/…` and for relative paths. */
+function targetRoot(file: string, specifier: string): string | undefined {
+	const [root, folder] = targetPath(file, specifier)?.split("/") ?? [];
+	return root === "src" ? folder : undefined;
 }
 
 const importBoundary: Rule = {
@@ -388,6 +394,40 @@ const importBoundary: Rule = {
 					line: item.line,
 					message: `${item.from}: src/${file.split("/")[1]} may not import src/${targetRoot(file, item.from)}`,
 				}));
+		}),
+};
+
+/** The layers a file of src/features, src/server, src/functions or src/routes belongs to, by its folder or file name. */
+const PRODUCT_FOLDERS = ["features", "server", "functions", "routes"];
+function ownerOf(path: string): string | undefined {
+	const [root, folder, name = ""] = path.split("/");
+	if (root !== "src" || !PRODUCT_FOLDERS.includes(folder ?? "")) return undefined;
+	return name.replace(/^_/, "").split(/[-.]/)[0];
+}
+
+const PRODUCT_NAMES: ReadonlyArray<string> = PRODUCTS;
+// The apps and the portfolio show the products (a gallery, case studies): a product imports neither.
+const OTHER_LAYERS = [...PRODUCTS, "apps", "portfolio"];
+
+const productBoundary: Rule = {
+	id: "product-boundary",
+	rule: `A product (${PRODUCTS.join(", ")}) imports no other product, nor the apps or the portfolio: its features, server, functions and routes reach only its own code and the shared layers.`,
+	check: (tree) =>
+		sourceFiles(tree, { stories: true }).flatMap((file) => {
+			const owner = ownerOf(file);
+			if (!owner || !PRODUCT_NAMES.includes(owner)) return [];
+			return importsOf(tree, file).flatMap((item) => {
+				const target = targetPath(file, item.from);
+				const other = target === undefined ? undefined : ownerOf(target);
+				if (!other || other === owner || !OTHER_LAYERS.includes(other)) return [];
+				return [
+					{
+						key: file,
+						line: item.line,
+						message: `${item.from}: ${owner} may not import ${other}; move what both need to src/lib or src/components`,
+					},
+				];
+			});
 		}),
 };
 
@@ -421,5 +461,6 @@ export const codeRules: Rule[] = [
 	serverRoute,
 	transaction,
 	importBoundary,
+	productBoundary,
 	documentedExport,
 ];

@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (437 entries)</summary>
+<summary>Index (438 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -451,5 +451,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0436](10-after-the-plan.md#0436-kharchas-thread-pages-read-each-person-once-and-each-balance-in-one-query): Kharcha's thread pages read each person once and each balance in one query
 - [0437](10-after-the-plan.md#0437-tasklines-project-and-task-pages-read-a-tasks-labels-and-blocker-with-its-row): Taskline's project and task pages read a task's labels and blocker with its row
 - [0438](10-after-the-plan.md#0438-a-dependency-update-re-resolves-the-family-it-bumps-and-is-measured-per-file): A dependency update re-resolves the family it bumps, and is measured per file
+- [0439](10-after-the-plan.md#0439-a-file-has-at-most-500-lines-and-a-product-imports-no-other-product): A file has at most 500 lines, and a product imports no other product
 
 </details>

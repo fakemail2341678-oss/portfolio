@@ -184,6 +184,8 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/taskline-timeline.test.ts",
 			"tests/server/taskline-fields.test.ts",
 			"tests/server/taskline-automations.test.ts",
+			"tests/server/taskline-claim.test.ts",
+			"tests/unit/taskline-task-fields.test.ts",
 			"tests/server/taskline-templates.test.ts",
 			"tests/server/taskline-wrap-up.test.ts",
 			"tests/server/taskline-live.test.ts",
@@ -334,6 +336,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"scripts/chaal-sounds.ts",
 			// The game model and the board kit (Task 74, decisions 0261 and 0262).
 			"tests/unit/chaal-chess.test.ts",
+			"tests/unit/chaal-online.test.ts",
 			"tests/unit/chaal-pgn.test.ts",
 			"tests/components/chaal",
 			// The analysis board and the engine (Task 75, decisions 0263 and 0264).
@@ -397,6 +400,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"scripts/seed/kharcha.ts",
 			"tests/unit/kharcha-money.test.ts",
 			"tests/unit/kharcha-money-edges.test.ts",
+			"tests/unit/kharcha-split-step.test.ts",
 			"tests/server/kharcha.test.ts",
 			"tests/server/kharcha-helpers.ts",
 			"tests/server/kharcha-access.test.ts",

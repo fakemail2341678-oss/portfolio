@@ -1,8 +1,21 @@
 /**
  * The standard's rules for where files live: a feature folder's shape, the server's file pairs,
- * and the tests' folders and names (docs/guides/conventions.md, "The standard").
+ * the tests' folders and names, and how long a file may be (docs/guides/conventions.md, "The standard").
  */
-import { base, type Deviation, dirOf, isCode, isStory, parse, type Rule, stem, type Tree } from "../tree.ts";
+import { LAYERS } from "../../lib/strip-markers.ts";
+import { FILE_SIZE_LIMIT, OVERSIZED_FILES } from "../sizes.ts";
+import {
+	base,
+	type Deviation,
+	dirOf,
+	isCode,
+	isStory,
+	parse,
+	type Rule,
+	sourceFiles,
+	stem,
+	type Tree,
+} from "../tree.ts";
 import { FEATURE_FILES, FEATURE_SUBFOLDERS } from "../vocabulary.ts";
 
 const FEATURES = "src/features/";
@@ -127,5 +140,63 @@ const testName: Rule = {
 	},
 };
 
+/** A file's length in lines, as `wc -l` counts them for a file that ends in a newline. */
+const lengthOf = (text: string) => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+
+/** Whether a file holds a layer's lines, which `pnpm strip-demo` removes (so it may get shorter there). */
+const hasLayerLines = (text: string) =>
+	LAYERS.some((layer) => text.includes(`// @${layer}`) || text.includes(`${layer}:start`));
+
+const SIZES_FILE = "scripts/standard/sizes.ts";
+
+const fileSize: Rule = {
+	id: "file-size",
+	rule: `A file in src/ or scripts/ has at most ${FILE_SIZE_LIMIT} lines; a file on the list in ${SIZES_FILE} has at most its listed length, and the list only shrinks.`,
+	check: (tree) => {
+		const found: Deviation[] = [];
+		const files = [
+			...sourceFiles(tree, { stories: true }),
+			...tree.files.filter((file) => file.startsWith("scripts/") && isCode(file)),
+		];
+		for (const file of files) {
+			const text = tree.read(file);
+			const length = lengthOf(text);
+			const listed = OVERSIZED_FILES[file];
+			if (listed === undefined) {
+				if (length > FILE_SIZE_LIMIT)
+					found.push({
+						key: file,
+						message: `${length} lines, over ${FILE_SIZE_LIMIT}: split it (a sub-component, a lib/ helper, a module per area)`,
+					});
+			} else if (length > listed) {
+				found.push({ key: file, message: `${length} lines, over its ${listed} in ${SIZES_FILE}: split it` });
+			} else if (length < listed && !hasLayerLines(text)) {
+				// strip-demo shortens a file with layer lines, so only a file without them is held to its length.
+				found.push({
+					key: file,
+					message:
+						length > FILE_SIZE_LIMIT
+							? `${length} lines: lower its length in ${SIZES_FILE} to ${length}`
+							: `${length} lines, within the limit: remove it from ${SIZES_FILE}`,
+				});
+			}
+		}
+		// The list describes this repository: a tree without it (the rules' own fixture) has no stale entries.
+		if (tree.files.includes(SIZES_FILE)) {
+			for (const file of Object.keys(OVERSIZED_FILES).filter((each) => !tree.files.includes(each)))
+				found.push({ key: SIZES_FILE, message: `${file} is gone: remove its entry` });
+		}
+		return found;
+	},
+};
+
 /** The rules about where files go: feature and server folders, tests. */
-export const structureRules: Rule[] = [featureFile, featureComponent, featureLib, serverFile, testPlace, testName];
+export const structureRules: Rule[] = [
+	featureFile,
+	featureComponent,
+	featureLib,
+	serverFile,
+	testPlace,
+	testName,
+	fileSize,
+];

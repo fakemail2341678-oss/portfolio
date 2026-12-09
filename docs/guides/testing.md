@@ -310,7 +310,7 @@ The standard ([conventions.md](conventions.md), "The standard"; decision 0297) i
 
 | File | Checks |
 | --- | --- |
-| `standard.test.ts` | Each of the 32 rules (`scripts/standard/rules/`) on the whole tree. Any deviation fails (decision 0363) |
+| `standard.test.ts` | Each of the 34 rules (`scripts/standard/rules/`) on the whole tree. Any deviation fails (decision 0363) |
 | `rules.test.ts` | The rules themselves, on a tree in memory (`fixture.ts`): one of each deviation, and a feature in the standard's shape that nothing may flag |
 | `generator.test.ts` | What `pnpm new:feature`'s templates make has no deviation; `biome.json`'s import boundaries forbid only what the standard forbids |
 | `generator-test-crud.test.ts` | The templates rendered as `test-crud` are Test CRUD's code: every line in Test CRUD's file, in order, or in `generator-test-crud.json` with its reason (`tests/utils/line-match.ts`, decision 0319) |

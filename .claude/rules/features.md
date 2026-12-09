@@ -23,4 +23,5 @@ Guides: `docs/guides/conventions.md` ("The standard"), `docs/guides/crud.md`, `d
 - Dates, numbers and money MUST be formatted by `src/lib/i18n`; NEVER `toLocaleString` or `new Intl.NumberFormat`.
 - NEVER add `useMemo` or `useCallback` for speed (the React Compiler memoizes).
 - `src/components`, `src/hooks` and `src/lib` know no feature: NEVER import `@/features`, `@/functions`, `@/routes` or `@/server` there. A type-only import and an `await import()` inside a `createIsomorphicFn`'s `.server()` (the client build drops it) are what the `import-boundary` rule allows. Every export there MUST say what it is for in a comment above it.
+- A product (Taskline, Marquee, Chaal, Kharcha) NEVER imports another product, the apps or the portfolio (`product-boundary`); what two need goes to `src/lib` or `src/components`. A file stays at most 500 lines (`file-size`): split it, never raise its length in `scripts/standard/sizes.ts` without a decision (0439).
 - The UI only hides what the server would refuse: `useCan` and `<Can>` are the only permission checks in UI code.

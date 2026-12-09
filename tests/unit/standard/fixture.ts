@@ -292,6 +292,14 @@ const DEVIATING: Record<string, string> = {
 		/** The frame of a page. */
 		export function PageFrame() { return null; }
 	`,
+	// product-boundary: a product reaches another product and the apps; a shared feature is fine
+	"src/features/kharcha/lib/peek.ts": `
+		import { tasklineLinks } from "@/features/taskline/links";
+		import { appPath } from "../../apps/lib/registry";
+		import { uploadKinds } from "@/features/attachments/constants";
+	`,
+	// file-size
+	"scripts/long-script.ts": "// a line\n".repeat(501),
 	// table-name, migration-name, message-name
 	"src/server/db/schema/taskline/board.ts": 'export const boards = pgTable("board", {});',
 	"drizzle/0061_gadgets.sql": "",
@@ -366,5 +374,7 @@ export const EXPECTED: Record<string, Record<string, number>> = {
 	transaction: { "src/server/gadgets/service.ts": 1 },
 	"server-route": { "src/server/routes/gadget-feed.ts": 1, "src/routes/api/gadgets.ts": 1 },
 	"import-boundary": { "src/lib/reach.ts": 1, "src/components/page/page-frame.tsx": 1 },
+	"product-boundary": { "src/features/kharcha/lib/peek.ts": 2 },
 	"documented-export": { "src/lib/reach.ts": 1 },
+	"file-size": { "scripts/long-script.ts": 1 },
 };
