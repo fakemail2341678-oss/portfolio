@@ -14,10 +14,14 @@ import { currentRequestId } from "@/server/http/request-scope";
 
 /**
  * Who acted, and where from: the actor's id, the admin behind an impersonated
- * session, the request id (defaults to the current request's) and the client IP.
+ * session, the request id (defaults to the current request's), the client IP and, for a security
+ * change, the user agent.
  * Server functions pass `context.actor` (src/middleware/services.ts); tests pass `{ id }`.
  */
-export type AuditActor = Pick<Actor, "id" | "impersonatorId" | "requestId" | "ip">;
+export type AuditActor = Pick<Actor, "id" | "impersonatorId" | "requestId" | "ip"> & {
+	/** The browser, kept only for the user's own security changes (src/server/auth/security-events.ts, 0440). */
+	userAgent?: string | null;
+};
 
 export type AuditEntry = {
 	action: AuditAction;
@@ -52,6 +56,7 @@ export async function recordAudit(
 				after: entry.after ?? null,
 				requestId,
 				ip: actor.ip ?? null,
+				userAgent: actor.userAgent ?? null,
 			})),
 		)
 		.returning({ id: auditEvent.id });

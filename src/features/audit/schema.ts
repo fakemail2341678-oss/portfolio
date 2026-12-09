@@ -21,6 +21,17 @@ export const AUDIT_ACTIONS = [
 	"user.sessions-revoke",
 	"user.impersonate",
 	"user.impersonate-stop",
+	// The user changing how they sign in (decision 0440).
+	"account.password-change",
+	"account.password-reset",
+	"account.password-set",
+	"account.email-change",
+	"account.two-factor-enable",
+	"account.two-factor-disable",
+	"account.passkey-add",
+	"account.passkey-remove",
+	"account.link",
+	"account.unlink",
 	"test-crud.create",
 	"test-crud.update",
 	"test-crud.publish",
@@ -199,6 +210,8 @@ export const auditEventItemSchema = z.object({
 	after: z.custom<AuditValues>().nullable(),
 	requestId: z.string().nullable(),
 	ip: z.string().nullable(),
+	/** The browser that made the change, kept for the user's own security changes (0440). */
+	userAgent: z.string().nullable(),
 	createdAt: isoDateTime(),
 });
 export type AuditEventItem = z.output<typeof auditEventItemSchema>;

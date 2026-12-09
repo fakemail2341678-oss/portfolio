@@ -165,8 +165,22 @@ export const sampleUsers: UserListItem[] = [
 	sampleBannedUser,
 ];
 
-/** Audit rows: a permission change, an impersonated delete, and a row whose actor was deleted. */
+/** Audit rows: a user turning on two-factor (with their browser), a permission change, an impersonated delete, and a row whose actor was deleted. */
 export const sampleAuditEvents: AuditEventItem[] = [
+	{
+		id: "audit-0",
+		action: "account.two-factor-enable",
+		actor: { id: "editor-1", name: "Gita", email: "gita@example.com" },
+		impersonator: null,
+		target: { type: "user", id: "editor-1", label: "gita@example.com" },
+		before: null,
+		after: null,
+		requestId: "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+		ip: "203.0.113.21",
+		userAgent:
+			"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36",
+		createdAt: "2026-10-01T10:15:00.000Z",
+	},
 	{
 		id: "audit-1",
 		action: "role.permissions",
@@ -177,6 +191,7 @@ export const sampleAuditEvents: AuditEventItem[] = [
 		after: { permissions: ["test-crud:read", "test-crud:update"] },
 		requestId: "5b0f6c1e-8a4d-4f7e-9d3a-2c1b0a9f8e7d",
 		ip: "203.0.113.7",
+		userAgent: null,
 		createdAt: "2026-10-01T09:30:00.000Z",
 	},
 	{
@@ -189,6 +204,7 @@ export const sampleAuditEvents: AuditEventItem[] = [
 		after: null,
 		requestId: "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
 		ip: "198.51.100.4",
+		userAgent: null,
 		createdAt: "2026-10-01T09:00:00.000Z",
 	},
 	{
@@ -201,6 +217,7 @@ export const sampleAuditEvents: AuditEventItem[] = [
 		after: { banned: true },
 		requestId: null,
 		ip: null,
+		userAgent: null,
 		createdAt: "2026-09-30T16:45:00.000Z",
 	},
 ];

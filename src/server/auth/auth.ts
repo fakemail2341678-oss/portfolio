@@ -56,6 +56,7 @@ import { resolveEmailLocale } from "./locale";
 import { limitMailPerAddress } from "./mail-limit";
 import { BREACHED_PASSWORD_PATHS, CAPTCHA_PATHS, GUEST_SIGN_IN_PATH, GUEST_SIGN_INS_PER_HOUR } from "./policy";
 import { cleanProfile } from "./profile-fields";
+import { NOTICE_EVENTS, quietSecurityAction, recordSecurityEvent } from "./security-events";
 import { bindVerifyingBrowser, signInVerifyingBrowser } from "./verify-browser";
 
 /** Token and code lifetimes, shared with the email copy ("expires in N minutes"). */
@@ -122,9 +123,21 @@ const ON_SIGN_IN: ReadonlyArray<
 	joinKharchaOnSignIn, // @kharcha
 ];
 
-/** A security notice ("two-factor turned on", "Google linked"…) to the account's address. */
-const notify = (user: { email: string; name: string }, kind: SecurityNoticeKind, request: Request | undefined) => {
-	const locale = resolveEmailLocale(request);
+/** The request a hook runs in: its headers (`ctx.headers` for an API call, else the request's). */
+type HookRequest = { request?: Request | undefined; headers?: Headers | undefined } | null | undefined;
+const headersOf = (ctx: HookRequest) => ctx?.headers ?? ctx?.request?.headers;
+
+/**
+ * A change to how someone signs in ("two-factor turned on", "Google linked"…): its row in the
+ * audit log (decision 0440), then a notice to the account's address.
+ */
+const notify = async (
+	user: { id: string; email: string; name: string },
+	kind: SecurityNoticeKind,
+	ctx: HookRequest,
+) => {
+	await recordSecurityEvent(db, { ...NOTICE_EVENTS[kind], user, headers: headersOf(ctx) });
+	const locale = resolveEmailLocale(ctx?.request);
 	deliver(
 		sendEmail({
 			to: user.email,
@@ -184,10 +197,11 @@ export const auth = betterAuth({
 		revokeSessionsOnPasswordReset: true,
 		// Only the address's owner could open the reset link, so it's now verified. This is
 		// also how an invitation is accepted (src/server/auth/invite.ts, decision 0133).
-		onPasswordReset: async ({ user }) => {
+		onPasswordReset: async ({ user }, request) => {
 			if (!user.emailVerified) {
 				await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
 			}
+			await recordSecurityEvent(db, { action: "account.password-reset", user, headers: request?.headers });
 		},
 		sendResetPassword: async ({ user, url }, request) => {
 			deliver(
@@ -222,6 +236,13 @@ export const auth = betterAuth({
 			const locale = resolveEmailLocale(request);
 			const change = await readEmailChange(request);
 			if (change) {
+				await recordSecurityEvent(db, {
+					action: "account.email-change",
+					user,
+					headers: request?.headers,
+					before: { email: change.previousEmail },
+					after: { email: change.newEmail },
+				});
 				// Security notice to the address that no longer controls the account.
 				deliver(
 					sendEmail({
@@ -310,10 +331,10 @@ export const auth = betterAuth({
 				// Two-factor turned on (the setup code was confirmed) or off.
 				after: async (user, ctx) => {
 					if (ctx?.path === "/two-factor/verify-totp" && hasTwoFactor(user)) {
-						notify(user, "two-factor-enabled", ctx.request);
+						await notify(user, "two-factor-enabled", ctx);
 					}
 					if (ctx?.path === "/two-factor/disable" && !hasTwoFactor(user)) {
-						notify(user, "two-factor-disabled", ctx.request);
+						await notify(user, "two-factor-disabled", ctx);
 					}
 				},
 			},
@@ -324,7 +345,8 @@ export const auth = betterAuth({
 				after: async (account, ctx) => {
 					const owner = await accountOwner(db, account.userId);
 					if (!owner || owner.accounts < 2) return;
-					notify(owner, account.providerId === "credential" ? "password-set" : "google-linked", ctx?.request);
+					const kind = account.providerId === "credential" ? "password-set" : "google-linked";
+					await notify({ ...owner, id: account.userId }, kind, ctx);
 				},
 			},
 		},
@@ -343,12 +365,12 @@ export const auth = betterAuth({
 			await bindVerifyingBrowser(ctx, AUTH_LIFETIMES.verificationSeconds);
 			await signInVerifyingBrowser(ctx);
 			await startGuest(ctx);
-			if (ctx.path === "/unlink-account" && !isAPIError(ctx.context.returned) && ctx.context.session) {
-				notify(ctx.context.session.user, "google-unlinked", ctx.request);
-			}
-			const passkeyNotice = passkeyNoticeFor(ctx.path);
-			if (passkeyNotice && !isAPIError(ctx.context.returned) && ctx.context.session) {
-				notify(ctx.context.session.user, passkeyNotice, ctx.request);
+			const changedBy = isAPIError(ctx.context.returned) ? undefined : ctx.context.session?.user;
+			if (changedBy) {
+				const notice = ctx.path === "/unlink-account" ? "google-unlinked" : passkeyNoticeFor(ctx.path);
+				if (notice) await notify(changedBy, notice, ctx);
+				const quiet = quietSecurityAction(ctx.path);
+				if (quiet) await recordSecurityEvent(db, { action: quiet, user: changedBy, headers: headersOf(ctx) });
 			}
 			return hideSessionToken(ctx);
 		}),

@@ -124,4 +124,12 @@ export const auditColumns: ReadonlyArray<DataTableColumn<AuditEventItem>> = [
 		csv: (row) => row.ip,
 		cell: (row) => row.ip,
 	},
+	{
+		id: "userAgent",
+		header: m.audit_col_user_agent,
+		hideable: true,
+		cellClassName: "max-w-64 truncate text-muted-foreground text-xs",
+		csv: (row) => row.userAgent,
+		cell: (row) => (row.userAgent ? <span title={row.userAgent}>{row.userAgent}</span> : null),
+	},
 ];

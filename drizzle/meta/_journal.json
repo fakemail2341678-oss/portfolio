@@ -498,6 +498,13 @@
 			"when": 1796431966607,
 			"tag": "0070_core_push_subscriptions",
 			"breakpoints": true
+		},
+		{
+			"idx": 71,
+			"version": "7",
+			"when": 1796824033510,
+			"tag": "0071_core_audit_user_agent",
+			"breakpoints": true
 		}
 	]
 }

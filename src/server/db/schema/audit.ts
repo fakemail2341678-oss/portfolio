@@ -13,6 +13,8 @@ import { trigramIndex } from "./columns";
  *   impersonated session.
  * - `targetLabel` is the target's name or title at the time (it may be gone since).
  * - `before` / `after`: a short summary of the fields the action changed.
+ * - `ip` is the client's; `userAgent` its browser, written only for the user's own security
+ *   changes (decision 0440).
  * - `requestId` matches the response's x-request-id, the log lines and Sentry (0123).
  */
 export const auditEvent = pgTable(
@@ -30,6 +32,7 @@ export const auditEvent = pgTable(
 		after: jsonb().$type<AuditValues>(),
 		requestId: text(),
 		ip: text(),
+		userAgent: text(),
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
