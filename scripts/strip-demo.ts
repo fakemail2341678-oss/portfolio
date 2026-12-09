@@ -52,6 +52,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"src/features/portfolio",
 			// The "Himal" design system, its archival pictures and its design records (Task 40, decisions 0179–0184).
 			"src/styles/himal.css",
+			"src/styles/himal.tailwind.css",
 			"public/himal",
 			// The products' screenshots and the script that takes them (decision 0342).
 			"public/portfolio",
@@ -216,6 +217,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"src/features/marquee",
 			// The "Masking" design system and its direction contract (Task 60, decision 0232).
 			"src/styles/marquee.css",
+			"src/styles/marquee.tailwind.css",
 			".impeccable/surfaces/marquee.md",
 			// Its design record, written from the shipped pages (Task 70).
 			"docs/design/marquee.md",
@@ -321,6 +323,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"docs/guides/chaal.md",
 			// The "Diagram" design system, its direction contract, pieces and sounds (Task 72, decision 0258).
 			"src/styles/chaal.css",
+			"src/styles/chaal.tailwind.css",
 			".impeccable/surfaces/src-routes-chaal-route-tsx.md",
 			"tests/unit/chaal-tokens.test.ts",
 			"tests/unit/chaal-first-load.test.ts",
@@ -406,6 +409,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"docs/guides/kharcha.md",
 			// The "Bahi Khata" design system, its direction contract and record (Task 87, decision 0281).
 			"src/styles/kharcha.css",
+			"src/styles/kharcha.tailwind.css",
 			".impeccable/surfaces/kharcha.md",
 			".storybook/mocks/kharcha-section.tsx",
 			"tests/unit/kharcha-tokens.test.ts",

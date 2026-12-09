@@ -3,7 +3,9 @@ import { CHAAL_BRAND, chaalTitle } from "@/features/chaal/lib/brand";
 import { chaalFontPreloads } from "@/features/chaal/lib/fonts";
 import { ChaalNotFound, ChaalSection } from "@/features/chaal/shell/components/section";
 import { NOINDEX } from "@/lib/seo";
+import { loadStylesheet, stylesheetLink } from "@/lib/stylesheet";
 import { getLocale } from "@/paraglide/runtime";
+import chaalCss from "@/styles/chaal.css?url";
 
 /**
  * Chaal at /app/chaal (docs/guides/chaal.md, decisions 0254, 0258 and 0259): a product of
@@ -29,9 +31,17 @@ export const Route = createFileRoute("/_chaal")({
 				ensureQuery(context.queryClient, chaalPreferencesQueryOptions()).catch(() => undefined),
 			]);
 		};
-		await Promise.all([ensureQuery(context.queryClient, chaalStatusQueryOptions()).catch(() => undefined), personal()]);
+		// "Diagram" is its own file (decision 0433): a client-side visit waits for it.
+		await Promise.all([
+			ensureQuery(context.queryClient, chaalStatusQueryOptions()).catch(() => undefined),
+			personal(),
+			loadStylesheet(chaalCss),
+		]);
 	},
-	head: () => ({ meta: [{ title: chaalTitle() }, NOINDEX], links: chaalFontPreloads(getLocale()) }),
+	head: () => ({
+		meta: [{ title: chaalTitle() }, NOINDEX],
+		links: [stylesheetLink(chaalCss), ...chaalFontPreloads(getLocale())],
+	}),
 	notFoundComponent: ChaalNotFound,
 	component: ChaalSection,
 });

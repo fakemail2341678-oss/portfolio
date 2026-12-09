@@ -6,8 +6,10 @@ import { portfolioSpeculationRules } from "@/features/portfolio/lib/prerender";
 import { staticCrumb } from "@/lib/breadcrumbs";
 import { ensureQuery } from "@/lib/query";
 import { NOINDEX } from "@/lib/seo";
+import { loadStylesheet, stylesheetLink } from "@/lib/stylesheet";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
+import himalCss from "@/styles/himal.css?url";
 
 /**
  * The portfolio at `/` (docs/guides/portfolio.md): a pathless layout with its own
@@ -21,14 +23,15 @@ export const Route = createFileRoute("/_site")({
 	loader: async ({ context }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
 		const { profileQueryOptions } = await import("@/features/portfolio/queries");
-		await ensureQuery(context.queryClient, profileQueryOptions());
+		// Himal's design is its own file (decision 0433): a client-side visit waits for it.
+		await Promise.all([ensureQuery(context.queryClient, profileQueryOptions()), loadStylesheet(himalCss)]);
 	},
 	staticData: { session: "skip", breadcrumb: staticCrumb(m.portfolio_section_label) },
 	// noindex is only the fallback (a 404 inside the section): every page's own seo() overrides it.
 	// The language switch is prerendered as the visitor reaches for it (Chromium, decision 0382).
 	head: () => ({
 		meta: [NOINDEX],
-		links: portfolioFontPreloads(getLocale()),
+		links: [stylesheetLink(himalCss), ...portfolioFontPreloads(getLocale())],
 		scripts: [portfolioSpeculationRules()],
 	}),
 	// A layout's notFoundComponent replaces the layout, so it brings the shell itself.

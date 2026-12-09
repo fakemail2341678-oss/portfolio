@@ -3,7 +3,9 @@ import { MARQUEE_BRAND, marqueeTitle } from "@/features/marquee/lib/brand";
 import { marqueeFontPreloads } from "@/features/marquee/lib/fonts";
 import { MarqueeNotFound, MarqueeSection } from "@/features/marquee/shell/components/section";
 import { NOINDEX } from "@/lib/seo";
+import { loadStylesheet, stylesheetLink } from "@/lib/stylesheet";
 import { getLocale } from "@/paraglide/runtime";
+import marqueeCss from "@/styles/marquee.css?url";
 
 /**
  * Marquee at /app/marquee (docs/guides/marquee.md, decisions 0228 and 0232): a product of its
@@ -39,9 +41,14 @@ export const Route = createFileRoute("/_marquee")({
 			ensureQuery(context.queryClient, marqueeBannerQueryOptions()).catch(() => undefined),
 			ensureQuery(context.queryClient, marqueeAdsQueryOptions()).catch(() => undefined),
 			viewer(),
+			// "Masking" is its own file (decision 0433): a client-side visit waits for it.
+			loadStylesheet(marqueeCss),
 		]);
 	},
-	head: () => ({ meta: [{ title: marqueeTitle() }, NOINDEX], links: marqueeFontPreloads(getLocale()) }),
+	head: () => ({
+		meta: [{ title: marqueeTitle() }, NOINDEX],
+		links: [stylesheetLink(marqueeCss), ...marqueeFontPreloads(getLocale())],
+	}),
 	notFoundComponent: MarqueeNotFound,
 	component: MarqueeSection,
 });

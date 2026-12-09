@@ -1,5 +1,10 @@
 // Tailwind, design tokens and the self-hosted Inter + Noto Sans Devanagari fonts.
 import "../src/styles/app.css";
+// Each product's design (decision 0433), which the app loads only in that product's section.
+import "../src/styles/himal.css"; // @portfolio
+import "../src/styles/marquee.css"; // @marquee
+import "../src/styles/chaal.css"; // @chaal
+import "../src/styles/kharcha.css"; // @kharcha
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { type Locale, locales, overwriteGetLocale } from "../src/paraglide/runtime";
 import { type AppParameters, AppProviders } from "./app-providers";

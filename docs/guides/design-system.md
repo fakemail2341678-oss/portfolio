@@ -10,6 +10,8 @@ Decisions: 0164 (tokens and presets), 0165 (the command palette), 0166 (the dash
 
 All in `src/styles/app.css`: custom properties on `:root` (light) and `.dark`, mapped to Tailwind utilities in `@theme inline`.
 
+**A product's design is a stylesheet of its own** (decision 0433). `app.css` is linked on every page, so it holds only what every page needs: Graphite, Tailwind's utilities, and each product's `<name>.tailwind.css` (its `@theme` keys, `@utility` blocks and variants, which Tailwind must compile with the rest). The product's tokens, faces and plain rules are `src/styles/<name>.css`, linked by its section layout: `head()` returns `stylesheetLink(css)` and the loader awaits `loadStylesheet(css)` (`src/lib/stylesheet.ts`), so a client-side visit doesn't paint before the sheet applies. A variable that `<name>.css` reads with `var()` sits in a `@theme inline static` block, or Tailwind drops it as unused. Storybook's preview imports every product's sheet.
+
 | Token | Use | Utility |
 | --- | --- | --- |
 | `--background` | The page | `bg-background` |

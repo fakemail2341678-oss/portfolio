@@ -102,7 +102,7 @@ The about page ends with a question box when a Gemini key is set (`getAbout` say
 ## Design system: "Himal"
 
 The Himalaya seen from Kathmandu is the site's one picture: a range of generated mountains printed in flat altitude layers, like a multi-block woodblock print, under a sky that follows the hour in Kathmandu (decisions 0179–0184).
-- **Scope:** everything lives under `.himal`, with `hm-` utilities, in `src/styles/himal.css`. The admin's Graphite system is untouched.
+- **Scope:** everything lives under `.himal`, with `hm-` utilities, in `src/styles/himal.css`, which only the portfolio's pages load (the `_site` layout, decision 0433); its theme keys and `hm-` utilities are in `himal.tailwind.css`, which `app.css` imports. The admin's Graphite system is untouched.
 - **Records:**
   - `PRODUCT.md` (repository root) is the product record the design tools read.
   - `.impeccable/surfaces/` holds the direction contract.

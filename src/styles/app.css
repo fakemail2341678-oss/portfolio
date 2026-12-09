@@ -10,20 +10,20 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 /* portfolio:start */
-/* "Himal": scoped tokens and utilities of the portfolio at / (hm-*, under .himal). */
-@import "./himal.css";
+/* "Himal"'s classes (hm-*); its tokens and faces are himal.css, loaded by the portfolio's layout (0433). */
+@import "./himal.tailwind.css";
 /* portfolio:end */
 /* marquee:start */
-/* "Masking": Marquee's tokens and utilities (pd-*, under html[data-section="marquee"]). */
-@import "./marquee.css";
+/* "Masking"'s classes (pd-*); its tokens and faces are marquee.css, loaded by Marquee's layout (0433). */
+@import "./marquee.tailwind.css";
 /* marquee:end */
 /* chaal:start */
-/* "Diagram": Chaal's tokens and utilities (ch-*, under html[data-section="chaal"]). */
-@import "./chaal.css";
+/* "Diagram"'s classes (ch-*); its tokens and faces are chaal.css, loaded by Chaal's layout (0433). */
+@import "./chaal.tailwind.css";
 /* chaal:end */
 /* kharcha:start */
-/* "Bahi Khata": Kharcha's tokens and utilities (kh-*, under html[data-section="kharcha"]). */
-@import "./kharcha.css";
+/* "Bahi Khata"'s classes (kh-*); its tokens and faces are kharcha.css, loaded by Kharcha's layout (0433). */
+@import "./kharcha.tailwind.css";
 /* kharcha:end */
 @plugin "@tailwindcss/typography";
 

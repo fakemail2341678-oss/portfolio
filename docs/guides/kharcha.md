@@ -34,7 +34,7 @@ Kharcha is its own strip-demo layer, `kharcha` (`pnpm strip-demo --keep-kharcha`
 | Middleware | `src/middleware/kharcha.ts` |
 | Guests and accounts going | `src/server/kharcha/guest-data.ts` (`KHARCHA_GUEST_DATA`: the sample, the claim, `forget`), `forget.ts` (`forgetUsers`, `forgetUser`) |
 | Demo accounts | `scripts/seed/kharcha.ts`, `pnpm db:seed kharcha` |
-| The look | `src/styles/kharcha.css` (tokens and `kh-*` utilities, imported by `app.css` between `kharcha:start`/`end`), `src/features/kharcha/kit/` (the kit), `src/features/kharcha/lib/fonts.ts` (`kharchaFontPreloads`); the contract `.impeccable/surfaces/kharcha.md`, the record `docs/design/kharcha.md` |
+| The look | `src/styles/kharcha.css` (tokens, faces and rules, loaded by the `_kharcha` layout, decision 0433) and `kharcha.tailwind.css` (theme keys and `kh-*` utilities, imported by `app.css` between `kharcha:start`/`end`), `src/features/kharcha/kit/` (the kit), `src/features/kharcha/lib/fonts.ts` (`kharchaFontPreloads`); the contract `.impeccable/surfaces/kharcha.md`, the record `docs/design/kharcha.md` |
 | Storybook | `.storybook/mocks/kharcha.ts` (sample data), `.storybook/mocks/functions/kharcha/*` (one per functions file), `.storybook/mocks/kharcha-section.tsx` (`withKharcha`: the section on `<html>`) |
 | Tests | `tests/unit/kharcha-money.test.ts`, `tests/unit/kharcha-tokens.test.ts`, `tests/unit/kharcha-query.test.ts`, `tests/unit/currency.test.ts`, `tests/server/kharcha{,-access,-people,-seed,-spending,-social,-settle,-talk,-search,-plan,-expenses-migration,-admin}.test.ts`, `tests/server/kharcha-helpers.ts` (`expectLedgerConsistent`, `uploadReceipt`) |
 

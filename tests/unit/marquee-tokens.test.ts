@@ -82,7 +82,11 @@ describe("Marquee tokens", () => {
 	});
 
 	it("moves only transform and opacity, with one ease, and only under no-preference", () => {
-		const css = readFileSync("src/styles/marquee.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+		// Its utilities (marquee.tailwind.css) first: none of them may move either.
+		const css = ["src/styles/marquee.tailwind.css", "src/styles/marquee.css"]
+			.map((file) => readFileSync(file, "utf8"))
+			.join("\n")
+			.replace(/\/\*[\s\S]*?\*\//g, "");
 		const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
 		expect(motionAt).toBeGreaterThan(0);
 		expect(css.slice(0, motionAt)).not.toMatch(/\b(transition|animation)\s*:/);

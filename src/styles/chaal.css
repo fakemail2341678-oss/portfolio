@@ -197,36 +197,6 @@ html[data-section="chaal"] ::selection {
 	color: var(--ch-on-ink);
 }
 
-@theme inline {
-	--color-ch-ground: var(--ch-ground);
-	--color-ch-plate: var(--ch-plate);
-	--color-ch-ink: var(--ch-ink);
-	--color-ch-muted: var(--ch-muted);
-	--color-ch-hair: var(--ch-hair);
-	--color-ch-mark: var(--ch-mark);
-	--color-ch-on-ink: var(--ch-on-ink);
-	--color-ch-paper: var(--ch-paper);
-	--color-ch-sq-light: var(--ch-sq-light);
-	--color-ch-sq-dark: var(--ch-sq-dark);
-	--color-ch-sq-mark: var(--ch-sq-mark);
-	--color-ch-sq-dot: var(--ch-sq-dot);
-	--color-ch-frame: var(--ch-frame);
-
-	--font-ch-display: "Chaal Display", "Chaal Fallback", "Chaal Devanagari Fallback", Arial, "Nirmala UI", sans-serif;
-
-	/* Display sizes: the clocks (40px at 390, 52px at 1280), a page title (34 to 44), a section head. */
-	--text-ch-clock: clamp(2.5rem, 2.17rem + 1.35vw, 3.25rem);
-	--text-ch-title: clamp(2.125rem, 1.85rem + 1.12vw, 2.75rem);
-	--text-ch-head: 1.5rem;
-}
-
-/*
- * A phone on its side (Task 78, decision 0267): wide but short, so the play pages put the
- * board beside the strips and the controls, sized by the height, and the tab bar gives its
- * height back (the top bar carries the sections there).
- */
-@custom-variant land (@media (orientation: landscape) and (max-height: 32rem));
-
 /*
  * The play pages' grid (`PlayLayout`, Task 119; decisions 0267 and 0337). One grid of named
  * areas, so every play page (a live game, a local game, a replay, watching) moves the same way:
@@ -396,50 +366,6 @@ html[data-section="chaal"] ::selection {
 			padding-top: 2rem;
 		}
 	}
-}
-
-/* Display type: Mukta 800, tight. Nepali drops the negative tracking and opens the leading. */
-@utility ch-display {
-	font-family: var(--font-ch-display);
-	font-weight: 800;
-	line-height: 1;
-	letter-spacing: -0.01em;
-
-	&:lang(ne) {
-		letter-spacing: 0;
-		line-height: 1.2;
-	}
-}
-
-/* Clocks and other figures that change in place: tabular, so they never shift. */
-@utility ch-figures {
-	font-variant-numeric: tabular-nums;
-}
-
-/* A section head's heavy rule, and the hairline between rows. */
-@utility ch-rule {
-	border-top: 2px solid var(--ch-ink);
-}
-
-@utility ch-hairline {
-	border-bottom: 1px solid var(--ch-hair);
-}
-
-/* Squares: a light square, and a dark one with the board theme's pattern (hatching in "Diagram"). */
-@utility ch-sq-light {
-	background-color: var(--ch-sq-light);
-}
-
-@utility ch-sq-dark {
-	background-color: var(--ch-sq-dark);
-	background-image: var(--ch-sq-pattern);
-}
-
-/* The diagram's heavy double frame. */
-@utility ch-frame {
-	border: 5px solid var(--ch-frame);
-	outline: 1px solid var(--ch-ink);
-	outline-offset: 4px;
 }
 
 /*

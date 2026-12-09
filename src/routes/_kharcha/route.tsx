@@ -3,7 +3,9 @@ import { KHARCHA_BRAND, kharchaTitle } from "@/features/kharcha/lib/brand";
 import { kharchaFontPreloads } from "@/features/kharcha/lib/fonts";
 import { KharchaPublicNotFound, KharchaSection } from "@/features/kharcha/shell/components/section";
 import { NOINDEX } from "@/lib/seo";
+import { loadStylesheet, stylesheetLink } from "@/lib/stylesheet";
 import { getLocale } from "@/paraglide/runtime";
+import kharchaCss from "@/styles/kharcha.css?url";
 
 /**
  * Kharcha at /app/kharcha (docs/guides/kharcha.md, decisions 0277 and 0282): a product of
@@ -14,7 +16,12 @@ import { getLocale } from "@/paraglide/runtime";
  */
 export const Route = createFileRoute("/_kharcha")({
 	staticData: { brand: KHARCHA_BRAND },
-	head: () => ({ meta: [{ title: kharchaTitle() }, NOINDEX], links: kharchaFontPreloads(getLocale()) }),
+	// "Bahi Khata" is its own file (decision 0433): a client-side visit waits for it.
+	loader: () => loadStylesheet(kharchaCss),
+	head: () => ({
+		meta: [{ title: kharchaTitle() }, NOINDEX],
+		links: [stylesheetLink(kharchaCss), ...kharchaFontPreloads(getLocale())],
+	}),
 	// A layout's notFoundComponent replaces the layout, so it brings the frame itself.
 	notFoundComponent: KharchaPublicNotFound,
 	component: KharchaSection,

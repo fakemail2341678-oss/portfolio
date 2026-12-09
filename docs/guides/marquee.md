@@ -8,7 +8,7 @@ Marquee (मार्की in Nepali; named Parda before decision 0345) is a mo
 
 The page is a cinema screen: two masks hold the interface and fit each picture's shape. The direction contract is [.impeccable/surfaces/marquee.md](../../.impeccable/surfaces/marquee.md); read it before any UI work. The comps are in `.impeccable/mocks/marquee/` (gitignored; `board.html` shows every frame). Decision 0232.
 
-**Tokens** (`src/styles/marquee.css`, under `html[data-section="marquee"]`, `.dark` for the dark values):
+**Tokens** (`src/styles/marquee.css`, loaded by the `_marquee` layout; its theme keys and `pd-*` utilities are `marquee.tailwind.css`, imported by `app.css`, decision 0433; under `html[data-section="marquee"]`, `.dark` for the dark values):
 
 | Token | Use |
 | --- | --- |
