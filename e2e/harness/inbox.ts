@@ -247,10 +247,9 @@ export async function serveHarness(port: number, query: SeedQuery, build: string
 	const runId = randomUUID();
 
 	const handle = async (request: IncomingMessage, response: ServerResponse) => {
+		const url = new URL(request.url ?? "/", "http://harness");
+		const route = `${request.method} ${url.pathname}`;
 		try {
-			const url = new URL(request.url ?? "/", "http://harness");
-			const route = `${request.method} ${url.pathname}`;
-
 			// A fault a G41 test set comes first: it answers in the stand-in's place (faults.ts).
 			if (await serveFaults(url, request, response)) return;
 			if (await serveGemini(url, request, response)) return;
@@ -515,7 +514,9 @@ export async function serveHarness(port: number, query: SeedQuery, build: string
 			// apps:end
 			return send(response, 404, { error: `no route ${route}` });
 		} catch (error) {
-			return send(response, 500, { error: error instanceof Error ? error.message : String(error) });
+			// The detail goes to the harness's own output (Playwright shows its stderr), not into the answer (0425).
+			console.error(`[e2e] ${route} failed:`, error);
+			return send(response, 500, { error: `${route} failed; the harness output has the detail` });
 		}
 	};
 	const server = createServer((request, response) => {

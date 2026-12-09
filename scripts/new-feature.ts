@@ -146,10 +146,13 @@ const writeFiles = (files: ReadonlyArray<{ target: string; content: string }>) =
 	}
 };
 
+/** A name from the command line, matched as itself inside a regular expression (CodeQL js/regex-injection, 0425). */
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /** Entries in a shared list, above its `// @new-feature:<slot>` line, at that line's indent. */
 const insert = (file: string, slot: string, lines: ReadonlyArray<string>) => {
 	const content = read(file);
-	const match = new RegExp(`^([\\t ]*)// @new-feature:${slot}$`, "m").exec(content);
+	const match = new RegExp(`^([\\t ]*)// @new-feature:${literal(slot)}$`, "m").exec(content);
 	if (!match) fail(`${file} has no "// @new-feature:${slot}" line`);
 	const indent = match?.[1] ?? "";
 	const block = lines.map((line) => (line ? `${indent}${line}` : line)).join("\n");
@@ -260,7 +263,7 @@ function makeFeature() {
 	const names = featureNames(feature, titleOption, titleNeOption);
 	if (RESERVED.has(feature)) fail(`"${feature}" is already used by the app`);
 	if (existsSync(path.join(root, "src/features", feature))) fail(`src/features/${feature} already exists`);
-	if (new RegExp(`^\\s*"?${feature}"?: \\[`, "m").test(read("src/features/rbac/lib/permissions.ts"))) {
+	if (new RegExp(`^\\s*"?${literal(feature)}"?: \\[`, "m").test(read("src/features/rbac/lib/permissions.ts"))) {
 		fail(`the permission catalog already has "${feature}"`);
 	}
 	// Files only: apps keep their tables in a subfolder (src/server/db/schema/apps/).
@@ -268,7 +271,7 @@ function makeFeature() {
 		.filter((entry) => entry.isFile())
 		.map((entry) => entry.name);
 	for (const file of schemaFiles) {
-		if (new RegExp(`export const ${names.camel}\\b`).test(read(`src/server/db/schema/${file}`))) {
+		if (new RegExp(`export const ${literal(names.camel)}\\b`).test(read(`src/server/db/schema/${file}`))) {
 			fail(`src/server/db/schema/${file} already exports "${names.camel}"`);
 		}
 	}
@@ -448,7 +451,7 @@ function makeModule(product: ProductName) {
 		: [];
 	for (const file of tableFiles) {
 		const text = read(file);
-		if (new RegExp(`export const ${names.table}\\b`).test(text) || text.includes(`"${names.tableSql}"`)) {
+		if (new RegExp(`export const ${literal(names.table)}\\b`).test(text) || text.includes(`"${names.tableSql}"`)) {
 			fail(`${file} already declares "${names.table}" ("${names.tableSql}")`);
 		}
 	}

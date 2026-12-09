@@ -38,15 +38,17 @@ const rejection = (run: () => Promise<unknown>) => run().catch((caught: unknown)
 /** Who uploads: an id and their permissions (a library scope needs its own). */
 const uploader = (id = testDb.adminId, permissions: string[] = []) => ({ id, permissions });
 
-describe("signatures (Cloudinary's documented examples)", () => {
-	it("signs sorted params with the secret appended (SHA-1 hex)", () => {
-		expect(signParams({ timestamp: 1315060510 }, "abcd")).toBe("a21ad0f63beb4de2e5575204b79ab90bffb02c10");
+describe("signatures (Cloudinary's documented examples, hashed with SHA-256)", () => {
+	it("signs sorted params with the secret appended (SHA-256 hex)", () => {
+		expect(signParams({ timestamp: 1315060510 }, "abcd")).toBe(
+			"5652e549a70bdc03f73a633a23b7d3f3b067d72fff26dd15b25997f46fdf6439",
+		);
 		expect(
 			signParams(
 				{ eager: "w_400,h_300,c_pad|w_260,h_200,c_crop", public_id: "sample_image", timestamp: 1315060510 },
 				"abcd",
 			),
-		).toBe("bfd09f95f331f558cbd1320e67aa8d488770583e");
+		).toBe("cc927e1290f9e3ae4c1a741eda21a4630b4ce80f9ce0bc0296337d25cf40f91e");
 	});
 
 	it("an upload ticket fixes the public_id and formats, and is signed over exactly what is sent", () => {

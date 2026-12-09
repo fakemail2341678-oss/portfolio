@@ -1,0 +1,13 @@
+# CodeQL's configuration for security.yml (decision 0425). The workflow's
+# `queries: security-extended` picks the suite; this file only takes queries out.
+name: portfolio
+query-filters:
+  # A file sent over HTTP, or an HTTP answer written to a file: what the fixture
+  # recorders (scripts/record-*-fixtures.ts), the tools installer
+  # (scripts/tools-install.ts) and the API and e2e tests are for. Nothing in
+  # src/ reads a file on the server to send it or writes fetched data to disk;
+  # a change that does should come with a decision before this filter covers it.
+  - exclude:
+      id: js/file-access-to-http
+  - exclude:
+      id: js/http-to-file-access

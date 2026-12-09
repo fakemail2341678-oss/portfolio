@@ -12,8 +12,9 @@ import { createOutbound } from "@/server/http/outbound";
  *
  * Signing follows https://cloudinary.com/documentation/authentication_signatures:
  * every signed field except file, cloud_name, resource_type and api_key, sorted,
- * joined as `k=v&…`, the API secret appended, SHA-1 hex. Signatures expire an
- * hour after their timestamp.
+ * joined as `k=v&…`, the API secret appended, SHA-256 hex (Cloudinary accepts
+ * SHA-1 or SHA-256 by default; SHA-256 since 0425). Signatures expire an hour
+ * after their timestamp.
  */
 
 export type CloudinaryConfig = {
@@ -55,8 +56,7 @@ export function signParams(params: Readonly<Record<string, string | number>>, ap
 		.sort()
 		.map((key) => `${key}=${params[key]}`)
 		.join("&");
-	// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- Cloudinary's upload signature is SHA-1 unless the account switches it to SHA-256
-	return createHash("sha1")
+	return createHash("sha256")
 		.update(payload + apiSecret)
 		.digest("hex");
 }
