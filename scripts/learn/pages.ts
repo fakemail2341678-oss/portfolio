@@ -117,7 +117,7 @@ export const PAGE_GUIDES: ReadonlyArray<readonly [prefix: string, guide: string]
 	["src/routes/_public/reset-password", "docs/guides/rbac.md"],
 	["src/routes/_public/verify-email", "docs/guides/rbac.md"],
 	["src/routes/dev/test-crud", "docs/guides/crud.md"],
-	["src/routes/dev/learn", "docs/guides/conventions.md"],
+	["src/routes/dev/docs", "docs/guides/conventions.md"],
 	["src/routes/dev", "docs/guides/conventions.md"],
 	["src/routes/robots", "docs/guides/seo.md"],
 	["src/routes/sitemap", "docs/guides/seo.md"],

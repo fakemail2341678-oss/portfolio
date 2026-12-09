@@ -12,7 +12,7 @@ import { learnReferenceQueryOptions, learnSearchQueryOptions } from "../queries"
 import { EntryCard } from "./entry-card";
 import { LearnTabs } from "./learn-tabs";
 
-const route = getRouteApi("/dev/learn/reference");
+const route = getRouteApi("/dev/docs/reference");
 
 /** What a search found: the lessons' sections (links into their lessons) and the exports. */
 function SearchResults({ q }: { q: string }) {
@@ -39,7 +39,7 @@ function SearchResults({ q }: { q: string }) {
 						{result.sections.map((hit) => (
 							<li key={`${hit.lesson}#${hit.id}`} className="rounded-lg border p-3">
 								<Link
-									to="/dev/learn/$lesson"
+									to="/dev/docs/$lesson"
 									params={{ lesson: hit.lesson }}
 									hash={hit.id || undefined}
 									className="font-medium underline underline-offset-2"
@@ -70,7 +70,7 @@ function SearchResults({ q }: { q: string }) {
 }
 
 /**
- * /dev/learn/reference: every export of the shared folders, built from the source (decision 0316).
+ * /dev/docs/reference: every export of the shared folders, built from the source (decision 0316).
  * The rail lists the folders; `?area=` shows one, `?q=` searches the lessons and every export. Each
  * export has an anchor, so a link can point at it.
  */
@@ -103,7 +103,7 @@ export function ReferencePage() {
 							return (
 								<li key={item.id}>
 									<Link
-										to="/dev/learn/reference"
+										to="/dev/docs/reference"
 										search={{ area: item.id, q: "" }}
 										aria-current={current ? "page" : undefined}
 										className={cn(

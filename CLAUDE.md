@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Entry point for working on this repository (people and AI sessions alike). Read this first, then the guide for the area you touch. The rules for each area are in `.claude/rules/` (loaded when a session touches those files), the recipes for repeated jobs in `.claude/skills/`. `/dev/learn` (`pnpm dev`; its text is [docs/learn/](docs/learn/course.md)) is the course through the code, one lesson per page, with a reference of every shared export. Other tools start at [AGENTS.md](AGENTS.md).
+Entry point for working on this repository (people and AI sessions alike). Read this first, then the guide for the area you touch. The rules for each area are in `.claude/rules/` (loaded when a session touches those files), the recipes for repeated jobs in `.claude/skills/`. `/dev/docs` (`pnpm dev`; its text is [docs/manual/](docs/manual/course.md)) is the documentation through the code, one lesson per page, with a reference of every shared export (`/dev/learn` becomes Sikai, the course, at Task 38b). Other tools start at [AGENTS.md](AGENTS.md).
 
 ## What this is
 
@@ -12,7 +12,7 @@ A bilingual (English + Nepali) portfolio with a public site, showcase apps and a
 - **Marquee** (streaming, named Parda until 0345: tables keep `pd_`) at `/app/marquee` ([marquee.md](docs/guides/marquee.md), design "Masking"). Its player is a placeholder until the owner connects a provider. <!-- @marquee -->
 - **Chaal** (chess on the Lichess API) at `/app/chaal` ([chaal.md](docs/guides/chaal.md), design "Diagram"). <!-- @chaal -->
 - **Kharcha** (expenses and bill splitting, tables `kh_*`) at `/app/kharcha` ([kharcha.md](docs/guides/kharcha.md), design "Bahi Khata"). <!-- @kharcha -->
-- **`/dev`** (`pnpm dev` only, 404 in production): the demo, `/dev/stack`, Test CRUD's public pages, `/dev/examples` (one working page per shared module) and `/dev/learn`.
+- **`/dev`** (`pnpm dev` only, 404 in production): the demo, `/dev/stack`, Test CRUD's public pages, `/dev/examples` (one working page per shared module) and `/dev/docs`.
 - **Hosting:** Coolify (Docker on a VPS, `Dockerfile`) is the main host, Vercel (`vercel.json`) the secondary one ([deployment.md](docs/guides/deployment.md)).
 - **Why things are the way they are:** [docs/decisions/](docs/decisions/README.md), one file per Part, numbered, indexed in its README. Add an entry for every non-obvious choice at the bottom of the newest file, then `pnpm docs:index` (a test fails when the index is behind). Search for the number; don't read the files whole.
 - **History:** the finished plan (`docs/PLAN.md`, Parts 1–9) and Part 9's audit records (`docs/history/`, `scripts/audit/`) were removed on 2026-12-04, and code comments no longer cite them. Shipped migrations and old decisions still do (`PLAN Task 112`, `PLAN 14.5`): read the plan with `git show 58a686b:docs/PLAN.md`. The roadmap (`docs/roadmap.md`) was removed on 2026-12-05; what it still listed is in decision 0384.

@@ -17,4 +17,4 @@ Guide: `docs/guides/testing.md`. Running them: the `gates` skill.
 - Stories sit beside their component as `*.stories.tsx` and pass axe in en/light and ne/dark.
 - The standard's own tests are in `tests/unit/standard/`. Any deviation fails: fix the code. A rule changes only by a decision in `docs/decisions/`.
 - NEVER skip a gate, weaken an assertion or delete a test to get green. NEVER run a full suite when `pnpm gates` narrows it, except in a Part's last task.
-- Every export of `tests/utils` and `scripts` MUST say what it is for in a comment above it: `/dev/learn/reference` shows it (`documented-export`, decision 0316).
+- Every export of `tests/utils` and `scripts` MUST say what it is for in a comment above it: `/dev/docs/reference` shows it (`documented-export`, decision 0316).

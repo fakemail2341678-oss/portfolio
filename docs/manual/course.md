@@ -1,6 +1,6 @@
-# Learn
+# Docs
 
-The course through this repository: what a developer, or an AI session, needs to work here. With `pnpm dev` it is the page `/dev/learn`, one page per lesson. Every block of code in it is taken from the real files by `learn:start <name>` and `learn:end <name>` markers, highlighted when the data is built, and explained line by line where `docs/learn/notes/` has notes for it, so it shows the code that runs (decision 0447). The guides' sections it shows are read from the guides, and its tables of packages, of the standard's rules and of every test file from the repository (decision 0386). `/dev/learn/reference` lists every export of the shared folders, built from the source with its doc comment, its first use and its live example (decision 0316). Each lesson names the guide that says more.
+The documentation of this repository: what a developer, or an AI session, needs to work here. With `pnpm dev` it is the page `/dev/docs`, one page per lesson. Every block of code in it is taken from the real files by `learn:start <name>` and `learn:end <name>` markers, highlighted when the data is built, and explained line by line where `docs/manual/notes/` has notes for it, so it shows the code that runs (decision 0447). The guides' sections it shows are read from the guides, and its tables of packages, of the standard's rules and of every test file from the repository (decision 0386). `/dev/docs/reference` lists every export of the shared folders, built from the source with its doc comment, its first use and its live example (decision 0316). Each lesson names the guide that says more.
 
 ## Start here
 

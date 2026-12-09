@@ -263,7 +263,7 @@ describe("line notes", () => {
 	const code = ["const a = 1;", "const b = 2;", "", "function f() {", "  return a + b;", "}"];
 	const notesFile = (body: string, all = false) =>
 		memoryTree({
-			"docs/learn/notes/x.md": [
+			"docs/manual/notes/x.md": [
 				"# X",
 				"Ignored before the first region.",
 				"## src/x.ts#demo",
@@ -273,7 +273,7 @@ describe("line notes", () => {
 		});
 	const parse = (text: string) => parseMarkdown(text, noInclude);
 	const place = (body: string, all = false) => {
-		const region = readNotes(notesFile(body, all), parse).get("src/x.ts#demo");
+		const region = readNotes(notesFile(body, all), parse, "docs/manual/notes").get("src/x.ts#demo");
 		if (!region) throw new Error("no region");
 		return placeNotes(region, code, 10);
 	};
@@ -307,24 +307,24 @@ describe("line notes", () => {
 		expect(() => place("### const a\nBare.")).toThrow("is not `text` or /pattern/");
 		expect(() => place("Loose text.\n### `const a`\nA.")).toThrow("text before the first ### note");
 		const twice = memoryTree({
-			"docs/learn/notes/a.md": "## src/x.ts#demo\n### `a`\nA.",
-			"docs/learn/notes/b.md": "## src/x.ts#demo\n### `b`\nB.",
+			"docs/manual/notes/a.md": "## src/x.ts#demo\n### `a`\nA.",
+			"docs/manual/notes/b.md": "## src/x.ts#demo\n### `b`\nB.",
 		});
-		expect(() => readNotes(twice, parse)).toThrow("has notes in two places");
+		expect(() => readNotes(twice, parse, "docs/manual/notes")).toThrow("has notes in two places");
 	});
 });
 
 describe("the course", () => {
 	const base = {
-		"docs/learn/course.md": "# Learn\n\nThe course.\n\n## First\n\nIt starts.\n\n1. [One](lessons/one.md)\n",
-		"docs/learn/lessons/one.md": "# One\n\nWhat one says.\n\n## Code\n\n<!-- code: src/x.ts#demo -->\n",
+		"docs/manual/course.md": "# Learn\n\nThe course.\n\n## First\n\nIt starts.\n\n1. [One](lessons/one.md)\n",
+		"docs/manual/lessons/one.md": "# One\n\nWhat one says.\n\n## Code\n\n<!-- code: src/x.ts#demo -->\n",
 		"src/x.ts": "// learn:start demo\nexport const x = 1;\n// learn:end demo\n",
 	};
-	const course = (files: Record<string, string>) => buildCourse(memoryTree({ ...base, ...files }));
+	const course = (files: Record<string, string>) => buildCourse(memoryTree({ ...base, ...files }), "docs/manual");
 
 	it("reads the modules, the lessons with their summary, and code with its tokens, start line and notes", () => {
 		const { course: outline, lessons } = course({
-			"docs/learn/notes/x.md": "## src/x.ts#demo\n### `export const x`\nThe constant.",
+			"docs/manual/notes/x.md": "## src/x.ts#demo\n### `export const x`\nThe constant.",
 		});
 		expect(outline.modules).toMatchObject([{ id: "first", title: "First", lessons: ["one"] }]);
 		expect(lessons).toMatchObject([{ slug: "one", module: "first", title: "One", summary: "What one says." }]);
@@ -338,33 +338,33 @@ describe("the course", () => {
 	});
 
 	it("fails on a lesson that is missing, unlisted, listed twice or named like a page", () => {
-		expect(() => course({ "docs/learn/course.md": "## A\n\n1. [Two](lessons/two.md)\n" })).toThrow("no lesson");
-		expect(() => course({ "docs/learn/lessons/two.md": "# Two\n\nText.\n" })).toThrow(
-			"lists no docs/learn/lessons/two.md",
+		expect(() => course({ "docs/manual/course.md": "## A\n\n1. [Two](lessons/two.md)\n" })).toThrow("no lesson");
+		expect(() => course({ "docs/manual/lessons/two.md": "# Two\n\nText.\n" })).toThrow(
+			"lists no docs/manual/lessons/two.md",
 		);
 		expect(() =>
-			course({ "docs/learn/course.md": "## A\n\n1. [One](lessons/one.md)\n2. [One](lessons/one.md)\n" }),
+			course({ "docs/manual/course.md": "## A\n\n1. [One](lessons/one.md)\n2. [One](lessons/one.md)\n" }),
 		).toThrow("listed twice");
 		expect(() =>
 			course({
-				"docs/learn/course.md": "## A\n\n1. [One](lessons/one.md)\n2. [Ref](lessons/reference.md)\n",
-				"docs/learn/lessons/reference.md": "# Ref\n\nText.\n",
+				"docs/manual/course.md": "## A\n\n1. [One](lessons/one.md)\n2. [Ref](lessons/reference.md)\n",
+				"docs/manual/lessons/reference.md": "# Ref\n\nText.\n",
 			}),
 		).toThrow("is a page of the course");
 	});
 
 	it("fails on a lesson without a title or a summary, and on notes no lesson shows", () => {
-		expect(() => course({ "docs/learn/lessons/one.md": "Text.\n" })).toThrow("not # Title");
-		expect(() => course({ "docs/learn/lessons/one.md": "# One\n\n## Section\n\nText.\n" })).toThrow("its summary");
-		expect(() => course({ "docs/learn/lessons/one.md": "# One\n\nText.\n\n### Inside\n" })).toThrow(
+		expect(() => course({ "docs/manual/lessons/one.md": "Text.\n" })).toThrow("not # Title");
+		expect(() => course({ "docs/manual/lessons/one.md": "# One\n\n## Section\n\nText.\n" })).toThrow("its summary");
+		expect(() => course({ "docs/manual/lessons/one.md": "# One\n\nText.\n\n### Inside\n" })).toThrow(
 			'the heading "Inside" comes before the first ## section',
 		);
-		expect(() => course({ "docs/learn/notes/y.md": "## src/y.ts\n### `y`\nY." })).toThrow("no lesson shows src/y.ts");
+		expect(() => course({ "docs/manual/notes/y.md": "## src/y.ts\n### `y`\nY." })).toThrow("no lesson shows src/y.ts");
 	});
 
 	it("names the lesson in a directive's error", () => {
 		expect(() => course({ "src/x.ts": "export const x = 1;\n" })).toThrow(
-			"docs/learn/lessons/one.md: code: src/x.ts#demo: no learn:start demo",
+			"docs/manual/lessons/one.md: code: src/x.ts#demo: no learn:start demo",
 		);
 	});
 });

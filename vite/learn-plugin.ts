@@ -3,8 +3,8 @@ import { buildLearn, LEARN_FILES, LEARN_ROOTS, type Learn, learnTree } from "../
 import { buildPages } from "../scripts/learn/pages.ts";
 
 /**
- * Serves the Learn course's data (`/dev/learn`) as the module `virtual:learn`: the course from
- * `docs/learn/` with its code from the real files, and the reference of every shared export.
+ * Serves the Learn course's data (`/dev/docs`) as the module `virtual:learn`: the course from
+ * `docs/manual/` with its code from the real files, and the reference of every shared export.
  * It is built from the source when the server first imports it, and again after a source file
  * changes in dev, so nothing is committed and nothing goes stale (decisions 0316, 0447).
  *

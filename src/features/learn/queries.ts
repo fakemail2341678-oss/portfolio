@@ -5,11 +5,11 @@ import { learnKeys } from "./keys";
 /** The data is built from the source once per server start: it never changes while a page is open. */
 const STATIC = { staleTime: Number.POSITIVE_INFINITY } as const;
 
-/** The course's introduction and modules (/dev/learn). */
+/** The course's introduction and modules (/dev/docs). */
 export const learnCourseQueryOptions = () =>
 	queryOptions({ queryKey: learnKeys.course(), queryFn: () => getLearnCourse(), ...STATIC });
 
-/** One lesson with the course's outline and its neighbours (/dev/learn/<slug>); null for no such lesson. */
+/** One lesson with the course's outline and its neighbours (/dev/docs/<slug>); null for no such lesson. */
 export const learnLessonQueryOptions = (slug: string) =>
 	queryOptions({ queryKey: learnKeys.lesson(slug), queryFn: () => getLearnLesson({ data: { slug } }), ...STATIC });
 

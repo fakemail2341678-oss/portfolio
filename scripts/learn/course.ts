@@ -1,7 +1,8 @@
 /**
- * The Learn course (decision 0447): `docs/learn/course.md` names the modules and their lessons in
- * order, each lesson is a file of `docs/learn/lessons/`, and the notes of `docs/learn/notes/` sit
- * beside the code they explain. Everything a lesson shows is built here from the repository: code
+ * A course of the Learn engine (decisions 0447, 0448): `<dir>/course.md` names the modules and their
+ * lessons in order, each lesson is a file of `<dir>/lessons/`, and the notes of `<dir>/notes/` sit
+ * beside the code they explain. Two courses use it: the documentation (`docs/manual/`, /dev/docs)
+ * and the course (`docs/course/`, /dev/docs). Everything a lesson shows is built here from the repository: code
  * from markers, with its tokens and notes, guides' sections and tables. A lesson that names a file,
  * marker, heading or table that is not there, or a note that drifted, fails the build.
  *
@@ -17,17 +18,20 @@
 import type { Tree } from "../standard/tree.ts";
 import { highlight } from "./highlight.ts";
 import { type Block, type Inline, parseMarkdown } from "./markdown.ts";
-import { NOTES_DIR, readNotes } from "./notes.ts";
+import { notesDir, readNotes } from "./notes.ts";
 import { embedder, includer } from "./path.ts";
 
-/** The course's folder. */
-const LEARN_DIR = "docs/learn";
+/** The documentation's folder (/dev/docs). */
+export const MANUAL_DIR = "docs/manual";
 
-/** The course's outline: its modules and their lessons in order. */
-export const COURSE_FILE = `${LEARN_DIR}/course.md`;
+/** The course's folder (/dev/docs). */
+export const COURSE_DIR = "docs/course";
 
-/** The folder of the lessons, one file each, named by the lesson's slug. */
-export const LESSONS_DIR = `${LEARN_DIR}/lessons`;
+/** A course's outline: its modules and their lessons in order. */
+export const courseFile = (dir: string) => `${dir}/course.md`;
+
+/** The folder of a course's lessons, one file each, named by the lesson's slug. */
+export const lessonsDir = (dir: string) => `${dir}/lessons`;
 
 /** Slugs a lesson may not take: the course's own pages beside the lessons. */
 const RESERVED = new Set(["reference"]);
@@ -71,10 +75,10 @@ const noCode = (where: string) => (): Block => {
 };
 
 /** The outline: the modules (`##`) and the lessons each lists, as links to `lessons/<slug>.md`. */
-function readCourse(tree: Tree): Course {
-	if (!tree.files.includes(COURSE_FILE)) throw new Error(`no ${COURSE_FILE}`);
+function readCourse(tree: Tree, outlineFile: string): Course {
+	if (!tree.files.includes(outlineFile)) throw new Error(`no ${outlineFile}`);
 	const course: Course = { intro: [], modules: [] };
-	for (const block of parseMarkdown(tree.read(COURSE_FILE), noCode(COURSE_FILE))) {
+	for (const block of parseMarkdown(tree.read(outlineFile), noCode(outlineFile))) {
 		const module = course.modules.at(-1);
 		if (block.kind === "heading" && block.level === 1) continue;
 		if (block.kind === "heading" && block.level === 2) {
@@ -83,7 +87,7 @@ function readCourse(tree: Tree): Course {
 			for (const item of block.items) {
 				const link = item.find((run) => run.kind === "link");
 				const slug = link?.kind === "link" ? /^lessons\/([a-z0-9-]+)\.md$/.exec(link.href)?.[1] : undefined;
-				if (!slug) throw new Error(`${COURSE_FILE}: "${plain(item)}" is not a link to lessons/<slug>.md`);
+				if (!slug) throw new Error(`${outlineFile}: "${plain(item)}" is not a link to lessons/<slug>.md`);
 				module.lessons.push(slug);
 			}
 		} else if (module) module.intro.push(block);
@@ -94,14 +98,15 @@ function readCourse(tree: Tree): Course {
 
 /** One lesson's file, read with its directives resolved. */
 function readLesson(
+	dir: string,
 	slug: string,
 	module: string,
 	tree: Tree,
 	include: ReturnType<typeof includer>,
 	embed: ReturnType<typeof embedder>,
 ): Lesson {
-	const file = `${LESSONS_DIR}/${slug}.md`;
-	if (!tree.files.includes(file)) throw new Error(`${COURSE_FILE}: no lesson ${file}`);
+	const file = `${lessonsDir(dir)}/${slug}.md`;
+	if (!tree.files.includes(file)) throw new Error(`${courseFile(dir)}: no lesson ${file}`);
 	let blocks: Block[];
 	try {
 		blocks = parseMarkdown(tree.read(file), include, embed);
@@ -139,32 +144,35 @@ function readLesson(
 	return lesson;
 }
 
-/** The course and its lessons, in the course's order. Throws on anything missing or drifted. */
-export function buildCourse(tree: Tree): { course: Course; lessons: Lesson[] } {
-	const course = readCourse(tree);
-	const notes = readNotes(tree, (text, where) => parseMarkdown(text, noCode(where)));
+/** The course of `dir` and its lessons, in the course's order. Throws on anything missing or drifted. */
+export function buildCourse(tree: Tree, dir: string): { course: Course; lessons: Lesson[] } {
+	const outlineFile = courseFile(dir);
+	const lessonsFolder = lessonsDir(dir);
+	const notesFolder = notesDir(dir);
+	const course = readCourse(tree, outlineFile);
+	const notes = readNotes(tree, (text, where) => parseMarkdown(text, noCode(where)), notesFolder);
 	const shown = new Set<string>();
 	const include = includer(tree, notes, shown);
 	const embed = embedder(tree);
 	const lessons: Lesson[] = [];
 	const seen = new Set<string>();
 	for (const module of course.modules) {
-		if (module.lessons.length === 0) throw new Error(`${COURSE_FILE}: the module ${module.title} lists no lesson`);
+		if (module.lessons.length === 0) throw new Error(`${outlineFile}: the module ${module.title} lists no lesson`);
 		for (const slug of module.lessons) {
-			if (seen.has(slug)) throw new Error(`${COURSE_FILE}: ${slug} is listed twice`);
-			if (RESERVED.has(slug)) throw new Error(`${COURSE_FILE}: ${slug} is a page of the course, not a lesson`);
+			if (seen.has(slug)) throw new Error(`${outlineFile}: ${slug} is listed twice`);
+			if (RESERVED.has(slug)) throw new Error(`${outlineFile}: ${slug} is a page of the course, not a lesson`);
 			seen.add(slug);
-			lessons.push(readLesson(slug, module.id, tree, include, embed));
+			lessons.push(readLesson(dir, slug, module.id, tree, include, embed));
 		}
 	}
 	const unlisted = tree.files.filter(
-		(file) => file.startsWith(`${LESSONS_DIR}/`) && !seen.has(file.slice(LESSONS_DIR.length + 1, -".md".length)),
+		(file) => file.startsWith(`${lessonsFolder}/`) && !seen.has(file.slice(lessonsFolder.length + 1, -".md".length)),
 	);
-	if (unlisted.length > 0) throw new Error(`${COURSE_FILE} lists no ${unlisted.join(", ")}`);
+	if (unlisted.length > 0) throw new Error(`${outlineFile} lists no ${unlisted.join(", ")}`);
 	const orphans = [...notes.values()].filter((region) => !shown.has(region.target));
 	if (orphans.length > 0)
 		throw new Error(
-			`${NOTES_DIR}: no lesson shows ${orphans.map((region) => `${region.target} (${region.file})`).join(", ")}`,
+			`${notesFolder}: no lesson shows ${orphans.map((region) => `${region.target} (${region.file})`).join(", ")}`,
 		);
 	return { course: { ...course, intro: course.intro.map(withTokens) }, lessons };
 }

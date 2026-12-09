@@ -9,14 +9,14 @@ import { learnLessonQueryOptions } from "../queries";
 import type { LearnLessonLink } from "../schema";
 import { LessonBlocks, LessonSection } from "./lesson-section";
 
-const route = getRouteApi("/dev/learn/$lesson");
+const route = getRouteApi("/dev/docs/$lesson");
 
 /** The link to the lesson before or after this one, with its title. */
 function NeighbourLink({ lesson, direction }: { lesson: LearnLessonLink; direction: "previous" | "next" }) {
 	const next = direction === "next";
 	return (
 		<Link
-			to="/dev/learn/$lesson"
+			to="/dev/docs/$lesson"
 			params={{ lesson: lesson.slug }}
 			rel={direction === "next" ? "next" : "prev"}
 			className={cn(
@@ -37,7 +37,7 @@ function NeighbourLink({ lesson, direction }: { lesson: LearnLessonLink; directi
 }
 
 /**
- * /dev/learn/<lesson>: one lesson (decision 0447). The course's lessons stay beside it on wide
+ * /dev/docs/<lesson>: one lesson (decision 0447). The course's lessons stay beside it on wide
  * screens and follow it on narrow ones; its sections are listed under its introduction; the
  * lessons before and after it close it. Code shows its line notes where it has some.
  */
@@ -93,7 +93,7 @@ export function LessonPage() {
 									{module.lessons.map((item) => (
 										<li key={item.slug}>
 											<Link
-												to="/dev/learn/$lesson"
+												to="/dev/docs/$lesson"
 												params={{ lesson: item.slug }}
 												aria-current={item.slug === lesson.slug ? "page" : undefined}
 												className="block rounded px-2 py-1 hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:font-medium"

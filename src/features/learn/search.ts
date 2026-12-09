@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SLUG_PATTERN } from "@/lib/slug";
 
-/** The /dev/learn/reference URL contract's defaults (route files import this file, not ./schema.ts). */
+/** The /dev/docs/reference URL contract's defaults (route files import this file, not ./schema.ts). */
 export const LEARN_SEARCH_DEFAULTS = { q: "", area: "" } as const;
 
 /**
@@ -13,5 +13,5 @@ export const learnSearchSchema = z.object({
 	area: z.string().max(120).default("").catch(""),
 });
 
-/** A lesson's URL param (`/dev/learn/<lesson>`): not a slug means no lesson, so no query is asked. */
+/** A lesson's URL param (`/dev/docs/<lesson>`): not a slug means no lesson, so no query is asked. */
 export const learnLessonParamSchema = z.object({ lesson: z.string().max(80).regex(SLUG_PATTERN) });

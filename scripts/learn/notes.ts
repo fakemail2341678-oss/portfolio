@@ -1,5 +1,5 @@
 /**
- * Line notes for the Learn course's code (decision 0447). A notes file in `docs/learn/notes/` says
+ * Line notes for a Learn course's code (decision 0447). A notes file in `<course>/notes/` says
  * what a region's lines do, keyed by the region and an anchor, never by a line number, so a note
  * moves with its code. CodeTour's `pattern` idea:
  *
@@ -24,8 +24,8 @@
 import type { Tree } from "../standard/tree.ts";
 import type { Block } from "./markdown.ts";
 
-/** The folder of the notes files. */
-export const NOTES_DIR = "docs/learn/notes";
+/** The folder of a course's notes files (`docs/manual/notes`, `docs/course/notes`). */
+export const notesDir = (dir: string) => `${dir}/notes`;
 
 /** An anchor as written (`text` or /pattern/) and the test of a line. */
 type Anchor = { source: string; test: (line: string) => boolean };
@@ -55,9 +55,13 @@ function anchor(source: string): Anchor {
  * Every notes file's regions, by target (`<file>#<marker>`, or `<file>` for a whole file).
  * `parse` reads a note's text into blocks. Throws when a file breaks the format.
  */
-export function readNotes(tree: Tree, parse: (text: string, where: string) => Block[]): Map<string, RegionNotes> {
+export function readNotes(
+	tree: Tree,
+	parse: (text: string, where: string) => Block[],
+	folder: string,
+): Map<string, RegionNotes> {
 	const regions = new Map<string, RegionNotes>();
-	const files = tree.files.filter((file) => file.startsWith(`${NOTES_DIR}/`) && file.endsWith(".md"));
+	const files = tree.files.filter((file) => file.startsWith(`${folder}/`) && file.endsWith(".md"));
 	for (const file of files) {
 		const lines = tree.read(file).replace(/\r\n/g, "\n").split("\n");
 		let region: RegionNotes | undefined;

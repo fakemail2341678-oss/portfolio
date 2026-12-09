@@ -1,12 +1,12 @@
 /**
- * Everything the Learn course shows, built from the repository: the course (`docs/learn/`, its
+ * Everything the documentation (/dev/docs) shows, built from the repository: its lessons (`docs/manual/`, their
  * code from the real files with its tokens and line notes) and the reference (every shared
  * export). The Vite plugin (`vite/learn-plugin.ts`) serves it to the server as `virtual:learn`;
  * nothing is committed, so it cannot go stale (decisions 0316, 0447).
  */
 import { readFileSync } from "node:fs";
 import { diskTree, type Tree } from "../standard/tree.ts";
-import { buildCourse, type Course, type Lesson } from "./course.ts";
+import { buildCourse, type Course, type Lesson, MANUAL_DIR } from "./course.ts";
 import { type Area, buildReference } from "./reference.ts";
 
 /** The Learn course's data. */
@@ -14,7 +14,7 @@ export type Learn = { course: Course; lessons: Lesson[]; areas: Area[] };
 
 /** The Learn course's data from a tree (the repository on disk by default). */
 export function buildLearn(tree: Tree = learnTree()): Learn {
-	return { ...buildCourse(tree), areas: buildReference(tree) };
+	return { ...buildCourse(tree, MANUAL_DIR), areas: buildReference(tree) };
 }
 
 /** The folders the generator reads: the code, its tests and scripts, and the docs. */

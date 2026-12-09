@@ -158,7 +158,7 @@ export default defineConfig(async ({ command, mode }) => {
 			emailPreviewPlugin(),
 			// Dev server only: the browser's `process.env.TSS_*` globals before any module (decision 0390).
 			viteEnvFirst(),
-			// /dev/learn's data, built from the source (decision 0316); empty in a build without /dev.
+			// /dev/docs's data, built from the source (decision 0316); empty in a build without /dev.
 			learnPlugin({ enabled: command === "serve" || process.env.VITE_DEV_ROUTES === "true" }),
 			preloads.plugin,
 			// Chaal's engine: copied from the stockfish package into public/chaal/engine/ (decision 0263).

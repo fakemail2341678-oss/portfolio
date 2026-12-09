@@ -281,14 +281,14 @@ The others are linked from their guides: filters and masking ([search-filters-ma
 
 The list is complete, and a test says so (decision 0317): every module of the shared client code (a folder of `src/components` or `src/lib`, a file directly in them, a hook of `src/hooks`) has a page that reaches it through imports of shared code, or a line in `NO_EXAMPLE` (`scripts/learn/examples.ts`) saying where it is seen instead. A new shared module needs one of the two, or `tests/unit/dev-examples.test.ts` fails; a module that gets a page takes its line out.
 
-## The Learn course
+## The documentation (/dev/docs)
 
-`/dev/learn` (`pnpm dev`, decisions 0316 and 0447) is the course through the repository for a developer or an AI session, one page per lesson: run it, every script with its parameters, CLAUDE.md's MUST and NEVER rules, the file structure, the standard (names, verbs, the one way, every rule `pnpm standard` checks), a request end to end, a feature built step by step, the kit's components, then tables, forms, writes, state, errors, i18n, auth, the tests (which goes where, how to write them, every test file), every package, the layers, checklists and the rules for AI sessions. `/dev/learn/reference` lists every export of the shared folders with its signature, doc comment, first use, guide and live example, by folder (`?area=`) or by search (`?q=`, which searches the lessons and their notes too); every section and export has an anchor and every block of code a copy button.
+`/dev/docs` (`pnpm dev`, decisions 0316, 0447 and 0448) is the documentation of the repository for a developer or an AI session, one page per lesson: run it, every script with its parameters, CLAUDE.md's MUST and NEVER rules, the file structure, the standard (names, verbs, the one way, every rule `pnpm standard` checks), a request end to end, a feature built step by step, the kit's components, then tables, forms, writes, state, errors, i18n, auth, the tests (which goes where, how to write them, every test file), every package, the layers, checklists and the rules for AI sessions. `/dev/docs/reference` lists every export of the shared folders with its signature, doc comment, first use, guide and live example, by folder (`?area=`) or by search (`?q=`, which searches the lessons and their notes too); every section and export has an anchor and every block of code a copy button.
 
-Its text is in `docs/learn/`:
+Its text is in `docs/manual/`:
 
 - **`course.md`** names the modules (`##`) and lists each one's lessons in order as links (`1. [Run it](lessons/run-it.md)`). A lesson it doesn't list, or lists twice, fails the build.
-- **`lessons/<slug>.md`** is one lesson at `/dev/learn/<slug>`: `# Title`, an introduction whose first paragraph is its summary (on the course page, and its description once it is public), then `##` sections. A subheading before the first `##` fails (it would skip a heading level). `reference` is not a lesson's slug.
+- **`lessons/<slug>.md`** is one lesson at `/dev/docs/<slug>`: `# Title`, an introduction whose first paragraph is its summary (on the contents page), then `##` sections. A subheading before the first `##` fails (it would skip a heading level). `reference` is not a lesson's slug.
 - **`notes/*.md`** are the line notes (below).
 
 Nothing on it is written twice, so nothing goes stale:

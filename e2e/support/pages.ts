@@ -78,10 +78,10 @@ export const REVIEWED_PAGES: ReadonlyArray<ReviewedPage> = [
 	{ route: "/dev/test-crud/$slug", params: { from: "seeded-slug" } },
 	{ route: "/dev/forms" },
 	{ route: "/dev/examples" },
-	{ route: "/dev/learn" },
+	{ route: "/dev/docs" },
 	// The lesson with the most code, and a note on every line of one region.
-	{ route: "/dev/learn/$lesson", path: "/dev/learn/build-a-feature" },
-	{ route: "/dev/learn/reference" },
+	{ route: "/dev/docs/$lesson", path: "/dev/docs/build-a-feature" },
+	{ route: "/dev/docs/reference" },
 	{ route: "/dev/examples/loader-query" },
 	{ route: "/dev/examples/streaming" },
 	{ route: "/dev/examples/filters" },

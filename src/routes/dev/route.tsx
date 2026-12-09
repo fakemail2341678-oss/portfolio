@@ -31,7 +31,7 @@ const DEV_LINKS: ReadonlyArray<SiteHeaderLink> = [
 	{ to: "/dev/stack", label: m.nav_stack },
 	{ to: "/dev/test-crud", label: m.nav_test_crud },
 	{ to: "/dev/examples", label: m.nav_examples },
-	{ to: "/dev/learn", label: m.nav_learn },
+	{ to: "/dev/docs", label: m.nav_docs },
 ];
 
 function DevLayout() {

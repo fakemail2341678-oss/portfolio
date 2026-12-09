@@ -19,4 +19,4 @@ Guides: `docs/guides/crud.md` ("Server"), `docs/guides/database.md`, `docs/guide
 - Server-only code stays here or in `*.server.ts`. NEVER import a component, a hook, a route or a server function from server code.
 - Money is integer minor units (`toMinor`, `formatMoney`); NEVER add floats.
 - A changed table MUST come with its migration (the `migration` skill).
-- Every export of `src/server/db` (not its tables) and `src/server/http` MUST say what it is for in a comment above it: `/dev/learn/reference` shows it (`documented-export`, decision 0316).
+- Every export of `src/server/db` (not its tables) and `src/server/http` MUST say what it is for in a comment above it: `/dev/docs/reference` shows it (`documented-export`, decision 0316).

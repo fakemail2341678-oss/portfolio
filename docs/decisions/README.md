@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (446 entries)</summary>
+<summary>Index (447 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -460,5 +460,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0445](10-after-the-plan.md#0445-kharchas-payer-only-group-setting): Kharcha's payer-only group setting
 - [0446](10-after-the-plan.md#0446-tasklines-contributor-project-role): Taskline's contributor project role
 - [0447](10-after-the-plan.md#0447-the-learn-course-lessons-on-their-own-pages-code-highlighted-when-it-is-built-line-notes-keyed-by-anchor): The Learn course: lessons on their own pages, code highlighted when it is built, line notes keyed by anchor
+- [0448](10-after-the-plan.md#0448-no-public-course-the-documentation-moves-to-devdocs-and-devlearn-becomes-sikai-a-dev-only-app): No public course: the documentation moves to /dev/docs, and /dev/learn becomes Sikai, a dev-only app
 
 </details>

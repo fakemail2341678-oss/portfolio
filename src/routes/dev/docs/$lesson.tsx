@@ -6,8 +6,8 @@ import { parseParams } from "@/lib/list/params";
 import { ensureQuery } from "@/lib/query";
 import { privateHead } from "@/lib/seo";
 
-/** /dev/learn/<lesson>: one lesson of the course, its code with its line notes (decision 0447). */
-export const Route = createFileRoute("/dev/learn/$lesson")({
+/** /dev/docs/<lesson>: one lesson of the course, its code with its line notes (decision 0447). */
+export const Route = createFileRoute("/dev/docs/$lesson")({
 	// Not a slug -> can't be a lesson: the route doesn't match and the 404 needs no query.
 	params: { parse: (raw) => parseParams(learnLessonParamSchema, raw) },
 	loader: async ({ context, params }) => {

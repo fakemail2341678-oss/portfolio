@@ -16,7 +16,7 @@ import { SEARCH_LIMIT } from "@/features/learn/schema";
 
 /**
  * The Learn course's reads over the data `vite/learn-plugin.ts` builds from the source (decisions
- * 0316, 0447). Loaded on first use, so a server that never serves /dev/learn never parses it.
+ * 0316, 0447). Loaded on first use, so a server that never serves /dev/docs never parses it.
  */
 const load = async (): Promise<Learn> => (await import("virtual:learn")).default;
 

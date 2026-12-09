@@ -23,4 +23,4 @@ Guide: `docs/guides/routing-data.md` and `docs/guides/crud.md` ("Server"). The r
 - The handler MUST be one call into a service in `src/server/**`, with an explicit return type. Logic NEVER lives in the handler.
 - Every function MUST have its row in `tests/server/functions-guards.test.ts`; a product's function also in its access test.
 - Writes are `POST`, reads are `GET`.
-- Every export of `src/middleware` MUST say what it is for in a comment above it: `/dev/learn/reference` shows it (`documented-export`, decision 0316).
+- Every export of `src/middleware` MUST say what it is for in a comment above it: `/dev/docs/reference` shows it (`documented-export`, decision 0316).

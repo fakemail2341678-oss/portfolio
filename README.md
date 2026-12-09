@@ -13,7 +13,7 @@ What it holds, each a removable layer (`pnpm strip-demo`, [docs/guides/new-proje
 - **Chaal** at `/app/chaal`: chess on the Lichess API, with play, puzzles, analysis, watching and community ([guide](docs/guides/chaal.md)). <!-- @chaal -->
 - **Kharcha** at `/app/kharcha`: an expense tracker and bill splitter with groups, budgets, recurring expenses and insights ([guide](docs/guides/kharcha.md)). <!-- @kharcha -->
 
-Every non-obvious choice is recorded in [docs/decisions/](docs/decisions/README.md). Start with [CLAUDE.md](CLAUDE.md) (stack, commands, golden rules, solved pitfalls), then the [guides](#guides). With `pnpm dev`, `/dev/learn` is the course through it all (its text is [docs/learn/](docs/learn/course.md)) with a reference of every shared export built from the source, and `/dev/examples` has one working page per module.
+Every non-obvious choice is recorded in [docs/decisions/](docs/decisions/README.md). Start with [CLAUDE.md](CLAUDE.md) (stack, commands, golden rules, solved pitfalls), then the [guides](#guides). With `pnpm dev`, `/dev/docs` is the course through it all (its text is [docs/manual/](docs/manual/course.md)) with a reference of every shared export built from the source, and `/dev/examples` has one working page per module.
 
 ## Requirements
 

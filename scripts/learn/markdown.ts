@@ -1,5 +1,5 @@
 /**
- * The Markdown the Learn course is written in (`docs/learn/`), read into blocks the page renders
+ * The Markdown the Learn course is written in (`docs/manual/`), read into blocks the page renders
  * with React. Only what the course uses: headings, paragraphs, lists, tables, quotes, fenced
  * code, and inline code, bold and links. No HTML passes through: every block is text.
  */

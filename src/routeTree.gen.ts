@@ -39,9 +39,9 @@ import { Route as ApiClientErrorsRouteImport } from './routes/api/client-errors'
 import { Route as ApiCspReportRouteImport } from './routes/api/csp-report'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevIndexRouteImport } from './routes/dev/index'
+import { Route as DevDocsRouteRouteImport } from './routes/dev/docs/route'
 import { Route as DevExamplesRouteRouteImport } from './routes/dev/examples/route'
 import { Route as DevFormsRouteImport } from './routes/dev/forms'
-import { Route as DevLearnRouteRouteImport } from './routes/dev/learn/route'
 import { Route as DevStackRouteImport } from './routes/dev/stack'
 import { Route as DevTestCrudRouteRouteImport } from './routes/dev/test-crud/route'
 import { Route as FSlugRouteImport } from './routes/f/$slug'
@@ -67,6 +67,9 @@ import { Route as SiteWorkSlugRouteImport } from './routes/_site/work/$slug'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPortfolioAskRouteImport } from './routes/api/portfolio/ask'
+import { Route as DevDocsIndexRouteImport } from './routes/dev/docs/index'
+import { Route as DevDocsLessonRouteImport } from './routes/dev/docs/$lesson'
+import { Route as DevDocsReferenceRouteImport } from './routes/dev/docs/reference'
 import { Route as DevExamplesIndexRouteImport } from './routes/dev/examples/index'
 import { Route as DevExamplesAnalyticsRouteImport } from './routes/dev/examples/analytics'
 import { Route as DevExamplesAttachmentsRouteImport } from './routes/dev/examples/attachments'
@@ -93,9 +96,6 @@ import { Route as DevExamplesPreferencesRouteImport } from './routes/dev/example
 import { Route as DevExamplesSeoRouteImport } from './routes/dev/examples/seo'
 import { Route as DevExamplesShortcutsRouteImport } from './routes/dev/examples/shortcuts'
 import { Route as DevExamplesStreamingRouteImport } from './routes/dev/examples/streaming'
-import { Route as DevLearnIndexRouteImport } from './routes/dev/learn/index'
-import { Route as DevLearnLessonRouteImport } from './routes/dev/learn/$lesson'
-import { Route as DevLearnReferenceRouteImport } from './routes/dev/learn/reference'
 import { Route as DevTestCrudIndexRouteImport } from './routes/dev/test-crud/index'
 import { Route as DevTestCrudSlugRouteImport } from './routes/dev/test-crud/$slug'
 import { Route as AdminAdminAuditIndexRouteImport } from './routes/_admin/admin/audit/index'
@@ -417,6 +417,11 @@ const DevIndexRoute = DevIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DevRouteRoute,
 } as any)
+const DevDocsRouteRoute = DevDocsRouteRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => DevRouteRoute,
+} as any)
 const DevExamplesRouteRoute = DevExamplesRouteRouteImport.update({
   id: '/examples',
   path: '/examples',
@@ -425,11 +430,6 @@ const DevExamplesRouteRoute = DevExamplesRouteRouteImport.update({
 const DevFormsRoute = DevFormsRouteImport.update({
   id: '/forms',
   path: '/forms',
-  getParentRoute: () => DevRouteRoute,
-} as any)
-const DevLearnRouteRoute = DevLearnRouteRouteImport.update({
-  id: '/learn',
-  path: '/learn',
   getParentRoute: () => DevRouteRoute,
 } as any)
 const DevStackRoute = DevStackRouteImport.update({
@@ -556,6 +556,21 @@ const ApiPortfolioAskRoute = ApiPortfolioAskRouteImport.update({
   id: '/api/portfolio/ask',
   path: '/api/portfolio/ask',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DevDocsIndexRoute = DevDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DevDocsRouteRoute,
+} as any)
+const DevDocsLessonRoute = DevDocsLessonRouteImport.update({
+  id: '/$lesson',
+  path: '/$lesson',
+  getParentRoute: () => DevDocsRouteRoute,
+} as any)
+const DevDocsReferenceRoute = DevDocsReferenceRouteImport.update({
+  id: '/reference',
+  path: '/reference',
+  getParentRoute: () => DevDocsRouteRoute,
 } as any)
 const DevExamplesIndexRoute = DevExamplesIndexRouteImport.update({
   id: '/',
@@ -687,21 +702,6 @@ const DevExamplesStreamingRoute = DevExamplesStreamingRouteImport.update({
   id: '/streaming',
   path: '/streaming',
   getParentRoute: () => DevExamplesRouteRoute,
-} as any)
-const DevLearnIndexRoute = DevLearnIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => DevLearnRouteRoute,
-} as any)
-const DevLearnLessonRoute = DevLearnLessonRouteImport.update({
-  id: '/$lesson',
-  path: '/$lesson',
-  getParentRoute: () => DevLearnRouteRoute,
-} as any)
-const DevLearnReferenceRoute = DevLearnReferenceRouteImport.update({
-  id: '/reference',
-  path: '/reference',
-  getParentRoute: () => DevLearnRouteRoute,
 } as any)
 const DevTestCrudIndexRoute = DevTestCrudIndexRouteImport.update({
   id: '/',
@@ -1737,8 +1737,8 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AdminAdminRouteRouteWithChildren
+  '/dev/docs': typeof DevDocsRouteRouteWithChildren
   '/dev/examples': typeof DevExamplesRouteRouteWithChildren
-  '/dev/learn': typeof DevLearnRouteRouteWithChildren
   '/dev/test-crud': typeof DevTestCrudRouteRouteWithChildren
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
@@ -1777,6 +1777,8 @@ export interface FileRoutesByFullPath {
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/portfolio/ask': typeof ApiPortfolioAskRoute
+  '/dev/docs/$lesson': typeof DevDocsLessonRoute
+  '/dev/docs/reference': typeof DevDocsReferenceRoute
   '/dev/examples/analytics': typeof DevExamplesAnalyticsRoute
   '/dev/examples/attachments': typeof DevExamplesAttachmentsRoute
   '/dev/examples/background-jobs': typeof DevExamplesBackgroundJobsRoute
@@ -1801,15 +1803,13 @@ export interface FileRoutesByFullPath {
   '/dev/examples/seo': typeof DevExamplesSeoRoute
   '/dev/examples/shortcuts': typeof DevExamplesShortcutsRoute
   '/dev/examples/streaming': typeof DevExamplesStreamingRoute
-  '/dev/learn/$lesson': typeof DevLearnLessonRoute
-  '/dev/learn/reference': typeof DevLearnReferenceRoute
   '/dev/test-crud/$slug': typeof DevTestCrudSlugRoute
   '/admin/': typeof AdminAdminIndexRoute
   '/apps/': typeof AppsAppsIndexRoute
   '/journal/': typeof SiteJournalIndexRoute
   '/work/': typeof SiteWorkIndexRoute
+  '/dev/docs/': typeof DevDocsIndexRoute
   '/dev/examples/': typeof DevExamplesIndexRoute
-  '/dev/learn/': typeof DevLearnIndexRoute
   '/dev/test-crud/': typeof DevTestCrudIndexRoute
   '/admin/marquee/billboard': typeof AdminAdminMarqueeBillboardRouteRouteWithChildren
   '/admin/marquee/collections': typeof AdminAdminMarqueeCollectionsRouteRouteWithChildren
@@ -2022,6 +2022,8 @@ export interface FileRoutesByTo {
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/portfolio/ask': typeof ApiPortfolioAskRoute
+  '/dev/docs/$lesson': typeof DevDocsLessonRoute
+  '/dev/docs/reference': typeof DevDocsReferenceRoute
   '/dev/examples/analytics': typeof DevExamplesAnalyticsRoute
   '/dev/examples/attachments': typeof DevExamplesAttachmentsRoute
   '/dev/examples/background-jobs': typeof DevExamplesBackgroundJobsRoute
@@ -2046,15 +2048,13 @@ export interface FileRoutesByTo {
   '/dev/examples/seo': typeof DevExamplesSeoRoute
   '/dev/examples/shortcuts': typeof DevExamplesShortcutsRoute
   '/dev/examples/streaming': typeof DevExamplesStreamingRoute
-  '/dev/learn/$lesson': typeof DevLearnLessonRoute
-  '/dev/learn/reference': typeof DevLearnReferenceRoute
   '/dev/test-crud/$slug': typeof DevTestCrudSlugRoute
   '/admin': typeof AdminAdminIndexRoute
   '/apps': typeof AppsAppsIndexRoute
   '/journal': typeof SiteJournalIndexRoute
   '/work': typeof SiteWorkIndexRoute
+  '/dev/docs': typeof DevDocsIndexRoute
   '/dev/examples': typeof DevExamplesIndexRoute
-  '/dev/learn': typeof DevLearnIndexRoute
   '/dev/test-crud': typeof DevTestCrudIndexRoute
   '/app/kharcha': typeof KharchaAppKharchaIndexRoute
   '/app/taskline': typeof TasklineAppTasklineIndexRoute
@@ -2237,8 +2237,8 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_admin/admin': typeof AdminAdminRouteRouteWithChildren
+  '/dev/docs': typeof DevDocsRouteRouteWithChildren
   '/dev/examples': typeof DevExamplesRouteRouteWithChildren
-  '/dev/learn': typeof DevLearnRouteRouteWithChildren
   '/dev/test-crud': typeof DevTestCrudRouteRouteWithChildren
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
@@ -2278,6 +2278,8 @@ export interface FileRoutesById {
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/portfolio/ask': typeof ApiPortfolioAskRoute
+  '/dev/docs/$lesson': typeof DevDocsLessonRoute
+  '/dev/docs/reference': typeof DevDocsReferenceRoute
   '/dev/examples/analytics': typeof DevExamplesAnalyticsRoute
   '/dev/examples/attachments': typeof DevExamplesAttachmentsRoute
   '/dev/examples/background-jobs': typeof DevExamplesBackgroundJobsRoute
@@ -2302,15 +2304,13 @@ export interface FileRoutesById {
   '/dev/examples/seo': typeof DevExamplesSeoRoute
   '/dev/examples/shortcuts': typeof DevExamplesShortcutsRoute
   '/dev/examples/streaming': typeof DevExamplesStreamingRoute
-  '/dev/learn/$lesson': typeof DevLearnLessonRoute
-  '/dev/learn/reference': typeof DevLearnReferenceRoute
   '/dev/test-crud/$slug': typeof DevTestCrudSlugRoute
   '/_admin/admin/': typeof AdminAdminIndexRoute
   '/_apps/apps/': typeof AppsAppsIndexRoute
   '/_site/journal/': typeof SiteJournalIndexRoute
   '/_site/work/': typeof SiteWorkIndexRoute
+  '/dev/docs/': typeof DevDocsIndexRoute
   '/dev/examples/': typeof DevExamplesIndexRoute
-  '/dev/learn/': typeof DevLearnIndexRoute
   '/dev/test-crud/': typeof DevTestCrudIndexRoute
   '/_admin/admin/marquee/billboard': typeof AdminAdminMarqueeBillboardRouteRouteWithChildren
   '/_admin/admin/marquee/collections': typeof AdminAdminMarqueeCollectionsRouteRouteWithChildren
@@ -2499,8 +2499,8 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/admin'
+    | '/dev/docs'
     | '/dev/examples'
-    | '/dev/learn'
     | '/dev/test-crud'
     | '/forgot-password'
     | '/login'
@@ -2539,6 +2539,8 @@ export interface FileRouteTypes {
     | '/api/account/export'
     | '/api/auth/$'
     | '/api/portfolio/ask'
+    | '/dev/docs/$lesson'
+    | '/dev/docs/reference'
     | '/dev/examples/analytics'
     | '/dev/examples/attachments'
     | '/dev/examples/background-jobs'
@@ -2563,15 +2565,13 @@ export interface FileRouteTypes {
     | '/dev/examples/seo'
     | '/dev/examples/shortcuts'
     | '/dev/examples/streaming'
-    | '/dev/learn/$lesson'
-    | '/dev/learn/reference'
     | '/dev/test-crud/$slug'
     | '/admin/'
     | '/apps/'
     | '/journal/'
     | '/work/'
+    | '/dev/docs/'
     | '/dev/examples/'
-    | '/dev/learn/'
     | '/dev/test-crud/'
     | '/admin/marquee/billboard'
     | '/admin/marquee/collections'
@@ -2784,6 +2784,8 @@ export interface FileRouteTypes {
     | '/api/account/export'
     | '/api/auth/$'
     | '/api/portfolio/ask'
+    | '/dev/docs/$lesson'
+    | '/dev/docs/reference'
     | '/dev/examples/analytics'
     | '/dev/examples/attachments'
     | '/dev/examples/background-jobs'
@@ -2808,15 +2810,13 @@ export interface FileRouteTypes {
     | '/dev/examples/seo'
     | '/dev/examples/shortcuts'
     | '/dev/examples/streaming'
-    | '/dev/learn/$lesson'
-    | '/dev/learn/reference'
     | '/dev/test-crud/$slug'
     | '/admin'
     | '/apps'
     | '/journal'
     | '/work'
+    | '/dev/docs'
     | '/dev/examples'
-    | '/dev/learn'
     | '/dev/test-crud'
     | '/app/kharcha'
     | '/app/taskline'
@@ -2998,8 +2998,8 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_admin/admin'
+    | '/dev/docs'
     | '/dev/examples'
-    | '/dev/learn'
     | '/dev/test-crud'
     | '/_auth/forgot-password'
     | '/_auth/login'
@@ -3039,6 +3039,8 @@ export interface FileRouteTypes {
     | '/api/account/export'
     | '/api/auth/$'
     | '/api/portfolio/ask'
+    | '/dev/docs/$lesson'
+    | '/dev/docs/reference'
     | '/dev/examples/analytics'
     | '/dev/examples/attachments'
     | '/dev/examples/background-jobs'
@@ -3063,15 +3065,13 @@ export interface FileRouteTypes {
     | '/dev/examples/seo'
     | '/dev/examples/shortcuts'
     | '/dev/examples/streaming'
-    | '/dev/learn/$lesson'
-    | '/dev/learn/reference'
     | '/dev/test-crud/$slug'
     | '/_admin/admin/'
     | '/_apps/apps/'
     | '/_site/journal/'
     | '/_site/work/'
+    | '/dev/docs/'
     | '/dev/examples/'
-    | '/dev/learn/'
     | '/dev/test-crud/'
     | '/_admin/admin/marquee/billboard'
     | '/_admin/admin/marquee/collections'
@@ -3489,6 +3489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevIndexRouteImport
       parentRoute: typeof DevRouteRoute
     }
+    '/dev/docs': {
+      id: '/dev/docs'
+      path: '/docs'
+      fullPath: '/dev/docs'
+      preLoaderRoute: typeof DevDocsRouteRouteImport
+      parentRoute: typeof DevRouteRoute
+    }
     '/dev/examples': {
       id: '/dev/examples'
       path: '/examples'
@@ -3501,13 +3508,6 @@ declare module '@tanstack/react-router' {
       path: '/forms'
       fullPath: '/dev/forms'
       preLoaderRoute: typeof DevFormsRouteImport
-      parentRoute: typeof DevRouteRoute
-    }
-    '/dev/learn': {
-      id: '/dev/learn'
-      path: '/learn'
-      fullPath: '/dev/learn'
-      preLoaderRoute: typeof DevLearnRouteRouteImport
       parentRoute: typeof DevRouteRoute
     }
     '/dev/stack': {
@@ -3684,6 +3684,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/portfolio/ask'
       preLoaderRoute: typeof ApiPortfolioAskRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/dev/docs/': {
+      id: '/dev/docs/'
+      path: '/'
+      fullPath: '/dev/docs/'
+      preLoaderRoute: typeof DevDocsIndexRouteImport
+      parentRoute: typeof DevDocsRouteRoute
+    }
+    '/dev/docs/$lesson': {
+      id: '/dev/docs/$lesson'
+      path: '/$lesson'
+      fullPath: '/dev/docs/$lesson'
+      preLoaderRoute: typeof DevDocsLessonRouteImport
+      parentRoute: typeof DevDocsRouteRoute
+    }
+    '/dev/docs/reference': {
+      id: '/dev/docs/reference'
+      path: '/reference'
+      fullPath: '/dev/docs/reference'
+      preLoaderRoute: typeof DevDocsReferenceRouteImport
+      parentRoute: typeof DevDocsRouteRoute
     }
     '/dev/examples/': {
       id: '/dev/examples/'
@@ -3866,27 +3887,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/dev/examples/streaming'
       preLoaderRoute: typeof DevExamplesStreamingRouteImport
       parentRoute: typeof DevExamplesRouteRoute
-    }
-    '/dev/learn/': {
-      id: '/dev/learn/'
-      path: '/'
-      fullPath: '/dev/learn/'
-      preLoaderRoute: typeof DevLearnIndexRouteImport
-      parentRoute: typeof DevLearnRouteRoute
-    }
-    '/dev/learn/$lesson': {
-      id: '/dev/learn/$lesson'
-      path: '/$lesson'
-      fullPath: '/dev/learn/$lesson'
-      preLoaderRoute: typeof DevLearnLessonRouteImport
-      parentRoute: typeof DevLearnRouteRoute
-    }
-    '/dev/learn/reference': {
-      id: '/dev/learn/reference'
-      path: '/reference'
-      fullPath: '/dev/learn/reference'
-      preLoaderRoute: typeof DevLearnReferenceRouteImport
-      parentRoute: typeof DevLearnRouteRoute
     }
     '/dev/test-crud/': {
       id: '/dev/test-crud/'
@@ -5467,6 +5467,22 @@ const TasklineRouteRouteWithChildren = TasklineRouteRoute._addFileChildren(
   TasklineRouteRouteChildren,
 )
 
+interface DevDocsRouteRouteChildren {
+  DevDocsLessonRoute: typeof DevDocsLessonRoute
+  DevDocsReferenceRoute: typeof DevDocsReferenceRoute
+  DevDocsIndexRoute: typeof DevDocsIndexRoute
+}
+
+const DevDocsRouteRouteChildren: DevDocsRouteRouteChildren = {
+  DevDocsLessonRoute: DevDocsLessonRoute,
+  DevDocsReferenceRoute: DevDocsReferenceRoute,
+  DevDocsIndexRoute: DevDocsIndexRoute,
+}
+
+const DevDocsRouteRouteWithChildren = DevDocsRouteRoute._addFileChildren(
+  DevDocsRouteRouteChildren,
+)
+
 interface DevExamplesMaskingRouteRouteChildren {
   DevExamplesMaskingIdRoute: typeof DevExamplesMaskingIdRoute
   DevExamplesMaskingIndexRoute: typeof DevExamplesMaskingIndexRoute
@@ -5544,22 +5560,6 @@ const DevExamplesRouteRouteChildren: DevExamplesRouteRouteChildren = {
 const DevExamplesRouteRouteWithChildren =
   DevExamplesRouteRoute._addFileChildren(DevExamplesRouteRouteChildren)
 
-interface DevLearnRouteRouteChildren {
-  DevLearnLessonRoute: typeof DevLearnLessonRoute
-  DevLearnReferenceRoute: typeof DevLearnReferenceRoute
-  DevLearnIndexRoute: typeof DevLearnIndexRoute
-}
-
-const DevLearnRouteRouteChildren: DevLearnRouteRouteChildren = {
-  DevLearnLessonRoute: DevLearnLessonRoute,
-  DevLearnReferenceRoute: DevLearnReferenceRoute,
-  DevLearnIndexRoute: DevLearnIndexRoute,
-}
-
-const DevLearnRouteRouteWithChildren = DevLearnRouteRoute._addFileChildren(
-  DevLearnRouteRouteChildren,
-)
-
 interface DevTestCrudRouteRouteChildren {
   DevTestCrudSlugRoute: typeof DevTestCrudSlugRoute
   DevTestCrudIndexRoute: typeof DevTestCrudIndexRoute
@@ -5574,8 +5574,8 @@ const DevTestCrudRouteRouteWithChildren =
   DevTestCrudRouteRoute._addFileChildren(DevTestCrudRouteRouteChildren)
 
 interface DevRouteRouteChildren {
+  DevDocsRouteRoute: typeof DevDocsRouteRouteWithChildren
   DevExamplesRouteRoute: typeof DevExamplesRouteRouteWithChildren
-  DevLearnRouteRoute: typeof DevLearnRouteRouteWithChildren
   DevTestCrudRouteRoute: typeof DevTestCrudRouteRouteWithChildren
   DevFormsRoute: typeof DevFormsRoute
   DevStackRoute: typeof DevStackRoute
@@ -5583,8 +5583,8 @@ interface DevRouteRouteChildren {
 }
 
 const DevRouteRouteChildren: DevRouteRouteChildren = {
+  DevDocsRouteRoute: DevDocsRouteRouteWithChildren,
   DevExamplesRouteRoute: DevExamplesRouteRouteWithChildren,
-  DevLearnRouteRoute: DevLearnRouteRouteWithChildren,
   DevTestCrudRouteRoute: DevTestCrudRouteRouteWithChildren,
   DevFormsRoute: DevFormsRoute,
   DevStackRoute: DevStackRoute,

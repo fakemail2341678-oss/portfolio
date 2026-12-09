@@ -6,8 +6,8 @@ import { ensureQuery } from "@/lib/query";
 import { privateHead } from "@/lib/seo";
 import { m } from "@/paraglide/messages";
 
-/** /dev/learn/reference: every shared export, by folder or by search (decision 0316). */
-export const Route = createFileRoute("/dev/learn/reference")({
+/** /dev/docs/reference: every shared export, by folder or by search (decision 0316). */
+export const Route = createFileRoute("/dev/docs/reference")({
 	validateSearch: learnSearchSchema,
 	search: { middlewares: [stripSearchParams(LEARN_SEARCH_DEFAULTS)] },
 	loaderDeps: ({ search }) => search,

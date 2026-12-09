@@ -1,6 +1,6 @@
 /**
  * The Learn page's table of every package in `package.json` (`<!-- table: packages -->` in
- * `docs/learn.md`): its name, the version range, whether it is a dependency or a dev dependency, and
+ * `docs/manual/course.md`): its name, the version range, whether it is a dependency or a dev dependency, and
  * what it is for here. The names and versions come from `package.json`, so the table
  * follows it; a package without a line in `PACKAGE_USES` fails the Learn page's test.
  */

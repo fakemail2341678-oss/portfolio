@@ -1,5 +1,5 @@
 /**
- * The Learn page's list of every test file (`<!-- table: tests -->` in `docs/learn.md`): one table
+ * The Learn page's list of every test file (`<!-- table: tests -->` in `docs/manual/course.md`): one table
  * per suite, each file with what it tests, read from the comment at its top (or, without one, its
  * first `describe`). Built from the files, so a new test shows up by being written.
  */

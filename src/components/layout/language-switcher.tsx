@@ -10,7 +10,7 @@ const languageNames: Record<Locale, () => string> = {
 
 /**
  * Links to the current page in each locale, keeping path and search params. Not the hash: the
- * server never sees it, so a page opened at an anchor (a /dev/learn deep link) would hydrate with
+ * server never sees it, so a page opened at an anchor (a /dev/docs deep link) would hydrate with
  * different links.
  *
  * Plain <a> elements (not router <Link>) on purpose: switching locale needs a

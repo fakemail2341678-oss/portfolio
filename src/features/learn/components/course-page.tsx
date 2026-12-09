@@ -8,7 +8,7 @@ import { LearnTabs } from "./learn-tabs";
 import { LessonBlocks } from "./lesson-section";
 
 /**
- * /dev/learn: the course (decision 0447), its introduction and every module with its lessons, each
+ * /dev/docs: the course (decision 0447), its introduction and every module with its lessons, each
  * a card with its summary. The course is written in English, like the guides, so its text says so
  * with `lang="en"` on a Nepali page.
  */
@@ -34,7 +34,7 @@ export function CoursePage() {
 							{module.lessons.map((lesson) => (
 								<li key={lesson.slug}>
 									<Link
-										to="/dev/learn/$lesson"
+										to="/dev/docs/$lesson"
 										params={{ lesson: lesson.slug }}
 										className="flex h-full flex-col gap-1 rounded-lg border p-4 hover:bg-accent focus-visible:bg-accent"
 									>

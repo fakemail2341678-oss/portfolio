@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The Learn course's data (`/dev/learn`), as `scripts/learn/` builds it from the source (decisions
+ * The Learn course's data (`/dev/docs`), as `scripts/learn/` builds it from the source (decisions
  * 0316, 0447). The types mirror the generator's; `tests/server/learn.test.ts` checks the two agree.
  */
 
@@ -70,7 +70,7 @@ export type LearnLesson = {
 /** One module of the course: what it covers and its lessons' slugs in order. */
 export type LearnModule = { id: string; title: string; intro: LearnBlock[]; lessons: string[] };
 
-/** The course's outline (`docs/learn/course.md`). */
+/** The course's outline (`docs/manual/course.md`). */
 export type LearnCourse = { intro: LearnBlock[]; modules: LearnModule[] };
 
 /** A doc comment's parts: prose and code examples. */
