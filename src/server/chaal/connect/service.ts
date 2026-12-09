@@ -11,7 +11,7 @@ import { recordActivity } from "../activity";
 import type { ChaalControls, ChaalSettingsRow } from "../controls";
 import { type Lichess, LichessAuthError } from "../lichess/client";
 import { userLane } from "../lichess/lanes";
-import { accountAnswer, tokenAnswer } from "../lichess/schemas";
+import { accountAnswer, tokenAnswer } from "../lichess/schemas/account";
 import { forgetPendingAttempts } from "../puzzles/repository";
 import {
 	authorizeUrl,

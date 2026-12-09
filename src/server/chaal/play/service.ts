@@ -22,17 +22,15 @@ import { errorFields, log } from "@/server/log";
 import { recordActivity } from "../activity";
 import { type ConnectDeps, requireFeature, withToken } from "../connect/service";
 import { playLane, userLane } from "../lichess/lanes";
+import { accountRatingsAnswer, playingAnswer, seekAnswer } from "../lichess/schemas/events";
 import {
-	accountRatingsAnswer,
 	aiGameAnswer,
 	challengeAnswer,
 	challengeListAnswer,
 	chatHistoryAnswer,
 	gameFullAnswer,
 	openChallengeAnswer,
-	playingAnswer,
-	seekAnswer,
-} from "../lichess/schemas";
+} from "../lichess/schemas/play";
 
 /**
  * Online play through the Board API (decision 0266): challenges, the

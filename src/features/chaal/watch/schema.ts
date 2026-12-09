@@ -6,7 +6,7 @@ import type { TvChannel } from "./lib/limits";
 /**
  * Watch (decision 0272): what the functions take and give. Every answer is
  * Chaal's own lean shape, mapped from Lichess's on the server
- * (src/server/chaal/lichess/schemas.ts), because it travels in the page's HTML. What's live
+ * (src/server/chaal/lichess/schemas/watch.ts), because it travels in the page's HTML. What's live
  * (the TV's feeds, a game being played, a broadcast round's PGN) the browser reads from
  * Lichess itself (./live.ts).
  */

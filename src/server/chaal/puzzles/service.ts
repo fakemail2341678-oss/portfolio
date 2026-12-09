@@ -33,7 +33,7 @@ import {
 	puzzleDashboardAnswer,
 	puzzleReplayAnswer,
 	puzzleSolveAnswer,
-} from "../lichess/schemas";
+} from "../lichess/schemas/puzzles";
 import { connectionOwner, fallsBack } from "../viewer";
 
 /**

@@ -40,7 +40,7 @@ import {
 	chatHistoryAnswer,
 	mapChallengeLine,
 	mapGameLine,
-} from "@/server/chaal/lichess/schemas";
+} from "@/server/chaal/lichess/schemas/play";
 
 const liveGameCall = vi.hoisted(() => vi.fn());
 vi.mock("@/functions/chaal/live-game", () => ({

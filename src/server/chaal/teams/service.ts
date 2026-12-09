@@ -15,7 +15,7 @@ import { type ConnectDeps, requireFeature, withToken } from "../connect/service"
 import type { ChaalPublic } from "../context";
 import { teamTournaments } from "../events/service";
 import { userLane } from "../lichess/lanes";
-import { teamAnswer, teamMemberAnswer, teamPageAnswer, teamsOfAnswer } from "../lichess/schemas";
+import { teamAnswer, teamMemberAnswer, teamPageAnswer, teamsOfAnswer } from "../lichess/schemas/community";
 import { readAsViewer, viewerOf } from "../viewer";
 
 /**

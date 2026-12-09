@@ -18,7 +18,7 @@ export type PuzzleMode = (typeof PUZZLE_MODES)[number];
 
 export type PuzzlePlayer = { name: string; title: string | null; rating: number | null };
 
-/** A Lichess puzzle as Chaal shows it (src/server/chaal/lichess/schemas.ts maps Lichess's answer). */
+/** A Lichess puzzle as Chaal shows it (src/server/chaal/lichess/schemas/puzzles.ts maps Lichess's answer). */
 export type ChaalPuzzle = {
 	id: string;
 	rating: number;

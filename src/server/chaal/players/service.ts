@@ -38,7 +38,7 @@ import {
 	ratingHistoryAnswer,
 	userAnswer,
 	userStatusAnswer,
-} from "../lichess/schemas";
+} from "../lichess/schemas/players";
 import { canUse, fallsBack } from "../viewer";
 
 /**

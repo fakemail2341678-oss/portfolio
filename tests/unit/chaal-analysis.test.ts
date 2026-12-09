@@ -20,7 +20,8 @@ import {
 } from "@/features/chaal/chess/lib/tree";
 import { readEngineLimits } from "@/features/chaal/engine/lib/limits";
 import { analysisSearch } from "@/features/chaal/search";
-import { cloudEvalAnswer, explorerAnswer, gameExportAnswer, tablebaseAnswer } from "@/server/chaal/lichess/schemas";
+import { cloudEvalAnswer, explorerAnswer, tablebaseAnswer } from "@/server/chaal/lichess/schemas/analysis";
+import { gameExportAnswer } from "@/server/chaal/lichess/schemas/players";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
 /**

@@ -20,16 +20,16 @@ import {
 import { applySpectateLine, spectatedFen, spectatedFrom } from "@/features/chaal/watch/lib/spectate";
 import { roundShown } from "@/features/chaal/watch/load";
 import { broadcastSearchInputSchema } from "@/features/chaal/watch/schema";
+import { gameLineAnswer } from "@/server/chaal/lichess/schemas/players";
 import {
 	broadcastRoundAnswer,
 	broadcastSearchAnswer,
 	broadcastTopAnswer,
 	broadcastTourAnswer,
-	gameLineAnswer,
 	officialBroadcastAnswer,
 	streamersAnswer,
 	tvChannelsAnswer,
-} from "@/server/chaal/lichess/schemas";
+} from "@/server/chaal/lichess/schemas/watch";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
 /**

@@ -5,7 +5,7 @@ import type { ChaalColor } from "../live/lib/events";
  * Tournaments (decision 0273): what the functions take and give. Lichess's
  * arenas (`/api/tournament`) and Swiss tournaments (reached through teams,
  * `/api/team/{id}/swiss`), each as Chaal's own lean shape, mapped on the server
- * (src/server/chaal/lichess/schemas.ts) because it travels in the page's HTML. Names and
+ * (src/server/chaal/lichess/schemas/community.ts) because it travels in the page's HTML. Names and
  * descriptions are shown as text.
  */
 

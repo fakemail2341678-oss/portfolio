@@ -24,7 +24,7 @@ import {
 	swissLineAnswer,
 	swissResultAnswer,
 	tournamentListAnswer,
-} from "../lichess/schemas";
+} from "../lichess/schemas/community";
 import { readAsViewer, viewerOf } from "../viewer";
 
 /**

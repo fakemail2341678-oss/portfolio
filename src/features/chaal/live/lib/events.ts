@@ -1,7 +1,7 @@
 /**
  * What Chaal's streams carry (src/server/routes/chaal-stream.ts): Lichess's events, a game's
  * lines and a kept-open challenge's, mapped to lean shapes on the server
- * (src/server/chaal/lichess/schemas.ts), one JSON object per line. Unknown types are
+ * (src/server/chaal/lichess/schemas/events.ts and play.ts), one JSON object per line. Unknown types are
  * dropped there; an empty line is a keepalive.
  */
 

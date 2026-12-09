@@ -4,7 +4,7 @@ import type { ChaalLabState, ChaalLaneCheck } from "@/features/chaal/schema";
 import { serverEnv } from "@/server/env";
 import { redirectUriFor } from "../connect/oauth";
 import { untilUtcMidnight } from "../lichess/cache";
-import { puzzleAnswer } from "../lichess/schemas";
+import { puzzleAnswer } from "../lichess/schemas/puzzles";
 import { chaalCache } from "../store";
 import { STREAM_WINDOW_MS } from "../stream";
 import type { ChaalAdminServices } from "./context";

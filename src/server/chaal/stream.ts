@@ -9,7 +9,8 @@ import { modeOfSource, recordActivity } from "./activity";
 import { type ChaalConnectionRow, connectionOf } from "./connect/repository";
 import { type ChaalUser, type ConnectDeps, withToken } from "./connect/service";
 import { userLane } from "./lichess/lanes";
-import { mapChallengeLine, mapGameLine, mapStreamEvent } from "./lichess/schemas";
+import { mapStreamEvent } from "./lichess/schemas/events";
+import { mapChallengeLine, mapGameLine } from "./lichess/schemas/play";
 import { cancelChallenge, challengeForm, checkChallenge, seekForm } from "./play/service";
 
 /**

@@ -7,7 +7,7 @@ import { lichessGameIdSchema, lichessUsernameSchema } from "../play/schema";
 /**
  * Players and games (decision 0271): what the functions take and give. Every
  * answer is Chaal's own lean shape, mapped from Lichess's on the server
- * (src/server/chaal/lichess/schemas.ts), because it travels in the page's HTML.
+ * (src/server/chaal/lichess/schemas/players.ts), because it travels in the page's HTML.
  */
 
 /** The ratings Chaal shows: standard chess only, as it plays nothing else. */

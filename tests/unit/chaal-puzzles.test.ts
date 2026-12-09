@@ -25,7 +25,7 @@ import {
 	puzzleBatchAnswer,
 	puzzleDashboardAnswer,
 	puzzleSolveAnswer,
-} from "@/server/chaal/lichess/schemas";
+} from "@/server/chaal/lichess/schemas/puzzles";
 import { readLichessFixture } from "../../e2e/harness/lichess";
 
 /**

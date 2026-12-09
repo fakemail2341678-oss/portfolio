@@ -20,7 +20,8 @@ import { requireFeature, withToken } from "../connect/service";
 import type { ChaalPublic } from "../context";
 import { LichessAuthError } from "../lichess/client";
 import { type LaneKey, userLane } from "../lichess/lanes";
-import { cloudEvalAnswer, explorerAnswer, gameExportAnswer, tablebaseAnswer } from "../lichess/schemas";
+import { cloudEvalAnswer, explorerAnswer, tablebaseAnswer } from "../lichess/schemas/analysis";
+import { gameExportAnswer } from "../lichess/schemas/players";
 import { fallsBack } from "../viewer";
 
 /**

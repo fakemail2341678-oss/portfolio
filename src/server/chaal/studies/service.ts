@@ -16,7 +16,7 @@ import { type ConnectDeps, requireFeature, withToken } from "../connect/service"
 import type { ChaalPublic } from "../context";
 import type { ChaalCache } from "../lichess/cache";
 import { userLane } from "../lichess/lanes";
-import { studyImportAnswer, studyLineAnswer } from "../lichess/schemas";
+import { studyImportAnswer, studyLineAnswer } from "../lichess/schemas/community";
 import { connectionOwner, readAsViewer, viewerOf } from "../viewer";
 
 /**

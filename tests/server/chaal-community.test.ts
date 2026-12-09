@@ -7,7 +7,7 @@ import { type ChaalSettingsRow, createChaalControls, DEFAULT_CHAAL_SETTINGS } fr
 import * as events from "@/server/chaal/events/service";
 import { createChaalCache } from "@/server/chaal/lichess/cache";
 import { createLichess } from "@/server/chaal/lichess/client";
-import { tournamentListAnswer } from "@/server/chaal/lichess/schemas";
+import { tournamentListAnswer } from "@/server/chaal/lichess/schemas/community";
 import * as studies from "@/server/chaal/studies/service";
 import * as teams from "@/server/chaal/teams/service";
 import * as schema from "@/server/db/schema";

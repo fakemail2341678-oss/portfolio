@@ -14,7 +14,8 @@ import {
 } from "@/server/chaal/lichess/client";
 import { isFailure } from "@/server/chaal/lichess/counters";
 import { cooldownKey, createLanes, playLane, userLane } from "@/server/chaal/lichess/lanes";
-import { accountAnswer, dailyPuzzleAnswer, mapStreamEvent, tokenAnswer } from "@/server/chaal/lichess/schemas";
+import { accountAnswer, dailyPuzzleAnswer, tokenAnswer } from "@/server/chaal/lichess/schemas/account";
+import { mapStreamEvent } from "@/server/chaal/lichess/schemas/events";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
 /** Chaal's Lichess client (decision 0255): lanes, timeouts, retries, cooldowns, lean answers, ndjson. */

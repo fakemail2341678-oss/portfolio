@@ -26,7 +26,7 @@ import {
 	teamPageAnswer,
 	teamsOfAnswer,
 	tournamentListAnswer,
-} from "@/server/chaal/lichess/schemas";
+} from "@/server/chaal/lichess/schemas/community";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
 /**

@@ -11,7 +11,7 @@ import { createVault, type Vault } from "@/server/chaal/connect/vault";
 import { createChaalControls } from "@/server/chaal/controls";
 import { createChaalGuestData } from "@/server/chaal/guest-data";
 import { createLichess, LichessAuthError } from "@/server/chaal/lichess/client";
-import { accountAnswer } from "@/server/chaal/lichess/schemas";
+import { accountAnswer } from "@/server/chaal/lichess/schemas/account";
 import { preferencesOf, savePreferences } from "@/server/chaal/preferences";
 import { eventStream, STREAMS_PER_USER } from "@/server/chaal/stream";
 import * as schema from "@/server/db/schema";

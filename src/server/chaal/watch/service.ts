@@ -15,16 +15,16 @@ import type {
 import { log } from "@/server/log";
 import { requireFeature } from "../connect/service";
 import type { ChaalPublic } from "../context";
+import { gameLineAnswer } from "../lichess/schemas/players";
 import {
 	broadcastRoundAnswer,
 	broadcastSearchAnswer,
 	broadcastTopAnswer,
 	broadcastTourAnswer,
-	gameLineAnswer,
 	officialBroadcastAnswer,
 	streamersAnswer,
 	tvChannelsAnswer,
-} from "../lichess/schemas";
+} from "../lichess/schemas/watch";
 
 /**
  * Watch (decision 0272): what the server reads for the pages' first paint,

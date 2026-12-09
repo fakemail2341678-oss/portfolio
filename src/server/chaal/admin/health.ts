@@ -5,7 +5,7 @@ import type { ChaalHealthRange } from "@/features/chaal/admin/search";
 import { AppError } from "@/lib/errors";
 import { chApiError, chApiStat, chConnection, chSettings } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
-import { dailyPuzzleAnswer } from "../lichess/schemas";
+import { dailyPuzzleAnswer } from "../lichess/schemas/account";
 import type { ChaalAdminServices } from "./context";
 
 /**

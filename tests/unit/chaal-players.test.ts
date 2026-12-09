@@ -17,7 +17,7 @@ import {
 	ratingHistoryAnswer,
 	userAnswer,
 	userStatusAnswer,
-} from "@/server/chaal/lichess/schemas";
+} from "@/server/chaal/lichess/schemas/players";
 import { gamesParams, resultOf } from "@/server/chaal/players/service";
 import { lichessFixtureName, readLichessFixture } from "../../e2e/harness/lichess";
 
