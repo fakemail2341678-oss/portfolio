@@ -15,7 +15,6 @@
 import "@tanstack/react-start/server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { passkey } from "@better-auth/passkey";
-import { waitUntil } from "@vercel/functions";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { verifyJWT } from "better-auth/crypto";
@@ -31,6 +30,7 @@ import { sendEmail } from "../email/send";
 import type { SecurityNoticeKind } from "../email/templates/emails";
 import { serverEnv } from "../env";
 import { linkGuest, startGuest } from "../guests/auth-hooks";
+import { waitUntil } from "../http/shutdown";
 import { forgetUser as forgetKharchaUser } from "../kharcha/forget"; // @kharcha
 import { joinKharchaOnSignIn } from "../kharcha/invites/service"; // @kharcha
 import { errorFields, log } from "../log";

@@ -1,9 +1,9 @@
 import "@tanstack/react-start/server-only";
-import { waitUntil } from "@vercel/functions";
 import { LINK_SLUG_PATTERN } from "@/features/apps/links/schema";
 import type { Db } from "@/server/db/types";
 import { createReportLimiter } from "@/server/http/csp-report";
 import { errorFields, log } from "@/server/log";
+import { waitUntil } from "../../http/shutdown";
 import { clickFacts } from "./clicks";
 import { recordClick, resolveShortLink } from "./service";
 

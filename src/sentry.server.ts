@@ -12,6 +12,7 @@
 import * as Sentry from "@sentry/tanstackstart-react";
 import { dropExpectedErrors, sentryDsn, sentryOptions, tagRequestId } from "./lib/observability/sentry";
 import { currentRequestId } from "./server/http/request-scope";
+import { onShutdown } from "./server/http/shutdown";
 
 if (sentryDsn) {
 	Sentry.init({
@@ -22,4 +23,6 @@ if (sentryDsn) {
 			return kept && tagRequestId(kept, currentRequestId());
 		},
 	});
+	// On `docker stop`, the events still queued go out before the process ends (decision 0427).
+	onShutdown("sentry", () => Sentry.flush(2000));
 }

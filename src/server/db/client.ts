@@ -8,6 +8,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 import { serverEnv } from "../env";
 import { countQuery } from "../http/request-scope";
+import { onShutdown } from "../http/shutdown";
 import { errorFields, log } from "../log";
 import { sessionLimits, withVerifiedSsl } from "./connection-string";
 import { RetryingPool } from "./pool";
@@ -32,6 +33,9 @@ const createPool = () => {
 	// the pool emit "error"; unheard, that is an uncaught `read ECONNRESET`. The pool has
 	// already discarded the client and opens a fresh one for the next query (decision 0251).
 	pool.on("error", (error) => log("warn", "db idle connection dropped", errorFields(error)));
+	// On `docker stop`, after the requests and the background work: its open connections would
+	// keep the process alive for idleTimeoutMillis, past Docker's SIGKILL (decision 0427).
+	onShutdown("database pool", () => pool.end());
 	return pool;
 };
 

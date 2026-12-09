@@ -1,9 +1,9 @@
 import "@tanstack/react-start/server-only";
-import { waitUntil } from "@vercel/functions";
 import { desc, inArray, lt, sql } from "drizzle-orm";
 import { chApiError, chApiStat } from "@/server/db/schema";
 import type { Db } from "@/server/db/types";
 import { errorFields, log } from "@/server/log";
+import { waitUntil } from "../http/shutdown";
 import type { Counters, PendingCalls } from "./lichess/counters";
 
 /**

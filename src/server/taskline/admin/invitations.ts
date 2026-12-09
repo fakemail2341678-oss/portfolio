@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-import { waitUntil } from "@vercel/functions";
 import { and, desc, eq, gt, isNull, lte } from "drizzle-orm";
 import { type AdminInvitation, INVITATION_DAYS, type InviteMemberInput } from "@/features/taskline/admin/schema";
 import { TASKLINE_NAME } from "@/features/taskline/lib/brand";
@@ -17,6 +16,7 @@ import { sendEmail } from "@/server/email/send";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 import { errorFields, log } from "@/server/log";
 import type { Services } from "@/server/services";
+import { waitUntil } from "../../http/shutdown";
 import * as projectRepo from "../projects/repository";
 import { fieldError } from "../rules";
 import * as members from "../workspace/repository";

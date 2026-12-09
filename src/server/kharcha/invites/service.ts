@@ -1,6 +1,5 @@
 import "@tanstack/react-start/server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { waitUntil } from "@vercel/functions";
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { KHARCHA_NAME } from "@/features/kharcha/lib/brand";
 import type { InviteResult, JoinedInvite, JoinInvite } from "@/features/kharcha/types";
@@ -16,6 +15,7 @@ import { sendEmail } from "@/server/email/send";
 import { serverEnv } from "@/server/env";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 import { errorFields, log } from "@/server/log";
+import { waitUntil } from "../../http/shutdown";
 import {
 	assertGroupCan,
 	type InviteEmail,

@@ -161,7 +161,12 @@ export default defineConfig(async ({ command, mode }) => {
 				compressPublicAssets: { gzip: true, brotli: true },
 				// Validates server env at boot (see the file for why this is a Nitro plugin), and logs
 				// what nothing else caught: unhandled rejections, uncaught exceptions (decision 0300).
-				plugins: ["./src/server/plugins/validate-env.ts", "./src/server/plugins/process-errors.ts"],
+				// A graceful stop on SIGTERM: answers close their connection, then the pool ends (decision 0427).
+				plugins: [
+					"./src/server/plugins/validate-env.ts",
+					"./src/server/plugins/process-errors.ts",
+					"./src/server/plugins/shutdown.ts",
+				],
 				// The Node server's own options: the largest request body (decision 0355).
 				serverEntry: "./src/server/server-options.ts",
 				// When the server itself fails, a browser gets the static 404 or 500 page (decision 0308).

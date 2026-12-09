@@ -1,9 +1,9 @@
 import "@tanstack/react-start/server-only";
-import { waitUntil } from "@vercel/functions";
 import type { ProjectLive } from "@/features/taskline/types";
 import { afterRequest } from "@/server/http/request-scope";
 import { errorFields, log } from "@/server/log";
 import { mintAblyToken, publishAbly } from "@/server/realtime/ably";
+import { waitUntil } from "../http/shutdown";
 
 /**
  * Live boards (decision 0383, docs/guides/taskline.md, "Freshness"). Every change to a project

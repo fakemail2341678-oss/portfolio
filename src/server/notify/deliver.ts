@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-import { waitUntil } from "@vercel/functions";
 import { and, asc, eq, gt, inArray, isNull, lt, notInArray, or, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { PushMessage } from "@/lib/push/schema";
@@ -10,6 +9,7 @@ import type { EmailTemplateId } from "@/server/email/templates";
 import type { EmailProvider } from "@/server/email/types";
 import { errorFields, log } from "@/server/log";
 import { type PushSender, sendPush } from "@/server/push/service";
+import { waitUntil } from "../http/shutdown";
 
 /**
  * A product's notification emails (decision 0312; Taskline's pattern, 0214, which Kharcha
