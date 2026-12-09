@@ -5,8 +5,10 @@
 # Set up once (repository Settings):
 # - Variables: VITE_APP_TITLE and VITE_SITE_URL (required), and any of VITE_SENTRY_DSN,
 #   VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, VITE_MONETAG_TAG_URL, VITE_MONETAG_ZONE.
-# - Secrets: COOLIFY_WEBHOOK (the resource's Deploy Webhook URL) and COOLIFY_TOKEN (an API token
-#   from Coolify's Keys & Tokens with the deploy permission). Without them the image is still pushed.
+# - Secrets: COOLIFY_WEBHOOK (the resource's Deploy Webhook URL, whole:
+#   https://<coolify host>/api/v1/deploy?uuid=<resource uuid>&force=false) and COOLIFY_TOKEN (an
+#   API token from Coolify's Keys & Tokens with the deploy permission). Without them the image is
+#   still pushed. Coolify takes the webhook as a POST (a GET answers 405, decision 0429).
 #
 # A push to main deploys only after CI passes on that commit (decision 0418): the workflow runs on
 # CI's `workflow_run` and goes on only for a successful push run of this repository's main. A
@@ -125,4 +127,4 @@ jobs:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         if: ${{ env.COOLIFY_WEBHOOK != '' }}
         run: |
-          curl --fail --silent --show-error -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
+          curl --fail --silent --show-error --request POST -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
