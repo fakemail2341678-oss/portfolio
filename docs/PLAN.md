@@ -43,6 +43,8 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 
 ## Status
 
+**The owner's live steps wait until every other task is done (owner, 2026-12-09).** Then the owner asks, and Claude lists every step on GitHub and Coolify in order: Task 13's five steps, Task 9's first drill, Task 12's secret, the backup drill's settings (bucket and prefix as secrets), then Tasks 15, 16 and 17. Task 16 waits too: it turns CodeQL's upload back on, which fails on a private repository. Until then the domain answers 402 (Task 13).
+
 ### Part A: pipeline and operations
 
 | Task | What | Effort | Plugins | Status |
@@ -66,10 +68,10 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 14 | Checks before the flip: gitleaks over a mirror with `refs/pull/*` (install gitleaks through `pnpm tools:install` or by hand); a list of the artifacts and log lines that would become public (`marquee-probe.yml:47` prints `MARQUEE_PROBE_URL`); the made-up `e2e-` secrets in `e2e/harness/server.ts:121,137,141` added to the `.gitleaks.toml` allowlist. Report to the owner | medium | none | done (owner's choices pending) |
-| 15 | **Owner:** delete the unwanted artifacts, make the repository public, turn on private vulnerability reporting and Dependabot alerts and security updates, confirm the dependency graph is on, and keep Actions fork-PR approval and read permissions. Leave CodeQL default setup off | low | none | todo |
-| 16 | The revert (C1–C13 of the report): in `security.yml`, `security-events: write`, `actions: read` kept with a neutral comment, no `upload: never`, the "Fail on findings" step kept (option b), and the SARIF artifact step removed; the CodeQL config with `query-filters` kept (made at Task 8b); `lighthouse.ts` without `CI_MOBILE_MARGIN`; the G30 text in `registry.ts`; `testing.md` lines 16 and 80; `security.md` with the new settings; a decision (the next free number); `pnpm docs:index` | medium | context7 | todo |
-| 17 | **Owner:** a ruleset on `main` (no force push or deletion, CI and Security required, the owner as a bypass actor). Claude watches the first CI, Security and Nightly runs: G32 at full floors, the CodeQL upload, dependency review, the nightly uploads. If G32 fails, the fix is Part C, not the margin | low | none | todo |
+| 14 | Checks before the flip: gitleaks over a mirror with `refs/pull/*` (install gitleaks through `pnpm tools:install` or by hand); a list of the artifacts and log lines that would become public (`marquee-probe.yml:47` prints `MARQUEE_PROBE_URL`); the made-up `e2e-` secrets in `e2e/harness/server.ts:121,137,141` added to the `.gitleaks.toml` allowlist. Report to the owner | medium | none | done |
+| 15 | **Owner:** delete the unwanted artifacts, make the repository public, turn on private vulnerability reporting and Dependabot alerts and security updates, confirm the dependency graph is on, and keep Actions fork-PR approval and read permissions. Leave CodeQL default setup off | low | none | deferred to the end |
+| 16 | The revert (C1–C13 of the report): in `security.yml`, `security-events: write`, `actions: read` kept with a neutral comment, no `upload: never`, the "Fail on findings" step kept (option b), and the SARIF artifact step removed; the CodeQL config with `query-filters` kept (made at Task 8b); `lighthouse.ts` without `CI_MOBILE_MARGIN`; the G30 text in `registry.ts`; `testing.md` lines 16 and 80; `security.md` with the new settings; a decision (the next free number); `pnpm docs:index` | medium | context7 | deferred to the end |
+| 17 | **Owner:** a ruleset on `main` (no force push or deletion, CI and Security required, the owner as a bypass actor). Claude watches the first CI, Security and Nightly runs: G32 at full floors, the CodeQL upload, dependency review, the nightly uploads. If G32 fails, the fix is Part C, not the margin | low | none | deferred to the end |
 
 ### Part C: performance and dependencies
 
