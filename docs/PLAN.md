@@ -2,7 +2,7 @@
 
 The previous plan (G9 on a root commit, Tasks 1–5, all done) is in git (`git show 6193c10:docs/PLAN.md`). It left one item open, now Part B: tell Claude when the repository goes public, so that the upload comes back and 0416 can be undone.
 
-This plan comes from the audit of 2026-12-09. The full report is `reports/Codebase improvement audit.md` and the notes are in `research_notes/Codebase improvement audit/`; both stay local and git-ignored (Task 1). The audit found the feature code mature. The risks are in the pipeline and operations, and the entry bundle has 0.1 kB of headroom (299.9 of 300 kB gzip). The order below follows that: pipeline first, then the going-public checklist, then the entry and CSS trims, then permissions, `/learn`, the PWA, features and tools. Part J (Chaal's own voice) depends on nothing else and can run whenever the owner wants.
+This plan comes from the audit of 2026-12-09 (Part K from the SEO research of the same day). The full report is `reports/Codebase improvement audit.md` and the notes are in `research_notes/Codebase improvement audit/`; both stay local and git-ignored (Task 1). The audit found the feature code mature. The risks are in the pipeline and operations, and the entry bundle has 0.1 kB of headroom (299.9 of 300 kB gzip). The order below follows that: pipeline first, then the going-public checklist, then the entry and CSS trims, then permissions, `/learn`, the PWA, features and tools. Part J (Chaal's own voice) depends on nothing else and can run whenever the owner wants.
 
 Each task runs the usual way: verify the session effort, check that `main` is clean, do only that task, run the cheap checks, move the docs (the guide and a decision for any non-obvious choice), write the "Done" summary here, and commit on `main`. Tasks marked **owner** need the owner to act on a live service or on GitHub. For those, Claude prepares the scripts and the step-by-step instructions and checks the result afterwards.
 
@@ -43,7 +43,15 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 
 ## Status
 
-**The owner's live steps wait until every other task is done (owner, 2026-12-09).** Then the owner asks, and Claude lists every step on GitHub and Coolify in order: Task 13's five steps, Task 9's first drill, Task 12's secret, the backup drill's settings (bucket and prefix as secrets), then Tasks 15, 16 and 17. Task 16 waits too: it turns CodeQL's upload back on, which fails on a private repository. Until then the domain answers 402 (Task 13).
+**The owner's live steps wait until every other task is done (owner, 2026-12-09).** Then the owner asks, and Claude lists every step on GitHub and Coolify in order: Task 13's five steps, Task 9's first drill, Task 12's secret, the backup drill's settings (bucket and prefix as secrets), then Tasks 15, 16 and 17, then Part K's live steps. Part K's live steps, in order:
+1. View source on the live `/` and `/ne/` and check that every canonical, hreflang and `og:image` URL uses the final `https://` origin (`VITE_SITE_URL` in the Coolify build). Check that the proxy redirects HTTP to HTTPS and www to the bare domain with 301s.
+2. Verify the domain in Google Search Console as a DNS property. Import it into Bing Webmaster Tools. Submit `/sitemap.xml` in both.
+3. Enter the real GitHub and LinkedIn URLs in the admin. Check the live `sameAs` values.
+4. Give GitHub, LinkedIn and dev.to the same name, bio and location, each linking to the site. Point each showcase repository's website field at its `/work/<slug>` page.
+5. Review the Nepali text of the indexed pages.
+6. Compare `/sitemap.xml` on two days to see whether Marquee's `lastmod` dates move.
+7. Count AI and search bots in the server logs, by user agent, to check that no host or firewall blocks them.
+8. Journal posts on problems this repository solved, cross-posted with `canonical_url`. These are the owner's to write. Task 16 waits too: it turns CodeQL's upload back on, which fails on a private repository. Until then the domain answers 402 (Task 13).
 
 ### Part A: pipeline and operations
 
@@ -173,6 +181,36 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 | 62 | Links and visuals: the lichess.org links (`game/lib/lichess-links.ts`, `PlayerStrip`, the players page, the puzzle board, the TV channel, studies and "Save to study", the frame, settings) get neutral labels or go, as Task 60 decides; check for any Lichess logo, icon or colour; update the stories | medium | none | todo |
 | 63 | The admin copy: `chaal_admin_*`, the lab, the dashboard's attention item, the admin keywords, and the audit action and target labels | medium | none | todo |
 | 64 | The About page and SEO: `chaal_description`, `chaal_home_title` and `chaal_home_intro`, metas, OG text and JSON-LD rewritten; the About page keeps only the approved disclosure. A unit test fails when a new message mentions Lichess outside the keep-list. chaal.md gets a "Chaal speaks as Chaal" rule; a decision | medium | none | todo |
+
+### Part K: SEO (owner's request, 2026-12-09)
+
+This part comes from the SEO research of 2026-12-09. The full report is `reports/Portfolio SEO improvements.md` and the notes are in `research_notes/Portfolio SEO improvements/`; both are git-ignored. The technical base is already sound and tested: `seo()` with self-canonicals and reciprocal hreflang in both locales, `noindex` in the server HTML, the sitemap with hreflang, real 404s, 301s for moved Marquee addresses, and the bundle, layout-shift and Lighthouse gates. Leave those alone.
+
+What is left is mostly about identity: who the site belongs to, the honesty of the Nepali pages, and steps on live services. More schema types, an `llms.txt` file or named AI-crawler groups in `robots.txt` would add little. Google's AI Overviews and AI Mode use the normal index and ignore `llms.txt`.
+
+The live-only checks and the owner's SEO steps join the owner's live-steps list at the end (see Status), because the domain answers 402 until Task 13. This covers:
+- Search Console and Bing Webmaster Tools;
+- `VITE_SITE_URL` in the Coolify build;
+- the real profile URLs;
+- consistent bios across profiles;
+- a review of the Nepali text;
+- the owner's own journal writing.
+
+Claude never writes the owner's content (see "Portfolio: keep Himal").
+
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 65 | Checks on a local production build (`pnpm build`, then start the build), reported here. Status and redirect of `/ne` vs `/ne/`, `/work/` and `/ne/work/`, with and without `Sec-Fetch-Dest: document`. A real 404 from `notFound()` on `/work/<missing>` and `/journal/<missing>`. Exactly one `<meta name="robots">` per page. The JSON-LD of `/`, `/about`, a `/work/<slug>`, a `/journal/<slug>` and a Marquee title pasted into Google's Rich Results Test (code mode), including whether the TMDB-sourced `AggregateRating` warns. Which portfolio rows lack Nepali text in the dev database. These checks decide whether Tasks 69, 70 and 71 are needed and how large they are | medium | none | todo |
+| 66 | Structured data in `src/features/portfolio/lib/structured-data.ts`: `sameAs` keeps only https URLs and drops `example.com` and placeholder handles; every `author` and `creator` gets `name` and `url` beside the `@id` (BlogPosting, CreativeWork, CollectionPage, Blog: lines 78, 88, 115, 141); `BlogPosting` gets `image` and `dateModified`, and the journal head gets `article:modified_time`; `Person` gets `knowsLanguage` and an `address` locality and country, plus `alternateName` only if the owner gives the Devanagari name at task start (never guessed). Tests in `tests/unit/route-seo.test.ts`: the required fields (author name, article image), no placeholder URL in any JSON-LD; portfolio.md and seo.md | medium | none | todo |
+| 67 | A sitemap parity test in `tests/server/sitemap.test.ts`: the sitemap's paths equal the `INDEXABLE` routes plus the published rows, so a new public page can't miss the sitemap | low | none | todo |
+| 68 | Docs and decisions: `seo.md:83` (the sitemap also lists apps, Taskline, Kharcha, Chaal and Marquee) and `seo.md:69` (breadcrumbs: corrected, or made true by Task 72); a decision recording the AI-crawler stance (search, user and training agents all allowed under the one `*` group, no named groups, `llms.txt` not used) and pointing out that 0367 superseded 0349's "Kept: 307" line (0349 itself is not edited); `pnpm docs:index` | low | none | todo |
+| 69 | Nepali pages that serve English (rows without Nepali main content, sized by Task 65): drop the `ne` hreflang pair on both URLs, leave the `ne` URL out of the sitemap, and either `noindex` it or point its canonical at English. Only one of the two: the owner chooses at task start. Touches `src/lib/seo.ts`, `src/routes/_site/work/$slug.tsx`, `src/routes/_site/journal/$slug.tsx`, `src/server/seo/sitemap.ts` and `src/server/portfolio/public.ts`; tests; portfolio.md and seo.md; a decision | high | none | todo |
+| 70 | Locale and trailing-slash normalization: one 301/308 to the canonical form, only if Task 65 finds 307s, 404s or duplicate 200s (`project.inlang/paraglide.config.ts`, `src/server.ts`, `src/router.tsx`, `src/server/http/leading-slashes.ts`); `tests/unit/i18n-locale-routing.test.ts` and an e2e spec; i18n.md; a decision | medium | context7 | todo |
+| 71 | Marquee: the title `lastmod` in `src/server/marquee/catalog/sitemap.ts:43` uses a time that moves only when the rendered fields change, or is left out (today it is the daily `refreshedAt`); Movie and TVSeries `inLanguage` is the film's original language, not `getLocale()` (`src/features/marquee/title/load.ts:68-107`); `AggregateRating` is kept or dropped as Task 65's Rich Results Test decides; marquee.md | medium | none | todo |
+| 72 | Head details: `BreadcrumbList` on `/work/$slug`, `/journal/$slug` and Marquee titles through `src/lib/breadcrumbs.ts`; a descriptive `og:image:alt` (not the bare page title) and `og:image:type` in `src/lib/seo.ts`; `twitter:site` and `twitter:creator` only if the owner has an X handle; a `Content-Language` header per locale; tests; seo.md | medium | none | todo |
+| 73 | A journal Atom feed: a route beside `src/routes/sitemap[.]xml.ts`, linked from the journal's head and named in `robots.txt` as a sitemap; `knip.json` if needed; tests; seo.md | medium | context7 | todo |
+| 74 | IndexNow (Bing and Yandex; Google does not use it): a key route and a ping after commit when a project or post is published, through `createOutbound` and `deliverAfter`-style post-commit delivery; the key in `.env.example`, set on Coolify by the owner; tests; seo.md and deployment.md; a decision | medium | context7 | todo |
+| 75 | The Lighthouse gate (`scripts/gates/lighthouse.ts:56-64`) also covers `/about`, a `/journal/$slug` and a Marquee title, with floors from a measured run; testing.md | low | none | todo |
 
 ## Done
 
