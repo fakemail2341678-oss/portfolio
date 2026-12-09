@@ -35,6 +35,7 @@ import {
 	assertSourceCan,
 	type ExpenseAccess,
 	type GroupAccess,
+	groupExpenseAccess,
 	type KharchaServices,
 	type Me,
 	resolveExpense,
@@ -422,12 +423,9 @@ export async function createExpense(
 		if (receiptIds.length > 0 || input.draftId) {
 			await linkReceipts(tx, me, { entityType: EXPENSE_RECEIPTS, entityId: expense.id }, receiptIds);
 		}
-		const view = await expenseView(
-			tx,
-			me,
-			{ expense, group, can: { edit: true, delete: true, restore: false } },
-			imageStore,
-		);
+		const can = { edit: true, delete: true, restore: false };
+		const access = group ? await groupExpenseAccess(tx, me, expense, group) : { expense, group, held: false, can };
+		const view = await expenseView(tx, me, access, imageStore);
 		return { view, instant };
 	});
 	deliverAfter(deliver, instant);
@@ -599,7 +597,9 @@ export async function updateExpense(
 			[...beforePeople, ...people],
 			access.group?.group.name ?? null,
 		);
-		return { view: await expenseView(tx, me, { ...access, expense }, imageStore), instant };
+		// Who paid may have changed: the payer-only setting is asked again (Task 36).
+		const after = access.group ? await groupExpenseAccess(tx, me, expense, access.group) : { ...access, expense };
+		return { view: await expenseView(tx, me, after, imageStore), instant };
 	});
 	deliverAfter(deliver, instant);
 	return view;

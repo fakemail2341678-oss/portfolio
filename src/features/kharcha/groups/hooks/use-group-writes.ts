@@ -30,6 +30,7 @@ export function useGroupWrites(userId: string, onSaveFailure?: (error: Error, in
 				row.startOn = input.startOn;
 				row.endOn = input.endOn;
 				row.settings.defaultSplit = input.defaultSplit;
+				if (input.payerOnly !== undefined) row.settings.payerOnly = input.payerOnly;
 				// Simplify stays the server's until it lands: the suggestions shown are worked out by it.
 			}),
 		...(onSaveFailure ? { onFailure: onSaveFailure } : {}),

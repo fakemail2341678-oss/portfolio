@@ -90,8 +90,8 @@ export const TRASH_DAYS = 30;
 export const KHARCHA_STARTS = ["track", "split"] as const;
 export type KharchaStart = (typeof KHARCHA_STARTS)[number];
 
-/** A group's own settings (`kh_group.settings`): only what was changed is stored. */
-export type GroupSettings = { defaultSplit?: SplitMethod; simplify?: boolean };
+/** A group's own settings (`kh_group.settings`), only what was changed; `payerOnly`: server/kharcha/access.ts. */
+export type GroupSettings = { defaultSplit?: SplitMethod; simplify?: boolean; payerOnly?: boolean };
 
 /** An amount in one currency, in its minor units. */
 export type Amount = { currency: string; amountMinor: number };

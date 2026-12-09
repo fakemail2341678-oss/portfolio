@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (443 entries)</summary>
+<summary>Index (444 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -457,5 +457,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0442](10-after-the-plan.md#0442-rolesmanage-mediawrite-and-messagesmanage-split-by-verb): `roles:manage`, `media:write` and `messages:manage` split by verb
 - [0443](10-after-the-plan.md#0443-default-editor-viewer-and-moderator-roles-and-an-authzdenied-log-line): Default Editor, Viewer and Moderator roles, and an `authz.denied` log line
 - [0444](10-after-the-plan.md#0444-the-own-records-scope-resourceupdate-own-and-delete-own): The own-records scope: `<resource>:update-own` and `delete-own`
+- [0445](10-after-the-plan.md#0445-kharchas-payer-only-group-setting): Kharcha's payer-only group setting
 
 </details>

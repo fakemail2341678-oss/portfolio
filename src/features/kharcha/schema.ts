@@ -188,6 +188,7 @@ export const updateGroupInputSchema = z
 		...groupFields,
 		defaultSplit: z.enum(SPLIT_METHODS).default("equal"),
 		simplify: z.boolean().default(true),
+		payerOnly: z.boolean().optional(),
 	})
 	.refine(groupDates, { path: ["endOn"] });
 
@@ -404,10 +405,7 @@ export const profileInputSchema = z.strictObject({
 	payNote: optionalText({ max: PAY_NOTE_MAX }).default(""),
 });
 
-/**
- * The settle-up dialog's options (Task 91): in a group, with a friend, or (neither) every
- * open balance of the caller's.
- */
+/** The settle-up dialog's options (Task 91): in a group, with a friend, or (neither) every open balance of the caller's. */
 export const settleUpInputSchema = z.strictObject({
 	groupId: id.nullable().default(null),
 	personId: id.optional(),

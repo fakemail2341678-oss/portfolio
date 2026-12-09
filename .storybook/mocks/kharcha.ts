@@ -528,7 +528,7 @@ export const sampleKharchaGroup: GroupView = {
 	balances: [{ currency: "NPR", amountMinor: 186_667 }],
 	startOn: "2026-10-03",
 	endOn: "2026-10-06",
-	settings: { defaultSplit: "equal", simplify: true },
+	settings: { defaultSplit: "equal", simplify: true, payerOnly: false },
 	version: 1,
 	members: [me, asha, bikash].map((who, index) => ({
 		person: who,

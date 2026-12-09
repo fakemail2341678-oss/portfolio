@@ -39,6 +39,7 @@ import {
 	resolveFriend,
 	resolveGroup,
 	resolveMe,
+	talkable,
 } from "../access";
 import { pairOf } from "../activity";
 import * as expenses from "../expenses/repository";
@@ -48,11 +49,10 @@ import { bumpRevs } from "../rev";
 import { currentMemberIds, touched } from "../rules";
 
 /**
- * Kharcha's conversations (Task 92, decision 0286; docs/guides/kharcha.md "Conversations and
- * notifications"): comments in a group's thread, a friend's and an expense's, their
- * reactions, and how far each person has read each thread. Who may read and write a thread
- * is its group's, friend's or expense's access (the resolvers); a comment is edited and
- * deleted by its author only.
+ * Kharcha's conversations (Task 92, decision 0286; docs/guides/kharcha.md "Conversations and notifications"):
+ * comments in a group's thread, a friend's and an expense's, their reactions, and how far each person has read
+ * each thread. Who may read and write a thread is its group's, friend's or expense's access (the resolvers; a
+ * payer-only group's expense stays open to talk, Task 36); a comment is edited and deleted by its author only.
  */
 
 type Conn = Db | Tx;
@@ -137,12 +137,12 @@ export async function resolveThread(tx: Conn, me: Me, key: ThreadKey): Promise<T
 }
 
 /** Whether the caller can write in the thread now: a current member of a group that isn't archived, an expense outside the trash. */
-const writable = (scope: ThreadScope) =>
-	scope.group_ ? scope.group_.can.edit : scope.expense_ ? scope.expense_.can.edit : true;
+const writable = ({ group_, expense_ }: ThreadScope) =>
+	group_ ? group_.can.edit : expense_ ? talkable(expense_) : true;
 
 function assertWritable(scope: ThreadScope): void {
 	if (scope.group_) assertGroupCan(scope.group_, "edit");
-	if (scope.expense_) assertSourceCan(scope.expense_, "edit");
+	if (scope.expense_ && !talkable(scope.expense_)) assertSourceCan(scope.expense_, "edit");
 }
 
 /** Where a thread's comments are: its group, its pair or its expense. */

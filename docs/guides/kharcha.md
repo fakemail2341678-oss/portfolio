@@ -65,7 +65,7 @@ Everything points at `kh_person`, never at a user: a payer, a share, a payment's
 | Caller | Personal expense | Shared, no group | A group and what is in it |
 | --- | --- | --- | --- |
 | Its owner or someone on it | everything | everything | — |
-| A current group member | — | — | everything; removing members and archiving are the owner's |
+| A current group member | — | — | everything; removing members, archiving and the payer-only setting are the owner's |
 | A former member | — | their own, as before | the history up to leaving, read only |
 | Anyone else, guests and admins | NOT_FOUND | NOT_FOUND | NOT_FOUND |
 
@@ -73,8 +73,9 @@ Everything points at `kh_person`, never at a user: a payer, a share, a payment's
 - **Who an expense may name:** in a group, its current members; outside one, the caller and their friends, and the caller must be on it.
 - **Leaving or removing** needs a zero balance in the group (FORBIDDEN, with the amounts); with simplify off, no pair debt may name them either, and simplify can't be turned off while one would name someone who left (0360). Every money write of a group takes its row `for key share` in `writeLedger`, leaving and removing take it `for update`: neither runs over the other. A change to an old expense or payment that would leave a former member owing or owed is refused until they are added back. The owner leaving hands the group to the longest-standing member with an account.
 - **The trash:** a deleted expense or payment can be restored for 30 days by anyone who could edit it.
+- **Only the payer or the owner (0445):** a group setting (`payerOnly` in `kh_group.settings`, off by default, only the owner can change it) limits editing, deleting and restoring a group expense to its payers and the owner, and a payment to its two people and the owner. Others still see it, comment, react and add new ones. `groupExpenseAccess` and `groupPaymentAccess` (`access.ts`) set `held`, and `assertSourceCan` gives the reason. The group form shows the owner a switch and everyone else a note. A held payment opens read-only.
 - **Admins:** `kharcha:read` and `kharcha:configure` open `/admin/kharcha` (Task 96), counts only, never anyone's data (0186).
-- **The matrix** is `tests/server/kharcha-access.test.ts`: every operation, as the owner, a friend, a member, a former member, a stranger, a guest and an admin. A new service function adds its operation there.
+- **The matrix** is `tests/server/kharcha-access.test.ts`: every operation, as the owner, a friend, a member, a former member, a stranger, a guest and an admin, then the payer-only setting on its own. A new service function adds its operation there.
 
 ## The look (0281)
 

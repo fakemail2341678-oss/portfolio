@@ -304,9 +304,7 @@ function PaymentForm({ me, userId, onClose, payment, options, start, returned, o
 		return person ? [{ value: person.id, label: person.isMe ? m.kharcha_you_subject() : person.name }] : [];
 	});
 
-	const remove = () => {
-		if (payment) trash.mutate({ paymentId: payment.id, restore: false });
-	};
+	const remove = () => payment && trash.mutate({ paymentId: payment.id, restore: false });
 
 	return (
 		<form.AppForm>
@@ -320,6 +318,7 @@ function PaymentForm({ me, userId, onClose, payment, options, start, returned, o
 							: m.kharcha_settle_description()
 				}
 				submitLabel={payment ? m.kharcha_settle_save() : m.kharcha_settle_record()}
+				readOnly={payment ? !payment.can.edit : false}
 				onClose={onClose}
 				stale={stale ? () => refreshKharcha(queryClient, userId).then(onClose) : undefined}
 				className="sm:max-w-lg max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"

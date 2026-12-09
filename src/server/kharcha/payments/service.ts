@@ -16,6 +16,7 @@ import { deliverAfter } from "@/server/notify/deliver-after";
 import {
 	assertGroupCan,
 	assertSourceCan,
+	groupPaymentAccess,
 	type KharchaServices,
 	type Me,
 	type PaymentAccess,
@@ -208,7 +209,9 @@ export async function createPayment(
 				},
 			},
 		]);
-		const view = await paymentView(tx, me, { payment, group, can: { edit: true, delete: true, restore: false } });
+		const can = { edit: true, delete: true, restore: false };
+		const access = group ? groupPaymentAccess(me, payment, group) : { payment, group, held: false, can };
+		const view = await paymentView(tx, me, access);
 		return { view, instant };
 	});
 	deliverAfter(deliver, instant);

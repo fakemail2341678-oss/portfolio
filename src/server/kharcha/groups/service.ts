@@ -44,14 +44,15 @@ import {
 import { assertQuota, getSettings, quotaError, quotasFor } from "../settings";
 
 /**
- * Kharcha's groups and their members (docs/guides/kharcha.md "Groups"). Any current
- * member changes the group's details and adds people; removing someone and archiving are
+ * Kharcha's groups and their members (docs/guides/kharcha.md "Groups"). Any current member changes
+ * the group's details and adds people; removing someone, archiving and the payer-only setting are
  * the owner's. Nobody leaves or is removed while they owe or are owed in the group.
  */
 
 const settingsOf = (stored: GroupSettings): Required<GroupSettings> => ({
 	defaultSplit: stored.defaultSplit ?? "equal",
 	simplify: stored.simplify ?? true,
+	payerOnly: stored.payerOnly ?? false,
 });
 
 const summary = (
@@ -292,8 +293,10 @@ export async function updateGroup({ db, user }: KharchaServices, input: UpdateGr
 	return inTransaction(db, async (tx) => {
 		const me = await resolveMe(tx, user);
 		const access = await resolveGroup(tx, me, input.groupId);
-		assertGroupCan(access, "edit");
 		const before = access.group;
+		const was = settingsOf(before.settings);
+		const payerOnly = input.payerOnly ?? was.payerOnly;
+		assertGroupCan(access, payerOnly === was.payerOnly ? "edit" : "manage");
 		if (input.currency !== before.currency) assertCurrencyOffered(await getSettings(tx), input.currency);
 		const group = await saveVersioned(tx, khGroup, {
 			id: before.id,
@@ -307,15 +310,13 @@ export async function updateGroup({ db, user }: KharchaServices, input: UpdateGr
 				currency: input.currency,
 				startOn: input.startOn,
 				endOn: input.endOn,
-				settings: { defaultSplit: input.defaultSplit, simplify: input.simplify },
+				settings: { defaultSplit: input.defaultSplit, simplify: input.simplify, payerOnly },
 			},
 			// Every field of the form is a column of the row: holding them all is the whole edit (a repeat, 0304).
 			repeat: () => true,
 		});
 		// Pair by pair, someone who left at a net of zero could be named again (rules.ts).
-		if (settingsOf(before.settings).simplify && !settingsOf(group.settings).simplify) {
-			await assertFormerSettled(tx, group.id);
-		}
+		if (was.simplify && !settingsOf(group.settings).simplify) await assertFormerSettled(tx, group.id);
 		const scalars = (row: KhGroupRow) => ({
 			name: row.name,
 			kind: row.kind,
@@ -323,6 +324,7 @@ export async function updateGroup({ db, user }: KharchaServices, input: UpdateGr
 			startOn: row.startOn,
 			endOn: row.endOn,
 			simplify: settingsOf(row.settings).simplify,
+			payerOnly: settingsOf(row.settings).payerOnly,
 		});
 		await recordActivity(
 			tx,
@@ -501,9 +503,7 @@ export async function leaveGroup({ db, user }: KharchaServices, groupId: string)
 	await inTransaction(db, async (tx) => {
 		const me = await resolveMe(tx, user);
 		const access = await resolveGroup(tx, me, groupId);
-		if (!access.current) {
-			throw ruleError("FORBIDDEN", "Kharcha former member: leave", m.kharcha_error_left_group());
-		}
+		if (!access.current) throw ruleError("FORBIDDEN", "Kharcha former member: leave", m.kharcha_error_left_group());
 		await assertSettledIn(tx, groupId, me.personId, true);
 		const before = await currentMemberIds(tx, groupId);
 		await tx

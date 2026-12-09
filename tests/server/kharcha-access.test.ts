@@ -27,7 +27,7 @@ import * as spend from "@/server/kharcha/spend/service";
 import * as threads from "@/server/kharcha/threads/service";
 import * as push from "@/server/push/service";
 import { createFakeCloudinary, type FakeAsset } from "../utils/fake-cloudinary";
-import { code } from "../utils/outcome";
+import { code, reason } from "../utils/outcome";
 import { createTestDb } from "../utils/test-db";
 import { caller, insertUsers, uploadReceipt } from "./kharcha-helpers";
 
@@ -334,6 +334,21 @@ const editFields = (w: World, id: string, people: string[]) => ({
 	payers: [{ person: w.people.owner, amount: 10_000 }],
 });
 
+/** The group form's save as it stands, with `changes`. */
+const groupFields = (w: World, changes: Partial<Parameters<typeof groups.updateGroup>[1]> = {}) => ({
+	groupId: w.group,
+	version: 1,
+	name: "Trip",
+	kind: "trip" as const,
+	color: "teal" as const,
+	currency: "NPR" as const,
+	startOn: null,
+	endOn: null,
+	defaultSplit: "equal" as const,
+	simplify: true,
+	...changes,
+});
+
 const paymentFields = (id: string) => ({
 	paymentId: id,
 	version: 1,
@@ -459,6 +474,11 @@ const OPERATIONS: Operation[] = [
 				simplify: true,
 			}),
 		expect: only({ owner: "ok", member: "ok", former: "FORBIDDEN" }),
+	},
+	{
+		name: "updateGroup (the payer-only setting, Task 36)",
+		run: (w, by) => groups.updateGroup(as(by), groupFields(w, { payerOnly: true })),
+		expect: only({ owner: "ok", member: "FORBIDDEN", former: "FORBIDDEN" }),
 	},
 	{
 		name: "archiveGroup",
@@ -991,5 +1011,99 @@ describe("Kharcha's access matrix", () => {
 		});
 		expect(after.rev).toBeGreaterThan(0);
 		expect((await me.getMe(as("stranger"))).profile.onboarded).toBe(false);
+	});
+});
+
+describe("Kharcha's payer-only setting (Task 36)", () => {
+	beforeEach(async () => {
+		world = await setUp();
+		// On, by the owner: oldExpense is the owner's (they paid it), newExpense and groupPayment the member's.
+		await groups.updateGroup(as("owner"), groupFields(world, { payerOnly: true }));
+	});
+
+	const held = { edit: false, delete: false, restore: false };
+
+	it("keeps a member from an expense someone else paid, and says why", async () => {
+		const w = world;
+		expect((await expenses.getExpense(as("member"), w.oldExpense)).can).toEqual(held);
+		expect(await reason(expenses.deleteExpense(as("member"), w.oldExpense))).toBe(
+			"In this group, only whoever paid it or the group's owner can change it.",
+		);
+		const edit = editFields(w, w.oldExpense, [w.people.owner, w.people.member]);
+		expect(await code(expenses.updateExpense(as("member"), edit))).toBe("FORBIDDEN");
+		expect(
+			await code(
+				recurring.repeatExpense(as("member"), { expenseId: w.oldExpense, unit: "month", every: 1, endsOn: null }),
+			),
+		).toBe("FORBIDDEN");
+		// Spend's bulk delete skips it.
+		expect(await bulkExpenses(as("member"), { ids: [w.oldExpense], action: { kind: "delete" } })).toEqual({
+			changed: 0,
+			skipped: 1,
+		});
+		// Its thread stays open: seeing it and talking about it isn't changing it.
+		expect(
+			await code(talk.createComment(as("member"), { thread: `e:${w.oldExpense}`, body: "Hm?", mentions: [] })),
+		).toBe("ok");
+	});
+
+	it("leaves the payer and the owner everything", async () => {
+		const w = world;
+		expect((await expenses.getExpense(as("member"), w.newExpense)).can).toEqual({
+			edit: true,
+			delete: true,
+			restore: false,
+		});
+		expect((await expenses.getExpense(as("owner"), w.newExpense)).can.edit).toBe(true);
+		expect(await code(expenses.deleteExpense(as("member"), w.newExpense))).toBe("ok");
+		expect(await code(expenses.restoreExpense(as("owner"), w.newExpense))).toBe("ok");
+		expect(await code(payments.updatePayment(as("member"), paymentFields(w.groupPayment)))).toBe("ok");
+	});
+
+	it("keeps a member from a payment they are not in", async () => {
+		const w = world;
+		const payment = await payments.createPayment(as("owner"), {
+			groupId: w.group,
+			fromId: w.people.owner,
+			toId: w.people.spare,
+			amountMinor: 500,
+			currency: "NPR",
+			paid: null,
+			method: "",
+			note: "",
+			paidOn: today,
+		});
+		expect(payment.can.edit).toBe(true);
+		expect((await payments.getPayment(as("member"), payment.id)).can).toEqual(held);
+		expect(await code(payments.deletePayment(as("member"), payment.id))).toBe("FORBIDDEN");
+	});
+
+	it("answers a member with what they may do after a create or an edit", async () => {
+		const w = world;
+		// A member records what the owner paid: theirs to see, not to change.
+		const paidByOwner = await expenses.createExpense(
+			as("member"),
+			expense({
+				groupId: w.group,
+				payers: [{ person: w.people.owner, amount: 10_000 }],
+				split: { method: "equal", people: [w.people.owner, w.people.member] },
+			}),
+		);
+		expect(paidByOwner.can).toEqual(held);
+		// The payer hands their expense to the owner: it stops being theirs to change.
+		const handed = await expenses.updateExpense(
+			as("member"),
+			editFields(w, w.newExpense, [w.people.owner, w.people.member]),
+		);
+		expect(handed.can).toEqual(held);
+	});
+
+	it("is off by default and off again when the owner says so", async () => {
+		const w = world;
+		await groups.updateGroup(as("owner"), groupFields(w, { version: 2, payerOnly: false }));
+		expect((await expenses.getExpense(as("member"), w.oldExpense)).can.edit).toBe(true);
+		// A save without the setting (an older client) keeps it as it is, and is the member's to make.
+		expect(await code(groups.updateGroup(as("member"), groupFields(w, { version: 3, name: "Trek" })))).toBe("ok");
+		expect((await groups.getGroup(as("member"), w.group)).settings.payerOnly).toBe(false);
 	});
 });

@@ -34,6 +34,7 @@ import { ensurePerson } from "./people";
  * | Caller                         | Personal expense | Shared, no group      | A group and what is in it        |
  * | Its owner or a participant     | everything       | everything            | —                                |
  * | A current group member         | —                | —                     | everything; removing and archiving are the owner's |
+ *   (a payer-only group, Task 36: an expense or payment only for whoever paid it or is in it, and the owner)
  * | A former member                | —                | their own, as before  | the history up to leaving, read only |
  * | Anyone else, guests and admins | NOT_FOUND        | NOT_FOUND             | NOT_FOUND                        |
  *
@@ -159,7 +160,43 @@ const sourceCan = (editable: boolean, deletedAt: Date | null): ExpenseCan => ({
 	restore: editable && deletedAt !== null,
 });
 
-type SourceAccess = { group: GroupAccess | null; can: ExpenseCan };
+/**
+ * `held`: the group's "only the payer or the owner" setting (Task 36, decision 0445) keeps
+ * the caller from changing it; they can still see it, comment and react.
+ */
+type SourceAccess = { group: GroupAccess | null; can: ExpenseCan; held: boolean };
+
+/**
+ * Whether the group's "only the payer or the owner" setting applies to the caller: it is on
+ * and they don't own the group. Then an expense is theirs to change only if they paid it, a
+ * payment only if they made or received it.
+ */
+const payerOnlyFor = (group: GroupAccess) => group.group.settings.payerOnly === true && group.member.role !== "owner";
+
+/** The caller's access to a group's expense, with the group's payer-only setting checked (one query when it is on). */
+export async function groupExpenseAccess(
+	db: Conn,
+	me: Me,
+	expense: KhExpenseRow,
+	group: GroupAccess,
+): Promise<ExpenseAccess> {
+	let held = false;
+	if (group.can.edit && payerOnlyFor(group)) {
+		const [paid] = await db
+			.select({ id: khExpensePayer.personId })
+			.from(khExpensePayer)
+			.where(and(eq(khExpensePayer.expenseId, expense.id), eq(khExpensePayer.personId, me.personId)));
+		held = !paid;
+	}
+	return { expense, group, held, can: sourceCan(group.can.edit && !held, expense.deletedAt) };
+}
+
+/** The caller's access to a group's payment, with the group's payer-only setting checked. */
+export function groupPaymentAccess(me: Me, payment: KhPaymentRow, group: GroupAccess): PaymentAccess {
+	const held =
+		group.can.edit && payerOnlyFor(group) && payment.fromPerson !== me.personId && payment.toPerson !== me.personId;
+	return { payment, group, held, can: sourceCan(group.can.edit && !held, payment.deletedAt) };
+}
 
 /**
  * A group's expense or payment as the caller reaches it: a current member everything, a
@@ -184,7 +221,7 @@ export async function resolveExpense(db: Conn, me: Me, expenseId: string, now = 
 	if (expense.deletedAt && !inTrashWindow(expense.deletedAt, now)) throw notFound("Expense");
 	if (expense.groupId) {
 		const group = await throughGroup(db, me, expense.groupId, expense.createdAt, "Expense");
-		return { expense, group, can: sourceCan(group.can.edit, expense.deletedAt) };
+		return groupExpenseAccess(db, me, expense, group);
 	}
 	const [paid] = await db
 		.select({ id: khExpensePayer.personId })
@@ -197,7 +234,7 @@ export async function resolveExpense(db: Conn, me: Me, expenseId: string, now = 
 				.from(khExpenseShare)
 				.where(and(eq(khExpenseShare.expenseId, expenseId), eq(khExpenseShare.personId, me.personId)));
 	if (!owes) throw notFound("Expense");
-	return { expense, group: null, can: sourceCan(true, expense.deletedAt) };
+	return { expense, group: null, held: false, can: sourceCan(true, expense.deletedAt) };
 }
 
 export type PaymentAccess = SourceAccess & { payment: KhPaymentRow };
@@ -209,11 +246,15 @@ export async function resolvePayment(db: Conn, me: Me, paymentId: string, now = 
 	if (payment.deletedAt && !inTrashWindow(payment.deletedAt, now)) throw notFound("Payment");
 	if (payment.groupId) {
 		const group = await throughGroup(db, me, payment.groupId, payment.createdAt, "Payment");
-		return { payment, group, can: sourceCan(group.can.edit, payment.deletedAt) };
+		return groupPaymentAccess(me, payment, group);
 	}
 	if (payment.fromPerson !== me.personId && payment.toPerson !== me.personId) throw notFound("Payment");
-	return { payment, group: null, can: sourceCan(true, payment.deletedAt) };
+	return { payment, group: null, held: false, can: sourceCan(true, payment.deletedAt) };
 }
+
+/** Whether the caller may talk in an expense's thread: one a payer-only group keeps from them stays open (Task 36). */
+export const talkable = (access: ExpenseAccess) =>
+	access.can.edit || (access.held && access.expense.deletedAt === null);
 
 /**
  * A trash or a restore sent again after it landed (decision 0328): the row is already where
@@ -231,6 +272,7 @@ export const trashRepeat = (access: SourceAccess, deleted: boolean): boolean =>
 export function assertSourceCan(access: SourceAccess, action: keyof ExpenseCan): void {
 	if (access.can[action]) return;
 	if (access.group && !access.group.can.edit) throw groupRefusal(access.group, action);
+	if (access.held) throw ruleError("FORBIDDEN", `Kharcha payer only: ${action}`, m.kharcha_error_payer_only());
 	throw action === "restore"
 		? ruleError("FORBIDDEN", "Kharcha: not in the trash", m.kharcha_error_not_in_trash())
 		: ruleError("FORBIDDEN", "Kharcha: in the trash", m.kharcha_error_in_trash());

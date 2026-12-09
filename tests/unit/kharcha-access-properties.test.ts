@@ -44,15 +44,23 @@ describe("Kharcha: what a member may do", () => {
 	it("an expense refuses exactly what its access says no to, and a repeat is one it may act on", () => {
 		const action = fc.constantFrom<"edit" | "delete" | "restore">("edit", "delete", "restore");
 		fc.assert(
-			fc.property(fc.option(groupAccess), fc.boolean(), fc.boolean(), action, (group, editable, deleted, verb) => {
-				const can = { edit: editable && !deleted, delete: editable && !deleted, restore: editable && deleted };
-				const access = { group, can };
-				const error = refusal(() => assertSourceCan(access, verb));
-				expect(error === null).toBe(can[verb]);
-				if (error) expect(error.code).toBe("FORBIDDEN");
-				// A trash sent again finds the row trashed: a repeat only if the caller could restore it.
-				expect(trashRepeat(access, deleted)).toBe(deleted ? can.restore : can.delete);
-			}),
+			fc.property(
+				fc.option(groupAccess),
+				fc.boolean(),
+				fc.boolean(),
+				fc.boolean(),
+				action,
+				(group, editable, deleted, held, verb) => {
+					const can = { edit: editable && !deleted, delete: editable && !deleted, restore: editable && deleted };
+					// `held` (a payer-only group, Task 36) only changes why: the refusal follows `can`.
+					const access = { group, can, held };
+					const error = refusal(() => assertSourceCan(access, verb));
+					expect(error === null).toBe(can[verb]);
+					if (error) expect(error.code).toBe("FORBIDDEN");
+					// A trash sent again finds the row trashed: a repeat only if the caller could restore it.
+					expect(trashRepeat(access, deleted)).toBe(deleted ? can.restore : can.delete);
+				},
+			),
 		);
 	});
 });

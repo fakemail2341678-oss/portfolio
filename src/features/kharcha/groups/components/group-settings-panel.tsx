@@ -72,6 +72,7 @@ const detailsSchema = z
 		endOn: z.union([z.literal(""), isoDate()]),
 		defaultSplit: z.enum(SPLIT_METHODS),
 		simplify: z.boolean(),
+		payerOnly: z.boolean(),
 	})
 	.refine((value) => !value.startOn || !value.endOn || value.startOn <= value.endOn, {
 		path: ["endOn"],
@@ -99,6 +100,7 @@ function DetailsForm({ group, userId }: { group: GroupView; userId: string }) {
 				endOn: group.endOn ?? "",
 				defaultSplit: group.settings.defaultSplit as SplitMethod,
 				simplify: group.settings.simplify,
+				payerOnly: group.settings.payerOnly,
 			},
 			validators: formValidators(detailsSchema),
 		}),
@@ -116,6 +118,7 @@ function DetailsForm({ group, userId }: { group: GroupView; userId: string }) {
 				endOn: value.endOn || null,
 				defaultSplit: value.defaultSplit,
 				simplify: value.simplify,
+				payerOnly: value.payerOnly,
 			});
 		},
 	});
@@ -185,6 +188,21 @@ function DetailsForm({ group, userId }: { group: GroupView; userId: string }) {
 							<field.SwitchField label={m.kharcha_field_simplify()} description={m.kharcha_field_simplify_help()} />
 						)}
 					</form.AppField>
+					{/* The owner's to change (server/kharcha/access.ts); the rest are told when it is on. */}
+					{group.can.manage ? (
+						<form.AppField name="payerOnly">
+							{(field) => (
+								<field.SwitchField
+									label={m.kharcha_field_payer_only()}
+									description={m.kharcha_field_payer_only_help()}
+								/>
+							)}
+						</form.AppField>
+					) : group.settings.payerOnly ? (
+						<p className="text-caption text-kh-muted" data-testid="kharcha-payer-only-note">
+							{m.kharcha_group_payer_only_note()}
+						</p>
+					) : null}
 					<div>
 						<form.SubmitButton>{m.kharcha_save()}</form.SubmitButton>
 					</div>
