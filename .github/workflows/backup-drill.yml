@@ -1,0 +1,161 @@
+# The monthly backup-restore drill (decision 0426): downloads the newest pg_dump that
+# Coolify's scheduled backup wrote to the S3 bucket, restores it into a scratch Postgres 17,
+# runs the migrations over it, and checks that it is a whole, current copy of production.
+# Not part of CI: it never runs on a pull request, and nothing it downloads leaves the runner.
+#
+# Needs, in the repo's settings (deployment.md, "Backups"):
+# - the Actions variables BACKUP_S3_ENDPOINT (e.g. https://<account>.r2.cloudflarestorage.com),
+#   BACKUP_S3_REGION (`auto` on R2), BACKUP_S3_BUCKET and BACKUP_S3_PREFIX (the folder of the
+#   database's backups, from a backup execution's S3 path);
+# - the Actions secrets BACKUP_S3_ACCESS_KEY_ID and BACKUP_S3_SECRET_ACCESS_KEY, a token that
+#   can only read that bucket.
+# Without BACKUP_S3_BUCKET the job is skipped.
+#
+# It fails when the newest dump is older than 36 hours (the backup is daily), when pg_restore
+# reports any error, when the restored tables and columns differ from a fresh database built
+# by the same migrations, or when the "user" table is empty. The log and the job summary show
+# only the dump's name, size and age, the migrations applied and each table's row count: never
+# a row. Once the repository is public, its Actions logs are too.
+name: Backup drill
+
+on:
+  schedule:
+    # The 3rd of each month, after Coolify's daily 04:00 UTC backup.
+    - cron: "20 5 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    name: Restore the newest backup
+    if: vars.BACKUP_S3_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # The major Coolify's database runs (deployment.md): pg_restore must be at least the
+        # pg_dump that wrote the file.
+        image: postgres:17
+        env:
+          POSTGRES_USER: drill
+          POSTGRES_PASSWORD: drill
+          POSTGRES_DB: drill
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U drill" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RESTORED_URL: postgresql://drill:drill@localhost:5432/drill
+      FRESH_URL: postgresql://drill:drill@localhost:5432/fresh
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      # The service container's id, for docker exec (the job context isn't available in a job's env).
+      - run: echo "PG=${{ job.services.postgres.id }}" >> "$GITHUB_ENV"
+
+      # The runner's AWS CLI talks to any S3-compatible bucket (R2, B2) through the endpoint.
+      - name: Download the newest dump
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.BACKUP_S3_REGION }}
+          AWS_ENDPOINT_URL: ${{ vars.BACKUP_S3_ENDPOINT }}
+          # R2 and B2 don't take the CLI's default request checksums.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+          PREFIX: ${{ vars.BACKUP_S3_PREFIX }}
+        run: |
+          set -euo pipefail
+          query="sort_by(Contents[?ends_with(Key, '.dmp')] || \`[]\`, &LastModified)[-1].[Key, LastModified, Size]"
+          newest=$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$PREFIX" --query "$query" --output text)
+          if [ -z "$newest" ] || [ "$newest" = "None" ]; then
+            echo "::error::No .dmp file under s3://$BUCKET/$PREFIX"; exit 1
+          fi
+          read -r key modified size <<<"$newest"
+          age_hours=$(( ($(date -u +%s) - $(date -u -d "$modified" +%s)) / 3600 ))
+          aws s3api get-object --bucket "$BUCKET" --key "$key" backup.dmp >/dev/null
+          {
+            echo "## Backup drill"
+            echo
+            echo "- Dump: \`$key\` ($(( size / 1024 )) KiB, written $modified, $age_hours hours ago)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$age_hours" -gt 36 ]; then
+            echo "::error::The newest dump is $age_hours hours old: the daily backup has stopped"; exit 1
+          fi
+
+      # pg_restore runs inside the service container: its client is the server's major, while
+      # the runner's own client may be older than the dump.
+      - name: Restore it
+        run: |
+          set -euo pipefail
+          docker cp backup.dmp "$PG":/tmp/backup.dmp
+          rm backup.dmp
+          docker exec "$PG" pg_restore -U drill -d drill --no-owner --no-acl \
+            --exit-on-error --single-transaction /tmp/backup.dmp
+          docker exec "$PG" createdb -U drill fresh
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Production migrates on every start, so the restored copy should need nothing. A
+      # migration shipped after the dump was written is applied and reported, not failed.
+      - name: Migrate the restored copy and a fresh database
+        run: |
+          set -euo pipefail
+          count() { docker exec "$PG" psql -U drill -d drill -Atc "select count(*) from drizzle.__drizzle_migrations"; }
+          before=$(count)
+          DATABASE_URL="$RESTORED_URL" pnpm db:migrate
+          after=$(count)
+          DATABASE_URL="$FRESH_URL" pnpm db:migrate
+          echo "- Migrations: $before in the dump, $(( after - before )) applied by the drill" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$after" -ne "$before" ]; then
+            echo "::warning::The dump was $(( after - before )) migration(s) behind: a deploy since the backup"
+          fi
+
+      - name: Compare tables and columns with the fresh database
+        run: |
+          set -euo pipefail
+          columns() {
+            docker exec "$PG" psql -U drill -d "$1" -Atc "
+              select table_schema || '.' || table_name || '.' || column_name || ' ' || data_type
+              from information_schema.columns
+              where table_schema not in ('pg_catalog', 'information_schema')
+              order by 1"
+          }
+          if ! diff <(columns fresh) <(columns drill) > "$RUNNER_TEMP/schema.diff"; then
+            echo "::error::The restored schema differs from the migrations' (< fresh, > restored)"
+            cat "$RUNNER_TEMP/schema.diff"; exit 1
+          fi
+          echo "- Schema: every table and column matches a fresh database migrated the same way" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Count the rows
+        run: |
+          set -euo pipefail
+          counts=$(docker exec "$PG" psql -U drill -d drill -AtF ' ' -c "
+            select table_name,
+              (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text
+            from information_schema.tables
+            where table_schema = 'public' and table_type = 'BASE TABLE'
+            order by 1")
+          {
+            echo
+            echo "| Table | Rows |"
+            echo "| --- | ---: |"
+            while read -r table rows; do echo "| \`$table\` | $rows |"; done <<<"$counts"
+          } >> "$GITHUB_STEP_SUMMARY"
+          users=$(awk '$1 == "user" { print $2 }' <<<"$counts")
+          if [ "${users:-0}" -eq 0 ]; then
+            echo "::error::The restored \"user\" table is empty: production always has its admin"; exit 1
+          fi
