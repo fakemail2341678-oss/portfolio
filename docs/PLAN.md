@@ -1,45 +1,190 @@
-# Plan: G9 on a root commit (2026-12-07)
+# Plan: the codebase audit of 2026-12-09
 
-The previous plan (the 44 gates, Tasks 1–15, all done) left git with the history rewrite of 2026-12-07; decisions 0400–0413 and `docs/guides/testing.md` record what it built.
+The previous plan (G9 on a root commit, Tasks 1–5, all done) is in git (`git show 6193c10:docs/PLAN.md`). It left one item open, now Part B: tell Claude when the repository goes public, so that the upload comes back and 0416 can be undone.
 
-The first push of the new history (one commit, `0b87e0c`) failed CI's G9 step "Commit messages". `github.event.before` (`2bda066`, the old head) is not in the clone, so the workflow falls back to `${TO}~1..${TO}`, and a root commit has no parent: `fatal: ambiguous argument '0b87e0c…~1..0b87e0c…': unknown revision`. The script crashed before it checked any message.
+This plan comes from the audit of 2026-12-09. The full report is `reports/Codebase improvement audit.md` and the notes are in `research_notes/Codebase improvement audit/`; both stay local and git-ignored (Task 1). The audit found the feature code mature. The risks are in the pipeline and operations, and the entry bundle has 0.1 kB of headroom (299.9 of 300 kB gzip). The order below follows that: pipeline first, then the going-public checklist, then the entry and CSS trims, then permissions, `/learn`, the PWA, features and tools. Part J (Chaal's own voice) depends on nothing else and can run whenever the owner wants.
 
-## The owner's choices (2026-12-07)
+Each task runs the usual way: verify the session effort, check that `main` is clean, do only that task, run the cheap checks, move the docs (the guide and a decision for any non-obvious choice), write the "Done" summary here, and commit on `main`. Tasks marked **owner** need the owner to act on a live service or on GitHub. For those, Claude prepares the scripts and the step-by-step instructions and checks the result afterwards.
 
-- Fix it so a root commit is checked on its own.
-- Force push (2026-12-07): the one commit reworded to `chore: init`, the fix folded into it, so CI checks the root commit through the new fallback.
+## The owner's choices (2026-12-09)
+
+**Going public**
+- **Old history:** `refs/pull/1-11/head` points into the history from before 2026-12-07, which has 133 files not on `main`. Scan it with gitleaks over a mirror that includes `refs/pull/*`. If the scan is clean, accept the history as it is: no Support ticket and no new repository.
+- **G30 after the revert, option (b):** CodeQL uploads to the Security tab again, and the job still fails on any finding. A false positive is excluded with `query-filters` in a CodeQL config file, not by dismissing the alert in the UI.
+- **The ghcr image stays private.** The VPS pulls it with a `read:packages` token.
+- **The contact email stays as it is** in `scripts/lib/portfolio-data/profile.ts`. Future commits use the owner's GitHub noreply address.
+- **The research files are git-ignored:** `research_notes/` and `reports/`.
+
+**CI and operations**
+- **Deploys wait for green CI** through `workflow_run` on the CI workflow, with `conclusion == 'success'`, on `main`.
+- **No PR path filtering.** Every run keeps running every suite.
+- **Live-server steps:** Claude prepares them and the owner carries them out. That covers admin 2FA on Coolify, an outside uptime monitor, the backup-restore drill and the `COOLIFY_WEBHOOK` URL.
+
+**Features**
+- **`/learn` is a public course at `/learn`.** `/dev/examples` stays dev-only. This needs a decision that supersedes 0316's dev-only build and 0386's one-page shape.
+- **Permissions:**
+  - `portfolio:write` splits into `portfolio:create`, `portfolio:update` and `portfolio:delete`.
+  - `media`, `messages` and `roles` split too.
+  - Also in scope: an own-records scope, seeded default roles, a Kharcha "only the payer or the owner edits or deletes" setting, and a Taskline contributor level.
+- **Offline writes:** an IndexedDB outbox inside the existing write engine (`useCrudMutation`), for Kharcha creates only. Not `@tanstack/offline-transactions`.
+- **UX:** view-source links, Bikram Sambat dates, text size and reduce-motion preferences, Taskline quick add, a Chaal mistakes trainer, export for Notes and Habits, and a README showcase.
+- **DX:** `pnpm dev:pg`, a PR bundle-size comment, `pnpm ci:status` and `pnpm clean`, and a devcontainer.
+- **`zod/mini` for search schemas only if the measurement shows it is worth it** (Task 19), and with a decision under MUST 7.
+
+**Not planned (owner's choices)**
+- Kharcha payment QR.
+- PR path filtering.
+- A monorepo.
+- Majors before they are stable: nitro 3, drizzle 1.0 (its `drizzle-kit up` rewrites shipped migrations), TanStack DB 1.0, Babel 8 and Sentry 12.
+- Replacing `uuid`, since `newId()` needs UUIDv7 in the browser.
+- Splitting `messages/*.json` per product, since the inlang save path would duplicate every key.
+- Khalti or eSewa checkout.
+- Splitting `taskline:configure` and `marquee:configure` until a real role needs it.
 
 ## Status
 
+### Part A: pipeline and operations
+
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `.github/workflows/ci.yml` G9 step: when `TO` has no parent, check `TO` alone; testing.md and a decision if the fallback is documented there | low | none | done |
-| 2 | `.github/workflows/docker.yml`: the smoke step's `setup-node` sets `package-manager-cache: false` (v5 caches through pnpm when package.json names it, and this job installs no pnpm); a decision | low | context7 | done |
-| 3 | `security.yml` CodeQL job: add `actions: read` (private repo: the analyze step reads its workflow run, `Resource not accessible by integration`); a decision | low | none | done |
-| 4 | Lighthouse (G32): every phone floor 5 points lower in CI (owner's choice, 2026-12-07); a decision | low | none | done |
-| 5 | `security.yml` CodeQL job: `upload: never`, SARIF to a file, a step that fails on any result (private repo: code scanning unavailable, `Code scanning is not enabled for this repository`); testing.md and a decision | low | context7 | done |
+| 1 | `.gitignore`: add `/research_notes/` and `/reports/` (`reports/mutation` is already ignored). **Owner:** give the GitHub noreply address, then set `git config user.email` for this repo | low | none | todo |
+| 2 | `docker.yml` runs on `workflow_run` of CI with `conclusion == 'success'` on `main`, keeping manual dispatch; `deployment.md`; a decision | medium | context7 | todo |
+| 3 | `nightly.yml` and `mutation.yml` upload only `if: failure()`, kept 5 days; check that a failed scheduled run notifies the owner, and add a notice step if it doesn't; a decision | low | none | todo |
+| 4 | CI builds e2e once: a `build-e2e` job saves the `.output` cache, and the 5 e2e shards and the gate-matrix jobs restore it with `needs:` (`actions/cache/restore`); `e2e/harness/build-hash.ts` stays as the safety net; a decision | high | context7 | todo |
+| 5 | Image supply chain: a Trivy scan (pinned by SHA) on `portfolio-smoke:ci` before the push; `sbom: true` and `provenance: mode=max` on the push build; base images pinned by digest in the `Dockerfile`; the Docker ecosystem in `dependabot.yml`; a decision | medium | context7 | todo |
+| 6 | `defineCron` (`src/server/http/cron.ts`) wraps each job in `Sentry.withMonitor(slug, fn, { schedule, checkinMargin, maxRuntime })`; observability.md; tests | medium | context7 | todo |
+| 7 | `pnpm-workspace.yaml`: `minimumReleaseAge: 1440` and `trustPolicy: no-downgrade` (after confirming that pnpm 10.33 supports both); security.md; a decision | low | context7 | todo |
+| 8 | Fix or justify the 8 CodeQL findings (listed below) | medium | none | todo |
+| 9 | Backup restore: a monthly workflow that downloads the newest dump, `pg_restore`s it into `postgres:17`, runs `db:migrate` as a no-op and compares row counts. **Owner:** runs the first drill from the guide; `deployment.md` is then corrected; a decision | high | context7 | todo |
+| 10 | Graceful shutdown: test `docker stop` during a slow request on the built image; add a Nitro `close` hook if requests don't drain; deployment.md | medium | context7 | todo |
+| 11 | Flake tracking: the gates summary lists the e2e tests that passed only on retry (`status: "flaky"`); testing.md | medium | none | todo |
+| 12 | A weekly contract check of the Lichess and TMDB fixtures: re-record into a temporary folder, parse with the Zod schemas, diff against the committed fixtures; a workflow like `marquee-probe.yml`; chaal.md and marquee.md | medium | none | todo |
+| 13 | **Owner** live steps, from prepared instructions: `AUTH_REQUIRE_ADMIN_2FA=true` on Coolify, an outside uptime monitor on `GET /api/health`, the full `COOLIFY_WEBHOOK` URL, and the Marquee probe's HTTP 402. Claude adds a rollback and Vercel-failover runbook to `deployment.md` and checks each step afterwards | medium | none | todo |
 
-Owner's choice for Task 5 (2026-12-07): the repository stays private for now; the owner says when its visibility changes (then the upload comes back).
+### Part B: going public (after Task 8)
 
-## Task 1: G9 on a root commit (done)
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 14 | Checks before the flip: gitleaks over a mirror with `refs/pull/*` (install gitleaks through `pnpm tools:install` or by hand); a list of the artifacts and log lines that would become public (`marquee-probe.yml:47` prints `MARQUEE_PROBE_URL`); the made-up `e2e-` secrets in `e2e/harness/server.ts:121,137,141` added to the `.gitleaks.toml` allowlist. Report to the owner | medium | none | todo |
+| 15 | **Owner:** delete the unwanted artifacts, make the repository public, turn on private vulnerability reporting and Dependabot alerts and security updates, confirm the dependency graph is on, and keep Actions fork-PR approval and read permissions. Leave CodeQL default setup off | low | none | todo |
+| 16 | The revert (C1–C13 of the report): in `security.yml`, `security-events: write`, `actions: read` kept with a neutral comment, no `upload: never`, the "Fail on findings" step kept (option b), and the SARIF artifact step removed; a CodeQL config with `query-filters`; `lighthouse.ts` without `CI_MOBILE_MARGIN`; the G30 text in `registry.ts`; `testing.md` lines 16 and 80; `security.md` with the new settings; decision 0418; `pnpm docs:index` | medium | context7 | todo |
+| 17 | **Owner:** a ruleset on `main` (no force push or deletion, CI and Security required, the owner as a bypass actor). Claude watches the first CI, Security and Nightly runs: G32 at full floors, the CodeQL upload, dependency review, the nightly uploads. If G32 fails, the fix is Part C, not the margin | low | none | todo |
 
-- `ci.yml`: the step checks `FROM..TO`, else `TO~1..TO`, else `TO` alone (a root commit). Decision 0414; testing.md (G9) says so.
-- Checked locally with a missing base against the root commit: the third branch ran, one commit checked, `ïnit` reported (exit 1), as expected before the reword.
-- Left for the owner: the Actions variables and secrets (VITE_SITE_URL, VITE_APP_TITLE, COOLIFY_WEBHOOK, COOLIFY_TOKEN, MARQUEE_PROBE_URL, MARQUEE_PROBE_SECRET, the optional VITE_* ones).
+### Part C: performance and dependencies
 
-## Task 2: Docker job without pnpm (done)
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 18 | A source-mapped production build: the size of every module in the entry chunk, recorded here; it decides the order of Task 19's cuts | medium | none | todo |
+| 19 | Entry trims: the root `ErrorPage` and `NotFoundPage` behind inline `lazy()` wrappers; Radix menu content mounted on first open; `web-vitals` and `scrub.ts` loaded with analytics after consent; the TanStack DB chunk deferred to the first write on the Chaal and Marquee landings; `zod/mini` for search schemas only if Task 18 shows Zod is still large, with a decision; the budget in `check-bundle.ts` noted | high | context7 | todo |
+| 20 | CSS per product: `himal.css`, `marquee.css`, `chaal.css` and `kharcha.css` move from `app.css` into each section layout's `head()`, keeping the strip-demo markers; design-system.md; a decision | high | none | todo |
+| 21 | Fonts: preload only the face that paints the LCP text (`/ne` preloads 4 today); instance Anek's Latin face at `wdth` 125 with `fonttools` and drop `@fontsource-variable/anek-devanagari` if the OFL allows; narrow Noto Sans Devanagari's weight range; one `fontPreload()` in `src/lib/fonts.ts` for the four product `fonts.ts` files; i18n.md | medium | none | todo |
+| 22 | Marquee's landing (local Lighthouse 0.79): preload the hero poster from `head()` and cap the rows below the fold | medium | none | todo |
+| 23 | Query batching for the Kharcha friend and group thread pages (55–64 queries), then their budgets in `e2e/support/pages.ts` lowered | high | none | todo |
+| 24 | Query batching for the Taskline project and task pages (30–42 queries), then their budgets lowered | high | none | todo |
+| 25 | Patch updates once there is headroom (Sentry 11.24, posthog-js, Fontsource, better-auth, TanStack, Storybook, inlang); the bundle budget checked | low | none | todo |
 
-- `docker.yml`: `package-manager-cache: false` on the smoke step's setup-node (decision 0415). The first Docker run failed there: `Unable to locate executable file: pnpm` (setup-node v5 caches through package.json's `packageManager`; the job installs no pnpm). The other workflows install pnpm before setup-node and set `cache: pnpm`.
-- Checked by the Docker run on the push.
+### Part D: code quality
 
-## Tasks 3 and 4: CI on a private repository (done)
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 26 | Split `src/server/chaal/lichess/schemas.ts` (2,046 lines) along its banners into `schemas/*.ts` | medium | none | todo |
+| 27 | Split `src/server/taskline/sandbox.ts` (965 lines) into seeding and claiming; the claim and merge code gets its own access tests | medium | none | todo |
+| 28 | Split `split-dialog.tsx`, `online-play-panel.tsx` and `task-panel.tsx` by sub-component; pure helpers move to `lib/` with unit tests | medium | none | todo |
+| 29 | Standard rules: a file-size limit with an allowlist that only shrinks, and "a product's feature never imports another product's feature"; conventions.md; a decision | medium | none | todo |
+| 30 | The user's own security events (password, 2FA, passkey, email, linking and unlinking an account) in the audit log; a privacy decision is asked at task start | medium | none | todo |
+| 31 | Coverage floors in `vitest.config.ts` raised to actual coverage minus a margin | low | none | todo |
 
-- `security.yml`: the CodeQL job has `actions: read` (its analyze step failed with `Resource not accessible by integration`).
-- `scripts/gates/lighthouse.ts`: `CI_MOBILE_MARGIN` (5 in CI, 0 locally) comes off every phone performance floor; desktop and local floors unchanged. testing.md (G32) says so. Decision 0416.
-- Left for the owner: `COOLIFY_WEBHOOK` holds a host that does not resolve (`curl: (6) Could not resolve host`): set the full Deploy Webhook URL.
+### Part E: permissions
 
-## Task 5: CodeQL without code scanning (done)
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 32 | `portfolio:write` becomes `portfolio:create`, `portfolio:update` and `portfolio:delete` across 24 functions; a data migration grants the new names to every role that holds the old one; `PERMISSION_CATALOG`, labels, both message files, `GUARDED_FUNCTIONS`, `<Can>` and route guards; rbac.md; a decision | high | none | todo |
+| 33 | The same split for `media:write` (upload, update, delete), `messages:manage` (archive, delete) and `roles:manage` (create, update, delete, grant; the 0096 rules stay), each with its data migration | high | none | todo |
+| 34 | Seeded Editor, Viewer and Moderator roles by migration; an `authz.denied` `log()` line on refusal; the `projects:update` example in `record-link.tsx:21` fixed | medium | none | todo |
+| 35 | The own-records scope: `<resource>:update-own` and `delete-own`, a middleware that accepts any of several permissions, the `createdBy` check in services, and a per-row `canEdit` from the server for lists; first on Test CRUD (the template), then generated by `pnpm new:feature`; a decision | xhigh | none | todo |
+| 36 | Kharcha: a group setting "only the payer or the owner edits or deletes" (a `sourceCan` rule), a migration, the access tests; kharcha.md | high | none | todo |
+| 37 | Taskline: a contributor level between comment and edit; a migration, the access tests; taskline.md | high | none | todo |
 
-- security.yml: analyze with upload never and output codeql-results; a step fails the job on any result in codeql-results/*.sarif and prints each; on failure the SARIF is the run artifact; security-events read (was write). Decision 0417; testing.md (G30) and the gates registry say so.
-- Not checked locally (no jq on this machine): the Security run on the push checks it. Its first run may fail on findings already in the code, unseen until now.
-- Left for the owner: tell me when the repository goes public (the upload comes back, and 0416 can be undone).
+### Part F: the public `/learn` course
+
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 38 | The engine: a decision superseding 0316 and 0386. A public `/learn` route with the data built in every production build; Shiki at build time sending tokens, rendered as React spans; line notes in `docs/learn/notes/*.md` keyed by region and anchor; drift tests (an anchor matching zero or several lines, a line without a note in a `lines: all` region); search rate-limited; English indexed, Nepali `noindex` until translated; `/dev/examples` stays dev-only | xhigh | context7, frontend-design | todo |
+| 39 | Content phase 1: Start here, a request end to end, Test CRUD line by line (12–15 core files fully annotated) | high | none | todo |
+| 40 | The exercises: quizzes, including "click the line" anchored to notes; progress in `localStorage` after hydration; the guided "Build Bookmarks" exercise from `pnpm new:feature`, checked step by step by `pnpm learn:check`, with the expected diffs generated from the templates | xhigh | frontend-design | todo |
+| 41 | Content phase 2: every server-function pattern, data and state, the UI kit (one lesson per `src/components` folder), shared libs and hooks, one lesson per test suite with how to write one | high | none | todo |
+| 42 | Content phase 3: the packages and the features of each used here (generated from the import index), the cross-cutting guides, the products as case studies (with layer markers for strip-demo), the standard; a glossary and a request-lifecycle SVG diagram | high | none | todo |
+
+### Part G: the PWA
+
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 43 | A decision first, then the manifests: an `id` for the root manifest; a manifest for `/apps`; how a language switch behaves (the en and ne manifests share an `id` with different scopes; the owner chooses at task start); theme colours matched to the pages; `screenshots`, `shortcuts` and `launch_handler` | medium | context7 | todo |
+| 44 | The caching worker: a Vite plugin writes each deploy's hashed asset list and build id; a hand-written worker served by Nitro at `/app/<p>/sw.js` and `/ne/app/<p>/sw.js` for Kharcha, Taskline, Chaal and `/apps` (none for the portfolio or Marquee); the shell precached; network-first pages; an offline page per locale; registration after idle; `worker-src` in the CSP; existing push handling kept | xhigh | context7 | todo |
+| 45 | A "New version — Reload" toast in place of the unconditional `skipWaiting`; an install button on `beforeinstallprompt` | medium | frontend-design | todo |
+| 46 | Chaal's engine, pieces and sounds precached for offline local play; an allow-list of cached GET reads in session-keyed caches, cleared on sign-out | high | none | todo |
+| 47 | PWA tests (manifest and worker unit tests, e2e offline reloads in en and ne, an installability check through CDP) and the docs | high | none | todo |
+| 48 | Kharcha offline creates: an IndexedDB outbox inside `useCrudMutation`, with Web Locks to pick one tab to send; creates only (UUIDv7 and `insertOnce` make a replay harmless); a decision | xhigh | context7 | todo |
+
+### Part H: UX
+
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 49 | README showcase: product screenshots (`pnpm portfolio:screens`), one short GIF, the live URL, CI, Security and license badges; `CONTRIBUTING.md` (Windows path length, `pnpm diagnose` first); issue and PR templates; a social preview from `pnpm portfolio:og`; `package.json` renamed from `start-template` | medium | none | todo |
+| 50 | View-source links on each portfolio project: its folder, guide and decision on the public repository (the URL from `git remote`); a field in the portfolio content; portfolio.md | medium | none | todo |
+| 51 | Text size and reduce-motion preferences for every signed-in user, as `<html>` data attributes beside `data-density` | medium | frontend-design | todo |
+| 52 | Bikram Sambat for `ne`: a formatter beside `src/lib/i18n/intl.ts` and a BS grid in `localized-calendar.tsx`; the Kharcha reader's own conversion moved onto it; the library chosen at task start (`nepali-date-pro-max` or `@remotemerge/nepali-date-converter`); i18n.md; a decision | high | context7 | todo |
+| 53 | Taskline quick add: "Fix login @asha #bug due fri p1" through a rule-based parser, with an optional Gemini fallback behind `startAiCall` | high | none | todo |
+| 54 | Chaal mistakes trainer: practice positions built from the blunders game replay already marks | high | none | todo |
+| 55 | Export for Notes (Markdown) and Habits (CSV) | medium | none | todo |
+
+### Part I: developer tools
+
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 56 | `pnpm dev:pg`: `scripts/lib/docker-db.ts` runs `postgres:17` on `127.0.0.1:54321` with a named volume, fsync on and `--memory=512m`; reuses `prepareDatabase` and the seed; stops the container on exit. PGlite stays the default. Updates to `diagnose`, `setup:local`, database.md, `/dev/learn` and `.env.example`; a decision amending 0155 | medium | none | todo |
+| 57 | A PR bundle-size comment: `check-bundle.ts` writes JSON per page; CI runs it on base and head and posts the table with `gh pr comment --edit-last`; no fork code under `pull_request_target` | medium | context7 | todo |
+| 58 | `pnpm ci:status` (the last run of each workflow and its failing step) and `pnpm clean` (deletes build and test leftovers, asking per folder); learn.md's script list | low | none | todo |
+| 59 | A devcontainer for Codespaces and VS Code: Node 24, pnpm, and Docker-in-Docker for `dev:pg` | medium | context7 | todo |
+
+### Part J: Chaal speaks as Chaal (owner's request, 2026-12-09)
+
+Chaal shows "Lichess" in 218 message strings: about 59 in the admin (`chaal_admin_*`, the lab, the dashboard, the audit log, the admin keywords) and the rest across home, play, puzzles, players, watch, community, analysis, about, settings and errors. It also links to lichess.org in about 15 places. The owner wants it to read as Chaal everywhere, not as a Lichess adapter.
+
+**The owner's choices (2026-12-09):**
+- **Change it in all places,** the admin included.
+- **UI and copy only.** Code, file, environment-variable and folder names stay as they are (`src/server/chaal/lichess/`, `lichess-links.ts`, `LICHESS_APP_TOKEN`), and so does the CLAUDE.md pitfall.
+
+**Flagged by Claude, for the owner to settle at Task 60:** a few mentions may have to stay for honesty, or under Lichess's terms:
+- **Connecting an account sends the user to lichess.org to sign in.** A "Connect" button that doesn't say which account would confuse them.
+- **Online games, puzzles and follows are real actions on that account.**
+- **The account and the data shared with it** have to be disclosed somewhere (the About page and privacy).
+- **The "not affiliated" line** protects against a passing-off complaint.
+
+Task 60 checks the terms and proposes the smallest set; the owner approves it before Task 61.
+
+| Task | What | Effort | Plugins | Status |
+| --- | --- | --- | --- | --- |
+| 60 | Read the Lichess API terms and the OAuth flow, and list every string that must keep the name, with the reason for each; **owner** approves that keep-list. Choose the neutral words once (for example "Play online", "your chess account", "Live now", "Player name", "Open original game"), in English and Nepali | low | none | todo |
+| 61 | Rewrite the visitor copy outside the keep-list: home, play (`chaal_online_*`, `chaal_quick_*`, `chaal_challenge_*`, `chaal_game_*`, `chaal_live_*`), puzzles, players and replay, watch, TV and broadcasts, tournaments, teams and studies, analysis, engine, explorer and import, errors, palette, menu, connection, settings and sign-in. Both message files; `pnpm i18n:translate` and then a review of the Nepali | high | none | todo |
+| 62 | Links and visuals: the lichess.org links (`game/lib/lichess-links.ts`, `PlayerStrip`, the players page, the puzzle board, the TV channel, studies and "Save to study", the frame, settings) get neutral labels or go, as Task 60 decides; check for any Lichess logo, icon or colour; update the stories | medium | none | todo |
+| 63 | The admin copy: `chaal_admin_*`, the lab, the dashboard's attention item, the admin keywords, and the audit action and target labels | medium | none | todo |
+| 64 | The About page and SEO: `chaal_description`, `chaal_home_title` and `chaal_home_intro`, metas, OG text and JSON-LD rewritten; the About page keeps only the approved disclosure. A unit test fails when a new message mentions Lichess outside the keep-list. chaal.md gets a "Chaal speaks as Chaal" rule; a decision | medium | none | todo |
+
+## Task 8: the CodeQL findings
+
+From the last Security run:
+- `src/features/kharcha/spend/lib/query/print.ts:18` and `suggest.ts:27`: js/bad-tag-filter.
+- `src/components/forms/fields/localized-fields.tsx:151`: js/incomplete-multi-character-sanitization.
+- `e2e/flows/marquee.spec.ts:345`: js/identity-replacement.
+- `e2e/harness/build-hash.ts:53` and `scripts/setup-local.ts:38`: js/file-system-race.
+- `src/features/chaal/analysis/lib/import.ts:24` and `tests/unit/env.test.ts:233`: js/regex/missing-regexp-anchor.
+
+A real problem is fixed in the code. A false positive goes in the `query-filters` file that Task 16 adds, with its reason.
+
+## Task 16: the revert, in order
+
+1. Tasks 14 and 15 are done, and the repository is public. If the revert lands first, the CodeQL upload fails again ("Code scanning is not enabled for this repository") and the full phone floors fail on 2-vCPU runners.
+2. Make the file changes listed in the table, and add decision 0418 after 0417. Decisions 0416 and 0417 are left as they are.
+3. Run `pnpm docs:index`, commit and push.
+4. Confirm that Code scanning shows the uploaded analysis (Task 17).
