@@ -71,7 +71,7 @@ Cards take links as `LinkOptions` (what `marqueeLinks` returns). Captions sit un
 
 ## Home and hubs
 
-`/app/marquee` and `/app/marquee/$hub` (movies, series, anime), decision 0234. One component (`home/components/marquee-page.tsx`) renders either from `getMarqueeHub`.
+`/app/marquee` and `/app/marquee/$hub` (movies, series, anime), decision 0234. One component (`home/components/marquee-page.tsx`) renders either from `getMarqueeHub`. Every rail is in the server's HTML (0332), but each child of the rail column (`.pd-rails`) is `content-visibility: auto` (`marquee.css`): the billboard fills the first screen, so the browser lays out a rail and fetches its lazy posters only as it nears the screen, and the billboard's picture paints without a hundred posters ahead of it (0435). The column's children hold a poster rail's measured height until drawn; a new kind of rail much taller or shorter than that changes the numbers there.
 
 | File | Holds |
 | --- | --- |

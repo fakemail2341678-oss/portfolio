@@ -51,14 +51,15 @@ type Device = (typeof DEVICES)[number];
 type Page = { path: string; indexed: boolean; performance: Record<Device, number> };
 
 /** The pages measured, each also under `/ne`. Each floor is the lowest of decision 0403's runs (both
- * languages, three runs each) less about five points; Marquee's phone floor is its hero image (0245). */
+ * languages, three runs each) less about five points; Marquee's phone floor is its hero image (0245),
+ * measured again after its rails were deferred (0435). */
 const PAGES: Page[] = [
 	{ path: "/", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @portfolio
 	{ path: "/work/taskline", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @portfolio
 	{ path: "/apps", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @apps
 	{ path: "/f/<form>", indexed: false, performance: { mobile: 95, desktop: 95 } }, // @apps
 	{ path: "/app/taskline", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @taskline
-	{ path: "/app/marquee", indexed: true, performance: { mobile: 65, desktop: 90 } }, // @marquee
+	{ path: "/app/marquee", indexed: true, performance: { mobile: 75, desktop: 90 } }, // @marquee
 	{ path: "/app/chaal", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @chaal
 	{ path: "/app/kharcha", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @kharcha
 	{ path: "/login", indexed: false, performance: { mobile: 90, desktop: 95 } },

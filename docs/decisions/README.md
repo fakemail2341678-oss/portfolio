@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (433 entries)</summary>
+<summary>Index (434 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -447,5 +447,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0432](10-after-the-plan.md#0432-menus-load-on-first-use-and-the-entry-trims-measured-by-every-pages-total): Menus load on first use, and the entry trims measured by every page's total
 - [0433](10-after-the-plan.md#0433-each-products-design-is-a-stylesheet-of-its-own): Each product's design is a stylesheet of its own
 - [0434](10-after-the-plan.md#0434-nepali-pages-preload-one-font-and-two-fonts-are-instanced-with-fonttools): Nepali pages preload one font, and two fonts are instanced with fontTools
+- [0435](10-after-the-plan.md#0435-marquees-rails-are-drawn-as-they-near-the-screen): Marquee's rails are drawn as they near the screen
 
 </details>

@@ -179,6 +179,30 @@ html[data-section="marquee"] ::selection {
 	color: oklch(0.199 0.0414 100.7);
 }
 
+/*
+ * The home's and the hubs' rails start below the billboard's first screen (Task 22). The browser
+ * lays out and paints a rail only as it nears the screen, so its lazy posters aren't fetched
+ * before the billboard's picture paints. The size holds a poster rail's height until it is
+ * drawn once (then `auto` keeps the real one), so the scrollbar barely moves. The sizes are the
+ * poster rail's measured heights: 329 px on a phone, 377 px from lg (`POSTER_ITEM`'s widths).
+ */
+html[data-section="marquee"] .pd-rails > * {
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 20.5rem;
+}
+
+@media (min-width: 40rem) {
+	html[data-section="marquee"] .pd-rails > * {
+		contain-intrinsic-block-size: auto 22rem;
+	}
+}
+
+@media (min-width: 64rem) {
+	html[data-section="marquee"] .pd-rails > * {
+		contain-intrinsic-block-size: auto 23.5rem;
+	}
+}
+
 /* The motion rules: transform and opacity only, one ease, and nothing under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
 	html[data-section="marquee"] .pd-move {
