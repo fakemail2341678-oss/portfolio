@@ -137,19 +137,46 @@ export async function befriend(tx: Tx, pairs: ReadonlyArray<readonly [string, st
  * People as the caller sees them: their own nickname for a friend when they set one, the
  * person's name otherwise. Addresses are never part of it.
  */
-export async function loadPeople(db: Conn, meId: string, ids: Iterable<string>): Promise<KharchaPerson[]> {
-	const wanted = [...new Set(ids)];
-	if (wanted.length === 0) return [];
-	const rows = await db
-		.select({ person: khPerson, nickname: khFriend.nickname })
-		.from(khPerson)
-		.leftJoin(khFriend, and(eq(khFriend.ownerId, meId), eq(khFriend.friendId, khPerson.id)))
-		.where(inArray(khPerson.id, wanted));
-	const byId = new Map(rows.map((row) => [row.person.id, row]));
-	return wanted.flatMap((id) => {
-		const row = byId.get(id);
-		return row ? [personDto(row.person, meId, row.nickname ?? "")] : [];
-	});
+export function loadPeople(db: Conn, meId: string, ids: Iterable<string>): Promise<KharchaPerson[]> {
+	return peopleBook(db, meId).load(ids);
+}
+
+/**
+ * People for one read that names them in several parts (a thread's lines, cards, members
+ * and mentions; Task 23): `load` is `loadPeople`'s answer and `handles` their own names
+ * (what a mention shows), and each person is read once, the first time a part asks.
+ */
+export type PeopleBook = {
+	load: (ids: Iterable<string>) => Promise<KharchaPerson[]>;
+	handles: (ids: Iterable<string>) => Promise<Array<{ id: string; handle: string }>>;
+};
+
+/** A new PeopleBook for the caller `meId`, over `db` (the read's transaction). */
+export function peopleBook(db: Conn, meId: string): PeopleBook {
+	const known = new Map<string, { person: KharchaPerson; handle: string } | null>();
+	const read = async (ids: Iterable<string>) => {
+		const wanted = [...new Set(ids)];
+		const missing = wanted.filter((id) => !known.has(id));
+		if (missing.length > 0) {
+			const rows = await db
+				.select({ person: khPerson, nickname: khFriend.nickname })
+				.from(khPerson)
+				.leftJoin(khFriend, and(eq(khFriend.ownerId, meId), eq(khFriend.friendId, khPerson.id)))
+				.where(inArray(khPerson.id, missing));
+			for (const id of missing) known.set(id, null);
+			for (const row of rows) {
+				known.set(row.person.id, {
+					person: personDto(row.person, meId, row.nickname ?? ""),
+					handle: row.person.displayName,
+				});
+			}
+		}
+		return wanted.flatMap((id) => known.get(id) ?? []);
+	};
+	return {
+		load: async (ids) => (await read(ids)).map((entry) => entry.person),
+		handles: async (ids) => (await read(ids)).map((entry) => ({ id: entry.person.id, handle: entry.handle })),
+	};
 }
 
 export const personDto = (row: KhPersonRow, meId: string, nickname = ""): KharchaPerson => ({

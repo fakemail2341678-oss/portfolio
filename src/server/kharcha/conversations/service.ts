@@ -11,7 +11,7 @@ import {
 	threadKey,
 } from "@/features/kharcha/lib/notifications";
 import type { CreateCommentInput, ReactInput, UpdateCommentInput } from "@/features/kharcha/schema";
-import type { CommentView, MentionHandle, ThreadState, ThreadTalk } from "@/features/kharcha/types";
+import type { CommentView, ThreadState, ThreadTalk } from "@/features/kharcha/types";
 import { AppError, internalError, ruleError } from "@/lib/errors";
 import { m } from "@/paraglide/messages";
 import { insertById, notFound, rowById } from "@/server/db/crud";
@@ -21,7 +21,6 @@ import {
 	khComment,
 	khGroupMember,
 	khNotification,
-	khPerson,
 	khReaction,
 	khRead,
 } from "@/server/db/schema";
@@ -44,7 +43,7 @@ import {
 import { pairOf } from "../activity";
 import * as expenses from "../expenses/repository";
 import { type NotifyEvent, produce } from "../notify/produce";
-import { loadPeople } from "../people";
+import { type PeopleBook, peopleBook } from "../people";
 import { bumpRevs } from "../rev";
 import { currentMemberIds, touched } from "../rules";
 
@@ -79,42 +78,45 @@ export type ThreadScope = {
 	expense_: ExpenseAccess | null;
 };
 
+/** A group's thread, for a caller whose access is resolved; `members` are its current members. */
+export const groupScope = (access: GroupAccess, members: string[]): ThreadScope => ({
+	key: threadKey("g", access.group.id),
+	groupId: access.group.id,
+	pair: null,
+	expenseId: null,
+	notifyGroupId: access.group.id,
+	people: members,
+	title: access.group.name,
+	group: access.group.name,
+	until: access.current ? null : access.member.leftAt,
+	since: access.member.joinedAt,
+	group_: access,
+	expense_: null,
+});
+
+/** The thread between the caller and a friend, once `resolveFriend` let them in. */
+export const friendScope = (me: Me, personId: string): ThreadScope => ({
+	key: threadKey("f", personId),
+	groupId: null,
+	pair: pairOf([me.personId, personId]),
+	expenseId: null,
+	notifyGroupId: null,
+	people: [me.personId, personId],
+	title: null,
+	group: null,
+	until: null,
+	since: null,
+	group_: null,
+	expense_: null,
+});
+
 /** The thread `key` names, as the caller may reach it; NOT_FOUND otherwise (the resolvers'). */
 export async function resolveThread(tx: Conn, me: Me, key: ThreadKey): Promise<ThreadScope> {
 	const { kind, id } = parseThread(key);
-	if (kind === "g") {
-		const access = await resolveGroup(tx, me, id);
-		return {
-			key,
-			groupId: id,
-			pair: null,
-			expenseId: null,
-			notifyGroupId: id,
-			people: await currentMemberIds(tx, id),
-			title: access.group.name,
-			group: access.group.name,
-			until: access.current ? null : access.member.leftAt,
-			since: access.member.joinedAt,
-			group_: access,
-			expense_: null,
-		};
-	}
+	if (kind === "g") return groupScope(await resolveGroup(tx, me, id), await currentMemberIds(tx, id));
 	if (kind === "f") {
 		await resolveFriend(tx, me, id);
-		return {
-			key,
-			groupId: null,
-			pair: pairOf([me.personId, id]),
-			expenseId: null,
-			notifyGroupId: null,
-			people: [me.personId, id],
-			title: null,
-			group: null,
-			until: null,
-			since: null,
-			group_: null,
-			expense_: null,
-		};
+		return friendScope(me, id);
 	}
 	const access = await resolveExpense(tx, me, id);
 	const people = expenses.partsPeople(await expenses.partsOf(tx, id));
@@ -160,7 +162,13 @@ const audience = (tx: Tx, scope: ThreadScope) => touched(tx, scope.groupId ?? sc
 const keyFor = (scope: ThreadScope, me: Me): ThreadKey => (scope.pair ? threadKey("f", me.personId) : scope.key);
 
 /** The newest comments of a thread the caller may read, oldest first; a former member's up to leaving. */
-export async function commentsOf(tx: Conn, me: Me, scope: ThreadScope, limit = 500): Promise<CommentView[]> {
+export async function commentsOf(
+	tx: Conn,
+	me: Me,
+	scope: ThreadScope,
+	limit = 500,
+	book: PeopleBook = peopleBook(tx, me.personId),
+): Promise<CommentView[]> {
 	const rows = await tx
 		.select()
 		.from(khComment)
@@ -173,20 +181,20 @@ export async function commentsOf(tx: Conn, me: Me, scope: ThreadScope, limit = 5
 		)
 		.orderBy(desc(khComment.createdAt), desc(khComment.id))
 		.limit(limit);
-	return views(tx, me, rows.reverse(), writable(scope));
+	return views(tx, me, rows.reverse(), writable(scope), book);
 }
 
-async function views(tx: Conn, me: Me, rows: KhCommentRow[], canWrite: boolean): Promise<CommentView[]> {
+async function views(
+	tx: Conn,
+	me: Me,
+	rows: KhCommentRow[],
+	canWrite: boolean,
+	book: PeopleBook = peopleBook(tx, me.personId),
+): Promise<CommentView[]> {
 	if (rows.length === 0) return [];
-	const authors = await loadPeople(
-		tx,
-		me.personId,
-		rows.flatMap((row) => (row.authorId ? [row.authorId] : [])),
-	);
-	const mentioned = await handlesOf(
-		tx,
-		rows.flatMap((row) => row.mentions),
-	);
+	const authors = await book.load(rows.flatMap((row) => (row.authorId ? [row.authorId] : [])));
+	// A mention shows the person's own name, the same for every reader (a nickname is the caller's alone).
+	const mentioned = await book.handles(rows.flatMap((row) => row.mentions));
 	const reactions = await tx
 		.select({
 			commentId: khReaction.commentId,
@@ -220,25 +228,16 @@ async function views(tx: Conn, me: Me, rows: KhCommentRow[], canWrite: boolean):
 	});
 }
 
-/** People's handles: their own name, the same for every reader (a nickname is the caller's alone). */
-async function handlesOf(tx: Conn, ids: ReadonlyArray<string>): Promise<MentionHandle[]> {
-	const wanted = [...new Set(ids)];
-	if (wanted.length === 0) return [];
-	const rows = await tx
-		.select({ id: khPerson.id, handle: khPerson.displayName })
-		.from(khPerson)
-		.where(inArray(khPerson.id, wanted));
-	return rows;
-}
-
 /** A thread's conversation for the caller: whether they can write, whom they can mention, what they haven't read. */
-export async function talkOf(tx: Conn, me: Me, scope: ThreadScope): Promise<ThreadTalk> {
+export async function talkOf(
+	tx: Conn,
+	me: Me,
+	scope: ThreadScope,
+	book: PeopleBook = peopleBook(tx, me.personId),
+): Promise<ThreadTalk> {
 	const others = scope.people.filter((id) => id !== me.personId);
-	const people = (await loadPeople(tx, me.personId, others)).filter((person) => person.hasAccount);
-	const handles = await handlesOf(
-		tx,
-		people.map((person) => person.id),
-	);
+	const people = (await book.load(others)).filter((person) => person.hasAccount);
+	const handles = await book.handles(people.map((person) => person.id));
 	const { kind, id } = parseThread(scope.key);
 	const states = await threadStates(tx, me, kind, [id]);
 	return {
@@ -450,20 +449,19 @@ export async function threadStates(
 ): Promise<Map<string, ThreadState>> {
 	const result = new Map<string, ThreadState>();
 	if (ids && ids.length === 0) return result;
-	const parts = await Promise.all(
-		(["activity", "comment"] as const).map((table) => linesOf(db, me, { table, kind }, ids)),
+	// History and comments in one statement (Task 23); a thread can have a row from each.
+	const rows = await linesOf(db, me, { table: "activity", kind }, ids).unionAll(
+		linesOf(db, me, { table: "comment", kind }, ids),
 	);
-	for (const rows of parts) {
-		for (const row of rows) {
-			if (!row.id) continue;
-			const key = threadKey(kind, row.id);
-			const before = result.get(key) ?? { unread: 0, latestAt: null };
-			const latest = row.latest ? new Date(row.latest).toISOString() : null;
-			result.set(key, {
-				unread: before.unread + row.unread,
-				latestAt: !before.latestAt || (latest && latest > before.latestAt) ? latest : before.latestAt,
-			});
-		}
+	for (const row of rows) {
+		if (!row.id) continue;
+		const key = threadKey(kind, row.id);
+		const before = result.get(key) ?? { unread: 0, latestAt: null };
+		const latest = row.latest ? new Date(row.latest).toISOString() : null;
+		result.set(key, {
+			unread: before.unread + row.unread,
+			latestAt: !before.latestAt || (latest && latest > before.latestAt) ? latest : before.latestAt,
+		});
 	}
 	return result;
 }

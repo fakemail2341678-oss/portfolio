@@ -300,14 +300,27 @@ async function owedBy(db: Db | Tx, me: Me, personId: string): Promise<Amount[]> 
 		.sort(byCurrency);
 }
 
-/** The friend's page's Remind button (Task 91): whether it shows, and the caller's last reminder. */
-export async function remindState(tx: Tx, me: Me, caller: KharchaUser, person: KhPersonRow): Promise<RemindState> {
+/**
+ * The friend's page's Remind button (Task 91): whether it shows, and the caller's last reminder.
+ * `balances` are the two's balances when the page has read them already; whether the friend
+ * owes anything is asked first, so a friend who doesn't costs no more queries.
+ */
+export async function remindState(
+	tx: Tx,
+	me: Me,
+	caller: KharchaUser,
+	person: KhPersonRow,
+	balances?: ReadonlyArray<Amount>,
+): Promise<RemindState> {
 	const last = await lastReminder(tx, me, person.id);
+	const owes = balances
+		? balances.some((balance) => balance.amountMinor > 0)
+		: (await owedBy(tx, me, person.id)).length > 0;
 	const available =
+		owes &&
 		(await mayRemind(tx, me, caller)) === "ok" &&
 		(await addressOf(tx, person)) !== null &&
-		(person.userId !== null || (await contactMailable(tx, person.id))) &&
-		(await owedBy(tx, me, person.id)).length > 0;
+		(person.userId !== null || (await contactMailable(tx, person.id)));
 	return { available, lastAt: last?.toISOString() ?? null };
 }
 

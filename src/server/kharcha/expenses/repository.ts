@@ -243,6 +243,61 @@ export async function minesOf(
 }
 
 /**
+ * `partsOfMany` and `minesOf` together, for a page of cards (Spend, a thread; Task 23): the
+ * caller's category and method ride on the payer and share rows already read, so it is
+ * three queries, not five.
+ */
+export async function partsWithMines(
+	db: Db | Tx,
+	personId: string,
+	expenseIds: ReadonlyArray<string>,
+): Promise<{ parts: Map<string, ExpenseParts>; mines: Map<string, ExpenseMine> }> {
+	const parts = new Map<string, ExpenseParts>();
+	const mines = new Map<string, ExpenseMine>();
+	if (expenseIds.length === 0) return { parts, mines };
+	const ids = [...expenseIds];
+	const payers = await db
+		.select({
+			id: khExpensePayer.expenseId,
+			person: khExpensePayer.personId,
+			amount: khExpensePayer.amountMinor,
+			method: khExpensePayer.methodId,
+		})
+		.from(khExpensePayer)
+		.where(inArray(khExpensePayer.expenseId, ids))
+		.orderBy(khExpensePayer.position);
+	const shares = await db
+		.select({
+			id: khExpenseShare.expenseId,
+			person: khExpenseShare.personId,
+			owed: khExpenseShare.owedMinor,
+			category: khExpenseShare.categoryId,
+			ok: khExpenseShare.duplicateOk,
+		})
+		.from(khExpenseShare)
+		.where(inArray(khExpenseShare.expenseId, ids))
+		.orderBy(khExpenseShare.position);
+	const tags = await db
+		.select({ id: khShareTag.expenseId, tag: khShareTag.tagId })
+		.from(khShareTag)
+		.where(and(eq(khShareTag.personId, personId), inArray(khShareTag.expenseId, ids)));
+	for (const id of ids) {
+		parts.set(id, {
+			payers: payers.filter((row) => row.id === id).map(({ person, amount }) => ({ person, amount })),
+			shares: shares.filter((row) => row.id === id).map(({ person, owed }) => ({ person, owed })),
+		});
+		const share = shares.find((row) => row.id === id && row.person === personId);
+		mines.set(id, {
+			categoryId: share?.category ?? null,
+			duplicateOk: share?.ok ?? false,
+			methodId: payers.find((row) => row.id === id && row.person === personId)?.method ?? null,
+			tagIds: tags.filter((row) => row.id === id).map((row) => row.tag),
+		});
+	}
+	return { parts, mines };
+}
+
+/**
  * Possible duplicates among the caller's expenses (Task 89, "helpers without AI"): another
  * of theirs outside the trash of the same kind, amount and currency, within a day, with a
  * similar merchant. Saying "not a duplicate" on either one (`duplicate_ok`) settles the pair.

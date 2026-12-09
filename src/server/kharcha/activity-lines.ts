@@ -3,7 +3,7 @@ import { desc, eq, type SQL } from "drizzle-orm";
 import type { HomeActivity } from "@/features/kharcha/types";
 import { khActivity, khExpense, khGroup, khPayment } from "@/server/db/schema";
 import type { Db, Tx } from "@/server/db/types";
-import { loadPeople } from "./people";
+import { type PeopleBook, peopleBook } from "./people";
 
 /**
  * History as people read it (docs/guides/kharcha.md "Server patterns"): the rows of
@@ -16,6 +16,7 @@ export async function activityLines(
 	meId: string,
 	where: SQL | undefined,
 	limit: number,
+	book: PeopleBook = peopleBook(db, meId),
 ): Promise<HomeActivity[]> {
 	const rows = await db
 		.select({
@@ -63,13 +64,7 @@ export async function activityLines(
 		row.payment?.toId ?? null,
 	]);
 	const people = new Map(
-		(
-			await loadPeople(
-				db,
-				meId,
-				ids.filter((id): id is string => id !== null),
-			)
-		).map((person) => [person.id, person]),
+		(await book.load(ids.filter((id): id is string => id !== null))).map((person) => [person.id, person]),
 	);
 	const person = (id: string | null | undefined) => (id ? (people.get(id) ?? null) : null);
 	return lines.map(

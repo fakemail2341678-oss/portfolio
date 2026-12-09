@@ -37,7 +37,7 @@ import * as repo from "../expenses/repository";
 import { fixesOf } from "../expenses/service";
 import { byCurrency } from "../ledger";
 import * as lists from "../lists/repository";
-import { loadPeople } from "../people";
+import { loadPeople, type PeopleBook, peopleBook } from "../people";
 import { receiptCounts } from "../receipts/service";
 import { asksDuplicates, type CompiledQuery, compileQuery } from "./compile";
 
@@ -53,21 +53,23 @@ import { asksDuplicates, type CompiledQuery, compileQuery } from "./compile";
 const signedShare = sql<number>`case when ${khExpense.kind} = 'refund' then -${khExpenseShare.owedMinor} else ${khExpenseShare.owedMinor} end`;
 
 /** The rows of Spend for some of the caller's expenses, in the order given. */
-export async function spendRows(db: Db | Tx, me: Me, expenseIds: ReadonlyArray<string>): Promise<SpendRow[]> {
+export async function spendRows(
+	db: Db | Tx,
+	me: Me,
+	expenseIds: ReadonlyArray<string>,
+	book: PeopleBook = peopleBook(db, me.personId),
+): Promise<SpendRow[]> {
 	if (expenseIds.length === 0) return [];
 	const ids = [...expenseIds];
 	const rows = await db.select().from(khExpense).where(inArray(khExpense.id, ids));
-	const parts = await repo.partsOfMany(db, ids);
-	const mines = await repo.minesOf(db, me.personId, ids);
+	const { parts, mines } = await repo.partsWithMines(db, me.personId, ids);
 	const duplicates = await repo.duplicatesOf(db, me.personId, ids);
 	const chips = await lists.chipsOf(
 		db,
 		[...mines.values()].map((mine) => mine.categoryId),
 	);
 	const counts = await receiptCounts(db, ids);
-	const people = await loadPeople(db, me.personId, [
-		...new Set([...parts.values()].flatMap((part) => repo.partsPeople(part))),
-	]);
+	const people = await book.load([...parts.values()].flatMap((part) => repo.partsPeople(part)));
 	return ids.flatMap((id) => {
 		const expense = rows.find((row) => row.id === id);
 		const part = parts.get(id);
@@ -103,6 +105,7 @@ export async function paymentCards(
 	db: Db | Tx,
 	me: Me,
 	ids: ReadonlyArray<string>,
+	book: PeopleBook = peopleBook(db, me.personId),
 ): Promise<Map<string, ThreadPayment>> {
 	const result = new Map<string, ThreadPayment>();
 	if (ids.length === 0) return result;
@@ -110,11 +113,7 @@ export async function paymentCards(
 		.select()
 		.from(khPayment)
 		.where(inArray(khPayment.id, [...ids]));
-	const people = await loadPeople(
-		db,
-		me.personId,
-		rows.flatMap((row) => [row.fromPerson, row.toPerson]),
-	);
+	const people = await book.load(rows.flatMap((row) => [row.fromPerson, row.toPerson]));
 	for (const row of rows) {
 		result.set(row.id, {
 			id: row.id,
@@ -227,11 +226,13 @@ export async function listSpend(services: KharchaServices, input: SpendListInput
 						.limit(window.limit)
 						.offset(window.offset);
 	const expenseIds = found.filter((row) => row.source === "expense").map((row) => row.id);
-	const rows = new Map((await spendRows(db, me, expenseIds)).map((row) => [row.id, row]));
+	const book = peopleBook(db, me.personId);
+	const rows = new Map((await spendRows(db, me, expenseIds, book)).map((row) => [row.id, row]));
 	const cards = await paymentCards(
 		db,
 		me,
 		found.filter((row) => row.source === "payment").map((row) => row.id),
+		book,
 	);
 	const items = found.flatMap((row): SpendItem[] => {
 		if (row.source === "payment") {

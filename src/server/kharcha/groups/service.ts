@@ -15,7 +15,7 @@ import { m } from "@/paraglide/messages";
 import { notFound, saveVersioned } from "@/server/db/crud";
 import { type KhGroupMemberRow, type KhGroupRow, khGroup, khGroupMember, khPerson } from "@/server/db/schema";
 import { inTransaction } from "@/server/db/transaction";
-import type { Tx } from "@/server/db/types";
+import type { Db, Tx } from "@/server/db/types";
 import { deliverAfter } from "@/server/notify/deliver-after";
 import {
 	assertGroupCan,
@@ -31,7 +31,7 @@ import { friendsAmong } from "../expenses/repository";
 import { befriendNew } from "../friends/service";
 import { byCurrency, groupNetOf, groupNets, groupPairs, netsByGroup } from "../ledger";
 import { produce } from "../notify/produce";
-import { loadPeople } from "../people";
+import { type PeopleBook, peopleBook } from "../people";
 import { bumpRevs } from "../rev";
 import {
 	amountList,
@@ -74,7 +74,11 @@ const summary = (
 
 /** The caller's groups, newest first: those they are in, and those they left (read only). */
 export async function listGroups({ db, user }: KharchaServices): Promise<GroupSummary[]> {
-	const me = await resolveMe(db, user);
+	return groupsOf(db, await resolveMe(db, user));
+}
+
+/** `listGroups` for a caller already resolved (the people page reads it beside their friends). */
+export async function groupsOf(db: Db | Tx, me: Me): Promise<GroupSummary[]> {
 	const rows = await db
 		.select({ group: khGroup, member: khGroupMember })
 		.from(khGroupMember)
@@ -102,22 +106,19 @@ export async function listGroups({ db, user }: KharchaServices): Promise<GroupSu
 	);
 }
 
-export async function groupView(tx: Tx, me: Me, access: GroupAccess): Promise<GroupView> {
+export async function groupView(
+	tx: Tx,
+	me: Me,
+	access: GroupAccess,
+	book: PeopleBook = peopleBook(tx, me.personId),
+): Promise<GroupView> {
 	const { group } = access;
 	const rows = await tx
 		.select()
 		.from(khGroupMember)
 		.where(eq(khGroupMember.groupId, group.id))
 		.orderBy(asc(khGroupMember.joinedAt), asc(khGroupMember.personId));
-	const people = new Map(
-		(
-			await loadPeople(
-				tx,
-				me.personId,
-				rows.map((row) => row.personId),
-			)
-		).map((person) => [person.id, person]),
-	);
+	const people = new Map((await book.load(rows.map((row) => row.personId))).map((person) => [person.id, person]));
 	const order = new Map(rows.map((row, index) => [row.personId, index]));
 	const all = await groupNets(tx, group.id);
 	const settings = settingsOf(group.settings);

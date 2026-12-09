@@ -75,7 +75,12 @@ export async function listFriends({ db, user }: KharchaServices): Promise<Friend
 
 /** One friend as the caller sees them (their page's header). */
 export async function oneFriend(tx: Db | Tx, me: Me, personId: string): Promise<FriendView> {
-	const row = await resolveFriend(tx, me, personId);
+	return friendViewOf(tx, me, await resolveFriend(tx, me, personId));
+}
+
+/** `oneFriend` for a friend already resolved (their thread holds the row). */
+export async function friendViewOf(tx: Db | Tx, me: Me, row: FriendRow): Promise<FriendView> {
+	const personId = row.person.id;
 	const balances = await pairBalances(tx, me.personId, { otherId: personId });
 	const invites = await openInvites(tx, me.personId, [personId]);
 	return friendView(

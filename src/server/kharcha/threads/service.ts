@@ -30,10 +30,11 @@ import type { Db, Tx } from "@/server/db/types";
 import { type KharchaServices, type Me, resolveFriend, resolveGroup, resolveMe } from "../access";
 import { pairOf } from "../activity";
 import { activityLines } from "../activity-lines";
-import { commentsOf, resolveThread, talkOf, threadStates } from "../conversations/service";
-import { friendsOf, oneFriend } from "../friends/service";
-import { groupView, listGroups } from "../groups/service";
+import { commentsOf, friendScope, groupScope, talkOf, threadStates } from "../conversations/service";
+import { friendsOf, friendViewOf } from "../friends/service";
+import { groupsOf, groupView } from "../groups/service";
 import { byCurrency } from "../ledger";
+import { type PeopleBook, peopleBook } from "../people";
 import { payNoteOf, remindState } from "../settle/service";
 import { paymentCards, spendRows } from "../spend/service";
 
@@ -57,7 +58,7 @@ export async function listPeople(services: KharchaServices, input: PeopleInput):
 	const q = (input.q ?? "").trim().toLocaleLowerCase();
 	const has = (name: string) => q === "" || name.toLocaleLowerCase().includes(q);
 	const friends = (await friendsOf(services.db, me)).filter((friend) => has(friend.person.name));
-	const groups = (await listGroups(services)).filter((group) => has(group.name));
+	const groups = (await groupsOf(services.db, me)).filter((group) => has(group.name));
 	const shown = input.hidden ? friends : friends.filter((friend) => !friend.hidden);
 	// Task 92: each conversation's unread lines and last move; the list runs newest first, and
 	// focus mode keeps only those unread or unsettled.
@@ -112,9 +113,10 @@ async function threadItems(
 		activity: SQL | undefined;
 		comments: CommentView[];
 	},
+	book: PeopleBook,
 ): Promise<{ items: ThreadItem[]; more: boolean }> {
 	const zone = await timeZoneOf(db, me);
-	const lines = await activityLines(db, me.personId, sources.activity, THREAD_LIMIT + 1);
+	const lines = await activityLines(db, me.personId, sources.activity, THREAD_LIMIT + 1, book);
 	type Entry = { type: ThreadItem["type"]; id: string; day: IsoDate; at: string };
 	const entries: Entry[] = [
 		...sources.expenses.map((row) => ({
@@ -151,6 +153,7 @@ async function threadItems(
 				db,
 				me,
 				kept.filter((entry) => entry.type === "expense").map((entry) => entry.id),
+				book,
 			)
 		).map((row) => [row.id, row]),
 	);
@@ -158,6 +161,7 @@ async function threadItems(
 		db,
 		me,
 		kept.filter((entry) => entry.type === "payment").map((entry) => entry.id),
+		book,
 	);
 	const byId = new Map(lines.map((line) => [line.id, line]));
 	const comments = new Map(sources.comments.map((comment) => [comment.id, comment]));
@@ -189,6 +193,13 @@ export async function getGroupThread({ db, user }: KharchaServices, groupId: str
 	return inTransaction(db, async (tx) => {
 		const me = await resolveMe(tx, user);
 		const access = await resolveGroup(tx, me, groupId);
+		// One read of each person the thread names (Task 23); the members first, as most are them.
+		const book = peopleBook(tx, me.personId);
+		const group = await groupView(tx, me, access, book);
+		const thread = groupScope(
+			access,
+			group.members.filter((member) => member.leftAt === null).map((member) => member.person.id),
+		);
 		const until = access.current ? null : access.member.leftAt;
 		const expenses = await tx
 			.select({ id: khExpense.id, day: khExpense.spentOn, at: khExpense.createdAt })
@@ -219,10 +230,9 @@ export async function getGroupThread({ db, user }: KharchaServices, groupId: str
 			notInArray(khActivity.kind, CARDED),
 			until ? lte(khActivity.at, until) : undefined,
 		);
-		const thread = await resolveThread(tx, me, threadKey("g", groupId));
-		const comments = await commentsOf(tx, me, thread, THREAD_LIMIT);
-		const { items, more } = await threadItems(tx, me, { expenses, payments, activity, comments });
-		return { group: await groupView(tx, me, access), items, more, talk: await talkOf(tx, me, thread) };
+		const comments = await commentsOf(tx, me, thread, THREAD_LIMIT, book);
+		const { items, more } = await threadItems(tx, me, { expenses, payments, activity, comments }, book);
+		return { group, items, more, talk: await talkOf(tx, me, thread, book) };
 	});
 }
 
@@ -239,7 +249,10 @@ const onExpense = (personId: string) =>
 export async function getFriendThread({ db, user }: KharchaServices, personId: string): Promise<FriendThread> {
 	return inTransaction(db, async (tx) => {
 		const me = await resolveMe(tx, user);
-		const friend = await oneFriend(tx, me, personId);
+		const access = await resolveFriend(tx, me, personId);
+		const friend = await friendViewOf(tx, me, access);
+		const book = peopleBook(tx, me.personId);
+		const thread = friendScope(me, personId);
 		const expenses = await tx
 			.select({ id: khExpense.id, day: khExpense.spentOn, at: khExpense.createdAt })
 			.from(khExpense)
@@ -268,18 +281,16 @@ export async function getFriendThread({ db, user }: KharchaServices, personId: s
 			eq(khActivity.personHi, hi),
 			notInArray(khActivity.kind, CARDED),
 		);
-		const thread = await resolveThread(tx, me, threadKey("f", personId));
-		const comments = await commentsOf(tx, me, thread, THREAD_LIMIT);
-		const { items, more } = await threadItems(tx, me, { expenses, payments, activity, comments });
-		const { person } = await resolveFriend(tx, me, personId);
+		const comments = await commentsOf(tx, me, thread, THREAD_LIMIT, book);
+		const { items, more } = await threadItems(tx, me, { expenses, payments, activity, comments }, book);
 		return {
 			friend,
 			items,
 			more,
 			groups: await sharedGroups(tx, me, personId),
-			remind: await remindState(tx, me, user, person),
+			remind: await remindState(tx, me, user, access.person, friend.balances),
 			payNote: await payNoteOf(tx, personId),
-			talk: await talkOf(tx, me, thread),
+			talk: await talkOf(tx, me, thread, book),
 		};
 	});
 }

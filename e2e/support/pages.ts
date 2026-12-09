@@ -690,12 +690,12 @@ export const QUERY_BUDGETS: Readonly<Record<string, { budget: number; reason: st
 		reason: "the shell, the page of Spend and its totals, chips and duplicates (36 to 39)",
 	},
 	"/app/kharcha/f/": {
-		budget: 80,
-		reason: "a friend's thread: expenses, payments, comments, history, balances per group (60)",
+		budget: 52,
+		reason: "a friend's thread: expenses, payments, comments, history, balances per group (42)",
 	},
 	"/app/kharcha/g/": {
-		budget: 80,
-		reason: "a group's thread: expenses, payments, comments, history, members, settlements (55 to 64)",
+		budget: 60,
+		reason: "a group's thread: expenses, payments, comments, history, members, settlements (39 to 48)",
 	},
 	// kharcha:end
 	// marquee:start
