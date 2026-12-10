@@ -195,6 +195,7 @@ export const ruleError = (code: AppErrorCode, devMessage: string, userMessage: s
 	new AppError(code, devMessage, { fieldErrors: { [FORM_ERROR_KEY]: [userMessage] } });
 // learn:end helpers
 
+// learn:start field-errors
 /** Groups Zod issues by dotted field path ("_" for form-level issues). */
 export const zodFieldErrors = (error: z.ZodError): FieldErrors => {
 	const fields: Record<string, string[]> = {};
@@ -206,3 +207,4 @@ export const zodFieldErrors = (error: z.ZodError): FieldErrors => {
 	}
 	return fields;
 };
+// learn:end field-errors

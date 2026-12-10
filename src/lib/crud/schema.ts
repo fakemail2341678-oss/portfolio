@@ -7,7 +7,7 @@ import { cursorParam, enumParam, pageParam, pageSizeParam, resolvedPageSize, sea
  * JavaScript (decision 0151).
  *
  * Server-function inputs are strict (`z.strictObject`): an unknown key is a
- * mistake, refused with BAD_REQUEST. URL search schemas never are: links carry
+ * mistake, refused with VALIDATION (zodInput). URL search schemas never are: links carry
  * keys the page doesn't know (utm tags), which must still open it.
  */
 
@@ -36,6 +36,7 @@ export const isoDateTime = () =>
 		encode: (iso) => new Date(iso),
 	});
 
+// learn:start list
 /**
  * A list page's URL contract: the search params (`q`, the feature's filters,
  * `sort`, `page`, `pageSize`), the list server function's input built from them,
@@ -70,6 +71,7 @@ export function listSchema<const TSorts extends readonly [string, ...string[]], 
 		filterKeys: ["q", ...Object.keys(filters)] as ReadonlyArray<"q" | Extract<keyof TFilters, string>>,
 	};
 }
+// learn:end list
 
 /**
  * A feed's URL contract, the cursor contract (decision 0307): for lists read newest first a page

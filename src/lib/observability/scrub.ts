@@ -4,6 +4,7 @@
  * link's token, an email address, a search. Paths stay, which is what the reports need.
  */
 
+// learn:start posthog
 /** A URL, or a path, without its query and fragment. */
 export function withoutQuery(url: string): string {
 	const cut = url.search(/[?#]/);
@@ -40,6 +41,7 @@ export function scrubPostHogEvent<T extends PostHogEvent>(event: T | null): T | 
 	}
 	return event;
 }
+// learn:end posthog
 
 /** The parts of a Sentry event that hold a URL: its request (with the page before it). */
 type SentryRequest = { url?: string; query_string?: unknown; headers?: Record<string, string> };

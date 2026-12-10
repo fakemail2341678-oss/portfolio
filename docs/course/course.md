@@ -91,3 +91,18 @@ The parts every page is built from, one folder of `src/components` a lesson: the
 14. [When a page fails](lessons/when-a-page-fails.md)
 15. [The primitives](lessons/the-primitives.md)
 16. [Rich text](lessons/rich-text.md)
+
+## Shared libraries and hooks
+
+The code under every feature that is not a component: the list's URL and its pages, two languages, the head every page gets, validation, the environment, the headers and the redirects, what leaves for the analytics and error services, who is signed in, and the small helpers and hooks the rest leans on.
+
+1. [The list's URL, parsed](lessons/the-list-url.md)
+2. [A page of rows](lessons/a-page-of-rows.md)
+3. [Two languages](lessons/two-languages.md)
+4. [Indexable or private](lessons/indexable-or-private.md)
+5. [Validation in both languages](lessons/validation-in-both-languages.md)
+6. [The environment](lessons/the-environment.md)
+7. [Headers and safe redirects](lessons/headers-and-redirects.md)
+8. [Analytics and errors, by consent](lessons/analytics-and-errors.md)
+9. [Who is signed in](lessons/who-is-signed-in.md)
+10. [Small helpers and hooks](lessons/small-helpers-and-hooks.md)

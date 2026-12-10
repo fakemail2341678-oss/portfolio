@@ -12,6 +12,7 @@ import { type IsoDate, isIsoDate, isoDateInstant } from "./i18n/date-only";
 import { formatBytes, formatDate, formatNumber } from "./i18n/intl";
 import { SLUG_MAX, SLUG_PATTERN } from "./slug";
 
+// learn:start text
 const n = (value: number) => formatNumber(value);
 
 /** Non-empty trimmed string. */
@@ -40,6 +41,7 @@ export const email = () =>
 		.trim()
 		.min(1, { error: () => m.validation_required() })
 		.pipe(z.email({ error: () => m.validation_email() }));
+// learn:end text
 
 /**
  * Text typed in both languages, `{ en, ne }` (LocalizedField): English required
@@ -92,6 +94,7 @@ export const url = (options: { optional?: boolean } = {}) => {
 // Passwords
 // ---------------------------------------------------------------------------
 
+// learn:start password
 export const PASSWORD_MIN_LENGTH = 8;
 /** The longest password accepted. */
 export const PASSWORD_MAX_LENGTH = 128;
@@ -124,6 +127,7 @@ export const password = (options: { minStrength?: PasswordStrength } = {}) => {
 		.max(PASSWORD_MAX_LENGTH, { error: () => m.validation_text_max({ max: n(PASSWORD_MAX_LENGTH) }) })
 		.refine((value) => passwordStrength(value) >= minStrength, { error: () => m.validation_password_weak() });
 };
+// learn:end password
 
 // ---------------------------------------------------------------------------
 // Numbers and money
@@ -224,6 +228,7 @@ export const tags = ({ max = 10, maxLength = 32, min = 0 }: { max?: number; maxL
 /** "#rrggbb" (lower or upper case). */
 export const hexColor = () => z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: () => m.validation_color() });
 
+// learn:start files
 /** What a file field accepts: types, size and count. */
 export type FileRules = {
 	/** Maximum size per file in bytes. */
@@ -255,6 +260,7 @@ export const files = ({ maxBytes, accept, max = 1, min = 0 }: FileRules & { max?
 				}
 			}
 		});
+// learn:end files
 
 /** Visible text of rich-text HTML (tags and entities removed), for length rules. */
 export const richTextPlainText = (html: string) =>

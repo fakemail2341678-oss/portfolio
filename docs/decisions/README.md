@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (457 entries)</summary>
+<summary>Index (458 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -471,5 +471,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0456](10-after-the-plan.md#0456-sikais-module-on-data-and-state-a-guides-section-shown-in-a-lesson-and-markers-in-jsx-as-jsx-comments): Sikai's module on data and state; a guide's section shown in a lesson, and markers in JSX as JSX comments
 - [0457](10-after-the-plan.md#0457-sikais-module-on-the-ui-kit-part-1-a-file-on-the-size-list-is-split-not-marked): Sikai's module on the UI kit, part 1; a file on the size list is split, not marked
 - [0458](10-after-the-plan.md#0458-sikais-module-on-the-ui-kit-part-2-the-crud-kit-gets-two-lessons-the-two-small-frames-one): Sikai's module on the UI kit, part 2; the CRUD kit gets two lessons, the two small frames one
+- [0459](10-after-the-plan.md#0459-sikais-module-on-the-shared-libraries-and-hooks-one-lesson-per-subject-not-per-folder): Sikai's module on the shared libraries and hooks; one lesson per subject, not per folder
 
 </details>

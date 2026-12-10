@@ -40,6 +40,7 @@ export type DateFormatOptions = {
 	timeZone?: string;
 };
 
+// learn:start cache
 // Intl constructors are relatively expensive; cache one instance per tag + options.
 const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.RelativeTimeFormat>();
 
@@ -58,6 +59,7 @@ const numberFormat = (tag: string, options: Intl.NumberFormatOptions) =>
 	cached(`number|${tag}|${JSON.stringify(options)}`, () => new Intl.NumberFormat(tag, options));
 
 const toDate = (value: DateInput): Date => (value instanceof Date ? value : new Date(value));
+// learn:end cache
 
 // ---------------------------------------------------------------------------
 // Dates
@@ -94,6 +96,7 @@ const dateFields = (date: Date, timeZone: string) => {
 	};
 };
 
+// learn:start dates
 /** CLDR `ne` date/time patterns: y MMMM d, EEEE · HH:mm · date–time glue ", " or ": ". */
 const formatDateNe = (date: Date, { dateStyle, timeStyle, timeZone = APP_TIME_ZONE }: DateFormatOptions): string => {
 	const f = dateFields(date, timeZone);
@@ -132,6 +135,7 @@ export const formatDate = (
 /** A date and time in the locale, Devanagari digits in Nepali. */
 export const formatDateTime = (value: DateInput, locale: Locale = getLocale()): string =>
 	formatDate(value, { dateStyle: "medium", timeStyle: "short" }, locale);
+// learn:end dates
 
 // ---------------------------------------------------------------------------
 // Numbers and currency
@@ -191,6 +195,7 @@ export const formatRelativeTime = (
 	return pattern.replace("{n}", amount);
 };
 
+// learn:start relative
 const RELATIVE_STEPS: ReadonlyArray<[NeRelativeUnit, number]> = [
 	["year", 365 * 24 * 60 * 60],
 	["month", 30 * 24 * 60 * 60],
@@ -215,11 +220,13 @@ export const formatRelativeTimeFrom = (
 	const [unit, seconds] = RELATIVE_STEPS.find(([, size]) => Math.abs(diffSeconds) >= size) ?? ["second", 1];
 	return formatRelativeTime(Math.round(diffSeconds / seconds), unit, options, locale);
 };
+// learn:end relative
 
 // ---------------------------------------------------------------------------
 // Parsing user input
 // ---------------------------------------------------------------------------
 
+// learn:start parse
 const DEVANAGARI_ZERO = 0x0966;
 
 /** Devanagari digits written as Latin ones ("२०२६-११-२०" → "2026-11-20"); everything else kept. */
@@ -236,6 +243,7 @@ export const parseLocaleNumber = (input: string): number | undefined => {
 	if (latin === "") return undefined;
 	return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(latin) ? Number(latin) : Number.NaN;
 };
+// learn:end parse
 
 /** The symbol shown next to an amount in `locale` (en: "NPR", ne: "नेरू"). */
 export const currencySymbol = (currency: string = DEFAULT_CURRENCY, locale: Locale = getLocale()): string => {
