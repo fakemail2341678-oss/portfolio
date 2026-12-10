@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (462 entries)</summary>
+<summary>Index (463 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -476,5 +476,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0461](10-after-the-plan.md#0461-sikais-module-on-the-tests-in-the-browser-and-beyond-the-harness-gets-a-lesson-of-its-own): Sikai's module on the tests in the browser and beyond; the harness gets a lesson of its own
 - [0462](10-after-the-plan.md#0462-sikais-module-on-the-packages-the-import-tables-are-counted-on-each-build): Sikai's module on the packages; the import tables are counted on each build
 - [0463](10-after-the-plan.md#0463-sikais-module-on-what-every-feature-relies-on-from-the-cross-cutting-guides): Sikai's module on what every feature relies on, from the cross-cutting guides
+- [0464](10-after-the-plan.md#0464-sikais-module-on-the-products-part-1-a-lesson-per-need-the-core-first-each-product-in-strip-blocks): Sikai's module on the products, part 1: a lesson per need, the core first, each product in strip blocks
 
 </details>

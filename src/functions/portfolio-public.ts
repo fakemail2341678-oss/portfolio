@@ -22,6 +22,7 @@ import { publicFormGuards } from "@/server/http/turnstile";
 import { submitContact, submitPostedContact } from "@/server/portfolio/messages/service";
 import * as portfolio from "@/server/portfolio/public";
 
+// learn:start preview
 /**
  * The portfolio's public reads and its contact form (decision 0176). No
  * permission: the reads return published content only, and a draft looks
@@ -41,6 +42,7 @@ const canPreview = async (preview: boolean | undefined) => {
 	const session = await getServerSession();
 	return session !== null && hasAll(session.permissions, ["portfolio:read"]);
 };
+// learn:end preview
 
 export const getPublicProfile = createServerFn({ method: "GET" })
 	.middleware([withPublic])

@@ -8,6 +8,7 @@ import type { Db, Tx } from "@/server/db/types";
  * the quizzes (0452). SQL only.
  */
 
+// learn:start read
 /** A learner's read cards, newest first. */
 export async function listRead(db: Db, ownerId: string) {
 	return db
@@ -46,6 +47,7 @@ export async function transferRead(tx: Tx, fromUserId: string, toUserId: string)
 		.onConflictDoNothing({ target: [sikaiProgress.ownerId, sikaiProgress.lesson] });
 	await tx.delete(sikaiProgress).where(eq(sikaiProgress.ownerId, fromUserId));
 }
+// learn:end read
 
 /** A learner's answers to one lesson's quizzes. */
 export async function listAnswers(db: Db, ownerId: string, lesson: string) {

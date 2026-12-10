@@ -20,6 +20,7 @@ import { noteProjectChange } from "./live";
  * they are bookkeeping, not an edit of the project.
  */
 
+// learn:start bump
 /** `updated_at` unchanged, for bookkeeping updates. */
 const keepUpdatedAt = () => sql`${tlProject.updatedAt}`;
 
@@ -30,6 +31,7 @@ export async function bumpRev(tx: Tx, projectId: string): Promise<void> {
 		.where(eq(tlProject.id, projectId));
 	noteProjectChange([projectId]);
 }
+// learn:end bump
 
 /**
  * The project's next task number. The update takes the project's row lock until the

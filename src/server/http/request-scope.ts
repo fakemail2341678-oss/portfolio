@@ -99,6 +99,7 @@ export const timed = async <T>(name: string, work: () => Promise<T>, desc?: stri
 	}
 };
 
+// learn:start memo
 /**
  * `compute()` once per request for `key`: later calls in the same request get the
  * same promise. Outside a request (scripts, tests) it just computes.
@@ -127,7 +128,9 @@ export const readMemo = <T>(key: string, compute: () => Promise<T>): Promise<T> 
 	const method = storage.getStore()?.method;
 	return method === "GET" || method === "HEAD" ? requestMemo(key, compute) : compute();
 };
+// learn:end memo
 
+// learn:start after
 /**
  * Work for once the request has its answer, by when its writes have committed (decision 0383). The
  * first call for `key` in a request keeps `init()`'s value and `run`; every call for `key` gets
@@ -147,6 +150,7 @@ export const afterRequest = <T>(key: string, init: () => T, run: (value: T) => v
 	}
 	return entry.value as T;
 };
+// learn:end after
 
 /** Drops a memoized value, for a request that changes it (e.g. leaving an impersonated session). */
 export const forgetRequestMemo = (key: string) => {

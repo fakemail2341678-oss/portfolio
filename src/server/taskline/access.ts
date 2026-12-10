@@ -61,6 +61,7 @@ export type ProjectAccess = WorkspaceAccess & {
 	can: ProjectCan;
 };
 
+// learn:start levels
 /**
  * How much a caller may do in a project, from least to most. `contribute` (0446) creates
  * tasks and edits only the ones the caller reported or is assigned (`taskAccess`).
@@ -80,7 +81,9 @@ const PROJECT_ROLE_LEVEL: Record<ProjectRole, Level> = {
 
 const adminLevel = (permissions: ReadonlyArray<string>): WorkspaceAccess["admin"] =>
 	permissions.includes("taskline:manage") ? "manage" : permissions.includes("taskline:read") ? "read" : null;
+// learn:end levels
 
+// learn:start workspace
 /**
  * The workspace `ws` names (the team's slug, or `sandbox` for the caller's own), with
  * the caller's place in it. NOT_FOUND when it doesn't exist or isn't theirs to see:
@@ -135,7 +138,9 @@ async function readWorkspace(db: Db, user: TasklineUser, ws: string): Promise<Wo
 		canCreateProject: admin === "manage" || (settings.projectCreation === "members" && member?.role === "member"),
 	};
 }
+// learn:end workspace
 
+// learn:start level
 /**
  * What a level allows; an archived project only reads. `manage` stays true there so its
  * lead reaches the settings and can restore it; `assertCan` refuses everything else.
@@ -163,6 +168,7 @@ export function projectLevel(
 	if (project.visibility === "team" && access.member) levels.push(access.member.role === "member" ? "edit" : "comment");
 	return highest(levels);
 }
+// learn:end level
 
 /**
  * The project `key` of workspace `ws`, with what the caller may do in it; NOT_FOUND unless they
@@ -211,6 +217,7 @@ function accessAt(access: WorkspaceAccess, project: TlProjectRow, projectRole: P
 	return { ...access, project, projectRole, can: canAt(level, project.archivedAt !== null) };
 }
 
+// learn:start task
 /**
  * The caller's rights on one task of a project (0446): a contributor may edit the tasks they
  * reported or are assigned, as a member may every task. `resolveTask` answers with it, so every
@@ -241,3 +248,4 @@ export function assertCan(access: ProjectAccess, action: Exclude<keyof ProjectCa
 export function assertCanArchive(access: ProjectAccess): void {
 	if (!access.can.manage) throw ruleError("FORBIDDEN", "Taskline: cannot manage", m.taskline_error_read_only());
 }
+// learn:end task

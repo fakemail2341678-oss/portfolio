@@ -9,6 +9,7 @@ import { marqueeSitemapEntries } from "@/server/marquee/catalog/sitemap"; // @ma
 import { listSitemap } from "@/server/portfolio/public"; // @portfolio
 import type { Services } from "@/server/services";
 
+// learn:start sources
 /** One indexable page: its de-localized path (the canonical one) and when it last changed. */
 export type SitemapEntry = { path: string; lastmod?: Date | undefined };
 
@@ -17,6 +18,7 @@ const SITEMAP_SOURCES: ReadonlyArray<(services: Pick<Services, "db">) => Promise
 	marqueeSitemapEntries, // @marquee
 	// @new-feature:sitemap
 ];
+// learn:end sources
 
 const escapeXml = (value: string) =>
 	value.replace(/[<>&'"]/g, (char) => `&${{ "<": "lt", ">": "gt", "&": "amp", "'": "apos", '"': "quot" }[char]};`);
@@ -30,6 +32,7 @@ const escapeXml = (value: string) =>
 export async function sitemapEntries({ db }: Pick<Services, "db">): Promise<SitemapEntry[]> {
 	const entries: SitemapEntry[] = [{ path: "/" }];
 	// portfolio:start
+	// learn:start portfolio
 	// The portfolio: its pages, and its published projects and posts (decision 0176). A page
 	// changed when what it shows did: the profile, and the newest project or post (decision 0343).
 	const portfolio = await listSitemap(db);
@@ -49,6 +52,7 @@ export async function sitemapEntries({ db }: Pick<Services, "db">): Promise<Site
 		...portfolio.posts.map((post) => ({ path: `/journal/${post.slug}`, lastmod: post.updatedAt })),
 		{ path: "/contact", lastmod: profile },
 	);
+	// learn:end portfolio
 	// portfolio:end
 	// The showcase apps' gallery and landings (decision 0187); what's inside an app is private.
 	entries.push({ path: "/apps" }, ...APPS.map((app) => ({ path: appPath(app.slug) }))); // @apps
@@ -60,6 +64,7 @@ export async function sitemapEntries({ db }: Pick<Services, "db">): Promise<Site
 	return entries;
 }
 
+// learn:start xml
 /**
  * sitemaps.org XML with one <url> per page per locale, each listing every
  * language version (hreflang en, ne and x-default), as Google documents for
@@ -86,3 +91,4 @@ export function sitemapXml(entries: ReadonlyArray<SitemapEntry>): string {
 		"",
 	].join("\n");
 }
+// learn:end xml

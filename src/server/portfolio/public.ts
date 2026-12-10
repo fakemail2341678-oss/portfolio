@@ -37,6 +37,7 @@ import { sanitizeRichText } from "@/server/rich-text/sanitize";
 import type { PublicServices } from "@/server/services";
 import { findProfileRow } from "./profile/repository";
 
+// learn:start reader
 /**
  * The public pages' reads (decision 0176): published content only, resolved to
  * the page's language, one call per page (`getHome` is one round trip for the
@@ -52,6 +53,7 @@ const RECENT_POSTS = 3;
 
 /** Published rows show to everyone; drafts only in a preview. */
 const visible = (row: { status: string }, drafts = false) => drafts || row.status === "published";
+// learn:end reader
 
 /** A timestamp as the calendar day (YYYY-MM-DD, UTC) the pages show. */
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -166,6 +168,7 @@ export async function listProjects({ db, imageStore }: PublicServices, { locale 
 	return projectSummaries(db, imageStore, await publishedProjects(db), locale);
 }
 
+// learn:start project
 /**
  * A case study by slug, with its place among the published projects and the
  * next one (wrapping). A draft shows only in a preview, after the published ones.
@@ -201,6 +204,7 @@ export async function getProject(
 		draft: row.status !== "published",
 	};
 }
+// learn:end project
 
 // ---------------------------------------------------------------------------
 // Journal

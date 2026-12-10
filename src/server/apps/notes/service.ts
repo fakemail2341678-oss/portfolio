@@ -62,6 +62,7 @@ export async function getNote({ db, user, imageStore }: NoteServices, id: string
 	return toNote(imageStore, row, await repo.noteImages(db, imageStore, id));
 }
 
+// learn:start create
 /** A new, empty note (the editor opens on it). */
 export async function createNote({ db, user }: NoteServices, input: CreateNoteInput): Promise<NoteSummary> {
 	return inTransaction(db, async (tx) => {
@@ -82,6 +83,7 @@ export async function createNote({ db, user }: NoteServices, input: CreateNoteIn
 		};
 	});
 }
+// learn:end create
 
 /** The editor's save: fields and images, against the version it started from. */
 export async function updateNote({ db, user, imageStore }: NoteServices, input: UpdateNoteInput): Promise<Note> {
@@ -110,6 +112,7 @@ export async function setNoteFlags({ db, user }: NoteServices, { id, ...flags }:
 	});
 }
 
+// learn:start share
 /** A token nobody can guess: 144 random bits, URL-safe. */
 const newShareToken = () => Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
 
@@ -125,6 +128,7 @@ export async function shareNote({ db, user }: NoteServices, id: string): Promise
 		return { token: row.shareToken };
 	});
 }
+// learn:end share
 
 /** Stops sharing: the old link is a 404 from now on, and sharing again makes a new one. */
 export async function unshareNote({ db, user }: NoteServices, id: string): Promise<void> {

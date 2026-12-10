@@ -17,6 +17,7 @@ import { GUEST_DATA, type GuestData } from "./data";
  * never audited (the audit log is for admin actions, 0132).
  */
 
+// learn:start seed-claim
 /** A new guest's sample rows, from every owner, in one transaction. */
 export async function seedGuest(
 	db: Db,
@@ -60,7 +61,9 @@ export async function claimGuest(
 		return true;
 	});
 }
+// learn:end seed-claim
 
+// learn:start cleanup
 /** Guests deleted per batch; a run takes batches until none is left (or MAX_BATCHES). */
 const BATCH = 200;
 const MAX_BATCHES = 25;
@@ -112,7 +115,9 @@ export async function deleteExpiredGuests(
 	}
 	return { guests, attachments, failedAttachments: failed };
 }
+// learn:end cleanup
 
+// learn:start cookie
 /**
  * Moves the guest this browser's `guest_claim` cookie names to the signed-in account
  * (`claimGuestData`, src/functions/guests.ts). Idempotent: a guest already claimed or
@@ -126,3 +131,4 @@ export async function claimFromCookie(db: Db, userId: string): Promise<{ claimed
 	deleteCookie(GUEST_CLAIM_COOKIE, { path: "/" });
 	return { claimed };
 }
+// learn:end cookie

@@ -16,6 +16,7 @@ const whenIdle = (open: () => void): (() => void) => {
 	return () => clearTimeout(id);
 };
 
+// learn:start rev
 /**
  * Keeps an open project page fresh (decisions 0209 and 0383). The project's `rev` is read again
  * when its live channel says something changed, every minute while the channel is connected (in
@@ -45,6 +46,7 @@ export function useProjectFreshness(userId: string, ws: string, key: string, sho
 	const askAgain = usePacedRefresh(() =>
 		queryClient.refetchQueries({ queryKey: projectRevQueryOptions(userId, ws, key).queryKey, exact: true }),
 	);
+	// learn:end rev
 
 	const channel = data?.live?.channel;
 	useEffect(() => {

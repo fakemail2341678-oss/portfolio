@@ -169,3 +169,13 @@ What no feature writes for itself and every one relies on: the headers and the p
 11. [One request, one id](lessons/one-request-one-id.md)
 12. [The image: migrate, serve, stop](lessons/the-image.md)
 13. [Work after the answer](lessons/work-after-the-answer.md)
+
+## The products as case studies
+
+What a product needs that a feature doesn't, each shown first where the core does it (guest sessions, the course's own rows, the request's scope, the sitemap) and then where a product does: visitors without an account, rows that are someone's, roles inside a team, pages that stay fresh while others change them, and public pages built from the admin's rows.
+
+1. [A guest, from the click to the claim](lessons/a-guest-from-click-to-claim.md)
+2. [Rows that are someone's](lessons/rows-that-are-someones.md)
+3. [Roles inside a team](lessons/roles-inside-a-team.md)
+4. [Pages that stay fresh](lessons/pages-that-stay-fresh.md)
+5. [Public pages from the admin's rows](lessons/public-pages-from-the-admins-rows.md)
