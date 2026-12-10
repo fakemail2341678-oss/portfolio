@@ -83,10 +83,12 @@ export const REVIEWED_PAGES: ReadonlyArray<ReviewedPage> = [
 	{ route: "/dev/docs/$lesson", path: "/dev/docs/build-a-feature" },
 	{ route: "/dev/docs/reference" },
 	// Sikai, the course (decision 0449): its drawer, its first lesson, an exercise's step with its
-	// expected changes (0453), and a search that finds it.
+	// expected changes (0453), a lesson with a flow and the glossary (0467), and a search that finds it.
 	{ route: "/dev/learn" },
 	{ route: "/dev/learn/$lesson", path: "/dev/learn/how-this-course-works" },
 	{ route: "/dev/learn/$lesson", path: "/dev/learn/bookmarks-the-schemas", label: "exercise" },
+	{ route: "/dev/learn/$lesson", path: "/dev/learn/a-page-end-to-end", label: "flow" },
+	{ route: "/dev/learn/$lesson", path: "/dev/learn/words-this-course-uses", label: "glossary" },
 	{ route: "/dev/learn/search", path: "/dev/learn/search?q=guard" },
 	{ route: "/dev/examples/loader-query" },
 	{ route: "/dev/examples/streaming" },

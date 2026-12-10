@@ -2,6 +2,25 @@
 
 You fill in the new item form at `/admin/test-crud/new` and press Create. The row shows in the list at once, before the server has answered. This lesson follows that save to the database and back, and shows what happens when the server says no.
 
+## The whole path
+
+Here is the save at a glance, one step per file, on three lanes: the browser, the server, and the database. The row is on screen at step 3, long before the database has it.
+
+```flow save
+A save, from the Create button to the row and back.
+lanes: Browser | Server | Database
+Browser | src/features/test-crud/components/test-crud-form.tsx | The form gives `useCrudForm` its mutations and spreads what the hook returns.
+Browser | src/components/crud/use-crud-form.tsx | The hook validates the values with the form's schema and makes the item's id in the browser with `newId()`.
+Browser | src/features/test-crud/collection.ts | The new row goes into the collection, so every list on screen shows it at once.
+Browser | src/features/test-crud/queries.ts | The mutation names the server function to call.
+Browser | src/components/crud/use-crud-mutation.ts | The write engine sends the save, and sends it again after a dropped connection.
+Server | src/start.ts | Start's middleware refuses a call from another site.
+Server | src/functions/test-crud.ts | `requirePermission` refuses first, then the validator parses with the schema the form used.
+Server | src/server/test-crud/service.ts | The service checks its rules, then writes in one transaction.
+Database | src/server/db/crud.ts | `insertOnce` writes the row, or finds the one a first send wrote; `withAudit` writes the audit rows in the same transaction.
+Browser | src/components/crud/use-crud-form.tsx | The lists read again and show the server's truth; a refusal drops the row and opens the form with its errors.
+```
+
 ## The form hands the save to a hook
 
 A form in this repository never calls a server function itself. It gives `useCrudForm` its mutations and what to do around them, and spreads what the hook returns into the form.

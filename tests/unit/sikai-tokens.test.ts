@@ -78,6 +78,8 @@ const MARK_PAIRS: ReadonlyArray<readonly [string, string]> = [
 	["--sk-focus", "--sk-code"],
 	["--sk-brass-ink", "--sk-code"],
 	["--sk-brass-ink", "--sk-sel"],
+	// A flow (decision 0467): its path and holes, the rod's steel on the code's ground.
+	["--sk-rod", "--sk-code"],
 ];
 
 describe("Sikai tokens", () => {

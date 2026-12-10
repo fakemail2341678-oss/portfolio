@@ -725,6 +725,7 @@
 	"sikai_course_progress": "{read} of {total} cards read",
 	"sikai_course_finished": "You have read every card. Pick any one to read again.",
 	"sikai_change_label": "Expected change",
+	"sikai_glossary_see": "See",
 	"sikai_change_copy": "Copy the added lines",
 	"examples_guide": "Guide",
 	"examples_working": "Working…",

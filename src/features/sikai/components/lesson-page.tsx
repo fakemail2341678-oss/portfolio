@@ -11,12 +11,14 @@ import { callNumbers } from "../lib/call-number";
 import { sikaiLessonQueryOptions } from "../queries";
 import { ChangeCard } from "./change-card";
 import { DrawerRail } from "./drawer-rail";
+import { FlowCard } from "./flow-card";
+import { GlossaryList } from "./glossary-list";
 import { QuizCard } from "./quiz-card";
 import { ReadMark } from "./read-mark";
 
 const route = getRouteApi("/_sikai/dev/learn/$lesson");
 
-/** One section of the card: its heading, with a link to itself, and its blocks, its quizzes as slips. */
+/** One section of the card: its heading, with a link to itself, and its blocks: quizzes as slips, flows as diagrams. */
 function CardSection({ lesson, section }: { lesson: string; section: LearnSection }) {
 	return (
 		<section id={section.id} aria-labelledby={`${section.id}-title`} className="flex scroll-mt-6 flex-col gap-4">
@@ -34,6 +36,8 @@ function CardSection({ lesson, section }: { lesson: string; section: LearnSectio
 				blocks={section.blocks}
 				quiz={(quiz) => <QuizCard lesson={lesson} quiz={quiz} />}
 				change={(change) => <ChangeCard block={change} />}
+				flow={(flow) => <FlowCard flow={flow} />}
+				glossary={(glossary) => <GlossaryList glossary={glossary} />}
 			/>
 		</section>
 	);

@@ -526,6 +526,72 @@ html[data-section="sikai"] :is(.tok-comment, .tok-punctuation) {
 	color: var(--sk-muted);
 }
 
+/*
+ * A flow (decision 0467): a request's path drawn as the drawer's rods, on the code's ground. Each
+ * lane is a dotted rod named at its head, over the card head's double rule; the path is the rod's
+ * steel, and each step a hole on it, punched in the ground and numbered in ink. No brass: nothing
+ * here is pressed.
+ */
+.sk-flow {
+	background: var(--sk-code);
+	border: 1px solid var(--sk-hair);
+	border-radius: var(--radius);
+}
+.sk-flow-head {
+	border-bottom: 3px double var(--sk-rule);
+	margin-bottom: 0.75rem;
+}
+.sk-flow-lane {
+	writing-mode: vertical-rl;
+	rotate: 180deg;
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+	line-height: 1;
+	padding-block: 0.25rem;
+}
+.sk-flow-rod {
+	stroke: var(--sk-hair);
+	stroke-width: 1;
+	stroke-dasharray: 2 4;
+}
+.sk-flow-path {
+	fill: none;
+	stroke: var(--sk-rod);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+.sk-flow-hole {
+	fill: var(--sk-code);
+	stroke: var(--sk-rod);
+	stroke-width: 1.5;
+}
+.sk-flow-number {
+	fill: var(--sk-ink);
+	font-family: var(--sk-mono);
+	font-size: 0.625rem;
+	font-weight: 600;
+}
+
+/*
+ * A glossary (decision 0467): the catalogue's index of headings, each term over a hairline with
+ * what it means and a "See" reference to the lesson that teaches it.
+ */
+.sk-glossary-entry {
+	display: grid;
+	gap: 0.25rem 1.5rem;
+	padding-block: 0.75rem;
+	border-top: 1px solid var(--sk-hair);
+}
+.sk-glossary-entry:last-child {
+	border-bottom: 1px solid var(--sk-hair);
+}
+@media (width >= 40rem) {
+	.sk-glossary-entry {
+		grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+	}
+}
+
 /* Links in the reading column are brass, the colour of what you press. */
 .sk-prose a {
 	color: var(--sk-brass-ink);

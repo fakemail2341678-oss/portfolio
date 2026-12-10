@@ -25,7 +25,7 @@ const lesson = (quiz: string, intro = "What one says.") =>
 const CHOICE = "guard\nWhich refuses first?\n- [ ] `withServices`\n- [x] `requireUser`\n\nThe guard refuses first.";
 const LINE = "where\nClick the line that refuses.\n<!-- code: src/x.ts#demo -->\nanswer: `requireUser`\n\nThe guard.";
 
-const build = (quiz: string, files: Record<string, string> = {}, quizzes = true) =>
+const build = (quiz: string, files: Record<string, string> = {}, sikai = true) =>
 	buildCourse(
 		memoryTree({
 			"docs/course/course.md": "# Sikai\n\nThe course.\n\n## First\n\nIt starts.\n\n1. [One](lessons/one.md)\n",
@@ -34,7 +34,7 @@ const build = (quiz: string, files: Record<string, string> = {}, quizzes = true)
 			...files,
 		}),
 		"docs/course",
-		{ quizzes },
+		{ sikai },
 	);
 
 const blocksOf = (course: ReturnType<typeof build>) => course.lessons[0]?.sections[0]?.blocks ?? [];

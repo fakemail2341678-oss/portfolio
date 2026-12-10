@@ -79,6 +79,16 @@ function blocksText(blocks: ReadonlyArray<LearnBlock>): string {
 				// An exercise's expected change: its file and its lines (decision 0453).
 				case "change":
 					return `${block.file} ${block.code}`;
+				// A flow's caption, lanes and steps, with each step's file (decision 0467).
+				case "flow":
+					return [
+						runs(block.caption),
+						...block.lanes,
+						...block.steps.map((step) => `${step.file} ${runs(step.text)}`),
+					].join(" ");
+				// A glossary's terms and what each means.
+				case "glossary":
+					return block.entries.map((entry) => `${runs(entry.term)} ${runs(entry.text)}`).join(" ");
 				default:
 					return [block.code, ...(block.notes ?? []).map((note) => blocksText(note.blocks))].join(" ");
 			}

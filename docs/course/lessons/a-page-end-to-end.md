@@ -2,6 +2,28 @@
 
 You type `/admin/test-crud?status=published` and press Enter. This lesson follows that request through every file it passes, in the order the code runs, until the browser has a finished page that asks the server for nothing more.
 
+## The whole path
+
+Here is the path at a glance, one step per file, on four lanes: the server's entry, the page's routes, the server function, and the database. Each section below opens one stretch of it.
+
+```flow page-load
+A page load, from the address to the finished HTML.
+lanes: Entry | Page | Function | Database
+Entry | src/server.ts | The request opens its scope (id, user, locale, timing), and Paraglide reads the locale from the address.
+Entry | src/start.ts | Start's middleware adds the security headers with their nonce and refuses a cross-site call.
+Page | src/router.tsx | The router strips `/ne` before matching, so both languages share one set of routes.
+Page | src/routes/_admin.tsx | The admin layout's `beforeLoad` asks the server who you are.
+Page | src/routes/_admin/admin/test-crud/route.tsx | Test CRUD's layout asks for `test-crud:read` with `assertRoutePermission`.
+Page | src/routes/_admin/admin/test-crud/index.tsx | The page's loader imports the queries and hands them to `listLoader`.
+Page | src/lib/query.ts | `ensureQuery` runs the query function and waits for it.
+Function | src/functions/test-crud.ts | The server function: `requirePermission`, `withServices`, then `zodInput` checks the input.
+Function | src/server/test-crud/service.ts | The service lists the rows, each with what this actor may do to it.
+Database | src/server/test-crud/repository.ts | The repository turns each filter into one SQL condition.
+Database | src/server/db/crud.ts | `listPage` counts, clamps the page, and reads one page of rows in order.
+Page | src/router.tsx | The page renders with the data there, and the HTML streams with the Query cache written into it.
+Page | src/features/test-crud/components/test-crud-list.tsx | In the browser, React hydrates, and the list reads the same query from the cache.
+```
+
 ## The server's front door
 
 Every request, a page or a server function, enters through one file. It opens a scope for the request (its id, its user, its locale, its timing), turns a known error into its HTTP status, and lets Paraglide read the locale from the address before TanStack Start takes over.

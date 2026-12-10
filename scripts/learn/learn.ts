@@ -31,13 +31,13 @@ export function buildLearn(tree: Tree = learnTree()): Learn {
  * Its exercises' expected files stay out: only `pnpm learn:check` reads them (`sikaiExercises`).
  */
 export function buildSikai(tree: Tree = learnTree()): SikaiCourse {
-	const { course, lessons, quizzes } = buildCourse(tree, COURSE_DIR, { quizzes: true, exercises: true });
+	const { course, lessons, quizzes } = buildCourse(tree, COURSE_DIR, { sikai: true, exercises: true });
 	return { course, lessons, quizzes };
 }
 
 /** Sikai's exercises (decision 0453), with each step's checks and expected files: what learn:check reads. */
 export function sikaiExercises(tree: Tree = learnTree()): Exercise[] {
-	return buildCourse(tree, COURSE_DIR, { quizzes: true, exercises: true }).exercises;
+	return buildCourse(tree, COURSE_DIR, { sikai: true, exercises: true }).exercises;
 }
 
 /** The folders the generator reads: the code, its tests and scripts, and the docs. */

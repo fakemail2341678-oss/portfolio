@@ -8,6 +8,7 @@ How the course works, how to run the repository, and the map you will walk throu
 
 1. [How this course works](lessons/how-this-course-works.md)
 2. [Run it and look around](lessons/run-it-and-look-around.md)
+3. [Words this course uses](lessons/words-this-course-uses.md)
 
 ## A request, end to end
 

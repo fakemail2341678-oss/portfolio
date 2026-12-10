@@ -17,6 +17,7 @@
  */
 import type { Tree } from "../standard/tree.ts";
 import { type Exercise, exerciser } from "./exercise.ts";
+import { parseFlow, parseGlossary, resolveGlossaries } from "./flow.ts";
 import { highlight } from "./highlight.ts";
 import { type Block, type CodeBlock, type Fenced, type Inline, parseMarkdown } from "./markdown.ts";
 import { notesDir, readNotes } from "./notes.ts";
@@ -145,9 +146,12 @@ function readLesson(
 		// table with headings goes under a `##` of the lesson.
 		if (!section && block.kind === "heading")
 			throw new Error(`${file}: the heading "${block.text}" comes before the first ## section`);
-		// The introduction is the lesson's summary and what it covers: a quiz asks about a section.
+		// The introduction is the lesson's summary and what it covers: a quiz asks about a section,
+		// and a flow or a glossary belongs to one (the introduction draws neither).
 		if (!section && block.kind === "quiz")
 			throw new Error(`${file}: quiz ${block.id} comes before the first ## section`);
+		if (!section && (block.kind === "flow" || block.kind === "glossary"))
+			throw new Error(`${file}: a ${block.kind} comes before the first ## section`);
 		const target = section?.blocks ?? lesson.intro;
 		target.push(block.kind === "heading" ? { ...block, id: unique(block.id) } : block);
 	}
@@ -159,13 +163,14 @@ function readLesson(
 
 /**
  * The course of `dir`, its lessons in the course's order, its quizzes' keys and its exercises.
- * Quizzes and exercises are Sikai's (`quizzes: true`, decision 0452; `exercises: true`, 0453): in
- * another course one fails the build. Throws on anything missing or drifted.
+ * Quizzes, flows and glossaries are Sikai's (`sikai: true`, decisions 0452 and 0467), and so are
+ * exercises (`exercises: true`, 0453): in another course one fails the build. Throws on anything
+ * missing or drifted.
  */
 export function buildCourse(
 	tree: Tree,
 	dir: string,
-	{ quizzes = false, exercises = false }: { quizzes?: boolean; exercises?: boolean } = {},
+	{ sikai = false, exercises = false }: { sikai?: boolean; exercises?: boolean } = {},
 ): { course: Course; lessons: Lesson[]; quizzes: QuizKey[]; exercises: Exercise[] } {
 	const outlineFile = courseFile(dir);
 	const lessonsFolder = lessonsDir(dir);
@@ -188,12 +193,15 @@ export function buildCourse(
 			if (seen.has(slug)) throw new Error(`${outlineFile}: ${slug} is listed twice`);
 			if (RESERVED.has(slug)) throw new Error(`${outlineFile}: ${slug} is a page of the course, not a lesson`);
 			seen.add(slug);
-			const quiz = quizzes ? quizzer(slug, includeBare, keys) : undefined;
+			const quiz = sikai ? quizzer(slug, includeBare, keys) : undefined;
+			const flows = new Set<string>();
 			const step = steps?.lesson(slug, module.id);
 			const fenced: Fenced | undefined =
 				quiz || step
 					? (kind, info, body) => {
 							if (kind === "quiz" && quiz) return [quiz(info, body)];
+							if (kind === "flow" && sikai) return [parseFlow(tree, info, body, flows)];
+							if (kind === "glossary" && sikai) return [parseGlossary(info, body)];
 							if (kind !== "quiz" && step) return step(kind, info, body);
 							throw new Error(`a \`\`\`${kind} block, which only a lesson of Sikai may have`);
 						}
@@ -206,6 +214,10 @@ export function buildCourse(
 		(file) => file.startsWith(`${lessonsFolder}/`) && !seen.has(file.slice(lessonsFolder.length + 1, -".md".length)),
 	);
 	if (unlisted.length > 0) throw new Error(`${outlineFile} lists no ${unlisted.join(", ")}`);
+	const titles = new Map(lessons.map((lesson) => [lesson.slug, lesson.title]));
+	for (const lesson of lessons)
+		for (const section of lesson.sections)
+			resolveGlossaries(section.blocks, titles, `${lessonsFolder}/${lesson.slug}.md`);
 	const orphans = [...notes.values()].filter((region) => !shown.has(region.target));
 	if (orphans.length > 0)
 		throw new Error(
@@ -215,6 +227,6 @@ export function buildCourse(
 		course: { ...course, intro: course.intro.map(withTokens) },
 		lessons,
 		quizzes: keys.map((key) => ({ ...key, why: key.why.map(withTokens) })),
-		exercises: steps?.finish(new Map(lessons.map((lesson) => [lesson.slug, lesson.title]))) ?? [],
+		exercises: steps?.finish(titles) ?? [],
 	};
 }

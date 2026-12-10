@@ -25,8 +25,8 @@ export function SikaiHeader() {
 						सिकाइ
 					</span>
 				</Link>
-				<SearchForm variant="masthead" className="ms-auto max-md:hidden" />
-				<Button asChild variant="ghost" size="icon" className="ms-auto md:hidden">
+				<SearchForm variant="masthead" className="ms-auto max-lg:hidden" />
+				<Button asChild variant="ghost" size="icon" className="ms-auto lg:hidden">
 					<Link to="/dev/learn/search" aria-label={m.sikai_search_label()}>
 						<SearchIcon aria-hidden />
 					</Link>

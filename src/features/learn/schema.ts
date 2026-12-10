@@ -72,6 +72,24 @@ export type LearnChangeBlock = {
 	lines?: LearnToken[][];
 };
 
+/**
+ * A flow of a Sikai lesson (decision 0467): a request's path as steps on lanes, each step naming
+ * the file that does it (`lane` is an index into `lanes`). Sikai's page draws it as a diagram.
+ */
+export type LearnFlowBlock = {
+	kind: "flow";
+	id: string;
+	caption: LearnInline[];
+	lanes: string[];
+	steps: { lane: number; file: string; text: LearnInline[] }[];
+};
+
+/** A glossary of a Sikai lesson (decision 0467): each term, what it means, and the lesson that teaches it. */
+export type LearnGlossaryBlock = {
+	kind: "glossary";
+	entries: { term: LearnInline[]; text: LearnInline[]; lesson: string; title: string }[];
+};
+
 /** A block of a lesson. */
 export type LearnBlock =
 	| { kind: "heading"; level: number; id: string; text: string }
@@ -81,7 +99,9 @@ export type LearnBlock =
 	| { kind: "quote"; text: LearnInline[] }
 	| LearnCodeBlock
 	| LearnQuizBlock
-	| LearnChangeBlock;
+	| LearnChangeBlock
+	| LearnFlowBlock
+	| LearnGlossaryBlock;
 
 /** One `##` section of a lesson, anchored at `#<id>`. */
 export type LearnSection = { id: string; title: string; blocks: LearnBlock[] };

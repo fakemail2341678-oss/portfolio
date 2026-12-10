@@ -3,6 +3,7 @@
  * with React. Only what the course uses: headings, paragraphs, lists, tables, quotes, fenced
  * code, and inline code, bold and links. No HTML passes through: every block is text.
  */
+import type { FlowBlock, GlossaryBlock } from "./flow.ts";
 
 /** A run of inline text: plain, `code`, **strong** or a [link](href). */
 export type Inline =
@@ -61,7 +62,9 @@ export type Block =
 	| { kind: "quote"; text: Inline[] }
 	| CodeBlock
 	| QuizBlock
-	| ChangeBlock;
+	| ChangeBlock
+	| FlowBlock
+	| GlossaryBlock;
 
 /** A heading's anchor: lower case, words joined by dashes ("Build a feature" gives "build-a-feature"). */
 export function slugify(text: string): string {
@@ -104,8 +107,8 @@ export type Embed = (kind: "doc" | "table", target: string) => Block[];
 export type Quiz = (info: string, body: string[]) => Block;
 
 /**
- * The fenced blocks only Sikai's lessons have: a quiz (decision 0452) and an exercise's start,
- * expected changes, messages, migration and commands (decision 0453).
+ * The fenced blocks only Sikai's lessons have: a quiz (decision 0452), an exercise's start,
+ * expected changes, messages, migration and commands (decision 0453), a flow and a glossary (0467).
  */
 export const SIKAI_FENCES: ReadonlySet<string> = new Set([
 	"quiz",
@@ -114,6 +117,8 @@ export const SIKAI_FENCES: ReadonlySet<string> = new Set([
 	"messages",
 	"migration",
 	"check",
+	"flow",
+	"glossary",
 ]);
 
 /** What a fenced block of `SIKAI_FENCES` puts in a lesson: `kind` its name, `info` the rest of its first line, `body` its lines. */

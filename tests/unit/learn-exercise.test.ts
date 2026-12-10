@@ -63,7 +63,7 @@ const exerciseCourse = (
 			"docs/course/lessons/two.md": `# Two\n\nChange it.\n\n## Change\n\n${step}\n`,
 		}),
 		"docs/course",
-		{ quizzes: true, exercises: true },
+		{ sikai: true, exercises: true },
 	);
 
 const TABLE = "src/server/db/schema/demo-items.ts";
@@ -130,7 +130,7 @@ describe("an exercise's steps", () => {
 					"docs/course/lessons/one.md": "# One\n\nText.\n\n## Change\n\n```check\npnpm standard\n```\n",
 				}),
 				"docs/course",
-				{ quizzes: true, exercises: true },
+				{ sikai: true, exercises: true },
 			);
 		expect(outside).toThrow("outside an exercise");
 		expect(() => exerciseCourse("```check\npnpm standard\n```", "```exercise demo\npnpm db:migrate\n```")).toThrow(
@@ -187,7 +187,7 @@ describe("Build Bookmarks", () => {
 	);
 
 	it("says in each step's lesson how to check it", () => {
-		const { lessons } = buildCourse(learnTree(), "docs/course", { quizzes: true, exercises: true });
+		const { lessons } = buildCourse(learnTree(), "docs/course", { sikai: true, exercises: true });
 		for (const step of bookmarks.steps) {
 			const text = JSON.stringify(lessons.find((lesson) => lesson.slug === step.lesson));
 			expect(text, step.lesson).toContain(`pnpm learn:check bookmarks ${step.n}`);
@@ -213,7 +213,7 @@ describe("Build Bookmarks", () => {
 					? `${disk.read(file)}\n// "bookmarks.ts": [\n// ["getBookmarks", "bookmarks:read"],\n`
 					: disk.read(file),
 		};
-		const again = buildCourse(changed, "docs/course", { quizzes: true, exercises: true }).exercises.find(
+		const again = buildCourse(changed, "docs/course", { sikai: true, exercises: true }).exercises.find(
 			(each) => each.id === "bookmarks",
 		);
 		expect(again?.trees).toEqual(bookmarks.trees);

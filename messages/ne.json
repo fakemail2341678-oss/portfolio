@@ -725,6 +725,7 @@
 	"sikai_course_progress": "{total} मध्ये {read} कार्ड पढियो",
 	"sikai_course_finished": "तपाईंले सबै कार्ड पढिसक्नुभयो। फेरि पढ्न जुनसुकै कार्ड छान्नुहोस्।",
 	"sikai_change_label": "अपेक्षित परिवर्तन",
+	"sikai_glossary_see": "हेर्नुहोस्",
 	"sikai_change_copy": "थपिएका पङ्क्तिहरू प्रतिलिपि गर्नुहोस्",
 	"examples_guide": "गाइड",
 	"examples_working": "काम हुँदैछ…",
