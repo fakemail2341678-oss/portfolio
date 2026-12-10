@@ -100,6 +100,7 @@ const parseJson = (text: string | undefined): unknown => {
 };
 
 /** Preferences from decoded cookie values (server: getCookies(); browser: parseCookieHeader(document.cookie)). */
+// learn:start parse
 export const parsePreferences = (cookies: Readonly<Record<string, string | undefined>>): Preferences => {
 	const theme = z.enum(THEMES).safeParse(cookies[PREFERENCE_COOKIES.theme]);
 	const accent = z.enum(ACCENTS).safeParse(cookies[PREFERENCE_COOKIES.accent]);
@@ -118,6 +119,7 @@ export const parsePreferences = (cookies: Readonly<Record<string, string | undef
 		singleKeys: cookies[PREFERENCE_COOKIES.singleKeys] !== "off",
 	};
 };
+// learn:end parse
 
 /** "a=1; b=x%20y" -> { a: "1", b: "x y" }. Malformed encodings are kept raw. */
 export const parseCookieHeader = (header: string): Record<string, string> => {
@@ -140,12 +142,14 @@ export const parseCookieHeader = (header: string): Record<string, string> => {
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 /** Writes a preference cookie (browser only; readable by the server on the next request). */
+// learn:start cookie
 export const writePreferenceCookie = (name: string, value: string) => {
 	if (typeof document === "undefined") return;
 	const secure = window.location.protocol === "https:" ? "; Secure" : "";
 	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not available in Firefox/Safari; these are non-sensitive UI preferences.
 	document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax${secure}`;
 };
+// learn:end cookie
 
 /** Deletes a preference cookie (browser only). */
 export const clearPreferenceCookie = (name: string) => {
@@ -178,6 +182,7 @@ const withTable = (
 };
 
 /** A preferences store; its actions update state and persist the matching cookie. */
+// learn:start store
 export const createPreferencesStore = (initial: Preferences) =>
 	createStore(initial, ({ setState, get }) => {
 		const persistTables = () => writePreferenceCookie(PREFERENCE_COOKIES.tables, JSON.stringify(get().tables));
@@ -242,6 +247,7 @@ export const createPreferencesStore = (initial: Preferences) =>
 			},
 		};
 	});
+// learn:end store
 
 /** The preferences store's type. */
 export type PreferencesStore = ReturnType<typeof createPreferencesStore>;

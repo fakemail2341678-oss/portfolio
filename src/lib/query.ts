@@ -21,12 +21,14 @@ export type LoaderQueryOptions<TData, TKey extends QueryKey> = QueryExecuteOptio
  * How long each kind of data stays fresh: a read of fresh data is answered from the cache
  * without asking the server (decision 0306). Pass one as a query's `staleTime`.
  */
+// learn:start fresh
 export const FRESH = {
 	/** A page's data, the default: hydration and a quick back-and-forth don't ask again. */
 	page: 60_000,
 	/** Settings and limits an admin changes rarely (upload limits, the sign-in methods): once per tab. */
 	settings: Number.POSITIVE_INFINITY,
 } as const;
+// learn:end fresh
 
 /**
  * A question asked again every `every` ms while the tab is visible, and when it comes back
@@ -34,6 +36,7 @@ export const FRESH = {
  * fresh for a whole interval, so the first load asks for nothing and the first tick waits
  * (decision 0306). Spread it into the query's options.
  */
+// learn:start poll
 export const poll = (every: number) =>
 	({
 		refetchInterval: every,
@@ -41,7 +44,9 @@ export const poll = (every: number) =>
 		refetchOnWindowFocus: "always",
 		staleTime: every,
 	}) as const;
+// learn:end poll
 
+// learn:start failures
 /** Toasts load with the first one (sonner stays out of the entry chunk, see the root route). */
 const toastRefreshFailed = () => {
 	void import("sonner").then(({ toast }) => toast.error(m.error_refresh_failed(), { id: "query-refresh-failed" }));
@@ -71,12 +76,14 @@ const onQueryError = (error: Error, query: Query<unknown, unknown, unknown>) => 
 const onMutationError = (error: Error) => {
 	if (typeof window !== "undefined" && isBug(error)) captureException(error);
 };
+// learn:end failures
 
 /**
  * Coming back to the tab asks the polls again (`refetchOnWindowFocus`): a burst of switches
  * (alt-tab back and forth) asks once a second at most, the last switch always counted
  * (TanStack Pacer's throttle).
  */
+// learn:start focus
 const FOCUS_WAIT_MS = 1_000;
 let pacedFocus = false;
 const paceWindowFocus = () => {
@@ -92,6 +99,7 @@ const paceWindowFocus = () => {
 		return () => window.removeEventListener("visibilitychange", settle);
 	});
 };
+// learn:end focus
 
 /**
  * One QueryClient per request on the server (created in getRouter), one per tab
@@ -101,6 +109,7 @@ const paceWindowFocus = () => {
  * staleTime > 0 is what stops a refetch right after hydration: data that just
  * arrived from the server is treated as fresh for a minute.
  */
+// learn:start client
 export const createQueryClient = () => {
 	paceWindowFocus();
 	return new QueryClient({
@@ -115,6 +124,7 @@ export const createQueryClient = () => {
 		},
 	});
 };
+// learn:end client
 
 /**
  * Loader read: the cached data when there is any (fresh or stale), otherwise

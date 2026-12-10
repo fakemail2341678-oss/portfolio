@@ -26,6 +26,7 @@ import { m } from "@/paraglide/messages";
 import { UNDO_MS, undoToast } from "./undo-toast";
 
 /** What useCrudMutation adds to a feature's mutationOptions. */
+// learn:start options
 export type CrudWriteOptions<TVariables> = {
 	/** Refreshed after the write, success or not: usually the feature's `[keys.all]`. */
 	invalidate: ReadonlyArray<QueryKey>;
@@ -48,6 +49,7 @@ export type CrudWriteOptions<TVariables> = {
 	/** How unknown failures are tried again (tests and the examples shorten it). */
 	retry?: RetryPolicy;
 };
+// learn:end options
 
 /**
  * The one write hook (docs/guides/state.md, "Writes"; decisions 0173, 0294, 0304): the
@@ -78,6 +80,7 @@ export type CrudWriteOptions<TVariables> = {
  * meanwhile, and only optimistic writes are known to be safe to repeat). Forms go through
  * useCrudForm, which uses this hook.
  */
+// learn:start hook
 export function useCrudMutation<TData, TVariables>(
 	options: Omit<UseMutationOptions<TData, Error, TVariables>, "onMutate" | "onError" | "onSettled">,
 	{ invalidate, optimistic, onChange, undo, onFailure, retry = RETRY }: CrudWriteOptions<TVariables>,
@@ -170,11 +173,13 @@ export function useCrudMutation<TData, TVariables>(
 		},
 	});
 }
+// learn:end hook
 
 /**
  * A shown change whose last try failed: the row is marked failed, and a toast that stays
  * offers the same Retry and Discard as the row. Resolves with the user's choice.
  */
+// learn:start endings
 function failed(error: unknown, mark: ReturnType<typeof markWrite>): Promise<"retry" | "discard"> {
 	return new Promise((resolve) => {
 		let toastId: string | number | undefined;
@@ -215,3 +220,4 @@ function undoWindow(message: string): Promise<boolean> {
 		toastId = undoToast(message, () => end(false));
 	});
 }
+// learn:end endings

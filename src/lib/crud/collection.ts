@@ -30,6 +30,7 @@ import { queryClientOf } from "@/lib/tanstack-db";
  * it): never a route file or `queries.ts` (0189).
  */
 
+// learn:start collection
 type Identified = { id: string };
 
 /** The rows of one cached list: a page's `items`, or a list read whole. */
@@ -88,6 +89,7 @@ export function crudCollection<Row extends Identified>(
 	// DB types the descriptor's row as `Extract<Row, object>`, which TypeScript can't reduce to a generic `Row`.
 	return options as unknown as CrudCollectionOptions<Row>;
 }
+// learn:end collection
 
 /** A list's collection descriptor (`crudCollection`'s result). */
 export type CrudCollectionOptions<Row extends Identified> = CollectionOptions<Row, string> & NonSingleResult;
@@ -100,6 +102,7 @@ export type CrudCollection<Row extends Identified> = Collection<Row, string, Uti
  * (`newId`). The list shows them at its top, marked "saving", until the refetch places
  * them (`useLiveRows`, decision 0304). A row the list already holds is left as it is.
  */
+// learn:start changes
 export function insertRows<Row extends Identified>(collection: CrudCollection<Row>, rows: ReadonlyArray<Row>) {
 	const fresh = rows.filter((row) => !collection.has(row.id));
 	if (fresh.length > 0) collection.insert(fresh);
@@ -121,6 +124,7 @@ export function updateRows<Row extends Identified>(
 		if (collection.has(id)) collection.update(id, (draft) => change(draft as Row));
 	}
 }
+// learn:end changes
 
 /**
  * A collection descriptor made once per key, such as a user's id, when the list's query key
@@ -133,6 +137,7 @@ export function updateRows<Row extends Identified>(
  *
  * @public
  */
+// learn:start per
 export function collectionPer<Key extends ReadonlyArray<string>, T>(make: (...key: Key) => T): (...key: Key) => T {
 	const made = new Map<string, T>();
 	return (...key) => {
@@ -146,3 +151,4 @@ export function collectionPer<Key extends ReadonlyArray<string>, T>(make: (...ke
 		return found;
 	};
 }
+// learn:end per

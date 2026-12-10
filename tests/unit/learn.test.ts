@@ -95,6 +95,10 @@ describe("markdown", () => {
 		expect(seen).toEqual(["doc a.md#b", "table c"]);
 		expect(blocks).toHaveLength(2);
 		expect(() => parseMarkdown("<!-- table: c -->", noInclude)).toThrow("no embed");
+		// A heading's text in place of its id was dropped as a comment, leaving the section empty.
+		expect(() => parseMarkdown("<!-- doc: a.md#Which writes -->", noInclude, () => [])).toThrow(
+			"takes one target with no spaces",
+		);
 	});
 });
 

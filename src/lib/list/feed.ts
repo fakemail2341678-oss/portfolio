@@ -30,6 +30,7 @@ export type LoaderFeedOptions<TItem, TKey extends QueryKey> = UseInfiniteQueryOp
  *   export const eventFeedQueryOptions = (search: EventFeedSearch) =>
  *     feedQueryOptions({ queryKey: eventKeys.feed(search), search, read: (data) => listEvents({ data }) });
  */
+// learn:start options
 export const feedQueryOptions = <TItem, TKey extends QueryKey, TSearch extends { after?: string | undefined }>({
 	queryKey,
 	search,
@@ -51,12 +52,14 @@ export const feedQueryOptions = <TItem, TKey extends QueryKey, TSearch extends {
 		initialPageParam: search.after,
 		getNextPageParam: (last) => last.nextCursor ?? undefined,
 	});
+// learn:end options
 
 /**
  * Loader body for a feed: `loadList`'s rules (awaited when entering and on the server, only
  * started when the search changes on the page, so the old rows stay while the new ones load).
  * Read it with `useFeed` (src/hooks/use-feed.ts).
  */
+// learn:start load
 export function loadFeed<TItem, TKey extends QueryKey>(
 	queryClient: QueryClient,
 	options: LoaderFeedOptions<TItem, TKey>,
@@ -68,3 +71,4 @@ export function loadFeed<TItem, TKey extends QueryKey>(
 	}
 	return queryClient.infiniteQuery({ ...options, staleTime: "static" });
 }
+// learn:end load

@@ -22,6 +22,7 @@ import { markKey } from "./write-marks";
  */
 
 /** Refused: the server answered no and wrote nothing. Unknown: it may or may not have written. */
+// learn:start failure
 export type WriteFailure = "refused" | "unknown";
 
 /**
@@ -39,10 +40,12 @@ export const failureKind = (error: unknown): WriteFailure =>
  * `clientIdSchema`).
  */
 export const newId = (): string => v7();
+// learn:end failure
 
 // --- The change ------------------------------------------------------------------------------
 
 /** A write's change to the collections, open until the server has answered. */
+// learn:start change
 export type OpenChange = {
 	/** The rows it changed, as mark keys (`markKey`), and the ones it inserted. */
 	rows: ReadonlyArray<string>;
@@ -96,10 +99,12 @@ export function openChange(db: DbClient, change: () => void): OpenChange {
 		},
 	};
 }
+// learn:end change
 
 // --- One write at a time per row -------------------------------------------------------------
 
 /** Per row: the end of the last write queued on it. */
+// learn:start order
 const tails = new Map<string, Promise<void>>();
 /** Per row, while writes are queued on it: what the last one returned (`chainVersion` reads it). */
 const answers = new Map<string, unknown>();
@@ -135,6 +140,7 @@ export function inOrder<T>(rows: ReadonlyArray<string>, job: () => Promise<T>): 
 	});
 	return run;
 }
+// learn:end order
 
 /**
  * What a row's next write chains from: `answer`, with the version an earlier answer on the
@@ -142,6 +148,7 @@ export function inOrder<T>(rows: ReadonlyArray<string>, job: () => Promise<T>): 
  * task, decision 0305) may answer without the version, and the edit queued behind it must
  * still send the one the edit before that returned.
  */
+// learn:start chain
 function carried(earlier: unknown, answer: unknown): unknown {
 	if (!isRecord(earlier) || !isRecord(answer)) return answer;
 	const missing = VERSION_FIELDS.filter((field) => !(field in answer) && field in earlier);
@@ -183,10 +190,12 @@ export function chainVersion<T>(variables: T, previous: unknown): T {
 	}
 	return changed ? (next as T) : variables;
 }
+// learn:end chain
 
 // --- Trying again ----------------------------------------------------------------------------
 
 /** How an unknown failure is tried again: exponential waits from `baseWait`, at most `maxWait`, `attempts` tries in all. */
+// learn:start retry
 export type RetryPolicy = { attempts: number; baseWait: number; maxWait: number };
 
 /** Four tries over about seven seconds (1, 2 and 4 seconds between them), not counting time offline. */
@@ -230,3 +239,4 @@ export async function sendWithRetry<T>(send: () => Promise<T>, policy: RetryPoli
 	);
 	return (await retryer.execute()) as T;
 }
+// learn:end retry

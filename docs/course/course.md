@@ -56,3 +56,17 @@ Who may call a server function, what it is handed, what the server answers when 
 6. [A server route](lessons/a-server-route.md)
 7. [A scheduled job](lessons/a-scheduled-job.md)
 8. [A call out to another service](lessons/a-call-out.md)
+
+## Data and state
+
+What the page reads and how long it trusts it, how a write shows before the server answers and what happens when it fails, where the rows on screen live, the preferences that render on the first byte, feeds read a page at a time, and the pacing of work that must not run every time.
+
+1. [Reads: the cache and its defaults](lessons/reads-and-the-cache.md)
+2. [Reads that wait](lessons/reads-that-wait.md)
+3. [A change that shows at once](lessons/a-change-that-shows-at-once.md)
+4. [One write at a time, and the tries](lessons/one-write-per-row.md)
+5. [The write hook](lessons/the-write-hook.md)
+6. [Collections and DbScope](lessons/collections-and-db-scope.md)
+7. [Preferences in the Store](lessons/preferences-in-the-store.md)
+8. [The cursor contract](lessons/the-cursor-contract.md)
+9. [Pacing](lessons/pacing.md)

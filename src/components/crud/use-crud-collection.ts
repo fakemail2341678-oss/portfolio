@@ -17,6 +17,7 @@ import { m } from "@/paraglide/messages";
  *   });
  *   <CrudListPage collection={rows} … />
  */
+// learn:start collection
 export function useCrudCollection<Row extends { id: string }>(
 	options: CrudCollectionOptions<Row>,
 ): CrudCollection<Row> {
@@ -24,7 +25,9 @@ export function useCrudCollection<Row extends { id: string }>(
 	// The same collection every render: DB keys its subscriptions by it.
 	return useMemo(() => client.collection(options), [client, options]);
 }
+// learn:end collection
 
+// learn:start live-rows
 /**
  * The rows Query read (a page, in the server's order), each as the collection has it now:
  * a row changed optimistically shows its change, a deleted one is left out. Rows this tab
@@ -64,6 +67,7 @@ export function useLiveRows<Row extends { id: string }>(
 
 const sameIds = (a: ReadonlyArray<string>, b: ReadonlyArray<string>) =>
 	a.length === b.length && a.every((id, index) => id === b[index]);
+// learn:end live-rows
 
 /** Each row's write state in a list (`DataTable`'s `rowMark`): saving, or failed with Retry and Discard. */
 export function useRowMarks<Row extends { id: string }>(

@@ -3,6 +3,7 @@ import { useSelector } from "@tanstack/react-store";
 import type { DensityPreference, Preferences, TablePreferences } from "./preferences";
 
 /** The router's preferences store (one per request on the server, one per tab in the browser). */
+// learn:start hooks
 export const usePreferencesStore = () => useRouter().options.context.preferences;
 
 /** Subscribes to a slice of the preferences; re-renders only when that slice changes. */
@@ -14,6 +15,7 @@ export const useTheme = () => {
 	const store = usePreferencesStore();
 	return { theme: usePreferences((state) => state.theme), setTheme: store.actions.setTheme };
 };
+// learn:end hooks
 
 /** The theme and the Graphite presets (accent, radius, density), with their setters. */
 export const useAppearance = () => {

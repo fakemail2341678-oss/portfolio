@@ -83,6 +83,7 @@ export function listSchema<const TSorts extends readonly [string, ...string[]], 
  *   validateSearch: eventFeed.search            // the route
  *   .validator(zodInput(eventFeed.input))       // the server function
  */
+// learn:start feed
 export function feedSchema<TFilters extends z.ZodRawShape>({
 	filters,
 	limit = 30,
@@ -104,3 +105,4 @@ export function feedSchema<TFilters extends z.ZodRawShape>({
 		limit,
 	};
 }
+// learn:end feed

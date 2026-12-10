@@ -125,6 +125,7 @@ export function FeedList<T>({
 					);
 				})}
 			</ul>
+			{/* learn:start more */}
 			{more ? (
 				<SearchLink
 					patch={{ after: more.after }}
@@ -139,6 +140,7 @@ export function FeedList<T>({
 					{more.loading ? m.pagination_loading_more() : m.pagination_more()}
 				</SearchLink>
 			) : null}
+			{/* learn:end more */}
 		</div>
 	);
 }

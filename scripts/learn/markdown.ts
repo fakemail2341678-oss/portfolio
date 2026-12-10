@@ -175,6 +175,9 @@ export function parseMarkdown(
 			index++;
 			continue;
 		}
+		// A directive that doesn't parse (a heading's text in place of its id) would be dropped as a comment.
+		const broken = /^<!--\s*(code|doc|table):/.exec(line.trim());
+		if (broken) throw new Error(`${line.trim()}: a ${broken[1]} line takes one target with no spaces`);
 		if (line.startsWith("<!--")) {
 			while (index < lines.length && !(lines[index] ?? "").includes("-->")) index++;
 			index++;
