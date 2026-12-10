@@ -32,6 +32,7 @@ export type CrudList<Row> =
 	| { page: Paged<Row> | undefined; busy: boolean; pagination: PaginationProps | null }
 	| { rows: ReadonlyArray<Row> };
 
+// learn:start remove
 /** Deleting rows: a "Delete" row action, "Delete selected", the confirm and the toasts. */
 export type CrudRemove<Row> = {
 	permission: Permission;
@@ -54,6 +55,7 @@ export type CrudRemove<Row> = {
 	 */
 	undo?: boolean;
 };
+// learn:end remove
 
 type Props<Row extends { id: string }> = {
 	title: string;
@@ -92,6 +94,7 @@ type Props<Row extends { id: string }> = {
 	"data-testid"?: string;
 };
 
+// learn:start entry
 /**
  * An admin list page, assembled once (docs/guides/crud.md): the header, the
  * filter bar and its chips, the DataTable with row and bulk actions, pagination,
@@ -116,6 +119,7 @@ function LiveListView<Row extends { id: string }>({
 }: ViewProps<Row> & { collection: CrudCollection<Row> }) {
 	return <ListView {...props} rows={useLiveRows(collection, rows)} rowMark={useRowMarks(collection)} />;
 }
+// learn:end entry
 
 type ViewProps<Row extends { id: string }> = Omit<Props<Row>, "collection"> & {
 	rows: ReadonlyArray<Row> | undefined;
@@ -146,6 +150,7 @@ function ListView<Row extends { id: string }>({
 	rows,
 	rowMark,
 }: ViewProps<Row>) {
+	// learn:start delete
 	const confirm = useConfirm();
 	const canDelete = useCanAny(...(remove ? [remove.permission, ...(remove.own ? [remove.own] : [])] : []));
 	const canBulk = useCan(...(bulkActions ? [bulkActions.permission] : []));
@@ -200,7 +205,9 @@ function ListView<Row extends { id: string }>({
 		deletable: (row) => Boolean(remove && canDelete && (remove.can?.(row) ?? true)),
 		askDelete,
 	});
+	// learn:end delete
 
+	// learn:start render
 	return (
 		<Page width="full">
 			<PageHeader title={title} description={description} actions={actions} tabs={tabs} />
@@ -272,8 +279,10 @@ function ListView<Row extends { id: string }>({
 			{children}
 		</Page>
 	);
+	// learn:end render
 }
 
+// learn:start shortcuts
 const CREATE = 'main [data-shortcut="create"]';
 
 /** The row that holds the focus, if any. */
@@ -313,6 +322,7 @@ function useListShortcuts<Row extends { id: string }>({
 			: undefined,
 	});
 }
+// learn:end shortcuts
 
 /** A list route's pendingComponent: the same header and a table skeleton of the same width. */
 export function CrudListPending({

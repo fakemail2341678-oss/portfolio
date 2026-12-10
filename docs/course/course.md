@@ -73,7 +73,7 @@ What the page reads and how long it trusts it, how a write shows before the serv
 
 ## The UI kit
 
-The parts every page is built from, one folder of `src/components` a lesson: the page's frame, the table, the filter bar, the values a page shows, charts, links and pagination, dialogs and the form's fields.
+The parts every page is built from, one folder of `src/components` a lesson: the page's frame, the table, the filter bar, the values a page shows, charts, links and pagination, dialogs and the form's fields; then the list page and the form assembled from them, the frames around the pages, the brand, the pages a failure gets, the primitives under it all, and rich text.
 
 1. [The page's frame](lessons/the-page-frame.md)
 2. [The table](lessons/the-data-table.md)
@@ -83,3 +83,11 @@ The parts every page is built from, one folder of `src/components` a lesson: the
 6. [Links, pagination and menus](lessons/links-and-pagination.md)
 7. [Dialogs](lessons/dialogs.md)
 8. [The form kit](lessons/the-form-kit.md)
+9. [A list page, assembled once](lessons/a-list-page-assembled-once.md)
+10. [A form, assembled once](lessons/a-form-assembled-once.md)
+11. [The frame around every page](lessons/the-frame-around-every-page.md)
+12. [Two smaller frames](lessons/two-smaller-frames.md)
+13. [The brand](lessons/the-brand.md)
+14. [When a page fails](lessons/when-a-page-fails.md)
+15. [The primitives](lessons/the-primitives.md)
+16. [Rich text](lessons/rich-text.md)

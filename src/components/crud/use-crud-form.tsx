@@ -107,6 +107,7 @@ export function useCrudForm<TValues, TInput, TItem extends Versioned, TCreated, 
 		},
 		[],
 	);
+	// learn:start give-back
 	/** Each optimistic save: the values to give back, and where the form was. */
 	const sent = useRef(new WeakMap<object, { values: TValues; href: string }>());
 
@@ -129,6 +130,7 @@ export function useCrudForm<TValues, TInput, TItem extends Versioned, TCreated, 
 		void router.navigate({ href: call.href });
 	};
 	const quick = (kind: "create" | "update") => Boolean(optimistic?.[kind]);
+	// learn:end give-back
 	// A waiting save refreshes after it has left (onSubmit); an optimistic one inside the write.
 	const creating = useCrudMutation(create ?? { mutationFn: unsupported }, {
 		invalidate: quick("create") ? invalidate : [],
@@ -157,6 +159,7 @@ export function useCrudForm<TValues, TInput, TItem extends Versioned, TCreated, 
 		},
 	});
 
+	// learn:start submit
 	const onSubmit = async ({ value, formApi }: { value: TValues; formApi: AnyFormApi }) => {
 		mounted.current = formApi;
 		try {
@@ -195,7 +198,9 @@ export function useCrudForm<TValues, TInput, TItem extends Versioned, TCreated, 
 			handleSaveError(formApi, error, item ? () => setStale(true) : undefined);
 		}
 	};
+	// learn:end submit
 
+	// learn:start result
 	return {
 		/** Spread into useAppForm: the submit (useAppForm clears a field's stale errors on change), and a refused save's values. */
 		formProps: given ? { onSubmit, defaultValues: given.values as TValues } : { onSubmit },
@@ -224,6 +229,7 @@ export function useCrudForm<TValues, TInput, TItem extends Versioned, TCreated, 
 		/** How many times "Reload" ran: CrudFormReturned resets the form to the record each time. */
 		reloads,
 	};
+	// learn:end result
 }
 
 /** The parts of useCrudForm's state its status line shows. */
@@ -260,6 +266,7 @@ export function CrudFormReturned({ crud }: { crud: Pick<CrudFormState, "returned
 	return null;
 }
 
+// learn:start crud-form
 /**
  * A create or edit form on its own page: the unsaved-changes guard, the <form>,
  * the stale alert and the error summary around the fields, laid out by `FormLayout`
@@ -299,3 +306,4 @@ export function CrudForm({
 		</form.AppForm>
 	);
 }
+// learn:end crud-form

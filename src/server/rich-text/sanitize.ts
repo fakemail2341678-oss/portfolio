@@ -1,6 +1,7 @@
 import sanitizeHtml from "sanitize-html";
 import type { SafeHtml } from "@/lib/safe-html";
 
+// learn:start allowlist
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isMention = (attribs: Record<string, string>) =>
 	attribs["data-type"] === "mention" && UUID.test(attribs["data-id"] ?? "");
@@ -63,6 +64,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
  * rows written by older code or directly in the database).
  */
 export const sanitizeRichText = (html: string): SafeHtml => sanitizeHtml(html, OPTIONS).trim() as SafeHtml;
+// learn:end allowlist
 
 /**
  * The member ids a sanitized body mentions, in order, each once. Callers keep only

@@ -28,6 +28,7 @@ import { useFieldContext } from "../contexts";
 import { RICH_TEXT_SURFACE, RICH_TEXT_TOOLBAR } from "./rich-text-frame";
 import { type MentionCandidate, mentionExtension } from "./rich-text-mentions";
 
+// learn:start extensions
 // Module-level so useEditor's per-render option comparison sees the same instances.
 // The schema matches the server sanitizer's allowlist (src/server/rich-text/sanitize.ts).
 const EXTENSIONS = [
@@ -57,6 +58,7 @@ const EXTENSIONS = [
  */
 const toDocument = (html: string, schema: Schema) =>
 	DocumentParser.fromSchema(schema).parse(parseInertHtml(html)).toJSON();
+// learn:end extensions
 
 type Action = {
 	key: string;
@@ -315,6 +317,7 @@ function Toolbar({ editor }: { editor: TiptapEditor }) {
 	);
 }
 
+// learn:start editor
 /** What the rich-text editor takes: the ids of its label and description, whether it is invalid, and who `@` suggests. */
 export type RichTextEditorProps = {
 	id: string;
@@ -382,3 +385,4 @@ export default function RichTextEditor({ id, labelId, describedBy, invalid, ment
 		</div>
 	);
 }
+// learn:end editor
