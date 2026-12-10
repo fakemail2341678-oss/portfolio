@@ -9,10 +9,9 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, DownloadIcon, Settings2Icon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { DownloadIcon, Settings2Icon } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { PendingValue, WriteMark } from "@/components/crud/write-mark";
-import { SearchLink } from "@/components/navigation/search-link";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,10 +34,13 @@ import { DENSITIES, type DensityPreference } from "@/lib/stores/preferences";
 import { useTablePreferences } from "@/lib/stores/use-stores";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { HeaderCell } from "./header-cell";
 import { type RowAction, RowActionItems, RowActionsMenu } from "./row-actions";
+import { moveBetweenRows } from "./row-keys";
 import { SavedViewsMenu, type SavedViewsStore } from "./saved-views";
 import { usePermittedActions } from "./use-permitted-actions";
 
+// learn:start column
 /** One column of a DataTable. Define a feature's columns once, next to its schema. */
 export type DataTableColumn<Row> = {
 	/** Stable id: used for visibility preferences and React keys. */
@@ -61,6 +63,7 @@ export type DataTableColumn<Row> = {
 	headClassName?: string;
 	cellClassName?: string;
 };
+// learn:end column
 
 /** The selected rows' ids and a way to clear the selection, for bulk actions. */
 export type BulkSelection = { ids: string[]; clear: () => void };
@@ -117,8 +120,6 @@ const features = tableFeatures({
 	columnPinningFeature,
 });
 
-const SORT_ICONS = { asc: ArrowUpIcon, desc: ArrowDownIcon, none: ArrowUpDownIcon } as const;
-const ARIA_SORT = { asc: "ascending", desc: "descending", none: "none" } as const;
 /** Past this many rows the table scrolls inside its frame, under a sticky header. */
 const STICKY_AFTER_ROWS = 15;
 const SELECT = "__select";
@@ -158,6 +159,7 @@ export function DataTable<Row extends RowData>({
 	rowMark,
 	"data-testid": testId,
 }: DataTableProps<Row>) {
+	// learn:start table
 	const preferences = useTablePreferences(tableId);
 	const densityLabelId = useId();
 	const permitted = usePermittedActions();
@@ -212,6 +214,7 @@ export function DataTable<Row extends RowData>({
 			}
 		},
 	});
+	// learn:end table
 
 	// Only rows still on this page count (after a delete, a filter or a page change).
 	const selectedIds = table.getSelectedRowModel().rows.map((row) => row.id);
@@ -481,65 +484,6 @@ export function DataTable<Row extends RowData>({
 	);
 }
 
-const CONTROLS = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-const ROW_KEYS: Record<string, "next" | "previous" | "first" | "last"> = {
-	ArrowDown: "next",
-	ArrowUp: "previous",
-	Home: "first",
-	End: "last",
-};
-
-/**
- * keys: the rows' own keyboard model (decision 0310), not a shortcut: from a control in a
- * row, Up and Down move to the same control in the row below or above (rows without one are
- * passed over), Home and End to the first and last row. Fields and menu buttons keep their keys
- * (Down opens a row's "…" menu).
- */
-function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
-	const move = ROW_KEYS[event.key];
-	if (!move || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-	const target = event.target as HTMLElement;
-	const ownKeys =
-		'input:not([type="checkbox"]), textarea, select, [contenteditable="true"], [role="combobox"], [aria-haspopup]';
-	if (target.closest(ownKeys)) {
-		return;
-	}
-	const row = target.closest("tr[data-row-id]");
-	if (!row) return;
-	const column = controlsOf(row).findIndex((control) => control === target || control.contains(target));
-	if (column < 0) return;
-	const rows = [...event.currentTarget.querySelectorAll("tr[data-row-id]")].filter(
-		(candidate) => controlsOf(candidate).length > 0,
-	);
-	const index = rows.indexOf(row);
-	const next = move === "first" ? rows[0] : move === "last" ? rows.at(-1) : rows[index + (move === "next" ? 1 : -1)];
-	if (!next || next === row) return;
-	const controls = controlsOf(next);
-	const to = controls[Math.min(column, controls.length - 1)];
-	if (!to) return;
-	event.preventDefault();
-	to.focus();
-}
-
-const controlsOf = (element: Element) => [...element.querySelectorAll<HTMLElement>(CONTROLS)];
-
-/**
- * The list's J and K (the key map's next and previous, decision 0311): moves the focus to the
- * same control in the next or previous row of the tables in `scope` (rows without one are
- * passed over), or into the first or last row when the focus is in none.
- */
-export function focusAdjacentRow(scope: ParentNode, move: "next" | "previous") {
-	const rows = [...scope.querySelectorAll("tr[data-row-id]")].filter((row) => controlsOf(row).length > 0);
-	const active = document.activeElement;
-	const row = active?.closest("tr[data-row-id]");
-	const index = row ? rows.indexOf(row) : -1;
-	const next = index < 0 ? (move === "next" ? rows[0] : rows.at(-1)) : rows[index + (move === "next" ? 1 : -1)];
-	if (!next) return;
-	const column = row ? controlsOf(row).findIndex((control) => control === active || control.contains(active)) : 0;
-	const controls = controlsOf(next);
-	controls[Math.min(Math.max(column, 0), controls.length - 1)]?.focus();
-}
-
 /** Consecutive rows of one group together; one unnamed group without `groupOf`. */
 function groupRows<T extends { original: unknown }>(
 	rows: ReadonlyArray<T>,
@@ -570,38 +514,3 @@ const pinnedClass = (isSelect: boolean, hasSelect: boolean) =>
 				? "max-sm:start-10 max-sm:shadow-[inset_-1px_0_0_var(--border)]"
 				: "max-sm:start-0 max-sm:shadow-[inset_-1px_0_0_var(--border)]",
 	);
-
-function HeaderCell<Row>({
-	column,
-	state,
-	className,
-}: {
-	column: DataTableColumn<Row>;
-	state: "asc" | "desc" | "none";
-	className?: string | undefined;
-}) {
-	const label = column.header();
-	const headClassName = cn(column.headClassName, className);
-	if (column.srOnlyHeader) {
-		return (
-			<TableHead className={headClassName}>
-				<span className="sr-only">{label}</span>
-			</TableHead>
-		);
-	}
-	if (!column.sort) return <TableHead className={headClassName}>{label}</TableHead>;
-	const Icon = SORT_ICONS[state];
-	// Ascending first, then descending.
-	const next = state === "asc" ? `-${column.sort}` : column.sort;
-	return (
-		<TableHead aria-sort={ARIA_SORT[state]} className={headClassName}>
-			<SearchLink
-				patch={{ sort: next, page: 1 }}
-				className="inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-			>
-				{label}
-				<Icon className="size-3.5 opacity-60" aria-hidden />
-			</SearchLink>
-		</TableHead>
-	);
-}

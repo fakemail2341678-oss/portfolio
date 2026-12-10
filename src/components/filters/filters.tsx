@@ -13,6 +13,7 @@ import { FilterField } from "./filter-bar";
  * and works without JavaScript. FilterBar turns changes into URL updates.
  */
 
+// learn:start controls
 export type FilterOption = { value: string; label: string };
 
 /** The filter bar's free-text search field (`q` by default), sent with the bar's GET form. */
@@ -66,6 +67,7 @@ export function SelectFilter({
 		</FilterField>
 	);
 }
+// learn:end controls
 
 /** Yes / no / any (the URL holds `true`, `false` or nothing). */
 export function BooleanFilter({

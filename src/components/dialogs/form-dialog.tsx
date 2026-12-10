@@ -48,6 +48,7 @@ export type FormOverlayProps = {
 	"data-testid"?: string;
 };
 
+// learn:start guard
 /** Asks before throwing away edits, then closes. */
 function useGuardedClose(onClose: () => void) {
 	const form = useFormContext();
@@ -94,6 +95,7 @@ function FormBody({
 		</Form>
 	);
 }
+// learn:end guard
 
 function FooterButtons({
 	submitLabel,
@@ -111,6 +113,7 @@ function FooterButtons({
 	);
 }
 
+// learn:start dialog
 /** A form in a centred dialog: short forms (a name, a few choices). */
 export function FormDialog({
 	title,
@@ -154,6 +157,7 @@ export function FormDialog({
 		</Dialog>
 	);
 }
+// learn:end dialog
 
 /** A form in a sheet from the inline end (full width on phones): longer forms next to the list they edit. */
 export function FormSheet({

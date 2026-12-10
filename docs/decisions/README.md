@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (455 entries)</summary>
+<summary>Index (456 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -469,5 +469,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0454](10-after-the-plan.md#0454-the-generators-admin-sections-live-in-their-own-file-feature-sectionsts): The generator's admin sections live in their own file, `feature-sections.ts`
 - [0455](10-after-the-plan.md#0455-sikais-module-on-every-kind-of-server-call-a-products-part-of-a-lesson-in-strip-blocks-beside-a-core-example): Sikai's module on every kind of server call; a product's part of a lesson in strip blocks beside a core example
 - [0456](10-after-the-plan.md#0456-sikais-module-on-data-and-state-a-guides-section-shown-in-a-lesson-and-markers-in-jsx-as-jsx-comments): Sikai's module on data and state; a guide's section shown in a lesson, and markers in JSX as JSX comments
+- [0457](10-after-the-plan.md#0457-sikais-module-on-the-ui-kit-part-1-a-file-on-the-size-list-is-split-not-marked): Sikai's module on the UI kit, part 1; a file on the size list is split, not marked
 
 </details>

@@ -27,6 +27,7 @@ export function ClearFiltersButton({ clearAll }: { clearAll: SearchPatch }) {
 	);
 }
 
+// learn:start chips
 /**
  * The filters currently applied, each removable, plus "Clear all". They are
  * links (SearchLink), so they work before hydration and without JavaScript.
@@ -60,3 +61,4 @@ export function ActiveFilters({ chips, clearAll }: { chips: ReadonlyArray<Filter
 		</div>
 	);
 }
+// learn:end chips

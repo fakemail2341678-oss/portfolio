@@ -70,3 +70,16 @@ What the page reads and how long it trusts it, how a write shows before the serv
 7. [Preferences in the Store](lessons/preferences-in-the-store.md)
 8. [The cursor contract](lessons/the-cursor-contract.md)
 9. [Pacing](lessons/pacing.md)
+
+## The UI kit
+
+The parts every page is built from, one folder of `src/components` a lesson: the page's frame, the table, the filter bar, the values a page shows, charts, links and pagination, dialogs and the form's fields.
+
+1. [The page's frame](lessons/the-page-frame.md)
+2. [The table](lessons/the-data-table.md)
+3. [The filter bar](lessons/the-filter-bar.md)
+4. [Showing a value](lessons/showing-values.md)
+5. [Charts](lessons/charts.md)
+6. [Links, pagination and menus](lessons/links-and-pagination.md)
+7. [Dialogs](lessons/dialogs.md)
+8. [The form kit](lessons/the-form-kit.md)

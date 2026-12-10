@@ -16,6 +16,7 @@ type InputProps = Pick<
 	"placeholder" | "autoComplete" | "inputMode" | "maxLength" | "autoFocus" | "readOnly" | "disabled" | "list"
 >;
 
+// learn:start text
 /** What a TextField takes: the base props, the input's own props and its type. */
 export type TextFieldProps = FieldBaseProps & InputProps & { type?: "text" | "email" | "url" | "search" | "tel" };
 
@@ -46,6 +47,7 @@ export function EmailField(props: Omit<TextFieldProps, "type">) {
 export function UrlField(props: Omit<TextFieldProps, "type">) {
 	return <TextField type="url" inputMode="url" autoComplete="url" placeholder="https://" {...props} />;
 }
+// learn:end text
 
 /** What a TextareaField takes: the base props, the textarea's own props and a counter. */
 export type TextareaFieldProps = FieldBaseProps &

@@ -14,7 +14,7 @@ export const FILE_SIZE_LIMIT = 500;
 export const OVERSIZED_FILES: Readonly<Record<string, number>> = {
 	"scripts/seed/taskline.ts": 719, // @taskline
 	"scripts/strip-demo.ts": 760,
-	"src/components/data-table/data-table.tsx": 607,
+	"src/components/data-table/data-table.tsx": 516,
 	"src/features/admin/lib/sections.ts": 576,
 	"src/features/chaal/analysis/components/analysis-page.tsx": 626, // @chaal
 	"src/features/chaal/events/components/tournament-page.tsx": 645, // @chaal
