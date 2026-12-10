@@ -56,8 +56,10 @@ const summary = (item: Omit<TestCrudDetail, "images"> & { images: ReadonlyArray<
 	images: item.images.map((image) => image.id),
 });
 
+// learn:start list
 export const list = ({ db, imageStore, actor }: Services, input: TestCrudListInput): Promise<TestCrudPage> =>
 	repo.listTestCrud(db, input, imageStore, accessOf(actor));
+// learn:end list
 
 export const listTags = ({ db }: Pick<Services, "db">): Promise<string[]> => repo.listTestCrudTags(db);
 

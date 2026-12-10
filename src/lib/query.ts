@@ -126,10 +126,12 @@ export const createQueryClient = () => {
  * Query 5.104 deprecated `ensureQueryData`; this is its documented replacement
  * (`query()` with `staleTime: "static"`), kept in one place (decision 0111).
  */
+// learn:start ensure
 export const ensureQuery = <TData, TKey extends QueryKey>(
 	queryClient: QueryClient,
 	options: LoaderQueryOptions<TData, TKey>,
 ): Promise<TData> => queryClient.query({ ...options, staleTime: "static" });
+// learn:end ensure
 
 /** Starts loading a query without waiting for it or failing on errors (replaces `prefetchQuery`). */
 export const prefetch = <TData, TKey extends QueryKey>(
@@ -155,9 +157,11 @@ export function loadList<TData, TKey extends QueryKey>(
 	options: LoaderQueryOptions<TData, TKey>,
 	cause: "enter" | "stay" | "preload",
 ): Promise<unknown> | undefined {
+	// learn:start load-list
 	if (cause === "stay") {
 		prefetch(queryClient, options);
 		return undefined;
 	}
 	return ensureQuery(queryClient, options);
+	// learn:end load-list
 }

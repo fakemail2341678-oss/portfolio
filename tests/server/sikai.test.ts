@@ -32,6 +32,37 @@ describe("a lesson", () => {
 		expect(page?.previous).toBeNull();
 	});
 
+	it("shows a request end to end and Test CRUD line by line, every block of code with its notes", async () => {
+		const course = await getCourse();
+		const lessons = course.modules.slice(1).flatMap((module) => module.lessons.map((lesson) => lesson.slug));
+		expect(lessons).toContain("a-page-end-to-end");
+		expect(lessons).toContain("the-repository");
+		const shown = new Set<string>();
+		for (const slug of lessons) {
+			const page = await getLesson(slug);
+			for (const section of page?.lesson.sections ?? []) {
+				for (const block of section.blocks) {
+					if (block.kind !== "code") continue;
+					expect(block.notes?.length, `${slug}: ${block.source}`).toBeGreaterThan(0);
+					shown.add(block.source ?? "");
+				}
+			}
+		}
+		// Test CRUD's core files, each shown whole.
+		for (const file of [
+			"src/server/db/schema/test-crud.ts",
+			"src/features/test-crud/schema.ts",
+			"src/server/test-crud/repository.ts",
+			"src/server/test-crud/service.ts",
+			"src/functions/test-crud.ts",
+			"src/features/test-crud/queries.ts",
+			"src/features/test-crud/search.ts",
+			"src/features/test-crud/components/test-crud-list.tsx",
+			"src/features/test-crud/components/test-crud-form.tsx",
+		])
+			expect(shown).toContain(file);
+	});
+
 	it("is null for a slug that is no lesson", async () => {
 		expect(await getLesson("no-such-lesson")).toBeNull();
 	});

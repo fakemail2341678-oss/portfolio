@@ -71,9 +71,11 @@ export async function listLoader<TInput extends { pageSize: number }, TPage, TKe
 		also?: (queryClient: QueryClient) => Promise<unknown>;
 	},
 ): Promise<void> {
+	// learn:start list-loader
 	// tableListInput only fills in the page size, which is exactly what deps lacks.
 	const input = tableListInput(deps, context.preferences.state, tableId) as unknown as TInput;
 	await Promise.all([loadList(context.queryClient, query(input), cause), also?.(context.queryClient)]);
+	// learn:end list-loader
 }
 
 /**

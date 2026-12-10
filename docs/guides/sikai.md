@@ -2,7 +2,7 @@
 
 Sikai (सिकाइ, "learning") is the course through this repository at `/dev/learn`: an app of its own beside the documentation at `/dev/docs`, dev-only like every `/dev` page (decisions 0448 and 0449). The documentation is the reference you come back to; Sikai is the path through it, lesson by lesson.
 
-**Where it stands: Task 38b.** The layout, the design ("card catalogue"), accounts (read freely; guest or signed in), the course page, the lesson reader with its drawer, search, and a first lesson. Your place in the course and progress are Task 40.
+**Where it stands: Task 39.** The layout, the design ("card catalogue"), accounts (read freely; guest or signed in), the course page, the lesson reader with its drawer, search, and three modules (decision 0450): "Start here", "A request, end to end" (a page load and a save through every file) and "Test CRUD, line by line" (its 18 files, each shown whole, a note on every line). Your place in the course and progress are Task 40; more content is Tasks 41 and 42.
 
 ## The parts
 
@@ -46,7 +46,9 @@ The course's text is `docs/course/`, on the engine `/dev/docs` uses (`buildCours
 
 - `course.md`: `# Sikai`, the introduction (the course page shows it), then `##` modules, each with a one-line introduction and its numbered lessons as links.
 - `lessons/<slug>.md`: `# Title`, an introduction whose first paragraph is the summary (on the course page and the drawer), then `##` sections. `search` is not a lesson's slug.
-- `notes/*.md`: line notes per region. Code comes from `// learn:start <name>` and `// learn:end <name>` markers in the real files; a lesson whose code or notes drift fails the build.
+- `notes/*.md`: line notes per region (`request.md`, `test-crud-server.md`, `test-crud-client.md`, `sikai.md`). Code comes from `// learn:start <name>` and `// learn:end <name>` markers in the real files, or a whole file; a lesson whose code or notes drift fails the build.
+- **Every region of the course is `lines: all`:** each line with a letter or digit has its note. Start a doc comment's note at its first line of text (the bare `/**` needs none). Where a line repeats in a file (`return (`, `} catch (error) {`), let the note above run over it, or end that note on it with `to`. A whole file shows the markers of the regions inside it as blank lines.
+- `tests/server/sikai.test.ts` checks that every block of code in modules 2 and 3 has notes and that Test CRUD's core files are shown whole.
 
 ## Pitfalls already solved
 
@@ -55,3 +57,4 @@ The course's text is `docs/course/`, on the engine `/dev/docs` uses (`buildCours
 - **The `font-sans` utility is the kit's face** (`@theme inline` writes Inter literally), so `sikai.css` maps `.font-sans` to Sikai's face too.
 - **Links on cards.** Graphite's `hover:text-primary` would turn link text brass (unreadable on card); `.sk-prose a` keeps it brass-ink, ink on hover.
 - **A new font package** needs its line in `PACKAGE_USES` (`scripts/learn/packages.ts`), or `/dev/docs` fails to build.
+- **An anchor can't hold a backtick** (the anchor itself is written in backticks): pick another part of the line, or a `/pattern/`. A text that also appears in a JSX attribute on another line (`search={search}`) needs a pattern anchored to the line, `/^\s*search=\{search\}$/`.

@@ -71,6 +71,7 @@ export const requireAccountOwner = createMiddleware({ type: "function" })
  *
  *   createServerFn({ method: "POST" }).middleware([requirePermission("test-crud:delete")])
  */
+// learn:start permission
 export const requirePermission = (...required: [Permission, ...Permission[]]) =>
 	createMiddleware({ type: "function" })
 		.middleware([requireUser])
@@ -83,6 +84,7 @@ export const requirePermission = (...required: [Permission, ...Permission[]]) =>
 			}
 			return next();
 		});
+// learn:end permission
 
 /**
  * Rejects calls from users holding NONE of `anyOf` (FORBIDDEN; anonymous: UNAUTHORIZED).

@@ -22,6 +22,7 @@ import { getLocale } from "@/paraglide/runtime";
  * trip: every admin server function runs the same middleware on every call, so
  * a revoked role still gets nothing but FORBIDDEN. See decision 0090.
  */
+// learn:start guard
 export const Route = createFileRoute("/_admin")({
 	beforeLoad: async ({ location, cause, context }) => {
 		const known = context.session;
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/_admin")({
 			throw error;
 		}
 	},
+	// learn:end guard
 	// Private: every admin page inherits this (child heads set only the title).
 	head: () => ({ meta: [NOINDEX], links: fontPreloads(getLocale()) }),
 	// The shell is in this route's chunk (inline component), not in every page's JavaScript; so is

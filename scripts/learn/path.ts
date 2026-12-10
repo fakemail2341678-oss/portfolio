@@ -19,13 +19,20 @@ const LANGS: Record<string, string> = { ts: "ts", tsx: "tsx", sql: "sql", json: 
 const START = (marker: string) => new RegExp(`learn:start ${marker}\\b`);
 const END = (marker: string) => new RegExp(`learn:end ${marker}\\b`);
 
-/** The lines between a file's `learn:start <marker>` and `learn:end <marker>`, dedented, markers out. */
+/**
+ * Another region's marker inside the code shown: a blank line in its place, so every line after it
+ * keeps its file's line number (dropping it shifted them by one).
+ */
+const blankMarkers = (lines: ReadonlyArray<string>) =>
+	lines.map((line) => (/learn:(start|end) /.test(line) ? "" : line));
+
+/** The lines between a file's `learn:start <marker>` and `learn:end <marker>`, dedented, other markers blank. */
 export function excerpt(text: string, marker: string): string | undefined {
 	const lines = text.replace(/\r\n/g, "\n").split("\n");
 	const start = lines.findIndex((line) => START(marker).test(line));
 	const end = lines.findIndex((line, index) => index > start && END(marker).test(line));
 	if (start < 0 || end < 0) return undefined;
-	const body = lines.slice(start + 1, end).filter((line) => !/learn:(start|end) /.test(line));
+	const body = blankMarkers(lines.slice(start + 1, end));
 	const indent = Math.min(...body.filter((line) => line.trim()).map((line) => /^\s*/.exec(line)?.[0].length ?? 0));
 	return body.map((line) => line.slice(Number.isFinite(indent) ? indent : 0).replace(/\t/g, "  ")).join("\n");
 }
@@ -125,7 +132,9 @@ export const includer =
 		const [file = "", marker] = target.split("#");
 		if (!tree.files.includes(file)) throw new Error(`code: ${target}: no file ${file}`);
 		const text = tree.read(file).replace(/\r\n/g, "\n");
-		const code = marker ? excerpt(text, marker) : text.replace(/\n$/, "").replace(/\t/g, "  ");
+		const code = marker
+			? excerpt(text, marker)
+			: blankMarkers(text.replace(/\n$/, "").split("\n")).join("\n").replace(/\t/g, "  ");
 		if (code === undefined) throw new Error(`code: ${target}: no learn:start ${marker} in ${file}`);
 		const start = marker ? regionStart(text, marker) : 1;
 		const block: Block = {

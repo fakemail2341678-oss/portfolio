@@ -75,6 +75,7 @@ export async function singletonRow<T extends WithId>(db: Db, table: T, id: numbe
  *     map: (rows) => rows.map((row) => projectListItemSchema.parse(row)),
  *   });
  */
+// learn:start list-page
 export async function listPage<T extends WithId, Field extends string, Item>(
 	db: Db,
 	table: T,
@@ -106,6 +107,7 @@ export async function listPage<T extends WithId, Field extends string, Item>(
 	);
 	return { ...page, items: await options.map(page.items) };
 }
+// learn:end list-page
 
 /**
  * Inserts a row once (decision 0304): a create that brings the client's id (`clientIdSchema`)
@@ -115,6 +117,7 @@ export async function listPage<T extends WithId, Field extends string, Item>(
  * anyone else's is a CONFLICT. Without an id it is a plain insert. Other unique
  * constraints still raise, for `uniqueViolation` to map.
  */
+// learn:start insert-once
 export async function insertOnce<T extends WithId>(
 	db: Db,
 	table: T,
@@ -135,6 +138,7 @@ export async function insertOnce<T extends WithId>(
 	if (!isOwn(existing)) throw new AppError("CONFLICT", `${what}: the id is taken`);
 	return { row: existing, repeat: true };
 }
+// learn:end insert-once
 
 /**
  * The row with this id, or null: what a create that brings the browser's id finds when it was
@@ -396,6 +400,7 @@ export async function uniqueSlug<T extends PgTable>(
  *     return role;
  *   });
  */
+// learn:start audit
 export function withAudit<T>(
 	db: Db,
 	actor: AuditActor,
@@ -410,3 +415,4 @@ export function withAudit<T>(
 		return result;
 	});
 }
+// learn:end audit

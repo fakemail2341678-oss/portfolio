@@ -175,6 +175,19 @@ describe("excerpt", () => {
 	it("is undefined for a marker that is not there", () => {
 		expect(excerpt(source, "gone")).toBeUndefined();
 	});
+
+	it("blanks another region's markers inside it, so the lines after them keep their numbers", () => {
+		const nested = [
+			"// learn:start outer",
+			"a();",
+			"// learn:start inner",
+			"b();",
+			"// learn:end inner",
+			"c();",
+			"// learn:end outer",
+		];
+		expect(excerpt(nested.join("\n"), "outer")?.split("\n")).toEqual(["a();", "", "b();", "", "c();"]);
+	});
 });
 
 describe("the reference", () => {
@@ -301,6 +314,11 @@ describe("line notes", () => {
 	it("fails when a line of a lines: all region has no note", () => {
 		expect(() => place("### `function` to `}`\nThe function.", true)).toThrow("lines 10, 11 have no note");
 		expect(place("### `const a`\nThe constants.\n### `function`\nThe function.", true)).toHaveLength(2);
+	});
+
+	it("lets a lines: all region leave a line with no letter or digit bare (a doc comment's /**, a closing brace)", () => {
+		expect(place("### `const a`\nThe constants.\n### `function` to `return`\nThe sum.", true)).toHaveLength(2);
+		expect(() => place("### `const a`\nThe constants.", true)).toThrow("lines 13, 14 have no note");
 	});
 
 	it("refuses a heading that is not an anchor, text before the first note, and a region noted twice", () => {

@@ -50,10 +50,12 @@ export const isTestCrudSlugFree = createServerFn({ method: "GET" })
 	.handler(({ data, context }): Promise<boolean> => testCrud.isSlugFree(context, data));
 
 /** With the client's id (optional), sending it again returns the same item (decision 0304). */
+// learn:start create
 export const createTestCrud = createServerFn({ method: "POST" })
 	.middleware([requirePermission("test-crud:create"), withServices])
 	.validator(zodInput(testCrudCreateSchema))
 	.handler(({ data, context }): Promise<TestCrudDetail> => testCrud.create(context, data));
+// learn:end create
 
 export const updateTestCrud = createServerFn({ method: "POST" })
 	.middleware([requireAnyPermission("test-crud:update", "test-crud:update-own"), withServices])

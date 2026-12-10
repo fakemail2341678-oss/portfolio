@@ -15,7 +15,9 @@
  * A `##` heading names a region as a lesson's `<!-- code: … -->` line does. A `###` heading is the
  * anchor: a text in backticks the line holds, or a /pattern/ it matches, and optionally ` to ` a
  * second anchor, the note's last line. Without one, a note runs to the next blank line or the
- * next note. `<!-- lines: all -->` says every line of the region has its note.
+ * next note. `<!-- lines: all -->` says every line of the region has its note, except a line with no
+ * letter or digit (a doc comment's opening and closing lines, a closing `});`): it says nothing to
+ * explain, and a doc comment's opening line could not be anchored, since every one is the same.
  *
  * Drift fails the build of the data (and `tests/unit/learn.test.ts`): an anchor that matches no
  * line or several, notes that overlap, a line of a `lines: all` region without a note, and notes
@@ -38,6 +40,9 @@ export type RegionNotes = { file: string; target: string; all: boolean; notes: W
 
 /** A note placed on its lines: `from` (included) to `to` (left out), counted in the region from 0. */
 export type Note = { from: number; to: number; blocks: Block[] };
+
+/** A line that says something: one with a letter or a digit (a `lines: all` region notes these). */
+const WORDY = /[\p{L}\p{N}]/u;
 
 const PART = String.raw`(\`[^\`]+\`|/(?:\\/|[^/])+/)`;
 const ANCHOR = new RegExp(`^${PART}(?:\\s+to\\s+${PART})?$`);
@@ -145,7 +150,7 @@ export function placeNotes(region: RegionNotes, lines: ReadonlyArray<string>, st
 		const covered = new Set(
 			notes.flatMap((note) => Array.from({ length: note.to - note.from }, (_, i) => note.from + i)),
 		);
-		const bare = lines.flatMap((line, index) => (line.trim() && !covered.has(index) ? [index] : []));
+		const bare = lines.flatMap((line, index) => (WORDY.test(line) && !covered.has(index) ? [index] : []));
 		if (bare.length > 0) throw new Error(`${where}: lines ${lineNumbers(bare)} have no note (lines: all)`);
 	}
 	return notes;

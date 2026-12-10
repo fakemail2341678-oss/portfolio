@@ -15,12 +15,14 @@ import { requireUser } from "./auth";
  * The server modules are imported inside `.server()`, which the client build
  * strips: this file reaches the browser through the server-function modules.
  */
+// learn:start services
 export const withServices = createMiddleware({ type: "function" })
 	.middleware([requireUser])
 	.server(async ({ next, context }) => {
 		const { servicesFor } = await import("@/server/services");
 		return next({ context: servicesFor(context) });
 	});
+// learn:end services
 
 /** For public reads (no user): `context.db` and `context.imageStore`. Their functions decide what's public. */
 export const withPublic = createMiddleware({ type: "function" }).server(async ({ next }) => {
