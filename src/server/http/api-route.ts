@@ -169,6 +169,7 @@ async function sessionUser(request: Request): Promise<ApiUser | null> {
 }
 
 /** The one way to write a server route (decision 0300): checks the method and auth, rate limits, runs the handler, and answers errors in the one envelope. */
+// learn:start define
 export function defineApiRoute<TAuth extends ApiAuth = "public">(options: ApiRouteOptions<TAuth>): ApiRoute {
 	const { name, methods, auth = "public", bodyLimit = DEFAULT_BODY_LIMIT } = options;
 	const allow = methods.join(", ");
@@ -277,3 +278,4 @@ export function defineApiRoute<TAuth extends ApiAuth = "public">(options: ApiRou
 		),
 	};
 }
+// learn:end define

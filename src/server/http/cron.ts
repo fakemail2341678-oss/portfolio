@@ -42,6 +42,7 @@ export type CronRun<T extends CronSteps> = {
 };
 
 /** Runs a job's steps in order, each on its own, and says what each left and how long it took. */
+// learn:start steps
 export async function runSteps<T extends CronSteps>(job: string, steps: T): Promise<CronRun<T>> {
 	const started = performance.now();
 	const results: Record<string, object> = {};
@@ -69,6 +70,7 @@ export async function runSteps<T extends CronSteps>(job: string, steps: T): Prom
 		failed,
 	};
 }
+// learn:end steps
 
 /** A run whose steps did not all pass: thrown inside the monitor so its check-in is an error, then unwrapped. */
 class FailedRun<R> {
@@ -121,6 +123,7 @@ const leaseKey = (job: string) => `cron:${job}`;
  * taken with one upsert: Postgres decides, whichever instance asks. A lease older than
  * `leaseMs` belonged to a run that died, and is taken over.
  */
+// learn:start lease
 export async function acquireLease(db: Db, job: string, leaseMs: number, now = Date.now()): Promise<boolean> {
 	const key = leaseKey(job);
 	const taken = await db
@@ -134,6 +137,7 @@ export async function acquireLease(db: Db, job: string, leaseMs: number, now = D
 		.returning({ key: rateLimit.key });
 	return taken.length > 0;
 }
+// learn:end lease
 
 /**
  * Frees the lease this run took (`takenAt`: the `now` it gave `acquireLease`), so the next run
@@ -160,6 +164,7 @@ export type CronOptions<T extends CronSteps> = {
 };
 
 /** The one way to write a cron route (decision 0300): the bearer secret, one run at a time by lease, every step logged, each run checked in to Sentry Crons (0422). */
+// learn:start define
 export function defineCron<T extends CronSteps>(options: CronOptions<T>): ApiRoute {
 	const { name, schedule, leaseMs = 15 * 60_000 } = options;
 	return defineApiRoute({
@@ -194,3 +199,4 @@ export function defineCron<T extends CronSteps>(options: CronOptions<T>): ApiRou
 		},
 	});
 }
+// learn:end define

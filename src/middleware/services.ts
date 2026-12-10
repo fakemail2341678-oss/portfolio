@@ -25,7 +25,9 @@ export const withServices = createMiddleware({ type: "function" })
 // learn:end services
 
 /** For public reads (no user): `context.db` and `context.imageStore`. Their functions decide what's public. */
+// learn:start public
 export const withPublic = createMiddleware({ type: "function" }).server(async ({ next }) => {
 	const { publicServices } = await import("@/server/services");
 	return next({ context: publicServices() });
 });
+// learn:end public

@@ -161,6 +161,7 @@ async function repeatOf(tx: Tx, me: Me, id: string): Promise<PaymentView | null>
  * Records a payment. In a group: between two of its current members, by any of them.
  * Outside one: the caller paid a friend, or a friend paid the caller.
  */
+// learn:start create
 export async function createPayment(
 	{ db, user, deliver }: KharchaServices,
 	input: CreatePaymentInput,
@@ -217,6 +218,7 @@ export async function createPayment(
 	deliverAfter(deliver, instant);
 	return view;
 }
+// learn:end create
 
 /** The payment form's save, at the `version` it was loaded with. Who paid whom doesn't change: delete it and record another. */
 export async function updatePayment({ db, user }: KharchaServices, input: UpdatePaymentInput): Promise<PaymentView> {

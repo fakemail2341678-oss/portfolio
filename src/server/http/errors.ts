@@ -50,6 +50,7 @@ export const databaseError = (error: unknown): { code: string; constraint: strin
  * is what is left. The message reaches the browser, so it names no constraint: the
  * "mapped error" log line keeps the database's own error, constraint and all.
  */
+// learn:start database
 const mapDatabase = (pg: { code: string; constraint: string | undefined }): Mapped | undefined => {
 	switch (pg.code) {
 		case "23505":
@@ -85,6 +86,7 @@ const mapDatabase = (pg: { code: string; constraint: string | undefined }): Mapp
 				: undefined;
 	}
 };
+// learn:end database
 
 /** A connection that could not be made or was dropped: Node's error codes, and node-postgres' own words. */
 const NETWORK_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE", "ENOTFOUND", "EAI_AGAIN"]);
@@ -118,6 +120,7 @@ const authApiStatus = (error: unknown): number | undefined =>
  * The AppError a thrown value stands for, and whether it was mapped from something
  * else (`foreign`: the log then says what it was).
  */
+// learn:start to-app-error
 export const toAppError = (error: unknown): { error: AppError; foreign: boolean } => {
 	if (error instanceof AppError) return { error, foreign: false };
 	const from = (mapped: Mapped, extra: { fieldErrors?: AppError["fieldErrors"] } = {}) => ({
@@ -146,6 +149,7 @@ export const toAppError = (error: unknown): { error: AppError; foreign: boolean 
 	if (isConnectionFailure(error)) return from({ code: "UPSTREAM_UNAVAILABLE", message: "A connection failed" });
 	return from({ code: "INTERNAL", message: "Internal error" });
 };
+// learn:end to-app-error
 
 /**
  * The envelope for whatever was thrown: an AppError tagged with the request's id,
@@ -153,6 +157,7 @@ export const toAppError = (error: unknown): { error: AppError; foreign: boolean 
  * invariant, `internalError`) at "error" with its stack, and to Sentry; a database,
  * Zod, service or auth error that was mapped, at "warn" with its cause chain.
  */
+// learn:start envelope
 export const toEnvelope = (thrown: unknown, requestId: string): AppError => {
 	const { error, foreign } = toAppError(thrown);
 	if (error.code === "INTERNAL") {
@@ -173,6 +178,7 @@ export const toEnvelope = (thrown: unknown, requestId: string): AppError => {
 		requestId: error.requestId ?? requestId,
 	});
 };
+// learn:end envelope
 
 /**
  * `toEnvelope` for a server function: router control flow (redirect, notFound) passes

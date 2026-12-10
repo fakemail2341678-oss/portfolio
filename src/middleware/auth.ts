@@ -14,11 +14,13 @@ import { m } from "@/paraglide/messages";
  * strips: this file reaches the browser through server-function modules, and
  * src/server/** must never follow it there (import protection).
  */
+// learn:start session
 export const withSession = createMiddleware({ type: "function" }).server(async ({ next }) => {
 	const { getServerSession } = await import("@/server/auth/session");
 	const session: Session | null = await getServerSession();
 	return next({ context: { session } });
 });
+// learn:end session
 
 /**
  * Rejects anonymous calls and guests (decision 0185) with UNAUTHORIZED; adds `context.user`,
@@ -28,6 +30,7 @@ export const withSession = createMiddleware({ type: "function" }).server(async (
  * password, two-factor) and every admin function goes through it, so a guest reaches
  * none of them; the apps use `requireAppsUser`.
  */
+// learn:start user
 export const requireUser = createMiddleware({ type: "function" })
 	.middleware([withSession])
 	.server(async ({ next, context }) => {
@@ -46,6 +49,7 @@ export const requireUser = createMiddleware({ type: "function" })
 			},
 		});
 	});
+// learn:end user
 
 /**
  * For changes only the account's owner may make (password, signing out devices):
@@ -92,6 +96,7 @@ export const requirePermission = (...required: [Permission, ...Permission[]]) =>
  * "test-crud:update-own")` lets both in, and the service then refuses a record that
  * isn't the caller's when they hold only the `-own` one (`assertOwnRecords`).
  */
+// learn:start any
 export const requireAnyPermission = (...anyOf: [Permission, Permission, ...Permission[]]) =>
 	createMiddleware({ type: "function" })
 		.middleware([requireUser])
@@ -101,6 +106,7 @@ export const requireAnyPermission = (...anyOf: [Permission, Permission, ...Permi
 			}
 			return next();
 		});
+// learn:end any
 
 /** The refusal of both: one `authz.denied` line (decision 0443), then FORBIDDEN. */
 async function refuse(

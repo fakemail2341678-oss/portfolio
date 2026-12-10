@@ -96,6 +96,7 @@ const retryDelay = (response: Response, attempt: number, capMs: number): number 
 const isTimeoutError = (error: unknown) => error instanceof Error && error.name === "TimeoutError";
 
 /** The one way to call another service (decision 0300): a timeout, retries with backoff, logged and redacted, failures as UpstreamError. */
+// learn:start create
 export function createOutbound(options: OutboundOptions): Outbound {
 	const {
 		service,
@@ -201,6 +202,7 @@ export function createOutbound(options: OutboundOptions): Outbound {
 		}
 	};
 }
+// learn:end create
 
 /** The answer's body, cut off past `maxBytes` and failing as a timeout when the deadline passes while it is read. */
 function cappedBody(

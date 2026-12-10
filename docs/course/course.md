@@ -43,3 +43,16 @@ An exercise in your own checkout: generate a feature with `pnpm new:feature`, gi
 5. [The service, and a server function](lessons/bookmarks-a-server-function.md)
 6. [The list and the form](lessons/bookmarks-the-list-and-the-form.md)
 7. [A test, then the gates](lessons/bookmarks-the-test.md)
+
+## Every kind of server call
+
+Who may call a server function, what it is handed, what the server answers when it refuses, and the calls that are not server functions: routes, scheduled jobs and the server's own calls out.
+
+1. [Who may call](lessons/who-may-call.md)
+2. [What a service gets, and a read for everyone](lessons/a-read-for-everyone.md)
+3. [A product's functions](lessons/a-products-functions.md)
+4. [One envelope for every error](lessons/one-envelope.md)
+5. [Where every error becomes the envelope](lessons/where-errors-become-the-envelope.md)
+6. [A server route](lessons/a-server-route.md)
+7. [A scheduled job](lessons/a-scheduled-job.md)
+8. [A call out to another service](lessons/a-call-out.md)

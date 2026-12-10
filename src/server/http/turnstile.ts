@@ -4,6 +4,7 @@ import { clientIpHash, trustedClientIp } from "../auth/client-ip";
 import { serverEnv } from "../env";
 import { createOutbound, type Outbound } from "./outbound";
 
+// learn:start verify
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /** Cloudflare's host only, 5 s, sent once (src/server/http/outbound.ts). */
@@ -32,6 +33,7 @@ export async function verifyTurnstile(
 		return false;
 	}
 }
+// learn:end verify
 
 /**
  * What a public form's service needs from the request it came in (the contact form, a

@@ -21,6 +21,7 @@ import type { z } from "zod";
  *   service it depends on failed. Both, with INTERNAL, are "unknown" outcomes (a
  *   status of 500 or more): the write may or may not have happened.
  */
+// learn:start codes
 export const APP_ERROR_CODES = [
 	"BAD_REQUEST",
 	"VALIDATION",
@@ -52,6 +53,7 @@ export const HTTP_STATUS: Readonly<Record<AppErrorCode, number>> = {
 	UPSTREAM_UNAVAILABLE: 503,
 	TIMEOUT: 504,
 };
+// learn:end codes
 
 /**
  * Why an error happened, when the client acts on it beyond showing a message:
@@ -103,6 +105,7 @@ export type AppErrorShape = {
 export const FORM_ERROR_KEY = "_form";
 
 /** The one error a refusal throws (decision 0300): a code (the HTTP status), an optional reason and field errors the form shows. Make one with ruleError, notFound and the other helpers. */
+// learn:start app-error
 export class AppError extends Error {
 	override name = "AppError";
 	readonly code: AppErrorCode;
@@ -148,7 +151,9 @@ export class AppError extends Error {
 		});
 	}
 }
+// learn:end app-error
 
+// learn:start helpers
 /** Whether a value is an AppError. */
 export const isAppError = (value: unknown): value is AppError => value instanceof AppError;
 
@@ -188,6 +193,7 @@ export const appErrorSerializationAdapter = createSerializationAdapter({
  */
 export const ruleError = (code: AppErrorCode, devMessage: string, userMessage: string) =>
 	new AppError(code, devMessage, { fieldErrors: { [FORM_ERROR_KEY]: [userMessage] } });
+// learn:end helpers
 
 /** Groups Zod issues by dotted field path ("_" for form-level issues). */
 export const zodFieldErrors = (error: z.ZodError): FieldErrors => {
