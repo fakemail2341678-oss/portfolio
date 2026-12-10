@@ -7632,5 +7632,12 @@
 	"kharcha_statement_lines": "हरेक खर्च, {currency}मा",
 	"kharcha_statement_your_share": "तपाईंको भाग",
 	"kharcha_statement_refund": "फिर्ता",
-	"kharcha_statement_truncated": "विवरणमा पहिलो {count} खर्च मात्र छन्; जम्मा रकममा सबै गनिएका छन्।"
+	"kharcha_statement_truncated": "विवरणमा पहिलो {count} खर्च मात्र छन्; जम्मा रकममा सबै गनिएका छन्।",
+	"pwa_update_ready": "नयाँ संस्करण तयार छ",
+	"pwa_update_ready_description": "यसलाई चलाउन रिलोड गर्नुहोस्। यो पेजमा टाइप गरेर सेभ नगरेको कुरा हराउँछ।",
+	"pwa_update_reload": "रिलोड गर्नुहोस्",
+	"pwa_install_offer": "यो एप इन्स्टल गर्नुहोस्",
+	"pwa_install_offer_description": "यो आफ्नै विन्डोमा खुल्छ र इन्टरनेट बिना पनि चल्छ।",
+	"pwa_install": "इन्स्टल गर्नुहोस्",
+	"pwa_install_not_now": "अहिले होइन"
 }

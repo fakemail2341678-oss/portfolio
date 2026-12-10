@@ -23,7 +23,10 @@ import { PUSH_HANDLERS } from "../push/worker";
  * The offline page answers 200: only the worker serves it, and a 503 would put an error in the
  * console of every page viewed offline.
  *
- * `skipWaiting` on install: a new build takes over at once (a reload prompt replaces it later).
+ * **A new build waits** (decision 0471): its worker installs beside the running one and takes over
+ * when every page of the old one is closed, or when a page asks it to (`{ type: "skip-waiting" }`,
+ * sent by the page's "Reload" toast, src/lib/pwa/browser.ts). The first worker of a device has
+ * none to wait for and takes the open pages at once.
  */
 export type AppWorkerSpec = {
 	/** Its scope: the section's path (`/ne/app/kharcha`). */
@@ -46,7 +49,6 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 `;
 
 const CACHING = `self.addEventListener("install", (event) => {
-	self.skipWaiting();
 	event.waitUntil(
 		caches.open(FILES).then((cache) => Promise.all(SHELL.map((url) => cache.add(url).catch(() => undefined)))),
 	);
@@ -63,6 +65,10 @@ self.addEventListener("activate", (event) => {
 			await self.clients.claim();
 		})(),
 	);
+});
+
+self.addEventListener("message", (event) => {
+	if (event.data && event.data.type === "skip-waiting") self.skipWaiting();
 });
 
 const offline = () =>

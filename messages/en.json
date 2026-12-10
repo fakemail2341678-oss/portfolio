@@ -7632,5 +7632,12 @@
 	"kharcha_statement_lines": "Every expense, in {currency}",
 	"kharcha_statement_your_share": "Your share",
 	"kharcha_statement_refund": "refund",
-	"kharcha_statement_truncated": "The statement lists the first {count} expenses; its totals count them all."
+	"kharcha_statement_truncated": "The statement lists the first {count} expenses; its totals count them all.",
+	"pwa_update_ready": "A new version is ready",
+	"pwa_update_ready_description": "Reload to use it. Anything you have typed on this page and not saved is lost.",
+	"pwa_update_reload": "Reload",
+	"pwa_install_offer": "Install this app",
+	"pwa_install_offer_description": "It opens in its own window and works without a connection.",
+	"pwa_install": "Install",
+	"pwa_install_not_now": "Not now"
 }

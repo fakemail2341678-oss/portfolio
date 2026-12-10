@@ -253,6 +253,8 @@ export const SHARED_MESSAGE_WORDS: ReadonlySet<string> = new Set([
 	"phone",
 	// The kit's PushSwitch (src/components/forms/push-switch.tsx, decision 0380).
 	"push",
+	// The kit's SectionWorker toasts: a new version, the install offer (decision 0471).
+	"pwa",
 	"rail",
 	"role",
 	"roles",
