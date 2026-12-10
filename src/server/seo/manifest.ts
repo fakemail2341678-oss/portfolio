@@ -17,8 +17,16 @@ export const manifestResponse = (manifest: object): Response =>
 /** A shortcut in an installed app's menu (a long press on its icon): its name in the manifest's language, and an unlocalized path. */
 export type ManifestShortcut = { name: string; url: string };
 
-/** A screenshot the install dialog shows: one of the portfolio's 1440 × 960 WebP screens (decision 0342), and what it shows. */
-export type ManifestScreenshot = { src: string; label: string };
+/**
+ * A screenshot the install dialog shows: one of the portfolio's screens (decision 0342) as its
+ * 1440 × 960 WebP (`wide`) and its phone-sized 780 × 1688 one (`narrow`, decision 0469), and
+ * what it shows. The paths are written out: a product never imports the portfolio, whose
+ * `screenFile` and `narrowScreenFile` name them (src/features/portfolio/lib/screens.ts).
+ */
+export type ManifestScreenshot = { wide: string; narrow: string; label: string };
+
+/** The pixel sizes of a screen's two files, as `sizes` states them. */
+const SCREENSHOT_SIZES = { wide: "1440x960", narrow: "780x1688" } as const;
 
 /** A product's manifest, as each product's `manifest.ts` describes it. */
 export type ProductManifestSpec = {
@@ -38,7 +46,7 @@ export type ProductManifestSpec = {
 	/** Its SVG icon's file in that folder; "icon.svg" when unset. */
 	svg?: string;
 	shortcuts?: ReadonlyArray<ManifestShortcut>;
-	/** Shown wide only: no screen is taken at a phone's size yet (decision 0468). */
+	/** Listed wide, then narrow, in this order each (decision 0469). */
 	screenshots?: ReadonlyArray<ManifestScreenshot>;
 };
 
@@ -77,13 +85,16 @@ export function productManifest(locale: Locale, spec: ProductManifestSpec) {
 			{ src: `${spec.icons}/${spec.svg ?? "icon.svg"}`, sizes: "any", type: "image/svg+xml" },
 		],
 		shortcuts: (spec.shortcuts ?? []).map(({ name, url }) => ({ name, url: localizeHref(url, { locale }) })),
-		screenshots: (spec.screenshots ?? []).map(({ src, label }) => ({
-			src,
-			sizes: "1440x960",
-			type: "image/webp",
-			form_factor: "wide",
-			label,
-		})),
+		// The install dialog shows the ones of its own form factor: a desktop the wide, a phone the narrow.
+		screenshots: (["wide", "narrow"] as const).flatMap((form) =>
+			(spec.screenshots ?? []).map((screen) => ({
+				src: screen[form],
+				sizes: SCREENSHOT_SIZES[form],
+				type: "image/webp",
+				form_factor: form,
+				label: screen.label,
+			})),
+		),
 	};
 }
 

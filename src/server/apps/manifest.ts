@@ -29,22 +29,26 @@ export const appsManifest = (locale: Locale) => {
 			{ name: m.forms_name({}, { locale }), url: "/apps/forms" },
 		],
 		// portfolio:start
-		// Each app's screen from the portfolio's case studies (decision 0342), in this language.
+		// Each app's screen from the portfolio's case studies (decision 0342), in this language, wide and phone-sized (0469).
 		screenshots: [
 			{
-				src: `/portfolio/screens/notes-list/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/notes-list/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/notes-list/${locale}-light-narrow.webp`,
 				label: m.apps_manifest_screen_notes({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/links-list/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/links-list/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/links-list/${locale}-light-narrow.webp`,
 				label: m.apps_manifest_screen_links({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/habits-overview/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/habits-overview/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/habits-overview/${locale}-light-narrow.webp`,
 				label: m.apps_manifest_screen_habits({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/forms-builder/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/forms-builder/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/forms-builder/${locale}-light-narrow.webp`,
 				label: m.apps_manifest_screen_forms({}, { locale }),
 			},
 		],

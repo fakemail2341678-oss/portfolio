@@ -22,6 +22,16 @@ export type ScreenTheme = (typeof SCREEN_THEMES)[number];
 export const screenFile = (screen: PortfolioScreen, locale: string, theme: ScreenTheme, width: number) =>
 	`/portfolio/screens/${screen}/${locale}-${theme}-${width}.webp`;
 
+/**
+ * The phone-sized take of each screen, which only the web app manifests list (decision 0469):
+ * a phone's viewport at twice its pixels, saved once at the size taken (780 × 1688).
+ */
+export const NARROW_SCREEN = { width: 390, height: 844, scale: 2 } as const;
+
+/** A phone-sized file's public path. */
+export const narrowScreenFile = (screen: PortfolioScreen, locale: string, theme: ScreenTheme) =>
+	`/portfolio/screens/${screen}/${locale}-${theme}-narrow.webp`;
+
 /** A screen's `src` (the largest file) and `srcSet` in one language and theme. */
 export function screenSource(screen: PortfolioScreen, locale: string, theme: ScreenTheme) {
 	return {

@@ -25,18 +25,21 @@ export const tasklineManifest = (locale: Locale) =>
 			{ name: m.taskline_inbox({}, { locale }), url: "/app/taskline/inbox" },
 		],
 		// portfolio:start
-		// Its screens from the portfolio's case study (decision 0342), in this language.
+		// Its screens from the portfolio's case study (decision 0342), in this language, wide and phone-sized (0469).
 		screenshots: [
 			{
-				src: `/portfolio/screens/taskline-board/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/taskline-board/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/taskline-board/${locale}-light-narrow.webp`,
 				label: m.taskline_manifest_screen_board({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/taskline-list/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/taskline-list/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/taskline-list/${locale}-light-narrow.webp`,
 				label: m.taskline_manifest_screen_list({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/taskline-task/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/taskline-task/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/taskline-task/${locale}-light-narrow.webp`,
 				label: m.taskline_manifest_screen_task({}, { locale }),
 			},
 		],

@@ -26,18 +26,21 @@ export const kharchaManifest = (locale: Locale) =>
 			{ name: m.kharcha_nav_people({}, { locale }), url: "/app/kharcha/people" },
 		],
 		// portfolio:start
-		// Its screens from the portfolio's case study (decision 0342), in this language.
+		// Its screens from the portfolio's case study (decision 0342), in this language, wide and phone-sized (0469).
 		screenshots: [
 			{
-				src: `/portfolio/screens/kharcha-thread/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/kharcha-thread/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/kharcha-thread/${locale}-light-narrow.webp`,
 				label: m.kharcha_manifest_screen_thread({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/kharcha-expense/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/kharcha-expense/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/kharcha-expense/${locale}-light-narrow.webp`,
 				label: m.kharcha_manifest_screen_expense({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/kharcha-spend/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/kharcha-spend/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/kharcha-spend/${locale}-light-narrow.webp`,
 				label: m.kharcha_manifest_screen_spend({}, { locale }),
 			},
 		],

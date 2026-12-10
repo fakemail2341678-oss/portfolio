@@ -24,18 +24,21 @@ export const marqueeManifest = (locale: Locale) =>
 			{ name: m.marquee_nav_discover({}, { locale }), url: "/app/marquee/discover" },
 		],
 		// portfolio:start
-		// Its screens from the portfolio's case study (decision 0342), in this language.
+		// Its screens from the portfolio's case study (decision 0342), in this language, wide and phone-sized (0469).
 		screenshots: [
 			{
-				src: `/portfolio/screens/marquee-home/${locale}-dark-1440.webp`,
+				wide: `/portfolio/screens/marquee-home/${locale}-dark-1440.webp`,
+				narrow: `/portfolio/screens/marquee-home/${locale}-dark-narrow.webp`,
 				label: m.marquee_manifest_screen_home({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/marquee-title/${locale}-dark-1440.webp`,
+				wide: `/portfolio/screens/marquee-title/${locale}-dark-1440.webp`,
+				narrow: `/portfolio/screens/marquee-title/${locale}-dark-narrow.webp`,
 				label: m.marquee_manifest_screen_title({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/marquee-search/${locale}-dark-1440.webp`,
+				wide: `/portfolio/screens/marquee-search/${locale}-dark-1440.webp`,
+				narrow: `/portfolio/screens/marquee-search/${locale}-dark-narrow.webp`,
 				label: m.marquee_manifest_screen_search({}, { locale }),
 			},
 		],

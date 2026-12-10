@@ -48,7 +48,7 @@ describe("web manifest", () => {
 		]);
 	});
 
-	it("builds a product's from its address, colours, icons, shortcuts and screens (decisions 0312, 0468)", () => {
+	it("builds a product's from its address, colours, icons, shortcuts and screens (decisions 0312, 0468, 0469)", () => {
 		const spec = {
 			base: "/app/sample",
 			name: "Sample",
@@ -58,7 +58,7 @@ describe("web manifest", () => {
 			theme: "#000000",
 			icons: "/sample",
 			shortcuts: [{ name: "Inbox", url: "/app/sample/inbox" }],
-			screenshots: [{ src: "/sample/screen.webp", label: "A screen" }],
+			screenshots: [{ wide: "/sample/wide.webp", narrow: "/sample/narrow.webp", label: "A screen" }],
 		};
 		expect(productManifest("ne", spec)).toMatchObject({
 			id: "/app/sample",
@@ -72,7 +72,8 @@ describe("web manifest", () => {
 			launch_handler: { client_mode: ["navigate-existing", "auto"] },
 			shortcuts: [{ name: "Inbox", url: "/ne/app/sample/inbox" }],
 			screenshots: [
-				{ src: "/sample/screen.webp", sizes: "1440x960", type: "image/webp", form_factor: "wide", label: "A screen" },
+				{ src: "/sample/wide.webp", sizes: "1440x960", type: "image/webp", form_factor: "wide", label: "A screen" },
+				{ src: "/sample/narrow.webp", sizes: "780x1688", type: "image/webp", form_factor: "narrow", label: "A screen" },
 			],
 		});
 		const { start: _start, shortcuts: _shortcuts, screenshots: _screenshots, ...atBase } = spec;
@@ -106,5 +107,8 @@ describe.each(MANIFESTS)("$name manifest", ({ build, theme }) => {
 			expect(screen.label.length).toBeGreaterThan(0);
 		}
 		for (const icon of manifest.icons) expect(existsSync(path.join("public", icon.src)), icon.src).toBe(true);
+		// Every screen also at a phone's size, so a phone's install dialog shows them too (decision 0469).
+		const forms = manifest.screenshots.map((screen) => screen.form_factor);
+		expect(forms.filter((form) => form === "narrow")).toHaveLength(forms.filter((form) => form === "wide").length);
 	});
 });

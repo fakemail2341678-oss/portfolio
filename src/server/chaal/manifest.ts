@@ -26,18 +26,21 @@ export const chaalManifest = (locale: Locale) =>
 			{ name: m.chaal_nav_analysis({}, { locale }), url: `${CHAAL_BASE}/analysis` },
 		],
 		// portfolio:start
-		// Its screens from the portfolio's case study (decision 0342), in this language.
+		// Its screens from the portfolio's case study (decision 0342), in this language, wide and phone-sized (0469).
 		screenshots: [
 			{
-				src: `/portfolio/screens/chaal-home/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/chaal-home/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/chaal-home/${locale}-light-narrow.webp`,
 				label: m.chaal_manifest_screen_home({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/chaal-puzzle/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/chaal-puzzle/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/chaal-puzzle/${locale}-light-narrow.webp`,
 				label: m.chaal_manifest_screen_puzzle({}, { locale }),
 			},
 			{
-				src: `/portfolio/screens/chaal-analysis/${locale}-light-1440.webp`,
+				wide: `/portfolio/screens/chaal-analysis/${locale}-light-1440.webp`,
+				narrow: `/portfolio/screens/chaal-analysis/${locale}-light-narrow.webp`,
 				label: m.chaal_manifest_screen_analysis({}, { locale }),
 			},
 		],

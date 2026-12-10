@@ -5,13 +5,22 @@
  *
  * Each screen is a page of a product on the harness's production build and seeds, taken at
  * SCREEN_SIZE in en/ne × light/dark, and saved as WebP at SCREEN_WIDTHS by the browser itself
- * (a canvas on a blank page), so no image library is needed.
+ * (a canvas on a blank page), so no image library is needed. Each is also taken at a phone's
+ * size (NARROW_SCREEN, as a touch screen), saved once at the size taken, for the web app
+ * manifests (decision 0469): `pnpm portfolio:screens narrow` retakes only those.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { PORTFOLIO_SCREENS, type PortfolioScreen } from "../../src/features/portfolio/constants.ts";
-import { SCREEN_SIZE, SCREEN_THEMES, SCREEN_WIDTHS, screenFile } from "../../src/features/portfolio/lib/screens.ts";
+import {
+	NARROW_SCREEN,
+	narrowScreenFile,
+	SCREEN_SIZE,
+	SCREEN_THEMES,
+	SCREEN_WIDTHS,
+	screenFile,
+} from "../../src/features/portfolio/lib/screens.ts";
 import { E2E } from "../harness/config.ts";
 import { type Harness, signedIn, test } from "../support/fixtures.ts";
 import { localizedPath, type ReviewedPage } from "../support/pages.ts";
@@ -103,7 +112,7 @@ async function startGuest(page: Page, harness: Harness, url: string, theme: stri
 }
 
 /** A PNG as WebP files, one per width, encoded by the browser on a blank page (no CSP there). */
-async function toWebp(blank: Page, png: Buffer) {
+async function toWebp(blank: Page, png: Buffer, widths: ReadonlyArray<number>) {
 	return blank.evaluate(
 		async ({ data, widths }) => {
 			const image = new Image();
@@ -122,11 +131,27 @@ async function toWebp(blank: Page, png: Buffer) {
 			}
 			return out;
 		},
-		{ data: png.toString("base64"), widths: [...SCREEN_WIDTHS] },
+		{ data: png.toString("base64"), widths: [...widths] },
 	);
 }
 
-async function take(page: Page, harness: Harness, screen: PortfolioScreen, shot: Shot) {
+/** Where a take's files go: the case study's widths, or the phone-sized one at the pixels taken. */
+const FORMS = {
+	wide: {
+		widths: SCREEN_WIDTHS,
+		file: (screen: PortfolioScreen, locale: string, theme: Theme, width: number) =>
+			screenFile(screen, locale, theme, width),
+	},
+	narrow: {
+		widths: [NARROW_SCREEN.width * NARROW_SCREEN.scale],
+		file: (screen: PortfolioScreen, locale: string, theme: Theme) => narrowScreenFile(screen, locale, theme),
+	},
+} as const;
+type Form = keyof typeof FORMS;
+type Theme = (typeof SCREEN_THEMES)[number];
+
+async function take(page: Page, harness: Harness, screen: PortfolioScreen, shot: Shot, form: Form) {
+	const { widths, file: fileOf } = FORMS[form];
 	const target = await resolvePath(shot, harness);
 	await page.route("**/tmdb/img/**", (route) =>
 		route.fulfill({ contentType: "image/svg+xml", body: standInArt(route.request().url()) }),
@@ -140,13 +165,14 @@ async function take(page: Page, harness: Harness, screen: PortfolioScreen, shot:
 			await settle(page, localizedPath(target, locale));
 			if (shot.open) {
 				await page.getByText(shot.open, { exact: true }).first().click();
-				await page.waitForLoadState("networkidle");
-				// timer: the column's entrance has no event to wait for.
+				// Open once its heading shows: the third column, or on a phone the sheet, which loads after the click.
+				await page.getByRole("heading", { name: shot.open }).first().waitFor();
+				// timer: the column's or the sheet's entrance has no event to wait for.
 				await page.waitForTimeout(800);
 			}
-			const files = await toWebp(blank, await page.screenshot({ type: "png" }));
-			for (const width of SCREEN_WIDTHS) {
-				const file = path.join(OUT, screenFile(screen, locale, theme, width));
+			const files = await toWebp(blank, await page.screenshot({ type: "png" }), widths);
+			for (const width of widths) {
+				const file = path.join(OUT, fileOf(screen, locale, theme, width));
 				mkdirSync(path.dirname(file), { recursive: true });
 				writeFileSync(file, Buffer.from(files[width] ?? "", "base64"));
 			}
@@ -167,7 +193,20 @@ for (const screen of PORTFOLIO_SCREENS) {
 			test.setTimeout(120_000);
 			// The pictures are the point here; the browser review checks these pages' consoles.
 			guard.allow(/.*/);
-			await take(page, harness, screen, shot);
+			await take(page, harness, screen, shot, "wide");
+		});
+		test.describe("narrow", () => {
+			test.use({
+				viewport: { width: NARROW_SCREEN.width, height: NARROW_SCREEN.height },
+				deviceScaleFactor: NARROW_SCREEN.scale,
+				isMobile: true,
+				hasTouch: true,
+			});
+			test("taken", async ({ page, harness, guard }) => {
+				test.setTimeout(120_000);
+				guard.allow(/.*/);
+				await take(page, harness, screen, shot, "narrow");
+			});
 		});
 	});
 }

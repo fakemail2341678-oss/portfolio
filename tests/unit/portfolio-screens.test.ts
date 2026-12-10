@@ -2,12 +2,22 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PORTFOLIO_SCREENS } from "@/features/portfolio/constants";
-import { SCREEN_SIZE, SCREEN_THEMES, SCREEN_WIDTHS, screenFile } from "@/features/portfolio/lib/screens";
+import {
+	NARROW_SCREEN,
+	narrowScreenFile,
+	SCREEN_SIZE,
+	SCREEN_THEMES,
+	SCREEN_WIDTHS,
+	screenFile,
+} from "@/features/portfolio/lib/screens";
 import { locales } from "@/paraglide/runtime";
 import { projects } from "../../scripts/lib/portfolio-data/projects/index.ts";
 
 /** Bytes a file may weigh: the largest width is what a 2× screen loads in the case study. */
 const BUDGET: Record<(typeof SCREEN_WIDTHS)[number], number> = { 720: 60_000, 1440: 160_000 };
+
+/** Bytes a phone-sized file may weigh: fetched only by an install dialog (decision 0469). */
+const NARROW_BUDGET = 160_000;
 
 /** A WebP's pixel size, from its first chunk (lossy `VP8 `, lossless `VP8L` or extended `VP8X`). */
 function webpSize(file: Buffer) {
@@ -43,6 +53,23 @@ describe("the products' screens (pnpm portfolio:screens, decision 0342)", () => 
 				height: (width * SCREEN_SIZE.height) / SCREEN_SIZE.width,
 			});
 			expect(statSync(file).size, file).toBeLessThanOrEqual(BUDGET[width]);
+		}
+	});
+
+	const narrow = PORTFOLIO_SCREENS.flatMap((screen) =>
+		locales.flatMap((locale) =>
+			SCREEN_THEMES.map((theme) => path.join("public", narrowScreenFile(screen, locale, theme))),
+		),
+	);
+
+	it("has every screen at a phone's size, at the pixels taken, within its budget (decision 0469)", () => {
+		expect(narrow.filter((file) => !existsSync(file))).toEqual([]);
+		for (const file of narrow) {
+			expect(webpSize(readFileSync(file)), file).toEqual({
+				width: NARROW_SCREEN.width * NARROW_SCREEN.scale,
+				height: NARROW_SCREEN.height * NARROW_SCREEN.scale,
+			});
+			expect(statSync(file).size, file).toBeLessThanOrEqual(NARROW_BUDGET);
 		}
 	});
 
