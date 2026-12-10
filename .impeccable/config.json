@@ -105,6 +105,36 @@
 				"value": "kharcha devanagari fallback",
 				"createdAt": "2026-11-12T11:21:32.636Z",
 				"reason": "Claude: Kharcha's display face (Laila) and its metric-matched fallbacks, from the Bahi Khata direction the owner picked 2026-11-12 (decision 0281); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "sikai sans",
+				"createdAt": "2026-12-09T18:19:28.933Z",
+				"reason": "Claude: Sikai's own faces (Martel Sans, JetBrains Mono) and their metric fallbacks, from the card-catalogue direction the owner chose (decision 0449); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "sikai fallback",
+				"createdAt": "2026-12-09T18:19:29.379Z",
+				"reason": "Claude: Sikai's own faces (Martel Sans, JetBrains Mono) and their metric fallbacks, from the card-catalogue direction the owner chose (decision 0449); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "sikai devanagari fallback",
+				"createdAt": "2026-12-09T18:19:29.793Z",
+				"reason": "Claude: Sikai's own faces (Martel Sans, JetBrains Mono) and their metric fallbacks, from the card-catalogue direction the owner chose (decision 0449); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "sikai mono",
+				"createdAt": "2026-12-09T18:19:30.181Z",
+				"reason": "Claude: Sikai's own faces (Martel Sans, JetBrains Mono) and their metric fallbacks, from the card-catalogue direction the owner chose (decision 0449); DESIGN.md covers the portfolio only"
+			},
+			{
+				"rule": "design-system-font",
+				"value": "sikai mono fallback",
+				"createdAt": "2026-12-09T18:19:30.641Z",
+				"reason": "Claude: Sikai's own faces (Martel Sans, JetBrains Mono) and their metric fallbacks, from the card-catalogue direction the owner chose (decision 0449); DESIGN.md covers the portfolio only"
 			}
 		]
 	}

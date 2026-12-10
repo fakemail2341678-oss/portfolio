@@ -16,7 +16,7 @@ For any coding agent that works in this repository. The rules are the same for e
    | [migrations.md](.claude/rules/migrations.md) | `drizzle/**`, `src/server/db/schema/**` |
 
 3. **Follow the recipe for a repeated job,** in `.claude/skills/<name>/SKILL.md`: [new-feature](.claude/skills/new-feature/SKILL.md), [server-function](.claude/skills/server-function/SKILL.md), [migration](.claude/skills/migration/SKILL.md), [gates](.claude/skills/gates/SKILL.md).
-4. **Read the guide** for the area in `docs/guides/` (CLAUDE.md lists them). [docs/manual/](docs/manual/course.md) is the course through the repository in order (the pages `/dev/docs` with `pnpm dev`, one per lesson, beside a reference of every shared export). The standard that every file follows is in [docs/guides/conventions.md](docs/guides/conventions.md), "The standard".
+4. **Read the guide** for the area in `docs/guides/` (CLAUDE.md lists them). [docs/manual/](docs/manual/course.md) is the course through the repository in order (the pages `/dev/docs` with `pnpm dev`, one per lesson, beside a reference of every shared export); Sikai at `/dev/learn` is the course through it, its lessons in [docs/course/](docs/course/course.md) ([sikai.md](docs/guides/sikai.md)). The standard that every file follows is in [docs/guides/conventions.md](docs/guides/conventions.md), "The standard".
 
 ## After every edit
 

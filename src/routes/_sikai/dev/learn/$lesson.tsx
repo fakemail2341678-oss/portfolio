@@ -1,0 +1,21 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { LessonPage } from "@/features/sikai/components/lesson-page";
+import { sikaiTitle } from "@/features/sikai/lib/brand";
+import { sikaiLessonParamSchema } from "@/features/sikai/search";
+import { parseParams } from "@/lib/list/params";
+import { ensureQuery } from "@/lib/query";
+
+/** /dev/learn/<lesson>: one card of the course, its code with its line notes, the drawer beside it (decision 0449). */
+export const Route = createFileRoute("/_sikai/dev/learn/$lesson")({
+	// Not a slug -> can't be a lesson: the route doesn't match and the 404 needs no query.
+	params: { parse: (raw) => parseParams(sikaiLessonParamSchema, raw) },
+	loader: async ({ context, params }) => {
+		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
+		const { sikaiLessonQueryOptions } = await import("@/features/sikai/queries");
+		const page = await ensureQuery(context.queryClient, sikaiLessonQueryOptions(params.lesson));
+		if (!page) throw notFound();
+		return { title: page.lesson.title };
+	},
+	head: ({ loaderData }) => ({ meta: [{ title: sikaiTitle(loaderData?.title) }] }),
+	component: LessonPage,
+});

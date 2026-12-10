@@ -17,6 +17,7 @@ import { Route as ChaalRouteRouteImport } from './routes/_chaal/route'
 import { Route as KharchaRouteRouteImport } from './routes/_kharcha/route'
 import { Route as MarqueeRouteRouteImport } from './routes/_marquee/route'
 import { Route as PublicRouteImport } from './routes/_public'
+import { Route as SikaiRouteRouteImport } from './routes/_sikai/route'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as TasklineRouteRouteImport } from './routes/_taskline/route'
 import { Route as DevRouteRouteImport } from './routes/dev/route'
@@ -175,6 +176,9 @@ import { Route as MarqueeAppMarqueeSearchRouteImport } from './routes/_marquee/a
 import { Route as MarqueeAppMarqueeSignInRouteImport } from './routes/_marquee/app/marquee/sign-in'
 import { Route as MarqueeAppMarqueeSignUpRouteImport } from './routes/_marquee/app/marquee/sign-up'
 import { Route as MarqueeAppMarqueeSurpriseRouteImport } from './routes/_marquee/app/marquee/surprise'
+import { Route as SikaiDevLearnIndexRouteImport } from './routes/_sikai/dev/learn/index'
+import { Route as SikaiDevLearnLessonRouteImport } from './routes/_sikai/dev/learn/$lesson'
+import { Route as SikaiDevLearnSearchRouteImport } from './routes/_sikai/dev/learn/search'
 import { Route as TasklineAppTasklineIndexRouteImport } from './routes/_taskline/app/taskline/index'
 import { Route as TasklineAppTasklineShellRouteRouteImport } from './routes/_taskline/app/taskline/_shell/route'
 import { Route as TasklineAppTasklineSignInRouteImport } from './routes/_taskline/app/taskline/sign-in'
@@ -307,6 +311,10 @@ const MarqueeRouteRoute = MarqueeRouteRouteImport.update({
 } as any)
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SikaiRouteRoute = SikaiRouteRouteImport.update({
+  id: '/_sikai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SiteRoute = SiteRouteImport.update({
@@ -1135,6 +1143,21 @@ const MarqueeAppMarqueeSurpriseRoute =
     path: '/app/marquee/surprise',
     getParentRoute: () => MarqueeRouteRoute,
   } as any)
+const SikaiDevLearnIndexRoute = SikaiDevLearnIndexRouteImport.update({
+  id: '/dev/learn/',
+  path: '/dev/learn/',
+  getParentRoute: () => SikaiRouteRoute,
+} as any)
+const SikaiDevLearnLessonRoute = SikaiDevLearnLessonRouteImport.update({
+  id: '/dev/learn/$lesson',
+  path: '/dev/learn/$lesson',
+  getParentRoute: () => SikaiRouteRoute,
+} as any)
+const SikaiDevLearnSearchRoute = SikaiDevLearnSearchRouteImport.update({
+  id: '/dev/learn/search',
+  path: '/dev/learn/search',
+  getParentRoute: () => SikaiRouteRoute,
+} as any)
 const TasklineAppTasklineIndexRoute =
   TasklineAppTasklineIndexRouteImport.update({
     id: '/app/taskline/',
@@ -1874,6 +1897,8 @@ export interface FileRoutesByFullPath {
   '/app/marquee/sign-in': typeof MarqueeAppMarqueeSignInRoute
   '/app/marquee/sign-up': typeof MarqueeAppMarqueeSignUpRoute
   '/app/marquee/surprise': typeof MarqueeAppMarqueeSurpriseRoute
+  '/dev/learn/$lesson': typeof SikaiDevLearnLessonRoute
+  '/dev/learn/search': typeof SikaiDevLearnSearchRoute
   '/app/taskline/sign-in': typeof TasklineAppTasklineSignInRoute
   '/app/taskline/sign-up': typeof TasklineAppTasklineSignUpRoute
   '/dev/examples/masking/$id': typeof DevExamplesMaskingIdRoute
@@ -1892,6 +1917,7 @@ export interface FileRoutesByFullPath {
   '/app/chaal/': typeof ChaalAppChaalIndexRoute
   '/app/kharcha/': typeof KharchaAppKharchaIndexRoute
   '/app/marquee/': typeof MarqueeAppMarqueeIndexRoute
+  '/dev/learn/': typeof SikaiDevLearnIndexRoute
   '/app/taskline/': typeof TasklineAppTasklineIndexRoute
   '/dev/examples/masking/': typeof DevExamplesMaskingIndexRoute
   '/admin/taskline/projects/$id': typeof AdminAdminTasklineProjectsIdRouteRouteWithChildren
@@ -2111,6 +2137,8 @@ export interface FileRoutesByTo {
   '/app/marquee/sign-in': typeof MarqueeAppMarqueeSignInRoute
   '/app/marquee/sign-up': typeof MarqueeAppMarqueeSignUpRoute
   '/app/marquee/surprise': typeof MarqueeAppMarqueeSurpriseRoute
+  '/dev/learn/$lesson': typeof SikaiDevLearnLessonRoute
+  '/dev/learn/search': typeof SikaiDevLearnSearchRoute
   '/app/taskline/sign-in': typeof TasklineAppTasklineSignInRoute
   '/app/taskline/sign-up': typeof TasklineAppTasklineSignUpRoute
   '/dev/examples/masking/$id': typeof DevExamplesMaskingIdRoute
@@ -2128,6 +2156,7 @@ export interface FileRoutesByTo {
   '/apps/notes': typeof AppsAppsNotesIndexRoute
   '/app/chaal': typeof ChaalAppChaalIndexRoute
   '/app/marquee': typeof MarqueeAppMarqueeIndexRoute
+  '/dev/learn': typeof SikaiDevLearnIndexRoute
   '/dev/examples/masking': typeof DevExamplesMaskingIndexRoute
   '/admin/marquee/billboard/$id': typeof AdminAdminMarqueeBillboardIdRoute
   '/admin/marquee/billboard/new': typeof AdminAdminMarqueeBillboardNewRoute
@@ -2226,6 +2255,7 @@ export interface FileRoutesById {
   '/_chaal': typeof ChaalRouteRouteWithChildren
   '/_kharcha': typeof KharchaRouteRouteWithChildren
   '/_marquee': typeof MarqueeRouteRouteWithChildren
+  '/_sikai': typeof SikaiRouteRouteWithChildren
   '/_taskline': typeof TasklineRouteRouteWithChildren
   '/dev': typeof DevRouteRouteWithChildren
   '/_admin': typeof AdminRouteWithChildren
@@ -2375,6 +2405,8 @@ export interface FileRoutesById {
   '/_marquee/app/marquee/sign-in': typeof MarqueeAppMarqueeSignInRoute
   '/_marquee/app/marquee/sign-up': typeof MarqueeAppMarqueeSignUpRoute
   '/_marquee/app/marquee/surprise': typeof MarqueeAppMarqueeSurpriseRoute
+  '/_sikai/dev/learn/$lesson': typeof SikaiDevLearnLessonRoute
+  '/_sikai/dev/learn/search': typeof SikaiDevLearnSearchRoute
   '/_taskline/app/taskline/sign-in': typeof TasklineAppTasklineSignInRoute
   '/_taskline/app/taskline/sign-up': typeof TasklineAppTasklineSignUpRoute
   '/dev/examples/masking/$id': typeof DevExamplesMaskingIdRoute
@@ -2393,6 +2425,7 @@ export interface FileRoutesById {
   '/_chaal/app/chaal/': typeof ChaalAppChaalIndexRoute
   '/_kharcha/app/kharcha/': typeof KharchaAppKharchaIndexRoute
   '/_marquee/app/marquee/': typeof MarqueeAppMarqueeIndexRoute
+  '/_sikai/dev/learn/': typeof SikaiDevLearnIndexRoute
   '/_taskline/app/taskline/': typeof TasklineAppTasklineIndexRoute
   '/dev/examples/masking/': typeof DevExamplesMaskingIndexRoute
   '/_admin/admin/taskline/projects/$id': typeof AdminAdminTasklineProjectsIdRouteRouteWithChildren
@@ -2636,6 +2669,8 @@ export interface FileRouteTypes {
     | '/app/marquee/sign-in'
     | '/app/marquee/sign-up'
     | '/app/marquee/surprise'
+    | '/dev/learn/$lesson'
+    | '/dev/learn/search'
     | '/app/taskline/sign-in'
     | '/app/taskline/sign-up'
     | '/dev/examples/masking/$id'
@@ -2654,6 +2689,7 @@ export interface FileRouteTypes {
     | '/app/chaal/'
     | '/app/kharcha/'
     | '/app/marquee/'
+    | '/dev/learn/'
     | '/app/taskline/'
     | '/dev/examples/masking/'
     | '/admin/taskline/projects/$id'
@@ -2873,6 +2909,8 @@ export interface FileRouteTypes {
     | '/app/marquee/sign-in'
     | '/app/marquee/sign-up'
     | '/app/marquee/surprise'
+    | '/dev/learn/$lesson'
+    | '/dev/learn/search'
     | '/app/taskline/sign-in'
     | '/app/taskline/sign-up'
     | '/dev/examples/masking/$id'
@@ -2890,6 +2928,7 @@ export interface FileRouteTypes {
     | '/apps/notes'
     | '/app/chaal'
     | '/app/marquee'
+    | '/dev/learn'
     | '/dev/examples/masking'
     | '/admin/marquee/billboard/$id'
     | '/admin/marquee/billboard/new'
@@ -2987,6 +3026,7 @@ export interface FileRouteTypes {
     | '/_chaal'
     | '/_kharcha'
     | '/_marquee'
+    | '/_sikai'
     | '/_taskline'
     | '/dev'
     | '/_admin'
@@ -3136,6 +3176,8 @@ export interface FileRouteTypes {
     | '/_marquee/app/marquee/sign-in'
     | '/_marquee/app/marquee/sign-up'
     | '/_marquee/app/marquee/surprise'
+    | '/_sikai/dev/learn/$lesson'
+    | '/_sikai/dev/learn/search'
     | '/_taskline/app/taskline/sign-in'
     | '/_taskline/app/taskline/sign-up'
     | '/dev/examples/masking/$id'
@@ -3154,6 +3196,7 @@ export interface FileRouteTypes {
     | '/_chaal/app/chaal/'
     | '/_kharcha/app/kharcha/'
     | '/_marquee/app/marquee/'
+    | '/_sikai/dev/learn/'
     | '/_taskline/app/taskline/'
     | '/dev/examples/masking/'
     | '/_admin/admin/taskline/projects/$id'
@@ -3257,6 +3300,7 @@ export interface RootRouteChildren {
   ChaalRouteRoute: typeof ChaalRouteRouteWithChildren
   KharchaRouteRoute: typeof KharchaRouteRouteWithChildren
   MarqueeRouteRoute: typeof MarqueeRouteRouteWithChildren
+  SikaiRouteRoute: typeof SikaiRouteRouteWithChildren
   TasklineRouteRoute: typeof TasklineRouteRouteWithChildren
   DevRouteRoute: typeof DevRouteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
@@ -3333,6 +3377,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_sikai': {
+      id: '/_sikai'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SikaiRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site': {
@@ -4441,6 +4492,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarqueeAppMarqueeSurpriseRouteImport
       parentRoute: typeof MarqueeRouteRoute
     }
+    '/_sikai/dev/learn/': {
+      id: '/_sikai/dev/learn/'
+      path: '/dev/learn'
+      fullPath: '/dev/learn/'
+      preLoaderRoute: typeof SikaiDevLearnIndexRouteImport
+      parentRoute: typeof SikaiRouteRoute
+    }
+    '/_sikai/dev/learn/$lesson': {
+      id: '/_sikai/dev/learn/$lesson'
+      path: '/dev/learn/$lesson'
+      fullPath: '/dev/learn/$lesson'
+      preLoaderRoute: typeof SikaiDevLearnLessonRouteImport
+      parentRoute: typeof SikaiRouteRoute
+    }
+    '/_sikai/dev/learn/search': {
+      id: '/_sikai/dev/learn/search'
+      path: '/dev/learn/search'
+      fullPath: '/dev/learn/search'
+      preLoaderRoute: typeof SikaiDevLearnSearchRouteImport
+      parentRoute: typeof SikaiRouteRoute
+    }
     '/_taskline/app/taskline/': {
       id: '/_taskline/app/taskline/'
       path: '/app/taskline'
@@ -5315,6 +5387,22 @@ const MarqueeRouteRouteWithChildren = MarqueeRouteRoute._addFileChildren(
   MarqueeRouteRouteChildren,
 )
 
+interface SikaiRouteRouteChildren {
+  SikaiDevLearnLessonRoute: typeof SikaiDevLearnLessonRoute
+  SikaiDevLearnSearchRoute: typeof SikaiDevLearnSearchRoute
+  SikaiDevLearnIndexRoute: typeof SikaiDevLearnIndexRoute
+}
+
+const SikaiRouteRouteChildren: SikaiRouteRouteChildren = {
+  SikaiDevLearnLessonRoute: SikaiDevLearnLessonRoute,
+  SikaiDevLearnSearchRoute: SikaiDevLearnSearchRoute,
+  SikaiDevLearnIndexRoute: SikaiDevLearnIndexRoute,
+}
+
+const SikaiRouteRouteWithChildren = SikaiRouteRoute._addFileChildren(
+  SikaiRouteRouteChildren,
+)
+
 interface TasklineAppTasklineShellWsPKeySettingsRouteRouteChildren {
   TasklineAppTasklineShellWsPKeySettingsAutomationsRoute: typeof TasklineAppTasklineShellWsPKeySettingsAutomationsRoute
   TasklineAppTasklineShellWsPKeySettingsFieldsRoute: typeof TasklineAppTasklineShellWsPKeySettingsFieldsRoute
@@ -6096,6 +6184,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChaalRouteRoute: ChaalRouteRouteWithChildren,
   KharchaRouteRoute: KharchaRouteRouteWithChildren,
   MarqueeRouteRoute: MarqueeRouteRouteWithChildren,
+  SikaiRouteRoute: SikaiRouteRouteWithChildren,
   TasklineRouteRoute: TasklineRouteRouteWithChildren,
   DevRouteRoute: DevRouteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,

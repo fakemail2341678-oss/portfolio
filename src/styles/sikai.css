@@ -1,0 +1,498 @@
+/*
+ * The card catalogue: the design system of Sikai, the course at /dev/learn (docs/guides/sikai.md,
+ * "The look"; decision 0449; the direction contract in .impeccable/surfaces/src-routes-sikai-route-tsx.md;
+ * the record in docs/design/sikai.md).
+ *
+ * The course is a library's card catalogue. Cabinet steel green holds the masthead. Brass marks
+ * only what you press: the label holder, buttons, links, the pulled card and focus. Each module
+ * is a guide card whose tab steps across the drawer, each lesson a typed card with its call
+ * number, and one steel rod threads every card; the card you are reading is pulled out of line.
+ * The reading column stays calm: card stock, typewriter ink, a 68ch measure.
+ *
+ * Everything is scoped to html[data-section="sikai"], which the root sets from the section's brand
+ * (src/lib/section-brand.ts), so /dev/docs and the rest keep Graphite. The rules also redefine
+ * Graphite's tokens, so the shared kit (buttons, menus, dialogs, which portal to <body>) takes this
+ * look. The classes below are unlayered, so they win over Tailwind's utilities where both apply.
+ *
+ * tests/unit/sikai-tokens.test.ts checks every text pair at 4.5:1 and the rod and focus at 3:1, in
+ * both themes. Change a value, run that test.
+ */
+
+/*
+ * Martel Sans (Dan Reynolds and Mathieu Réguer, OFL) sets every rank in both scripts: 400 for
+ * reading, 600 for emphasis, 800 for titles and labels. Declared here rather than through
+ * Fontsource's stylesheet, so its name can't collide with another section's.
+ */
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-latin-400-normal.woff2") format("woff2");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 600;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-latin-600-normal.woff2") format("woff2");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 800;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-latin-800-normal.woff2") format("woff2");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-latin-ext-400-normal.woff2") format("woff2");
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 800;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-latin-ext-800-normal.woff2") format("woff2");
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-devanagari-400-normal.woff2") format("woff2");
+	unicode-range:
+		U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 600;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-devanagari-600-normal.woff2") format("woff2");
+	unicode-range:
+		U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+
+@font-face {
+	font-family: "Sikai Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 800;
+	src: url("../../node_modules/@fontsource/martel-sans/files/martel-sans-devanagari-800-normal.woff2") format("woff2");
+	unicode-range:
+		U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+
+/* JetBrains Mono (OFL) sets code and call numbers: the typed part of a card. */
+@font-face {
+	font-family: "Sikai Mono";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url("../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+		format("woff2-variations");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Metric-matched fallbacks, measured from the font files with fontTools (decision 0449): size-adjust
+ * is Martel's advance width over the fallback's for a long sample; the ascent and descent are
+ * Martel's (1.15 and 0.674 em) divided by it. Arial for Latin, Nirmala UI for Devanagari.
+ */
+@font-face {
+	font-family: "Sikai Fallback";
+	src: local("Arial"), local("ArialMT"), local("Helvetica Neue"), local("Helvetica");
+	font-weight: 400;
+	size-adjust: 105.7%;
+	ascent-override: 108.8%;
+	descent-override: 63.77%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Sikai Fallback";
+	src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Neue Bold"), local("Helvetica Bold");
+	font-weight: 600;
+	size-adjust: 101.51%;
+	ascent-override: 113.29%;
+	descent-override: 66.4%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Sikai Fallback";
+	src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Neue Bold"), local("Helvetica Bold");
+	font-weight: 800;
+	size-adjust: 107.27%;
+	ascent-override: 107.2%;
+	descent-override: 62.83%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Sikai Devanagari Fallback";
+	src: local("Nirmala UI"), local("Kohinoor Devanagari"), local("Devanagari Sangam MN"), local("Mangal");
+	font-weight: 400;
+	unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+	size-adjust: 95.49%;
+	ascent-override: 120.43%;
+	descent-override: 70.58%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Sikai Devanagari Fallback";
+	src:
+		local("Nirmala UI Bold"), local("Kohinoor Devanagari Bold"), local("Devanagari Sangam MN Bold"),
+		local("Mangal Bold");
+	font-weight: 600 800;
+	unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+	size-adjust: 95.69%;
+	ascent-override: 120.18%;
+	descent-override: 70.43%;
+	line-gap-override: 0%;
+}
+
+/* JetBrains Mono over Courier New, as Himal measured it (decision 0110). */
+@font-face {
+	font-family: "Sikai Mono Fallback";
+	src: local("Courier New"), local("CourierNewPSMT"), local("Courier");
+	size-adjust: 100%;
+	ascent-override: 102%;
+	descent-override: 30%;
+	line-gap-override: 0%;
+}
+
+html[data-section="sikai"] {
+	/* The drawer's floor, a card, a guide card's pressboard, the code's ground on a card. */
+	--sk-ground: oklch(0.945 0.008 172);
+	--sk-card: oklch(0.994 0.003 100);
+	--sk-guide: oklch(0.905 0.022 172);
+	--sk-code: oklch(0.968 0.006 172);
+	/* Typewriter ink, its lighter strike, the card's edges, its printed guideline. */
+	--sk-ink: oklch(0.25 0.025 255);
+	--sk-muted: oklch(0.49 0.02 235);
+	--sk-hair: oklch(0.875 0.012 172);
+	--sk-rule: oklch(0.79 0.03 235);
+	/* Cabinet steel: the masthead and the drawer fronts, and what is set on them. */
+	--sk-steel: oklch(0.44 0.045 172);
+	--sk-steel-deep: oklch(0.37 0.04 172);
+	--sk-on-steel: oklch(0.975 0.008 172);
+	--sk-on-steel-muted: oklch(0.87 0.025 172);
+	/* Brass: only what you press. Its fill, the ink set on it, brass read as text, its focus ring. */
+	--sk-brass: oklch(0.8 0.115 82);
+	--sk-on-brass: oklch(0.25 0.025 255);
+	--sk-brass-ink: oklch(0.49 0.1 70);
+	--sk-focus: oklch(0.58 0.12 72);
+	/* The rod, and a pulled card's ground. */
+	--sk-rod: oklch(0.6 0.02 220);
+	--sk-sel: oklch(0.955 0.03 88);
+	/* Code, set in the cabinet's own inks: steel, brass, the ribbon's red half, ink blue. */
+	--sk-tok-keyword: oklch(0.45 0.08 168);
+	--sk-tok-string: oklch(0.48 0.1 70);
+	--sk-tok-constant: oklch(0.5 0.15 30);
+	--sk-tok-function: oklch(0.46 0.12 258);
+	--sk-tok-type: oklch(0.47 0.075 205);
+	--sk-tok-property: oklch(0.45 0.09 300);
+
+	--sk-sans: "Sikai Sans", "Sikai Fallback", "Sikai Devanagari Fallback", Arial, "Nirmala UI", sans-serif;
+	--sk-mono: "Sikai Mono", "Sikai Mono Fallback", ui-monospace, monospace;
+	--sk-ease: cubic-bezier(0.2, 0, 0, 1);
+	--sk-duration: 180ms;
+
+	/* Graphite's tokens, so the shared kit follows. */
+	--background: var(--sk-ground);
+	--surface-1: var(--sk-card);
+	--surface-2: var(--sk-ground);
+	--foreground: var(--sk-ink);
+	--card: var(--sk-card);
+	--card-foreground: var(--sk-ink);
+	--popover: var(--sk-card);
+	--popover-foreground: var(--sk-ink);
+	--secondary: var(--sk-ground);
+	--secondary-foreground: var(--sk-ink);
+	--muted: var(--sk-code);
+	--muted-foreground: var(--sk-muted);
+	--accent: var(--sk-sel);
+	--accent-foreground: var(--sk-ink);
+	--border: var(--sk-hair);
+	--input: oklch(0.25 0.025 255 / 22%);
+	--primary: var(--sk-brass);
+	--primary-foreground: var(--sk-on-brass);
+	--accent-subtle: var(--sk-sel);
+	--ring: var(--sk-focus);
+	--destructive: oklch(0.5 0.15 30);
+
+	accent-color: var(--sk-brass);
+	caret-color: var(--sk-brass-ink);
+	scrollbar-color: var(--sk-rod) var(--sk-ground);
+}
+
+/* Card stock's corners, whatever radius the visitor picked for the admin area. */
+html[data-section="sikai"]:root {
+	--radius: 0.125rem;
+}
+
+html[data-section="sikai"].dark {
+	--sk-ground: oklch(0.185 0.012 172);
+	--sk-card: oklch(0.225 0.012 172);
+	--sk-guide: oklch(0.29 0.022 172);
+	--sk-code: oklch(0.2 0.01 172);
+	--sk-ink: oklch(0.93 0.008 172);
+	--sk-muted: oklch(0.74 0.015 200);
+	--sk-hair: oklch(0.33 0.012 172);
+	--sk-rule: oklch(0.42 0.02 220);
+	--sk-steel: oklch(0.31 0.04 172);
+	--sk-steel-deep: oklch(0.26 0.035 172);
+	--sk-on-steel: oklch(0.96 0.01 172);
+	--sk-on-steel-muted: oklch(0.82 0.02 172);
+	--sk-brass: oklch(0.8 0.115 82);
+	--sk-on-brass: oklch(0.22 0.02 255);
+	--sk-brass-ink: oklch(0.83 0.11 82);
+	--sk-focus: oklch(0.8 0.115 82);
+	--sk-rod: oklch(0.56 0.02 220);
+	--sk-sel: oklch(0.28 0.035 85);
+	--sk-tok-keyword: oklch(0.8 0.09 165);
+	--sk-tok-string: oklch(0.83 0.1 82);
+	--sk-tok-constant: oklch(0.79 0.12 35);
+	--sk-tok-function: oklch(0.8 0.08 250);
+	--sk-tok-type: oklch(0.8 0.07 200);
+	--sk-tok-property: oklch(0.82 0.06 300);
+
+	--input: oklch(0.93 0.008 172 / 22%);
+	/* Repeated: `.dark[data-accent]` outranks the rule above. */
+	--primary: var(--sk-brass);
+	--primary-foreground: var(--sk-on-brass);
+	--accent-subtle: var(--sk-sel);
+	--ring: var(--sk-focus);
+}
+
+/* The font-sans utility too: the shared theme sets it to the kit face (Inter), not a variable. */
+html[data-section="sikai"] :is(body, .font-sans) {
+	font-family: var(--sk-sans);
+}
+
+/* No ligatures: a course about code shows the characters typed (=>, -->, !==), never a glyph for them. */
+html[data-section="sikai"] :is(code, kbd, pre, .font-mono) {
+	font-family: var(--sk-mono);
+	font-variant-ligatures: none;
+}
+
+html[data-section="sikai"] ::selection {
+	background: var(--sk-brass);
+	color: var(--sk-on-brass);
+}
+
+/* Code's token kinds (`tok-<kind>` from LEARN_TOKEN_KINDS), in the cabinet's inks. */
+html[data-section="sikai"] .tok-keyword {
+	color: var(--sk-tok-keyword);
+}
+html[data-section="sikai"] .tok-string {
+	color: var(--sk-tok-string);
+}
+html[data-section="sikai"] .tok-constant {
+	color: var(--sk-tok-constant);
+}
+html[data-section="sikai"] .tok-function {
+	color: var(--sk-tok-function);
+}
+html[data-section="sikai"] .tok-type {
+	color: var(--sk-tok-type);
+}
+html[data-section="sikai"] .tok-property {
+	color: var(--sk-tok-property);
+}
+html[data-section="sikai"] :is(.tok-comment, .tok-punctuation) {
+	color: var(--sk-muted);
+}
+
+/* The masthead: a pressed steel drawer front, lit along its top edge. */
+.sk-masthead {
+	/* On the steel, the shared kit (ghost buttons, the language links, the search field) reads in its colours. */
+	--foreground: var(--sk-on-steel);
+	--muted-foreground: var(--sk-on-steel-muted);
+	--accent: var(--sk-steel-deep);
+	--accent-foreground: var(--sk-on-steel);
+	--input: oklch(1 0 0 / 32%);
+	--ring: var(--sk-brass);
+
+	background: var(--sk-steel);
+	color: var(--sk-on-steel);
+	box-shadow:
+		inset 0 1px 0 oklch(1 0 0 / 14%),
+		inset 0 -1px 0 oklch(0 0 0 / 28%);
+}
+
+/* The label holder: a brass frame riveted to the steel, a typed card inside it. */
+.sk-label {
+	position: relative;
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.1875rem 0.75rem 0.0625rem;
+	background: var(--sk-card);
+	color: var(--sk-ink);
+	border: 2px solid var(--sk-brass);
+	border-radius: var(--radius);
+	box-shadow: 0 1px 3px oklch(0.25 0.025 255 / 45%);
+}
+.sk-label::before,
+.sk-label::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--sk-brass);
+	translate: 0 -50%;
+}
+.sk-label::before {
+	inset-inline-start: -10px;
+}
+.sk-label::after {
+	inset-inline-end: -10px;
+}
+
+/* A card: stock, hairline edges, small corners. */
+.sk-card {
+	background: var(--sk-card);
+	border: 1px solid var(--sk-hair);
+	border-radius: var(--radius);
+}
+
+/* A card's head line: typed call number and module, over a printed double rule. */
+.sk-card-head {
+	border-bottom: 3px double var(--sk-rule);
+}
+
+/*
+ * A guide card's tab, stepping across the drawer by its module's place (data-step, 0 to 3), as a
+ * catalogue's guide cards are cut in four positions. A data attribute, not a style: the CSP has no
+ * inline styles.
+ */
+.sk-tab {
+	background: var(--sk-guide);
+	border-radius: var(--radius) var(--radius) 0 0;
+}
+.sk-tab[data-step="1"] {
+	margin-inline-start: 16%;
+}
+.sk-tab[data-step="2"] {
+	margin-inline-start: 32%;
+}
+.sk-tab[data-step="3"] {
+	margin-inline-start: 48%;
+}
+.sk-guide {
+	background: var(--sk-guide);
+	border-radius: 0 var(--radius) var(--radius) var(--radius);
+}
+
+/*
+ * The rod: one line through the hole of every card on it. Each card draws the rod's run beside
+ * it, so the line is unbroken; a card the reader has passed (data-passed) carries the heavy run,
+ * the cards ahead a hairline. The hole sits on the card's head line.
+ */
+.sk-rod > li {
+	position: relative;
+	padding-inline-start: 1.75rem;
+}
+.sk-rod > li::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: calc(0.5rem - 0.5px);
+	width: 1px;
+	background: var(--sk-rod);
+}
+.sk-rod > li[data-passed]::before {
+	inset-inline-start: calc(0.5rem - 1.5px);
+	width: 3px;
+}
+.sk-rod > li::after {
+	content: "";
+	position: absolute;
+	top: var(--sk-hole, 0.875rem);
+	inset-inline-start: 0.125rem;
+	width: 0.75rem;
+	height: 0.75rem;
+	border: 2px solid var(--sk-rod);
+	border-radius: 50%;
+	background: var(--sk-ground);
+}
+.sk-rod > li[aria-current]::after,
+.sk-rod > li:has([aria-current="page"])::after {
+	border-color: var(--sk-brass-ink);
+	background: var(--sk-brass);
+}
+
+/* The rail's small cards: the hole on their one line. */
+.sk-rod[data-size="small"] > li {
+	--sk-hole: 0.625rem;
+}
+
+/* The pulled card: out of line, lifted, edged in brass. */
+.sk-pulled {
+	translate: 0.375rem 0;
+	background: var(--sk-sel);
+	box-shadow:
+		0 0 0 1px var(--sk-brass),
+		0 6px 14px -8px oklch(0.25 0.025 255 / 45%);
+}
+
+/* Links in the reading column are brass, the colour of what you press. */
+.sk-prose a {
+	color: var(--sk-brass-ink);
+	text-decoration-color: var(--sk-brass);
+	text-underline-offset: 3px;
+}
+.sk-prose a:hover {
+	color: var(--sk-ink);
+	text-decoration-color: var(--sk-brass-ink);
+}
+
+/* The motion rule: one move, a card pulled up from the drawer; nothing under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	html[data-section="sikai"] .sk-pull {
+		transition-property: transform, box-shadow, background-color;
+		transition-duration: var(--sk-duration);
+		transition-timing-function: var(--sk-ease);
+	}
+	html[data-section="sikai"] .sk-pull:is(:hover, :focus-within) {
+		transform: translateY(-3px);
+		box-shadow: 0 8px 18px -10px oklch(0.25 0.025 255 / 45%);
+	}
+}
+
+/* Printing: the card alone, on white, in the light theme's ink. */
+@media print {
+	html[data-section="sikai"] {
+		color-scheme: light;
+	}
+	html[data-section="sikai"] body {
+		background: white;
+		color: black;
+	}
+}

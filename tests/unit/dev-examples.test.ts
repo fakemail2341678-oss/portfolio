@@ -60,12 +60,19 @@ describe("/dev/examples", () => {
 		vi.resetModules();
 		vi.stubEnv("DEV", env.DEV);
 		vi.stubEnv("VITE_DEV_ROUTES", env.VITE_DEV_ROUTES ?? "");
-		const [{ Route }, { assertDev }, { isAppError }] = await Promise.all([
+		const [{ Route }, { Route: sikai }, { assertDev }, { isAppError }] = await Promise.all([
 			import("@/routes/dev/route"),
+			// Sikai sits outside the /dev layout (decision 0449), so it carries the guard itself.
+			import("@/routes/_sikai/route"),
 			import("@/middleware/dev"),
 			import("@/lib/errors"),
 		]);
-		return { beforeLoad: Route.options.beforeLoad as () => void, assertDev, isAppError };
+		return {
+			beforeLoad: Route.options.beforeLoad as () => void,
+			sikai: { beforeLoad: sikai.options.beforeLoad as () => void, staticData: sikai.options.staticData },
+			assertDev,
+			isAppError,
+		};
 	};
 	const thrownBy = (fn: () => void) => {
 		try {
@@ -79,6 +86,15 @@ describe("/dev/examples", () => {
 	it("every /dev page is a 404 in a plain build", async () => {
 		const { beforeLoad } = await load({ DEV: false });
 		expect(isNotFound(thrownBy(beforeLoad))).toBe(true);
+	});
+
+	it("Sikai (/dev/learn) is a 404 in a plain build too, with no brand for the root to show", async () => {
+		const { sikai } = await load({ DEV: false });
+		expect(isNotFound(thrownBy(sikai.beforeLoad))).toBe(true);
+		expect(sikai.staticData).toEqual({});
+		const open = await load({ DEV: true });
+		expect(thrownBy(open.sikai.beforeLoad)).toBeUndefined();
+		expect(open.sikai.staticData).toHaveProperty("brand.id", "sikai");
 	});
 
 	it("is open in development, and in a build made with VITE_DEV_ROUTES=true (the e2e harness)", async () => {

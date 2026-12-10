@@ -6,15 +6,23 @@
  */
 import { readFileSync } from "node:fs";
 import { diskTree, type Tree } from "../standard/tree.ts";
-import { buildCourse, type Course, type Lesson, MANUAL_DIR } from "./course.ts";
+import { buildCourse, COURSE_DIR, type Course, type Lesson, MANUAL_DIR } from "./course.ts";
 import { type Area, buildReference } from "./reference.ts";
 
 /** The Learn course's data. */
 export type Learn = { course: Course; lessons: Lesson[]; areas: Area[] };
 
+/** Sikai's data (/dev/learn, decision 0449): the course of `docs/course/`, its lessons in order. */
+export type SikaiCourse = { course: Course; lessons: Lesson[] };
+
 /** The Learn course's data from a tree (the repository on disk by default). */
 export function buildLearn(tree: Tree = learnTree()): Learn {
 	return { ...buildCourse(tree, MANUAL_DIR), areas: buildReference(tree) };
+}
+
+/** Sikai's course from a tree (the repository on disk by default), on the same engine as /dev/docs. */
+export function buildSikai(tree: Tree = learnTree()): SikaiCourse {
+	return buildCourse(tree, COURSE_DIR);
 }
 
 /** The folders the generator reads: the code, its tests and scripts, and the docs. */

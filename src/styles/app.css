@@ -25,6 +25,8 @@
 /* "Bahi Khata"'s classes (kh-*); its tokens and faces are kharcha.css, loaded by Kharcha's layout (0433). */
 @import "./kharcha.tailwind.css";
 /* kharcha:end */
+/* The card catalogue's classes (sk-*); its tokens and faces are sikai.css, loaded by Sikai's layout (0449). */
+@import "./sikai.tailwind.css";
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));

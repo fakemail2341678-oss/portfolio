@@ -75,6 +75,7 @@
 		"@fontsource-variable/jetbrains-mono": "^5.3.1",
 		"@fontsource/anek-devanagari": "5.3.1",
 		"@fontsource/laila": "5.3.1",
+		"@fontsource/martel-sans": "5.3.1",
 		"@fontsource/mukta": "^5.3.1",
 		"@sentry/tanstackstart-react": "11.24.0",
 		"@t3-oss/env-core": "^0.13.11",

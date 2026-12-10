@@ -1,0 +1,30 @@
+/*
+ * Sikai's card catalogue: the part Tailwind compiles (decision 0449): the theme keys behind its
+ * classes (`bg-sk-card`, `text-sk-brass-ink`, `text-sk-title`). app.css imports it, so the classes
+ * are made wherever they're used. The rest (tokens, faces, the drawer, the rod, motion) is
+ * sikai.css, which only Sikai's pages load.
+ */
+@theme inline {
+	--color-sk-ground: var(--sk-ground);
+	--color-sk-card: var(--sk-card);
+	--color-sk-guide: var(--sk-guide);
+	--color-sk-ink: var(--sk-ink);
+	--color-sk-muted: var(--sk-muted);
+	--color-sk-hair: var(--sk-hair);
+	--color-sk-steel: var(--sk-steel);
+	--color-sk-steel-deep: var(--sk-steel-deep);
+	--color-sk-on-steel: var(--sk-on-steel);
+	--color-sk-on-steel-muted: var(--sk-on-steel-muted);
+	--color-sk-brass: var(--sk-brass);
+	--color-sk-on-brass: var(--sk-on-brass);
+	--color-sk-brass-ink: var(--sk-brass-ink);
+	--color-sk-sel: var(--sk-sel);
+
+	/* A lesson's title (30 to 38px), a section's heading, and the reading column's text. */
+	--text-sk-title: clamp(1.875rem, 1.6rem + 1.1vw, 2.375rem);
+	--text-sk-title--line-height: 1.15;
+	--text-sk-head: 1.375rem;
+	--text-sk-head--line-height: 1.3;
+	--text-sk-read: 1.0625rem;
+	--text-sk-read--line-height: 1.75;
+}

@@ -55,6 +55,9 @@ importers:
       '@fontsource/laila':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/martel-sans':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/mukta':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1486,6 +1489,9 @@ packages:
 
   '@fontsource/laila@5.3.1':
     resolution: {integrity: sha512-wf7FJ4CeXgnBV++vpo+NuC3gG8zxHh7K/EBAAGpcmesAmvM7q/nEai+U5HNDjBYXa0vzmBM45cMykpdQ+o7Q1A==}
+
+  '@fontsource/martel-sans@5.3.1':
+    resolution: {integrity: sha512-OO4LmQSITKBJ/cOMsm4MzbE6pQWKNChRezxaNOasX/xjZMyejA1/+893FQlr0cwciaFVd9ZqX3id+Mf/ngEyYQ==}
 
   '@fontsource/mukta@5.3.1':
     resolution: {integrity: sha512-sBs+y62PNRLg0fZ0EhwN+nWf4y1RBZae/yCRcfkDPH9j/uOFGzwW96Co8NMuy6ySn6s+9fWjTlCkg0o5ouMyNw==}
@@ -9991,6 +9997,8 @@ snapshots:
   '@fontsource/anek-devanagari@5.3.1': {}
 
   '@fontsource/laila@5.3.1': {}
+
+  '@fontsource/martel-sans@5.3.1': {}
 
   '@fontsource/mukta@5.3.1': {}
 

@@ -6,18 +6,19 @@ import type { LearnToken } from "../schema";
 /**
  * A class per token kind, by the index of `LEARN_TOKEN_KINDS` (plain, keyword, string, comment,
  * constant, function, type, property, punctuation). Every colour reads at 4.5:1 on the code's
- * background in both themes (the browser review's axe pass checks it).
+ * background in both themes (the browser review's axe pass checks it). `tok-<kind>` names the kind
+ * for a section's own stylesheet: Sikai's sets code in its own inks (decision 0449).
  */
 const TOKEN_CLASSES = [
-	"",
-	"text-violet-700 dark:text-violet-300",
-	"text-emerald-700 dark:text-emerald-300",
-	"text-muted-foreground italic",
-	"text-amber-700 dark:text-amber-300",
-	"text-sky-700 dark:text-sky-300",
-	"text-teal-700 dark:text-teal-300",
-	"text-rose-700 dark:text-rose-300",
-	"text-muted-foreground",
+	"tok-plain",
+	"tok-keyword text-violet-700 dark:text-violet-300",
+	"tok-string text-emerald-700 dark:text-emerald-300",
+	"tok-comment text-muted-foreground italic",
+	"tok-constant text-amber-700 dark:text-amber-300",
+	"tok-function text-sky-700 dark:text-sky-300",
+	"tok-type text-teal-700 dark:text-teal-300",
+	"tok-property text-rose-700 dark:text-rose-300",
+	"tok-punctuation text-muted-foreground",
 ];
 
 /**

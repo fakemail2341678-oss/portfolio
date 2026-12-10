@@ -82,6 +82,10 @@ export const REVIEWED_PAGES: ReadonlyArray<ReviewedPage> = [
 	// The lesson with the most code, and a note on every line of one region.
 	{ route: "/dev/docs/$lesson", path: "/dev/docs/build-a-feature" },
 	{ route: "/dev/docs/reference" },
+	// Sikai, the course (decision 0449): its drawer, its first lesson, and a search that finds it.
+	{ route: "/dev/learn" },
+	{ route: "/dev/learn/$lesson", path: "/dev/learn/how-this-course-works" },
+	{ route: "/dev/learn/search", path: "/dev/learn/search?q=guard" },
 	{ route: "/dev/examples/loader-query" },
 	{ route: "/dev/examples/streaming" },
 	{ route: "/dev/examples/filters" },

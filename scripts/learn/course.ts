@@ -2,7 +2,7 @@
  * A course of the Learn engine (decisions 0447, 0448): `<dir>/course.md` names the modules and their
  * lessons in order, each lesson is a file of `<dir>/lessons/`, and the notes of `<dir>/notes/` sit
  * beside the code they explain. Two courses use it: the documentation (`docs/manual/`, /dev/docs)
- * and the course (`docs/course/`, /dev/docs). Everything a lesson shows is built here from the repository: code
+ * and Sikai, the course (`docs/course/`, /dev/learn). Everything a lesson shows is built here from the repository: code
  * from markers, with its tokens and notes, guides' sections and tables. A lesson that names a file,
  * marker, heading or table that is not there, or a note that drifted, fails the build.
  *
@@ -24,7 +24,7 @@ import { embedder, includer } from "./path.ts";
 /** The documentation's folder (/dev/docs). */
 export const MANUAL_DIR = "docs/manual";
 
-/** The course's folder (/dev/docs). */
+/** Sikai's folder, the course (/dev/learn, decision 0449). */
 export const COURSE_DIR = "docs/course";
 
 /** A course's outline: its modules and their lessons in order. */
@@ -33,8 +33,8 @@ export const courseFile = (dir: string) => `${dir}/course.md`;
 /** The folder of a course's lessons, one file each, named by the lesson's slug. */
 export const lessonsDir = (dir: string) => `${dir}/lessons`;
 
-/** Slugs a lesson may not take: the course's own pages beside the lessons. */
-const RESERVED = new Set(["reference"]);
+/** Slugs a lesson may not take: the pages beside the lessons (the documentation's reference, Sikai's search). */
+const RESERVED = new Set(["reference", "search"]);
 
 /** One `##` section of a lesson. */
 export type Section = { id: string; title: string; blocks: Block[] };
