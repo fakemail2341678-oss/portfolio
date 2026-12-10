@@ -18,6 +18,13 @@ export type ArchitectureTier = (typeof ARCHITECTURE_TIERS)[number];
 export const CODE_LANGUAGES = ["ts", "tsx", "sql", "bash", "css"] as const;
 
 /**
+ * The browser UI's colours on the portfolio's pages (the `_site` layout's `staticData`) and
+ * of the app's manifest, which opens on its home: Himal's --hm-ground in each theme,
+ * oklch(0.975 0.006 235) and oklch(0.195 0.03 252) in himal.css (decision 0468).
+ */
+export const PORTFOLIO_THEME_COLORS = { light: "#f3f7fa", dark: "#0b1622" } as const;
+
+/**
  * The products' screens a "Screens" block can show (decision 0342): each is a
  * set of files in public/portfolio/screens/<id>/ that `pnpm portfolio:screens`
  * takes from the running products (e2e/screens/portfolio-screens.spec.ts).

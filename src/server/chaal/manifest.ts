@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
-import { CHAAL_NAME } from "@/features/chaal/lib/brand";
+import { CHAAL_BRAND, CHAAL_NAME } from "@/features/chaal/lib/brand";
 import { CHAAL_BASE } from "@/features/chaal/links";
+import { manifestThemeColor } from "@/lib/section-brand";
 import { m } from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
 import { productManifest } from "@/server/seo/manifest";
@@ -17,6 +18,28 @@ export const chaalManifest = (locale: Locale) =>
 		name: CHAAL_NAME,
 		description: m.chaal_description({}, { locale }),
 		background: "#f3f2ee",
-		theme: "#f3f2ee",
+		theme: manifestThemeColor(CHAAL_BRAND),
 		icons: "/chaal",
+		shortcuts: [
+			{ name: m.chaal_nav_play({}, { locale }), url: `${CHAAL_BASE}/play` },
+			{ name: m.chaal_nav_puzzles({}, { locale }), url: `${CHAAL_BASE}/puzzles` },
+			{ name: m.chaal_nav_analysis({}, { locale }), url: `${CHAAL_BASE}/analysis` },
+		],
+		// portfolio:start
+		// Its screens from the portfolio's case study (decision 0342), in this language.
+		screenshots: [
+			{
+				src: `/portfolio/screens/chaal-home/${locale}-light-1440.webp`,
+				label: m.chaal_manifest_screen_home({}, { locale }),
+			},
+			{
+				src: `/portfolio/screens/chaal-puzzle/${locale}-light-1440.webp`,
+				label: m.chaal_manifest_screen_puzzle({}, { locale }),
+			},
+			{
+				src: `/portfolio/screens/chaal-analysis/${locale}-light-1440.webp`,
+				label: m.chaal_manifest_screen_analysis({}, { locale }),
+			},
+		],
+		// portfolio:end
 	});

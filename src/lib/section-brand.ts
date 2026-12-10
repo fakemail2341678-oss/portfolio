@@ -21,21 +21,64 @@ export type SectionBrand = {
 	/** What "system" means here; an explicit Light or Dark still wins (decision 0232). */
 	defaultScheme?: "dark";
 	/** The browser UI's colours, when the section's ground isn't Graphite's. */
-	themeColors?: { light: string; dark: string };
+	themeColors?: ThemeColors;
 };
+
+/** The browser UI's colour in each scheme (`<meta name="theme-color">`, and a manifest's `theme_color`). */
+export type ThemeColors = { light: string; dark: string };
+
+/**
+ * The browser UI's colours outside every section that sets its own: Graphite's
+ * --background in each theme (oklch(0.995 0.0015 265) and oklch(0.165 0.005 265) in app.css).
+ */
+export const APP_THEME_COLORS: ThemeColors = { light: "#fdfdfe", dark: "#0d0e11" };
+
+/**
+ * The colour a manifest's `theme_color` takes, so an installed window opens in the colour
+ * its pages then set (decision 0468): the section's colour in its default scheme, light
+ * unless the section is dark by default.
+ */
+export const manifestThemeColor = (
+	brand: { themeColors?: ThemeColors | undefined; defaultScheme?: "dark" | undefined } = {},
+): string => (brand.themeColors ?? APP_THEME_COLORS)[brand.defaultScheme ?? "light"];
 
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
 		/** This section's brand: accent, icons and manifest. */
 		brand?: SectionBrand;
+		/** A section with no brand whose ground isn't Graphite's (the portfolio): the browser UI's colours. */
+		themeColors?: ThemeColors;
+		/** A section installed as an app of its own without a brand (/apps): its manifest's unlocalized path, linked in place of the app's (0468). */
+		manifest?: string;
 	}
 }
 
-type Match = { staticData: { brand?: SectionBrand | undefined } };
+type Match = {
+	staticData: {
+		brand?: SectionBrand | undefined;
+		themeColors?: ThemeColors | undefined;
+		manifest?: string | undefined;
+	};
+};
 
 /** The deepest matched section's brand, if any. `matches` is undefined where a head is computed without them (tests). */
 export const sectionBrandOf = (matches: ReadonlyArray<Match> | undefined): SectionBrand | undefined => {
 	for (const match of [...(matches ?? [])].reverse()) if (match.staticData.brand) return match.staticData.brand;
+	return undefined;
+};
+
+/** The browser UI's colours of the deepest section that sets them, a brand's or a section's own; undefined means Graphite's. */
+export const sectionThemeColorsOf = (matches: ReadonlyArray<Match> | undefined): ThemeColors | undefined => {
+	for (const { staticData } of [...(matches ?? [])].reverse()) {
+		if (staticData.brand) return staticData.brand.themeColors;
+		if (staticData.themeColors) return staticData.themeColors;
+	}
+	return undefined;
+};
+
+/** The manifest the deepest unbranded section links in place of the app's, if any. */
+export const sectionManifestOf = (matches: ReadonlyArray<Match> | undefined): string | undefined => {
+	for (const match of [...(matches ?? [])].reverse()) if (match.staticData.manifest) return match.staticData.manifest;
 	return undefined;
 };
 

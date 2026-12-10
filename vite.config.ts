@@ -191,6 +191,8 @@ export default defineConfig(async ({ command, mode }) => {
 					// Nitro routes so dev serves them to manifest fetches too (see the file). One per locale.
 					"/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" },
 					"/ne/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" },
+					"/apps/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" }, // @apps
+					"/ne/apps/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" }, // @apps
 					// Monetag's push worker, at the root where its tag registers it; 404 unless configured (decision 0301).
 					"/sw.js": { handler: "./src/server/routes/monetag-sw.ts", method: "GET" },
 					// taskline:start

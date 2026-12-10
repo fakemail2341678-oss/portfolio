@@ -1,5 +1,6 @@
 import "@tanstack/react-start/server-only";
-import { KHARCHA_NAME } from "@/features/kharcha/lib/brand";
+import { KHARCHA_BRAND, KHARCHA_NAME } from "@/features/kharcha/lib/brand";
+import { manifestThemeColor } from "@/lib/section-brand";
 import { m } from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
 import { productManifest } from "@/server/seo/manifest";
@@ -8,7 +9,7 @@ import { productManifest } from "@/server/seo/manifest";
  * Kharcha's web app manifest in one language (/app/kharcha/manifest.webmanifest and
  * the /ne one; the `_kharcha` layout links it, decision 0282): installed, it opens on
  * Kharcha's Home and stays inside /app/kharcha. Colours: the light theme's
- * background and the bookcloth red of the icon tile.
+ * ground (--kh-ground) and the bookcloth red its pages give the browser's frame (decision 0468).
  */
 export const kharchaManifest = (locale: Locale) =>
 	productManifest(locale, {
@@ -16,7 +17,29 @@ export const kharchaManifest = (locale: Locale) =>
 		name: KHARCHA_NAME,
 		description: m.kharcha_landing_description({}, { locale }),
 		start: "/app/kharcha/home",
-		background: "#ffffff",
-		theme: "#9e1f1a",
+		background: "#f5f6f9",
+		theme: manifestThemeColor(KHARCHA_BRAND),
 		icons: "/kharcha",
+		shortcuts: [
+			{ name: m.kharcha_nav_home({}, { locale }), url: "/app/kharcha/home" },
+			{ name: m.kharcha_nav_spend({}, { locale }), url: "/app/kharcha/spend" },
+			{ name: m.kharcha_nav_people({}, { locale }), url: "/app/kharcha/people" },
+		],
+		// portfolio:start
+		// Its screens from the portfolio's case study (decision 0342), in this language.
+		screenshots: [
+			{
+				src: `/portfolio/screens/kharcha-thread/${locale}-light-1440.webp`,
+				label: m.kharcha_manifest_screen_thread({}, { locale }),
+			},
+			{
+				src: `/portfolio/screens/kharcha-expense/${locale}-light-1440.webp`,
+				label: m.kharcha_manifest_screen_expense({}, { locale }),
+			},
+			{
+				src: `/portfolio/screens/kharcha-spend/${locale}-light-1440.webp`,
+				label: m.kharcha_manifest_screen_spend({}, { locale }),
+			},
+		],
+		// portfolio:end
 	});

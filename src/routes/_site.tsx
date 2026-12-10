@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { PortfolioNotFound } from "@/features/portfolio/components/chrome/portfolio-not-found-page";
 import { PortfolioShell } from "@/features/portfolio/components/chrome/portfolio-shell";
+import { PORTFOLIO_THEME_COLORS } from "@/features/portfolio/constants";
 import { portfolioFontPreloads } from "@/features/portfolio/lib/fonts";
 import { portfolioSpeculationRules } from "@/features/portfolio/lib/prerender";
 import { staticCrumb } from "@/lib/breadcrumbs";
@@ -26,7 +27,12 @@ export const Route = createFileRoute("/_site")({
 		// Himal's design is its own file (decision 0433): a client-side visit waits for it.
 		await Promise.all([ensureQuery(context.queryClient, profileQueryOptions()), loadStylesheet(himalCss)]);
 	},
-	staticData: { session: "skip", breadcrumb: staticCrumb(m.portfolio_section_label) },
+	// The browser's frame takes Himal's ground, not Graphite's (decision 0468).
+	staticData: {
+		session: "skip",
+		breadcrumb: staticCrumb(m.portfolio_section_label),
+		themeColors: PORTFOLIO_THEME_COLORS,
+	},
 	// noindex is only the fallback (a 404 inside the section): every page's own seo() overrides it.
 	// The language switch is prerendered as the visitor reaches for it (Chromium, decision 0382).
 	head: () => ({

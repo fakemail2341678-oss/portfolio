@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (466 entries)</summary>
+<summary>Index (467 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -480,5 +480,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0465](10-after-the-plan.md#0465-sikais-module-on-the-products-part-2-marquee-chaal-and-kharcha-where-the-core-has-a-counterpart): Sikai's module on the products, part 2: Marquee, Chaal and Kharcha where the core has a counterpart
 - [0466](10-after-the-plan.md#0466-sikais-module-on-the-standard-the-code-that-checks-it-rule-by-rule): Sikai's module on the standard: the code that checks it, rule by rule
 - [0467](10-after-the-plan.md#0467-sikais-flows-and-glossary-two-fenced-blocks-checked-against-the-repository): Sikai's flows and glossary: two fenced blocks, checked against the repository
+- [0468](10-after-the-plan.md#0468-manifests-one-id-per-app-in-both-languages-apps-installable-colours-from-the-pages-shortcuts-wide-screens-and-a-launch-handler): Manifests: one id per app in both languages, /apps installable, colours from the pages, shortcuts, wide screens and a launch handler
 
 </details>

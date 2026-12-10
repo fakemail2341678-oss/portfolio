@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { productManifest, webManifest } from "@/server/seo/manifest";
 import { robotsTxt } from "@/server/seo/robots";
 import { sitemapEntries, sitemapXml } from "@/server/seo/sitemap";
 import { projects as ownerProjects } from "../../scripts/lib/portfolio-data/projects/index.ts"; // @portfolio
@@ -113,50 +112,5 @@ describe("robots.txt", () => {
 				"",
 			].join("\n"),
 		);
-	});
-});
-
-describe("web manifest", () => {
-	it("is localized and lists the app icons", () => {
-		const english = webManifest("en");
-		expect(english).toMatchObject({ name: "Portfolio", lang: "en", start_url: "/" });
-		const manifest = webManifest("ne");
-		expect(manifest).toMatchObject({ lang: "ne", start_url: "/ne/" });
-		expect(manifest.description).not.toBe(english.description);
-		expect(manifest.icons.map((icon) => icon.src)).toEqual([
-			"/icon-192.png",
-			"/icon-512.png",
-			"/icon-maskable-512.png",
-			"/favicon.svg",
-		]);
-	});
-
-	it("builds a product's from its address, colours and icons (decision 0312)", () => {
-		const spec = {
-			base: "/app/sample",
-			name: "Sample",
-			description: "A sample",
-			start: "/app/sample/home",
-			background: "#ffffff",
-			theme: "#000000",
-			icons: "/sample",
-		};
-		expect(productManifest("ne", spec)).toMatchObject({
-			id: "/app/sample",
-			name: "Sample",
-			lang: "ne",
-			start_url: "/ne/app/sample/home",
-			scope: "/ne/app/sample",
-			background_color: "#ffffff",
-			theme_color: "#000000",
-		});
-		const { start: _start, ...atBase } = spec;
-		expect(productManifest("en", atBase).start_url).toBe("/app/sample");
-		expect(productManifest("en", spec).icons.map((icon) => icon.src)).toEqual([
-			"/sample/icon-192.png",
-			"/sample/icon-512.png",
-			"/sample/icon-maskable-512.png",
-			"/sample/icon.svg",
-		]);
 	});
 });

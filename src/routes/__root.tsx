@@ -18,7 +18,13 @@ import { loadSession } from "@/features/auth/load";
 import { ThisPagePanel } from "@/features/learn/components/this-page-panel";
 import { useSectionBrand } from "@/hooks/use-section-brand";
 import { maintenanceError } from "@/lib/errors";
-import { sectionBrandOf, sectionTheme } from "@/lib/section-brand";
+import {
+	APP_THEME_COLORS,
+	sectionBrandOf,
+	sectionManifestOf,
+	sectionTheme,
+	type ThemeColors,
+} from "@/lib/section-brand";
 import { pageTitle } from "@/lib/seo";
 import type { Session } from "@/lib/session";
 import { skipsSession } from "@/lib/session-scope";
@@ -65,7 +71,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 				{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
 				{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-				{ rel: "manifest", href: localizeHref("/manifest.webmanifest") },
+				// An unbranded section installed on its own (/apps) links its manifest instead (0468).
+				{ rel: "manifest", href: localizeHref(sectionManifestOf(matches) ?? "/manifest.webmanifest") },
 			]),
 		],
 	}),
@@ -81,17 +88,15 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
 /**
- * Browser UI colour: Graphite's --background of the chosen theme (oklch(0.995 0.0015 265) and
- * oklch(0.165 0.005 265) in app.css), or both for "system" (head() dedupes meta by name).
+ * Browser UI colour: the section's, or Graphite's --background (APP_THEME_COLORS), of the
+ * chosen theme, or both for "system" (head() dedupes meta by name).
  */
-const THEME_COLORS = { light: "#fdfdfe", dark: "#0d0e11" } as const;
-
 function ThemeColor({
 	theme,
-	colors = THEME_COLORS,
+	colors = APP_THEME_COLORS,
 }: {
 	theme: ThemePreference;
-	colors?: { light: string; dark: string } | undefined;
+	colors?: ThemeColors | undefined;
 }) {
 	if (theme !== "system") return <meta name="theme-color" content={colors[theme]} />;
 	return (

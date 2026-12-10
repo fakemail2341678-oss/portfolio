@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { preferenceHtmlProps } from "@/components/layout/theme";
-import { type SectionBrand, sectionBrandOf, sectionTheme } from "@/lib/section-brand";
+import {
+	APP_THEME_COLORS,
+	manifestThemeColor,
+	type SectionBrand,
+	sectionBrandOf,
+	sectionManifestOf,
+	sectionTheme,
+	sectionThemeColorsOf,
+} from "@/lib/section-brand";
 import { DEFAULT_PREFERENCES } from "@/lib/stores/preferences";
 
 const brand = (extra: Partial<SectionBrand> = {}): SectionBrand => ({
@@ -38,5 +46,47 @@ describe("sectionBrandOf", () => {
 		const matches = [{ staticData: { brand: outer } }, { staticData: {} }, { staticData: { brand: inner } }];
 		expect(sectionBrandOf(matches)?.id).toBe("inner");
 		expect(sectionBrandOf(undefined)).toBeUndefined();
+	});
+});
+
+describe("sectionThemeColorsOf", () => {
+	const himal = { light: "#f3f7fa", dark: "#0b1622" };
+	const red = { light: "#9e1f1a", dark: "#6e1813" };
+
+	it("takes the deepest section that sets colours, a brand's or a section's own", () => {
+		expect(sectionThemeColorsOf([{ staticData: { themeColors: himal } }, { staticData: {} }])).toBe(himal);
+		expect(
+			sectionThemeColorsOf([
+				{ staticData: { themeColors: himal } },
+				{ staticData: { brand: brand({ themeColors: red }) } },
+			]),
+		).toBe(red);
+	});
+
+	it("leaves a brand without colours on Graphite's, even inside a section with its own", () => {
+		expect(
+			sectionThemeColorsOf([{ staticData: { themeColors: himal } }, { staticData: { brand: brand() } }]),
+		).toBeUndefined();
+		expect(sectionThemeColorsOf(undefined)).toBeUndefined();
+	});
+});
+
+describe("sectionManifestOf", () => {
+	it("takes the deepest section's manifest", () => {
+		expect(sectionManifestOf([{ staticData: { manifest: "/apps/manifest.webmanifest" } }, { staticData: {} }])).toBe(
+			"/apps/manifest.webmanifest",
+		);
+		expect(sectionManifestOf([{ staticData: {} }])).toBeUndefined();
+	});
+});
+
+describe("manifestThemeColor", () => {
+	it("is the section's colour in its default scheme, Graphite's light without one (decision 0468)", () => {
+		expect(manifestThemeColor()).toBe(APP_THEME_COLORS.light);
+		expect(manifestThemeColor(brand({ themeColors: { light: "#fff", dark: "#000" } }))).toBe("#fff");
+		expect(manifestThemeColor(brand({ themeColors: { light: "#fff", dark: "#000" }, defaultScheme: "dark" }))).toBe(
+			"#000",
+		);
+		expect(manifestThemeColor(brand({ defaultScheme: "dark" }))).toBe(APP_THEME_COLORS.dark);
 	});
 });

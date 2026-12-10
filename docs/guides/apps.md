@@ -17,6 +17,8 @@ Small, complete apps under `/apps/<slug>` that visitors try without an account (
 - `APPS` (with `APP_SLUGS`): the small apps, at `/apps/<slug>`, inside this frame. The server half (`src/server/apps/registry.ts`) knows only these.
 - `PRODUCTS`: one `ProductEntry` per product (brand name, tagline, description, icon file in `public/<id>/`, landing link, admin link and its read permission). A product keeps its own address (`/app/<name>`) and frame; each entry and its imports sit in the product's layer markers, so `pnpm strip-demo` takes a stripped product's card with it. Its sitemap line is its own layer's.
 
+**Installed on its own (0468):** `/apps` has a manifest (`src/server/apps/manifest.ts`, answered by the app's manifest route): it opens on the gallery, stays inside `/apps`, and has a shortcut per small app. `_apps`'s `staticData.manifest` makes the root link it in place of the app's.
+
 The app switcher in the header lists both, under headings. `/admin/apps` ends with a link to each product's admin overview the user may open.
 
 **Keys in the frame:** G H is the gallery; G then N, L, B or F opens Notes, Links, Habits or Forms (`goKey` on each `AppEntry`); C starts a new note, link, habit or form on each list (`useActionShortcuts`, bound only while the quota allows one). `?` lists them.
