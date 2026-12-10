@@ -427,6 +427,7 @@ export const auth = betterAuth({
 		backgroundTasks: { handler: waitUntil },
 	},
 
+	// learn:start plugins
 	plugins: [
 		admin({ defaultRole: "user", adminRoles: ["admin"] }),
 		emailOTP({
@@ -478,6 +479,7 @@ export const auth = betterAuth({
 		// Must be last: lets Better Auth set cookies from TanStack Start server functions.
 		tanstackStartCookies(),
 	],
+	// learn:end plugins
 });
 
 export const authFeatures = {

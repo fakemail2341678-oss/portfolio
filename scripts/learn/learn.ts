@@ -46,7 +46,7 @@ export const LEARN_ROOTS = ["src", "tests", "scripts", "e2e", "docs"] as const;
 /**
  * The files outside those folders the generator reads: the packages table, the MUST and NEVER
  * rules, the test projects with Storybook's swaps, and the browser suite's and mutation testing's
- * configs, which Sikai's lessons on the tests show.
+ * configs, which Sikai's lessons on the tests show, and the Vite config its lessons on the packages show.
  */
 export const LEARN_FILES = [
 	"package.json",
@@ -58,6 +58,7 @@ export const LEARN_FILES = [
 	".storybook/variant-dark-ne.ts",
 	"playwright.config.ts",
 	"stryker.config.mjs",
+	"vite.config.ts",
 ] as const;
 
 /** The repository as the generator reads it. */

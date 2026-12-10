@@ -134,3 +134,20 @@ The suites that run the built app: flows in a real browser against the harness, 
 8. [Load: a budget per endpoint, then k6](lessons/load-tests.md)
 9. [Lighthouse on the landings](lessons/lighthouse.md)
 10. [Two security scans: ZAP and Semgrep](lessons/security-scans.md)
+
+## The packages
+
+Every package the repository depends on and what the code takes from each, counted from the imports on every build: TanStack Start and Router, the data libraries, the smaller TanStack libraries, React and its compiler, Zod and the environment, Drizzle and Postgres, Better Auth, the UI's packages, the services, and the test tools.
+
+1. [What the code imports](lessons/what-the-code-imports.md)
+2. [TanStack Start](lessons/tanstack-start.md)
+3. [TanStack Router](lessons/tanstack-router.md)
+4. [Query, DB, Form and Store](lessons/query-db-form-and-store.md)
+5. [Pacer, Hotkeys, Table, Virtual and AI](lessons/the-smaller-tanstack-libraries.md)
+6. [React and its compiler](lessons/react-and-its-compiler.md)
+7. [Zod and the environment](lessons/zod-and-the-environment.md)
+8. [Drizzle and Postgres](lessons/drizzle-and-postgres.md)
+9. [Better Auth](lessons/better-auth.md)
+10. [The UI's packages](lessons/the-uis-packages.md)
+11. [Email, push, errors and analytics](lessons/email-errors-and-analytics.md)
+12. [The test tools](lessons/the-test-tools.md)

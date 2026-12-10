@@ -286,6 +286,7 @@ export default defineConfig(async ({ command, mode }) => {
 				},
 			}),
 			tailwindcss(),
+			// learn:start start
 			tanstackStart({
 				router: {
 					// The router plugin's default splits component, errorComponent and notFoundComponent
@@ -303,6 +304,8 @@ export default defineConfig(async ({ command, mode }) => {
 					},
 				},
 			}),
+			// learn:end start
+			// learn:start react
 			viteReact(),
 			// React Compiler: memoizes components and hooks at build time (decision 0136). Only our
 			// own source: the compiled Paraglide messages (a thousand modules) and dependencies
@@ -313,6 +316,7 @@ export default defineConfig(async ({ command, mode }) => {
 				exclude: [/[\\/]node_modules[\\/]/, /[\\/]src[\\/]paraglide[\\/]/],
 				presets: [reactCompilerPreset()],
 			}),
+			// learn:end react
 			// Source map upload to Sentry (must be last). Only when all three build
 			// variables are set, so builds without Sentry stay silent and offline.
 			...(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT

@@ -14,6 +14,7 @@ import { sessionLimits, withVerifiedSsl } from "./connection-string";
 import { RetryingPool } from "./pool";
 import * as schema from "./schema";
 
+// learn:start client
 /** The app's Drizzle database, with its pool. */
 export type Database = NodePgDatabase<typeof schema> & { $client: Pool };
 
@@ -52,3 +53,4 @@ attachDatabasePool(pool);
  * Its logger only counts: each query adds one to the request's `db` line in `Server-Timing` (Task 124).
  */
 export const db: Database = drizzle({ client: pool, schema, casing: "snake_case", logger: { logQuery: countQuery } });
+// learn:end client

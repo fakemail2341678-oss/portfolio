@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (460 entries)</summary>
+<summary>Index (461 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -474,5 +474,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0459](10-after-the-plan.md#0459-sikais-module-on-the-shared-libraries-and-hooks-one-lesson-per-subject-not-per-folder): Sikai's module on the shared libraries and hooks; one lesson per subject, not per folder
 - [0460](10-after-the-plan.md#0460-sikais-module-on-the-tests-in-vitest-the-engine-reads-the-test-config-and-storybooks-swaps): Sikai's module on the tests in Vitest; the engine reads the test config and Storybook's swaps
 - [0461](10-after-the-plan.md#0461-sikais-module-on-the-tests-in-the-browser-and-beyond-the-harness-gets-a-lesson-of-its-own): Sikai's module on the tests in the browser and beyond; the harness gets a lesson of its own
+- [0462](10-after-the-plan.md#0462-sikais-module-on-the-packages-the-import-tables-are-counted-on-each-build): Sikai's module on the packages; the import tables are counted on each build
 
 </details>

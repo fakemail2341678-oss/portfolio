@@ -35,6 +35,7 @@ export function getRouter() {
 	queryClient.setQueryDefaults(SESSION_KEY, { queryFn: () => getSession() });
 	const preferences = createPreferencesStore(readPreferences());
 
+	// learn:start router
 	const router = createTanStackRouter({
 		routeTree,
 		context: { queryClient, preferences, session: null } satisfies RouterContext,
@@ -75,6 +76,7 @@ export function getRouter() {
 	// Official integration: dehydrates the QueryClient into the SSR stream,
 	// hydrates it on the client and wraps the app in QueryClientProvider.
 	setupRouterSsrQueryIntegration({ router, queryClient });
+	// learn:end router
 
 	// Navigation performance traces in the browser (only when Sentry is on).
 	if (!router.isServer) traceNavigation(router);

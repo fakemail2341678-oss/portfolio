@@ -8,6 +8,7 @@
 
 import { RULES } from "../standard/rules.ts";
 import type { Tree } from "../standard/tree.ts";
+import { importsTable, packageImportsTable } from "./imports.ts";
 import { type Block, type Embed, type Inline, parseInline, parseMarkdown } from "./markdown.ts";
 import { placeNotes, type RegionNotes } from "./notes.ts";
 import { packagesTable } from "./packages.ts";
@@ -97,6 +98,7 @@ export function guideSection(tree: Tree, target: string): Block[] {
 /** The tables a lesson builds from the repository: `<!-- table: <name> -->`. */
 const TABLES: Record<string, (tree: Tree) => Block[]> = {
 	packages: (tree) => [packagesTable(tree)],
+	imports: (tree) => [importsTable(tree)],
 	tests: testsTables,
 	standard: () => [
 		{
@@ -111,12 +113,17 @@ const TABLES: Record<string, (tree: Tree) => Block[]> = {
 	],
 };
 
-/** `<!-- doc: … -->` and `<!-- table: … -->`. Throws for a file, heading or table that is not there. */
+/**
+ * `<!-- doc: … -->` and `<!-- table: … -->`; `<!-- table: imports:<package> -->` is one package's names.
+ * Throws for a file, heading or table that is not there.
+ */
 export const embedder =
 	(tree: Tree): Embed =>
 	(kind, target) => {
 		if (kind === "doc") return guideSection(tree, target);
-		const table = TABLES[target];
+		const [name = "", argument] = target.split(/:(.+)/);
+		if (name === "imports" && argument) return [packageImportsTable(tree, argument)];
+		const table = argument === undefined ? TABLES[name] : undefined;
 		if (!table) throw new Error(`table: no table ${target}`);
 		return table(tree);
 	};
