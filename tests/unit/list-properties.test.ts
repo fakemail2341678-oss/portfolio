@@ -21,6 +21,7 @@ import { decodeCursor, encodeCursor } from "@/server/db/list";
  * examples of list.test.ts. A failure prints the smallest input that breaks the property.
  */
 
+// learn:start forgiving
 /** What a hand-edited or stale URL can hold for one param: anything the router's parser gives. */
 const urlValue = fc.oneof(
 	fc.string(),
@@ -78,6 +79,7 @@ describe("list params are forgiving", () => {
 		);
 	});
 });
+// learn:end forgiving
 
 describe("a list's URL", () => {
 	/**

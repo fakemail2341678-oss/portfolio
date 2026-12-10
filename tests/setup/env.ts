@@ -1,3 +1,4 @@
+// learn:start baseline
 /**
  * Baseline server env for tests. Modules like src/server/env.ts validate
  * process.env when imported, so every test file starts from a valid config.
@@ -15,6 +16,7 @@ const defaults: Record<string, string> = {
 };
 
 for (const [key, value] of Object.entries(defaults)) process.env[key] = value;
+// learn:end baseline
 
 /**
  * Optional services are off, as on CI, whatever a developer's .env holds: a PostHog or

@@ -13,9 +13,11 @@ import { PublicCard, PublicCardSkeleton } from "./public-card";
 import { TestCrudQuickView } from "./quick-view-dialog";
 import { TestCrudForm } from "./test-crud-form";
 
+// learn:start meta
 const meta = { title: "Test CRUD", component: TestCrudForm } satisfies Meta<typeof TestCrudForm>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+// learn:end meta
 
 // ---------------------------------------------------------------------------
 // Public card
@@ -176,6 +178,7 @@ export const EditItem: Story = {
 	parameters: { app: { session: sampleAdmin, route: `/admin/test-crud/${sampleDetail.id}` } },
 };
 
+// learn:start form
 /** Empty submit: every required field reports, the summary takes focus, nothing is saved. */
 export const NewItemValidation: Story = {
 	parameters: { app: { session: sampleAdmin, route: "/admin/test-crud/new" } },
@@ -224,3 +227,4 @@ export const CreatesItem: Story = {
 		);
 	},
 };
+// learn:end form

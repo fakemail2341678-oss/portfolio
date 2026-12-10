@@ -37,6 +37,7 @@ const storybookDefines = Object.fromEntries(
 /** The fuzzing suite (G39): a server test by kind, run on its own by `pnpm test:fuzz`. */
 const FUZZ = "tests/server/functions-fuzz.test.ts";
 
+// learn:start wasm-pool
 /**
  * The projects that run PGlite (WebAssembly) take child processes: Node 24's V8 aborts a process
  * when a worker thread that ran WebAssembly ends beside another ("Check failed: jit_page.has_value()",
@@ -44,7 +45,9 @@ const FUZZ = "tests/server/functions-fuzz.test.ts";
  * isolate per process can't meet it (decision 0413).
  */
 const WASM_POOL = { pool: "forks" as const };
+// learn:end wasm-pool
 
+// learn:start shared
 /** What every project of `pnpm test` shares. */
 const nodeTests = {
 	// Worker threads, not child processes: a worker starts faster and the three projects ran 10 to 25%
@@ -56,6 +59,7 @@ const nodeTests = {
 	// several seconds on a busy machine; 5 s made them flaky, not wrong.
 	testTimeout: 15_000,
 };
+// learn:end shared
 
 // Separate from vite.config.ts so tests don't run the app's env validation,
 // Nitro or TanStack Start plugins. Each test supplies the env it needs.
@@ -127,6 +131,7 @@ export default defineConfig({
 				"src/features/apps/**": { lines: 32, branches: 21, functions: 18 }, // @apps
 			},
 		},
+		// learn:start unit
 		/*
 		 * `pnpm test` is three projects, one per kind of test (Part 9 Task 99, decision 0296), so each
 		 * loads only the setup it needs and takes the workers its memory allows (scripts/lib/workers.ts).
@@ -151,6 +156,8 @@ export default defineConfig({
 					sequence: { groupOrder: 0 },
 				},
 			},
+			// learn:end unit
+			// learn:start components
 			{
 				// Components in jsdom.
 				extends: true,
@@ -164,6 +171,8 @@ export default defineConfig({
 					sequence: { groupOrder: 1 },
 				},
 			},
+			// learn:end components
+			// learn:start server
 			{
 				// Services and server functions on PGlite.
 				extends: true,
@@ -181,6 +190,8 @@ export default defineConfig({
 					sequence: { groupOrder: 2 },
 				},
 			},
+			// learn:end server
+			// learn:start postgres
 			{
 				// `pnpm test:postgres` (G34, decision 0402): the server tests once more, on real Postgres 17 in
 				// Docker (Testcontainers), from a template every migration ran on from zero. Not part of
@@ -198,6 +209,8 @@ export default defineConfig({
 					sequence: { groupOrder: 6 },
 				},
 			},
+			// learn:end postgres
+			// learn:start fuzz
 			{
 				// `pnpm test:fuzz` (G39, decision 0401): every server function's handler run with inputs made
 				// from its Zod schema, on PGlite. Not part of `pnpm test`: it takes minutes, not seconds.
@@ -213,6 +226,8 @@ export default defineConfig({
 					sequence: { groupOrder: 5 },
 				},
 			},
+			// learn:end fuzz
+			// learn:start api
 			{
 				// `pnpm test:api` (G33, decision 0400): the HTTP contract of every server function and route,
 				// against the e2e harness's production server. Not part of `pnpm test`: it needs that server.
@@ -228,6 +243,8 @@ export default defineConfig({
 					sequence: { groupOrder: 4 },
 				},
 			},
+			// learn:end api
+			// learn:start stories
 			{
 				// `pnpm test:storybook`: every story renders in a real browser; play functions run and
 				// the a11y addon fails the story on any violation. Twice, as two instances of one project:
@@ -265,6 +282,7 @@ export default defineConfig({
 					},
 				},
 			},
+			// learn:end stories
 		],
 	},
 });

@@ -4,6 +4,7 @@ import { FILE_SIZE_LIMIT, OVERSIZED_FILES } from "../../../scripts/standard/size
 import { memoryTree } from "../../../scripts/standard/tree";
 import { CONFORMING_FIXTURE, EXPECTED, FIXTURE } from "./fixture";
 
+// learn:start rules
 /** Deviations counted by key, as fixture.ts's EXPECTED writes them. */
 const countsOf = (deviations: ReadonlyArray<{ key: string }>) => {
 	const counts = new Map<string, number>();
@@ -39,6 +40,7 @@ describe("the standard's rules", () => {
 		expect(new Set(RULES.map((rule) => rule.id)).size).toBe(RULES.length);
 	});
 });
+// learn:end rules
 
 /** The file-size rule's list (scripts/standard/sizes.ts, decision 0439): a listed file keeps to its length, and the list only shrinks. */
 describe("the file-size list", () => {

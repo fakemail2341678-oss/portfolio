@@ -13,6 +13,7 @@ import { newPostgresDatabase, postgresTarget, type TestClient } from "./test-pos
 /** A transaction's own statements, which Drizzle sends around the work. */
 const TRANSACTION_CONTROL = /^\s*(begin|commit|rollback|savepoint|release)\b/i;
 
+// learn:start open
 /**
  * One test database with its raw client: in-process PGlite, or under `pnpm test:postgres` (G34,
  * decision 0402) a database of its own on real Postgres. "template" starts with every migration
@@ -39,6 +40,7 @@ async function openDatabase(from: "template" | "empty") {
 		close: () => pglite.close(),
 	};
 }
+// learn:end open
 
 /**
  * A database with no migrations, for a test of the migrations themselves: `migrate(folder)` runs a
@@ -50,6 +52,7 @@ export async function createEmptyDb() {
 	return { client: database.client, db: database.drizzle(), migrate: database.migrate, close: database.close };
 }
 
+// learn:start create
 /**
  * A Postgres with the committed migrations applied and one admin user, for tests of code that
  * takes an injected `db`: in-process PGlite, or real Postgres under `pnpm test:postgres` (G34).
@@ -98,6 +101,7 @@ export async function createTestDb(adminId = "admin-1", seed?: (db: Db) => Promi
 	].join("\n");
 	const asReplica = (sql: string) =>
 		client.exec(`set session_replication_role = replica;\n${sql}\nset session_replication_role = origin;`);
+	// learn:end create
 	/** Puts the rows of the last snapshot() back; set by snapshot(). */
 	let restoreSql: string | undefined;
 	return {
@@ -156,15 +160,18 @@ export async function createTestDb(adminId = "admin-1", seed?: (db: Db) => Promi
 		/** Another Drizzle client over the same database, with its own logger (the request's query count). */
 		dbWith: (queryLogger: Logger) => database.drizzle(queryLogger),
 		adminId,
+		// learn:start reset
 		/** Empties every table, then adds the admin and `seed` back: each test starts from the same database. */
 		reset: async () => {
 			await asReplica(wipe);
 			await insertFixtures();
 		},
+		// learn:end reset
 		close: database.close,
 	};
 }
 
+// learn:start budget
 /**
  * Runs `work` and fails when it sent more than `budget` queries through the test database's `db`
  * (decision 0302): a list that reads its related rows once per row instead of once per page
@@ -183,3 +190,4 @@ export async function expectQueries<T>(
 	);
 	return result;
 }
+// learn:end budget

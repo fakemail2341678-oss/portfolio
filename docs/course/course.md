@@ -106,3 +106,16 @@ The code under every feature that is not a component: the list's URL and its pag
 8. [Analytics and errors, by consent](lessons/analytics-and-errors.md)
 9. [Who is signed in](lessons/who-is-signed-in.md)
 10. [Small helpers and hooks](lessons/small-helpers-and-hooks.md)
+
+## Tests in Vitest
+
+The suites Vitest runs, one lesson each, and how to write a test for each: pure logic, components in jsdom, server code on PGlite and once more on real Postgres, the HTTP contract against a production build, every server function fuzzed, the standard's own tests, and the stories, which are tests too.
+
+1. [Unit tests](lessons/unit-tests.md)
+2. [Components in jsdom](lessons/component-tests.md)
+3. [Server code on PGlite](lessons/server-tests.md)
+4. [The same tests on Postgres](lessons/postgres-tests.md)
+5. [Over HTTP: the api suite](lessons/api-tests.md)
+6. [Fuzzing every server function](lessons/fuzz-tests.md)
+7. [The standard's tests](lessons/standard-tests.md)
+8. [Stories as tests](lessons/story-tests.md)

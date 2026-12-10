@@ -28,6 +28,7 @@ import { inputArbitrary } from "../utils/zod-arbitrary";
  * with `FUZZ_SEED=<seed> pnpm test:fuzz`; `FUZZ_RUNS` sets the inputs per function.
  */
 
+// learn:start mocks
 const SEED = Number(process.env.FUZZ_SEED ?? (process.env.CI ? 39 : Math.floor(Math.random() * 2 ** 31)));
 const RUNS = Number(process.env.FUZZ_RUNS ?? 12);
 /** A call that takes longer than this hangs (a runaway regex, a lost await). */
@@ -78,6 +79,7 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
 
 // No call leaves the machine: an outside service is down for the whole run.
 vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed (G39: the network is down)")));
+// learn:end mocks
 
 const ADMIN: Session = {
 	user: { id: "admin-1", email: "admin@example.com", name: "Admin", role: "admin", twoFactorEnabled: true },
@@ -144,6 +146,7 @@ const describeCause = (cause: unknown): string => {
 	return `${cause.name}: ${cause.message.slice(0, 300)}${why} ${at.trim()}`;
 };
 
+// learn:start finding
 /** Why an outcome breaks the contract, or null when it is a result or a refusal. */
 const finding = ({ answer, cause }: Outcome): string | null => {
 	if (answer === undefined) return null;
@@ -158,12 +161,14 @@ const finding = ({ answer, cause }: Outcome): string | null => {
 
 /** Whether something wrote onto Object.prototype. */
 const polluted = () => Object.keys(Object.prototype).length > 0 || "polluted" in {};
+// learn:end finding
 
 /** Functions whose INTERNAL is their job, each with why. Nothing else may answer it. */
 const MEANT_TO_CRASH: Record<string, string> = {
 	"examples.ts#getExampleFailure": "/dev/examples' error demo: its `crash` case shows how an unexpected error arrives",
 };
 
+// learn:start every
 const files = functionFiles();
 const ran = { functions: 0, calls: 0, refused: 0, codes: {} as Record<string, number> };
 
@@ -223,3 +228,4 @@ describe(`fuzzing every server function (seed ${SEED}, ${RUNS} inputs each)`, ()
 		expect(ran.refused).toBeLessThan(ran.calls);
 	});
 });
+// learn:end every

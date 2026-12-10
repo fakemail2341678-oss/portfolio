@@ -7,7 +7,7 @@ import type { TestProject } from "vitest/node";
 import { newPglite } from "../../scripts/lib/pglite.ts";
 
 /**
- * Global setup of the unit project: one migrated PGlite data directory for the
+ * Global setup of the server and fuzz projects: one migrated PGlite data directory for the
  * whole run, which every createTestDb() loads (tests/utils/test-db.ts).
  *
  * Starting PGlite runs Postgres' initdb (about 1.5 s); loading a ready data

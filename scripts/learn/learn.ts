@@ -43,8 +43,19 @@ export function sikaiExercises(tree: Tree = learnTree()): Exercise[] {
 /** The folders the generator reads: the code, its tests and scripts, and the docs. */
 export const LEARN_ROOTS = ["src", "tests", "scripts", "e2e", "docs"] as const;
 
-/** The files at the root the generator reads: the packages table and the MUST and NEVER rules. */
-export const LEARN_FILES = ["package.json", "CLAUDE.md"] as const;
+/**
+ * The files outside those folders the generator reads: the packages table, the MUST and NEVER
+ * rules, and the test projects with Storybook's swaps, which Sikai's lessons on the tests show.
+ */
+export const LEARN_FILES = [
+	"package.json",
+	"CLAUDE.md",
+	"vitest.config.ts",
+	".storybook/aliases.ts",
+	".storybook/mocks/functions/test-crud.ts",
+	".storybook/variant.ts",
+	".storybook/variant-dark-ne.ts",
+] as const;
 
 /** The repository as the generator reads it. */
 export function learnTree(root = "."): Tree {

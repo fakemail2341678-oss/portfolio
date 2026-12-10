@@ -9,11 +9,12 @@ import * as testCrud from "@/server/test-crud/service";
 import { createFakeCloudinary } from "../utils/fake-cloudinary";
 import { createTestDb } from "../utils/test-db";
 
+// learn:start setup
 /**
  * The Test CRUD server functions' work (src/server/test-crud/service.ts) against
  * a real Postgres (PGlite) and the real Cloudinary client over a fake API. Auth
  * is the middleware's job (auth-middleware.test.ts) and every function is checked
- * to use it (guarded-functions.test.ts).
+ * to use it (functions-guards.test.ts).
  */
 const captureServerEvent = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/server/analytics/posthog", () => ({ captureServerEvent }));
@@ -34,6 +35,7 @@ beforeEach(async () => {
 const ADMIN: Actor = { id: "admin-1", isAdmin: true, permissions: [] };
 /** A call's services (src/server/services.ts), with this test's fake Cloudinary. */
 const services = (actor: Actor = ADMIN) => ({ db: testDb.db, actor, imageStore: cloud.store });
+// learn:end setup
 
 const input = (overrides: Partial<TestCrudInput> = {}): TestCrudInput => ({
 	title: "Momo Kitchen",

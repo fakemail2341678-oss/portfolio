@@ -87,6 +87,7 @@ function envelopeProblem(answer: Answer, code: AppErrorCode): string | null {
 	return null;
 }
 
+// learn:start every
 const functions = allDeclaredFunctions();
 const ran = { functions: 0, method: 0, csrf: 0, anonymous: 0, guest: 0, noRole: 0, badInput: 0 };
 const byFile = new Map<string, typeof functions>();
@@ -158,6 +159,7 @@ describe("every server function over HTTP", () => {
 		}
 	});
 });
+// learn:end every
 
 /** An answer and what is wrong with it as a refusal with `code` and `status`. */
 const outcome = (answer: Answer, code: AppErrorCode): [Answer, string | null] => [
