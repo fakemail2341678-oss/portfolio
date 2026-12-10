@@ -37,6 +37,7 @@ const fileName: Rule = {
 			.map((file) => ({ key: file, message: "rename it in kebab-case" })),
 };
 
+// learn:start role
 const componentRole: Rule = {
 	id: "component-role",
 	rule: "A feature's component file is <thing>-<role>.tsx, with a role from the list.",
@@ -52,6 +53,7 @@ const componentRole: Rule = {
 				message: `"${lastWord(stem(file))}" is not a role: end the name with what it renders (scripts/standard/vocabulary.ts, COMPONENT_ROLES)`,
 			})),
 };
+// learn:end role
 
 const hookFile: Rule = {
 	id: "hook-file",
@@ -70,6 +72,7 @@ const hookFile: Rule = {
 			),
 };
 
+// learn:start exports
 const isFunction = (initializer: ts.Expression | undefined) =>
 	initializer !== undefined && (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer));
 const isConstant = (name: string) => /^[A-Z0-9_]+$/.test(name);
@@ -110,6 +113,7 @@ const exportName: Rule = {
 		return found;
 	},
 };
+// learn:end exports
 
 const SCHEMA = "src/server/db/schema/";
 
@@ -165,6 +169,7 @@ const migrationName: Rule = {
 			})),
 };
 
+// learn:start messages
 /** The names a message may start with: every folder in src/features, in snake_case. */
 function featureWords(tree: Tree): string[] {
 	const names = new Set<string>();
@@ -203,6 +208,7 @@ const messageName: Rule = {
 		});
 	},
 };
+// learn:end messages
 
 /** The rules about names: files, components, hooks, exports, tables, migrations, messages. */
 export const nameRules: Rule[] = [fileName, componentRole, hookFile, exportName, tableName, migrationName, messageName];

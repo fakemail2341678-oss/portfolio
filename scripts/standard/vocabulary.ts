@@ -25,6 +25,7 @@ export const FORMER_MIGRATION_LAYERS: ReadonlyArray<string> = ["parda"];
 
 // --- Feature folders -----------------------------------------------------------------------------
 
+// learn:start feature
 /** The folders a feature folder may hold besides other feature folders (a product's modules). */
 export const FEATURE_SUBFOLDERS = ["components", "hooks", "lib"] as const;
 
@@ -46,6 +47,7 @@ export const FEATURE_FILES: Record<string, string> = {
 	"head.ts": "the head builders of the feature's routes",
 	"store.ts": "a TanStack Store",
 };
+// learn:end feature
 
 /**
  * The last word of a component's file name says what it renders: `<thing>-<role>.tsx`.
@@ -279,6 +281,7 @@ export const SHARED_MESSAGE_WORDS: ReadonlySet<string> = new Set([
 
 // --- Reasons -------------------------------------------------------------------------------------
 
+// learn:start reasons
 /**
  * Where the one way does not apply, the code says why in a comment right above the line:
  * `// <word>: <reason>`. The rule accepts it and the reason stays next to the exception.
@@ -297,6 +300,7 @@ export const REASON_WORDS = {
 	/** A centred column or a `Page` narrower than `full`: a public page, an auth page, long reading, a board's square. */
 	width: "width",
 } as const;
+// learn:end reasons
 
 /** The two list contracts (src/lib/crud/schema.ts, decision 0307): pages with numbers, and a feed by cursor. */
 export const LIST_CONTRACTS: ReadonlyArray<string> = ["listSchema", "feedSchema"];

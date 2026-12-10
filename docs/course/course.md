@@ -181,3 +181,15 @@ What a product needs that a feature doesn't, each shown first where the core doe
 5. [Public pages from the admin's rows](lessons/public-pages-from-the-admins-rows.md)
 6. [Money in whole minor units](lessons/money-in-minor-units.md)
 7. [Answers from another service](lessons/answers-from-another-service.md)
+
+## The standard, checked
+
+The one shape, the one naming scheme and the one way to do each thing, read as the code that checks them: what a rule reads and is, the command, where a file goes, a file's length, names, a server function's shape, the comments that say why the one way doesn't apply, and the checks that run as each file is saved.
+
+1. [Rules as code](lessons/rules-as-code.md)
+2. [Where a file goes](lessons/where-a-file-goes.md)
+3. [A file's length](lessons/a-files-length.md)
+4. [Names, checked](lessons/names-checked.md)
+5. [A server function's shape](lessons/a-server-functions-shape.md)
+6. [One way, or a reason](lessons/one-way-or-a-reason.md)
+7. [Checked as you save](lessons/checked-as-you-save.md)

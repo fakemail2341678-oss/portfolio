@@ -18,6 +18,7 @@ import {
 } from "../tree.ts";
 import { FEATURE_FILES, FEATURE_SUBFOLDERS } from "../vocabulary.ts";
 
+// learn:start feature
 const FEATURES = "src/features/";
 const SUBFOLDERS: ReadonlySet<string> = new Set(FEATURE_SUBFOLDERS);
 
@@ -79,6 +80,7 @@ const featureLib: Rule = {
 		return found;
 	},
 };
+// learn:end feature
 
 const serverFile: Rule = {
 	id: "server-file",
@@ -92,6 +94,7 @@ const serverFile: Rule = {
 			}),
 };
 
+// learn:start tests
 // tests/api: the HTTP contract against the built server (G33, decision 0400).
 const TEST_FOLDERS = ["tests/unit/", "tests/server/", "tests/components/", "tests/api/"];
 const isTest = (file: string) => file.startsWith("tests/") && /\.test\.tsx?$/.test(file);
@@ -139,7 +142,9 @@ const testName: Rule = {
 		return found;
 	},
 };
+// learn:end tests
 
+// learn:start size
 /** A file's length in lines, as `wc -l` counts them for a file that ends in a newline. */
 const lengthOf = (text: string) => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
@@ -189,6 +194,7 @@ const fileSize: Rule = {
 		return found;
 	},
 };
+// learn:end size
 
 /** The rules about where files go: feature and server folders, tests. */
 export const structureRules: Rule[] = [

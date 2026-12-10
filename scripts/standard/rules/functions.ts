@@ -24,6 +24,7 @@ import {
 	WITH_GUARDS,
 } from "../vocabulary.ts";
 
+// learn:start chain
 type ServerFunction = {
 	name: string;
 	file: string;
@@ -124,6 +125,7 @@ const each = (tree: Tree, problem: (fn: ServerFunction) => string | undefined): 
 		const message = problem(fn);
 		return message ? [{ key: `${fn.file}#${fn.name}`, line: fn.line, message }] : [];
 	});
+// learn:end chain
 
 const functionLiteral: Rule = {
 	id: "function-literal",
@@ -143,6 +145,7 @@ const functionLiteral: Rule = {
 		}),
 };
 
+// learn:start verb
 const functionVerb: Rule = {
 	id: "function-verb",
 	rule: "A server function's name starts with a verb of the standard, or with a listed domain verb.",
@@ -156,7 +159,9 @@ const functionVerb: Rule = {
 				: `"${verb}" is not a verb of the standard: use one, or add it to DOMAIN_VERBS (scripts/standard/vocabulary.ts) with a decision`;
 		}),
 };
+// learn:end verb
 
+// learn:start guards
 const guardName = (guard: string) => guard.replace(/\(.*$/s, "");
 
 /** One permission as a guard names it: `"<resource>:<action>"`. */
@@ -184,6 +189,7 @@ const functionGuards: Rule = {
 			return undefined;
 		}),
 };
+// learn:end guards
 
 const functionValidator: Rule = {
 	id: "function-validator",

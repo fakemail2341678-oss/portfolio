@@ -89,6 +89,7 @@ const writeClass: Rule = {
 	},
 };
 
+// learn:start read
 /**
  * Whether a useQuery's options say `enabled` with something other than `true`: the word alone
  * anywhere in the call (`select: (d) => d.enabled`, `enabled: true`) gates nothing. Options built
@@ -122,6 +123,7 @@ const readPath: Rule = {
 		return found;
 	},
 };
+// learn:end read
 
 const routeFiles = (tree: Tree) => sourceFiles(tree).filter((file) => file.startsWith("src/routes/"));
 
@@ -205,6 +207,7 @@ const keyHandler: Rule = {
 	},
 };
 
+// learn:start timer
 const TIMERS = new Set(["setTimeout", "setInterval"]);
 
 const timer: Rule = {
@@ -224,6 +227,7 @@ const timer: Rule = {
 		return found;
 	},
 };
+// learn:end timer
 
 /** A column as wide as a page (36rem and up), centred: the layout the width policy replaces. */
 const CENTRED_COLUMN = /(?:^|\s)mx-auto(?:\s|$)/;

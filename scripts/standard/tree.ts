@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 
+// learn:start tree
 /** What the rules read: a sorted list of files and a way to read each. */
 export type Tree = {
 	/** Every file, relative to the root, with forward slashes, sorted. */
@@ -56,6 +57,7 @@ export function memoryTree(contents: Record<string, string>): Tree {
 		read: (file) => contents[file] ?? "",
 	};
 }
+// learn:end tree
 
 /** A path's last part (`a/b/c.ts` gives `c.ts`). */
 export const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
@@ -156,6 +158,7 @@ export function exportsOf(tree: Tree, file: string): Exported[] {
 	return found;
 }
 
+// learn:start reason
 /** The comments right above a node, as one line of text ("" when there are none). */
 export function commentAbove(source: ts.SourceFile, node: ts.Node): string {
 	const ranges = ts.getLeadingCommentRanges(source.text, node.getFullStart()) ?? [];
@@ -203,6 +206,7 @@ export function reasonOf(source: ts.SourceFile, node: ts.Node, word: string): st
 	}
 	return undefined;
 }
+// learn:end reason
 
 /** A file's imports: the specifier and whether the whole import is types only. */
 export function importsOf(tree: Tree, file: string): Array<{ from: string; typeOnly: boolean; line: number }> {
@@ -236,6 +240,7 @@ export function importsOf(tree: Tree, file: string): Array<{ from: string; typeO
 	return found;
 }
 
+// learn:start rule
 /** One place where the code and the standard differ. */
 export type Deviation = {
 	/** Where it is: a path, or `path#name`. Several may share a key. */
@@ -252,3 +257,4 @@ export type Rule = {
 	rule: string;
 	check(tree: Tree): Deviation[];
 };
+// learn:end rule
