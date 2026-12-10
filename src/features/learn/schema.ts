@@ -35,24 +35,37 @@ export type LearnToken = [kind: number, text: string];
 export type LearnNote = { from: number; to: number; blocks: LearnBlock[] };
 
 /**
- * A block of a lesson. Code has its tokens per line (`lines`), the file and marker it was taken
- * from (`source`) with that file's line number of its first line (`start`), and its line notes.
+ * A block of code: its tokens per line (`lines`), the file and marker it was taken from (`source`)
+ * with that file's line number of its first line (`start`), and its line notes.
  */
+export type LearnCodeBlock = {
+	kind: "code";
+	lang: string;
+	code: string;
+	source?: string;
+	start?: number;
+	lines?: LearnToken[][];
+	notes?: LearnNote[];
+};
+
+/**
+ * A quiz of a Sikai lesson (decision 0452), without its answer (the server keeps it): a question
+ * and its choices (`choice`), or a question about a block of code whose lines are the choices
+ * (`line`; `pick`, the lines that may be picked, from 0). Only Sikai's course has them.
+ */
+export type LearnQuizBlock =
+	| { kind: "quiz"; id: string; ask: "choice"; question: LearnInline[]; choices: LearnInline[][] }
+	| { kind: "quiz"; id: string; ask: "line"; question: LearnInline[]; code: LearnCodeBlock; pick: number[] };
+
+/** A block of a lesson. */
 export type LearnBlock =
 	| { kind: "heading"; level: number; id: string; text: string }
 	| { kind: "paragraph"; text: LearnInline[] }
 	| { kind: "list"; ordered: boolean; items: LearnInline[][] }
 	| { kind: "table"; head: LearnInline[][]; rows: LearnInline[][][] }
 	| { kind: "quote"; text: LearnInline[] }
-	| {
-			kind: "code";
-			lang: string;
-			code: string;
-			source?: string;
-			start?: number;
-			lines?: LearnToken[][];
-			notes?: LearnNote[];
-	  };
+	| LearnCodeBlock
+	| LearnQuizBlock;
 
 /** One `##` section of a lesson, anchored at `#<id>`. */
 export type LearnSection = { id: string; title: string; blocks: LearnBlock[] };

@@ -73,6 +73,9 @@ function blocksText(blocks: ReadonlyArray<LearnBlock>): string {
 					return block.items.map(runs).join(" ");
 				case "table":
 					return [block.head, ...block.rows].map((row) => row.map(runs).join(" ")).join(" ");
+				// A quiz's question and choices; its answer and why are not in the lesson (decision 0452).
+				case "quiz":
+					return [block.question, ...(block.ask === "choice" ? block.choices : [])].map(runs).join(" ");
 				default:
 					return [block.code, ...(block.notes ?? []).map((note) => blocksText(note.blocks))].join(" ");
 			}

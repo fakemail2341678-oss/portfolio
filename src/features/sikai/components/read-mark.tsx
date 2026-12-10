@@ -1,6 +1,7 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { formatDate } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -27,14 +28,14 @@ export function ReadStamp({ readAt, className, lang }: { readAt: string; classNa
  */
 export function ReadMark({ lesson }: { lesson: string }) {
 	const { userId, marks, setRead } = useReadMarks();
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	if (!userId)
 		return (
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<p className="max-w-prose text-sk-muted">{m.sikai_read_keep_place()}</p>
 				<div className="flex shrink-0 items-center gap-1">
 					<Button asChild variant="ghost" size="sm">
-						<Link to="/login" search={{ redirect: location.href }}>
+						<Link to="/login" search={{ redirect: returnTo }}>
 							{m.nav_login()}
 						</Link>
 					</Button>

@@ -22,6 +22,14 @@ The call is a `POST` to `/_serverFn/…`. Before any of the feature's code, Star
 
 <!-- code: src/functions/test-crud.ts#create -->
 
+```quiz create-guard
+Click the line that refuses a user who may not create.
+<!-- code: src/functions/test-crud.ts#create -->
+answer: `requirePermission(`
+
+The middleware runs first: `requirePermission("test-crud:create")` answers UNAUTHORIZED to a call without a session and FORBIDDEN to a user without the permission, so the validator and the service never run for them.
+```
+
 The validator parses the input with `testCrudCreateSchema`, the very schema the form checked in the browser, so the two can never disagree. The browser's check is for the user; this one is the one that counts.
 
 ## The service: rules, then one transaction
@@ -39,6 +47,16 @@ A save can fail without an answer: the connection drops after the server committ
 <!-- code: src/server/db/crud.ts#insert-once -->
 
 The service then audits and counts nothing the second time (`if (!created.repeat)` above), and the browser gets the same item back.
+
+```quiz sent-twice
+The connection drops after the server committed a new item, and the write engine sends the save again. Why is there still one item?
+- [ ] The server function remembers the requests it has answered
+- [ ] The write engine never sends a create a second time
+- [x] The browser made the item's id, and `insertOnce` finds the row the first send made
+- [ ] A unique index on the title refuses the second row
+
+The id is made in the browser (`newId()`) and sent with every try. `insertOnce` inserts with that id and, when the row is already there, returns it as a repeat, so the service audits and counts nothing the second time.
+```
 
 ## Back in the browser
 

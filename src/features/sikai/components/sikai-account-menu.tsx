@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/errors/error-page";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthNavigation } from "@/features/auth/hooks/use-auth-actions";
 import { authErrorMessage } from "@/features/auth/lib/errors";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useSession } from "@/hooks/use-session";
 import { setGuestScope } from "@/lib/guests";
 import { m } from "@/paraglide/messages";
@@ -60,12 +61,12 @@ export function StartGuestButton({ testId = "sikai-start-guest" }: { testId?: st
  */
 export function SikaiAccountMenu() {
 	const session = useSession();
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	if (session) return <UserMenu signedOutTo="/dev/learn" />;
 	return (
 		<div className="flex items-center gap-1">
 			<Button asChild variant="ghost" size="sm" className="max-sm:hidden">
-				<Link to="/login" search={{ redirect: location.href }} data-testid="sikai-log-in">
+				<Link to="/login" search={{ redirect: returnTo }} data-testid="sikai-log-in">
 					{m.nav_login()}
 				</Link>
 			</Button>

@@ -488,6 +488,17 @@ html[data-section="sikai"] :is(.tok-comment, .tok-punctuation) {
 	rotate: -1.5deg;
 }
 
+/*
+ * A quiz (decision 0452): a question slip tucked into the card, on the code's ground, its top edge
+ * perforated where it was torn from the pad. Its verdict is the date stamp's ink (`.sk-stamp`).
+ */
+.sk-slip {
+	background: var(--sk-code);
+	border: 1px solid var(--sk-hair);
+	border-top: 2px dashed var(--sk-rule);
+	border-radius: var(--radius);
+}
+
 /* Links in the reading column are brass, the colour of what you press. */
 .sk-prose a {
 	color: var(--sk-brass-ink);

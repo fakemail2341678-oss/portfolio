@@ -49,8 +49,14 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
 	["--sk-brass-ink", "--sk-sel"],
 	// The date stamp of a card marked read, on a card (decision 0451).
 	["--sk-stamp", "--sk-card"],
-	// Code's inks, on the code's ground.
-	...TOKEN_KINDS.map((kind) => [`--sk-tok-${kind}`, "--sk-code"] as const),
+	// A quiz's slip (decision 0452): its verdict stamp and links on the slip, "The answer" on its tinted row.
+	["--sk-stamp", "--sk-code"],
+	["--sk-stamp", "--sk-sel"],
+	["--sk-brass-ink", "--sk-code"],
+	// Code's inks, on the code's ground, and on a "click the line" quiz's card and its picked line.
+	...TOKEN_KINDS.flatMap((kind) =>
+		(["--sk-code", "--sk-card", "--sk-sel"] as const).map((ground) => [`--sk-tok-${kind}`, ground] as const),
+	),
 	// The shared kit, through Graphite's names.
 	["--foreground", "--background"],
 	["--muted-foreground", "--muted"],
@@ -68,6 +74,10 @@ const MARK_PAIRS: ReadonlyArray<readonly [string, string]> = [
 	["--sk-focus", "--sk-card"],
 	["--sk-focus", "--sk-ground"],
 	["--sk-brass", "--sk-steel"],
+	// A quiz: the focus ring and a picked choice's radio on the slip, a picked line's bar on its tint.
+	["--sk-focus", "--sk-code"],
+	["--sk-brass-ink", "--sk-code"],
+	["--sk-brass-ink", "--sk-sel"],
 ];
 
 describe("Sikai tokens", () => {

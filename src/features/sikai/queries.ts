@@ -1,7 +1,15 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import { getSikaiCourse, getSikaiLesson, getSikaiProgress, searchSikai, setSikaiRead } from "@/functions/sikai";
+import {
+	getSikaiAnswers,
+	getSikaiCourse,
+	getSikaiLesson,
+	getSikaiProgress,
+	searchSikai,
+	setSikaiRead,
+	submitSikaiAnswer,
+} from "@/functions/sikai";
 import { sikaiKeys } from "./keys";
-import type { SikaiProgress, SikaiReadInput } from "./schema";
+import type { SikaiAnswer, SikaiAnswerInput, SikaiProgress, SikaiReadInput } from "./schema";
 
 /** The course is built from the source once per server start: it never changes while a page is open. */
 const STATIC = { staleTime: Number.POSITIVE_INFINITY } as const;
@@ -32,13 +40,30 @@ export const sikaiProgressQueryOptions = (userId: string | null) =>
 	});
 
 /**
- * Sikai's writes, run by useCrudMutation over `sikaiReadRows` (./collection.ts). Marking a card
- * read or unread sets its state, so sending it again changes nothing.
+ * The learner's answers to a lesson's quizzes, each with the right answer and why (decision 0452).
+ * Signed out (`userId` null), none, without asking the server: answering needs an account.
+ */
+export const sikaiAnswersQueryOptions = (userId: string | null, lesson: string) =>
+	queryOptions({
+		queryKey: sikaiKeys.answers(userId ?? "", lesson),
+		queryFn: (): Promise<SikaiAnswer[]> =>
+			userId ? getSikaiAnswers({ data: { lesson } }) : Promise.resolve<SikaiAnswer[]>([]),
+	});
+
+/**
+ * Sikai's writes, run by useCrudMutation. Marking a card read or unread (over `sikaiReadRows`,
+ * ./collection.ts) sets its state, so sending it again changes nothing. An answer to a quiz waits
+ * for the server, which alone knows whether it is right (decision 0452); it replaces the last one.
  */
 export const sikaiMutations = {
 	setRead: () =>
 		mutationOptions({
 			mutationKey: [...sikaiKeys.all, "read"],
 			mutationFn: (input: SikaiReadInput) => setSikaiRead({ data: input }),
+		}),
+	submitAnswer: () =>
+		mutationOptions({
+			mutationKey: [...sikaiKeys.all, "answer"],
+			mutationFn: (input: SikaiAnswerInput) => submitSikaiAnswer({ data: input }),
 		}),
 };

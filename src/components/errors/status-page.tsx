@@ -1,6 +1,7 @@
-import { Link, useLocation, useMatch, useRouter } from "@tanstack/react-router";
+import { Link, useMatch, useRouter } from "@tanstack/react-router";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { m } from "@/paraglide/messages";
 import { useInsideMain } from "../layout/use-inside-main";
 import { useSectionHome } from "./use-section-home";
@@ -66,7 +67,7 @@ export function StatusPage({
 }) {
 	const section = useSectionHome();
 	const router = useRouter();
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	const pageRequestId = useMatch({ from: "__root__", shouldThrow: false, select: (match) => match.context.requestId });
 	const reference = requestId ?? pageRequestId;
 	const nested = useInsideMain();
@@ -117,7 +118,7 @@ export function StatusPage({
 						<Link
 							to="/login"
 							search={{
-								redirect: location.href,
+								redirect: returnTo,
 								...(next === "sign-in-again" ? { reason: "session-ended" as const } : {}),
 							}}
 						>

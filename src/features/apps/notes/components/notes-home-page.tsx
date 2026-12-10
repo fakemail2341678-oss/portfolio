@@ -1,5 +1,5 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
 	ArchiveIcon,
 	ArchiveRestoreIcon,
@@ -34,6 +34,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CloudImage } from "@/features/attachments/components/cloud-image";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
 import { deleteRows, updateRows } from "@/lib/crud/collection";
 import { newId } from "@/lib/crud/write";
@@ -63,7 +64,7 @@ export function NotesHome() {
 }
 
 function NotesLanding() {
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	const features = [
 		{ icon: SearchIcon, title: m.notes_feature_search(), body: m.notes_feature_search_body() },
 		{ icon: ImageIcon, title: m.notes_feature_write(), body: m.notes_feature_write_body() },
@@ -81,7 +82,7 @@ function NotesLanding() {
 					<div className="flex flex-wrap items-center gap-3">
 						<TryAppButton />
 						<Button asChild variant="outline" size="lg">
-							<Link to="/login" search={{ redirect: location.href }}>
+							<Link to="/login" search={{ redirect: returnTo }}>
 								{m.apps_sign_in_to_use()}
 							</Link>
 						</Button>

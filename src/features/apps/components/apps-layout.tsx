@@ -23,6 +23,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { appCaseStudiesQueryOptions } from "@/features/portfolio/queries"; // @portfolio
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useSession } from "@/hooks/use-session";
 import { GUEST_LIFETIME_DAYS } from "@/lib/guests";
 import { formatNumber } from "@/lib/i18n/intl";
@@ -65,6 +66,7 @@ export function AppsLayout() {
 function AppsHeader() {
 	const session = useSession();
 	const location = useLocation();
+	const returnTo = useReturnTo();
 	const current = appOfPath(location.pathname);
 	// portfolio:start
 	const { data: caseStudies } = useSuspenseQuery(appCaseStudiesQueryOptions());
@@ -99,7 +101,7 @@ function AppsHeader() {
 					) : (
 						// Not on phones: there the landings carry their own sign-in button.
 						<Button asChild variant="ghost" size="sm" className="max-sm:hidden">
-							<Link to="/login" search={{ redirect: location.href }}>
+							<Link to="/login" search={{ redirect: returnTo }}>
 								{m.nav_login()}
 							</Link>
 						</Button>
@@ -170,13 +172,13 @@ function AppSwitcher({ current }: { current: AppEntry | null }) {
 /** Shown to a guest (decision 0185) on every app page: how long their data lives, and how to keep it. */
 function GuestBanner() {
 	const session = useSession();
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	if (!session?.isAnonymous) return null;
 	return (
 		<aside aria-label={m.guest_banner_label()} className="border-b bg-info-subtle" data-testid="guest-banner">
 			<p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-caption sm:px-6 lg:px-8">
 				<span>{m.guest_banner({ days: formatNumber(GUEST_LIFETIME_DAYS) })}</span>
-				<Link to="/register" search={{ redirect: location.href }} className="font-medium underline underline-offset-4">
+				<Link to="/register" search={{ redirect: returnTo }} className="font-medium underline underline-offset-4">
 					{m.guest_banner_action()}
 				</Link>
 			</p>

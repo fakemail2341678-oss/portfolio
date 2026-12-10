@@ -1,6 +1,6 @@
 # Sikai's design record: "card catalogue"
 
-This is the design system of Sikai (`/dev/learn`) as it stands after Task 38b: the course page, the lesson reader with its drawer, and search. It is written from the build: `src/styles/sikai.css`, `src/styles/sikai.tailwind.css` and `src/features/sikai/components/`. The direction contract is `.impeccable/surfaces/src-routes-sikai-route-tsx.md`; the guide is [docs/guides/sikai.md](../guides/sikai.md), the decision 0449.
+This is the design system of Sikai (`/dev/learn`) as it stands after Task 40b: the course page, the lesson reader with its drawer, search, the read marks and the quizzes. It is written from the build: `src/styles/sikai.css`, `src/styles/sikai.tailwind.css` and `src/features/sikai/components/`. The direction contract is `.impeccable/surfaces/src-routes-sikai-route-tsx.md`; the guide is [docs/guides/sikai.md](../guides/sikai.md), the decision 0449.
 
 ## Thesis
 
@@ -24,7 +24,7 @@ Every token is in `src/styles/sikai.css`, scoped to `html[data-section="sikai"]`
 | `--sk-brass-ink` | `oklch(0.49 0.1 70)` | `oklch(0.83 0.11 82)` | Brass read as text: links in prose, "Previous" and "Next" |
 | `--sk-focus` | `oklch(0.58 0.12 72)` | the brass | The focus ring (Graphite's `--ring`) |
 | `--sk-rod`, `--sk-sel` | `oklch(0.6 0.02 220)`, `oklch(0.955 0.03 88)` | `oklch(0.56 0.02 220)`, `oklch(0.28 0.035 85)` | The rod and the holes; a pulled card's and a hovered row's tint |
-| `--sk-stamp` | `oklch(0.47 0.13 300)` | `oklch(0.79 0.1 300)` | The date stamp on a card marked read: a library's violet stamp ink (decision 0451) |
+| `--sk-stamp` | `oklch(0.47 0.13 300)` | `oklch(0.79 0.1 300)` | The date stamp on a card marked read: a library's violet stamp ink (decision 0451); a quiz's verdict and its "The answer" mark (0452) |
 | `--sk-tok-*` | keyword, string, constant, function, type, property | lighter twins | Code, in the cabinet's inks (the `.tok-*` classes from `code-card.tsx`) |
 
 - **Brass is never text on card.** On card it is `--sk-brass-ink`; text on brass is ink. The test (`tests/unit/sikai-tokens.test.ts`) checks every text pair at 4.5:1 and every mark (the rod, focus, brass on steel) at 3:1 in both themes.
@@ -52,6 +52,7 @@ Every token is in `src/styles/sikai.css`, scoped to `html[data-section="sikai"]`
 - **The guide card** (`.sk-guide`) holds a module's lessons; **its tab** (`.sk-tab`) sits above it, offset by `data-step` 0–3 (0, 16, 32, 48%).
 - **The rod** (`ol.sk-rod`): a 1px line through every card's hole at the start edge, 3px where `data-passed` (the cards marked read; signed out, up to the current lesson). The hole sits at `--sk-hole` (0.875rem; 1rem on the course and search pages; 0.625rem with `data-size="small"`, the rail). A read card's hole (`data-read`) is filled with the rod's steel; the current card's hole is brass, over a read one.
 - **The date stamp** (`.sk-stamp`, decision 0451): on a card marked read, "Read" and the day in the mono face, uppercase where the script has case, in `--sk-stamp` with a 1.5px rule round it, set 1.5° askew as a hand stamps it. On the drawer's cards it sits at the end of the head line; on the lesson's card, at its foot beside "Mark unread".
+- **The question slip** (`.sk-slip`, decision 0452): a quiz, tucked into the card on the code's ground (`--sk-code`), with a hairline edge and a 2px dashed top in `--sk-rule`, torn from the pad. "Check yourself" heads it in the mono face, uppercase. Choices are native radios in `--sk-brass-ink`, each row pressable and tinted `--sk-sel` when picked; a "click the line" quiz's code sits on card stock (`--sk-card`), each line with a letter or digit a row whose radio is hidden, the picked line tinted with a 3px brass-ink bar at its start and the focus ring round the row. Once answered, only the right row keeps the tint, marked "The answer" with a tick in `--sk-stamp`; the learner's other pick is marked "Your answer" with a cross in `--sk-muted` (on a phone, a line's mark is its icon alone). The verdict ("Right", "Not quite") is a `.sk-stamp` beside the button, whose words change from Check to Try again.
 - **The pulled card** (`.sk-pulled`): moved 0.375rem toward the reader, tinted `--sk-sel`, a brass outline.
 - **The label holder** (`.sk-label`): a white card in a brass frame with a rivet each side, the home link, "Sikai" and सिकाइ.
 - Pages are `Page width="full"`. The course page is two columns at `lg` (the introduction sticky, the drawer); the lesson reader is the rail (17rem, sticky) and the card; search is one column of `max-w-3xl`. On a phone the rail is a disclosure ("Lessons") above the card.

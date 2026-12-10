@@ -76,5 +76,6 @@
 	"0074_portfolio_split_media_messages.sql": "f46d834dd0eb1bfce74f27fcce054bf4623e03370a3e0aea986db215de8f579e",
 	"0075_core_default_roles.sql": "d39ead4d612c1641d9c98c274ec6c140ecf9f727a5c61494eaed21d418028eea",
 	"0076_taskline_project_contributor.sql": "d325002b3232515c9a221322068416fc6e942d0175a6fcc294a5e2b37b2a692d",
-	"0077_core_sikai_progress.sql": "4fcdad447215561aabc86b561d77ce5f55c3bfec307f9be6fceb2543328a28fc"
+	"0077_core_sikai_progress.sql": "4fcdad447215561aabc86b561d77ce5f55c3bfec307f9be6fceb2543328a28fc",
+	"0078_core_sikai_answers.sql": "ac4233cdd3b503fe5f174d284c621f8c34bd45e5461316e5d126f2a3676e1451"
 }

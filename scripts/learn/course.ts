@@ -17,9 +17,10 @@
  */
 import type { Tree } from "../standard/tree.ts";
 import { highlight } from "./highlight.ts";
-import { type Block, type Inline, parseMarkdown } from "./markdown.ts";
+import { type Block, type CodeBlock, type Inline, parseMarkdown, type Quiz } from "./markdown.ts";
 import { notesDir, readNotes } from "./notes.ts";
 import { embedder, includer } from "./path.ts";
+import { type QuizKey, quizzer } from "./quiz.ts";
 
 /** The documentation's folder (/dev/docs). */
 export const MANUAL_DIR = "docs/manual";
@@ -58,9 +59,8 @@ export type Course = { intro: Block[]; modules: Module[] };
 /** Plain text of inline runs. */
 export const plain = (runs: ReadonlyArray<Inline>) => runs.map((run) => run.text).join("");
 
-/** The block with its code's tokens, and its notes' code's too. */
-function withTokens(block: Block): Block {
-	if (block.kind !== "code") return block;
+/** Code with its tokens, and its notes' code's too. */
+function codeTokens(block: CodeBlock): CodeBlock {
 	return {
 		...block,
 		lines: highlight(block.code, block.lang),
@@ -68,6 +68,13 @@ function withTokens(block: Block): Block {
 			notes: block.notes.map((note) => ({ ...note, blocks: note.blocks.map(withTokens) })),
 		}),
 	};
+}
+
+/** The block with its code's tokens: a block of code, or a quiz's code. */
+function withTokens(block: Block): Block {
+	if (block.kind === "code") return codeTokens(block);
+	if (block.kind === "quiz" && block.ask === "line") return { ...block, code: codeTokens(block.code) };
+	return block;
 }
 
 const noCode = (where: string) => (): Block => {
@@ -104,12 +111,13 @@ function readLesson(
 	tree: Tree,
 	include: ReturnType<typeof includer>,
 	embed: ReturnType<typeof embedder>,
+	quiz: Quiz | undefined,
 ): Lesson {
 	const file = `${lessonsDir(dir)}/${slug}.md`;
 	if (!tree.files.includes(file)) throw new Error(`${courseFile(dir)}: no lesson ${file}`);
 	let blocks: Block[];
 	try {
-		blocks = parseMarkdown(tree.read(file), include, embed);
+		blocks = parseMarkdown(tree.read(file), include, embed, quiz);
 	} catch (error) {
 		throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
 	}
@@ -135,6 +143,9 @@ function readLesson(
 		// table with headings goes under a `##` of the lesson.
 		if (!section && block.kind === "heading")
 			throw new Error(`${file}: the heading "${block.text}" comes before the first ## section`);
+		// The introduction is the lesson's summary and what it covers: a quiz asks about a section.
+		if (!section && block.kind === "quiz")
+			throw new Error(`${file}: quiz ${block.id} comes before the first ## section`);
 		const target = section?.blocks ?? lesson.intro;
 		target.push(block.kind === "heading" ? { ...block, id: unique(block.id) } : block);
 	}
@@ -144,8 +155,16 @@ function readLesson(
 	return lesson;
 }
 
-/** The course of `dir` and its lessons, in the course's order. Throws on anything missing or drifted. */
-export function buildCourse(tree: Tree, dir: string): { course: Course; lessons: Lesson[] } {
+/**
+ * The course of `dir`, its lessons in the course's order, and its quizzes' keys. Quizzes are
+ * Sikai's (`quizzes: true`, decision 0452): in another course a quiz fails the build. Throws on
+ * anything missing or drifted.
+ */
+export function buildCourse(
+	tree: Tree,
+	dir: string,
+	{ quizzes = false }: { quizzes?: boolean } = {},
+): { course: Course; lessons: Lesson[]; quizzes: QuizKey[] } {
 	const outlineFile = courseFile(dir);
 	const lessonsFolder = lessonsDir(dir);
 	const notesFolder = notesDir(dir);
@@ -153,7 +172,11 @@ export function buildCourse(tree: Tree, dir: string): { course: Course; lessons:
 	const notes = readNotes(tree, (text, where) => parseMarkdown(text, noCode(where)), notesFolder);
 	const shown = new Set<string>();
 	const include = includer(tree, notes, shown);
+	// A quiz's code shows without notes (they would give the answer away), and showing it doesn't
+	// count as showing its region's notes.
+	const includeBare = includer(tree, new Map(), new Set());
 	const embed = embedder(tree);
+	const keys: QuizKey[] = [];
 	const lessons: Lesson[] = [];
 	const seen = new Set<string>();
 	for (const module of course.modules) {
@@ -162,7 +185,8 @@ export function buildCourse(tree: Tree, dir: string): { course: Course; lessons:
 			if (seen.has(slug)) throw new Error(`${outlineFile}: ${slug} is listed twice`);
 			if (RESERVED.has(slug)) throw new Error(`${outlineFile}: ${slug} is a page of the course, not a lesson`);
 			seen.add(slug);
-			lessons.push(readLesson(dir, slug, module.id, tree, include, embed));
+			const quiz = quizzes ? quizzer(slug, includeBare, keys) : undefined;
+			lessons.push(readLesson(dir, slug, module.id, tree, include, embed, quiz));
 		}
 	}
 	const unlisted = tree.files.filter(
@@ -174,5 +198,9 @@ export function buildCourse(tree: Tree, dir: string): { course: Course; lessons:
 		throw new Error(
 			`${notesFolder}: no lesson shows ${orphans.map((region) => `${region.target} (${region.file})`).join(", ")}`,
 		);
-	return { course: { ...course, intro: course.intro.map(withTokens) }, lessons };
+	return {
+		course: { ...course, intro: course.intro.map(withTokens) },
+		lessons,
+		quizzes: keys.map((key) => ({ ...key, why: key.why.map(withTokens) })),
+	};
 }

@@ -21,6 +21,21 @@ const TOKEN_CLASSES = [
 	"tok-punctuation text-muted-foreground",
 ];
 
+/** One line of code from its tokens, each in its kind's class; an empty line keeps its height. */
+export function LineTokens({ tokens }: { tokens: ReadonlyArray<LearnToken> }) {
+	if (tokens.length === 0) return " ";
+	return tokens.map(([kind, text], at) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: a line's tokens are fixed text in a fixed order.
+		<span key={at} className={TOKEN_CLASSES[kind]}>
+			{text}
+		</span>
+	));
+}
+
+/** A block of code's lines as tokens: its own, or (data built before highlighting) each line as plain text. */
+export const tokenLines = (code: string, lines?: ReadonlyArray<ReadonlyArray<LearnToken>>) =>
+	lines ?? code.split("\n").map((line): LearnToken[] => [[0, line]]);
+
 /**
  * Lines of code from their tokens, each a block, with the file's line numbers beside them when
  * `start` is given (hidden from screen readers and from a selection: the copy button copies the code).
@@ -42,7 +57,7 @@ export function CodeLines({
 	to?: number;
 	wrap?: boolean;
 }) {
-	const shown = (lines ?? code.split("\n").map((line): LearnToken[] => [[0, line]])).slice(from, to);
+	const shown = tokenLines(code, lines).slice(from, to);
 	return (
 		<code className={cn("block", wrap ? "whitespace-pre-wrap wrap-anywhere" : "min-w-max")}>
 			{shown.map((tokens, index) => {
@@ -55,14 +70,7 @@ export function CodeLines({
 							</span>
 						)}
 						<span className="min-w-0">
-							{tokens.length === 0
-								? " "
-								: tokens.map(([kind, text], at) => (
-										// biome-ignore lint/suspicious/noArrayIndexKey: a line's tokens are fixed text in a fixed order.
-										<span key={at} className={TOKEN_CLASSES[kind]}>
-											{text}
-										</span>
-									))}
+							<LineTokens tokens={tokens} />
 						</span>
 					</span>
 				);

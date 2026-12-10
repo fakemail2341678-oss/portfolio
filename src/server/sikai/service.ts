@@ -3,12 +3,18 @@ import type { LearnCourseOutline, LearnLessonPage } from "@/features/learn/schem
 import { SEARCH_LIMIT } from "@/features/learn/schema";
 import { callNumbers } from "@/features/sikai/lib/call-number";
 import {
+	type SikaiAnswer,
+	type SikaiAnswerInput,
+	type SikaiAnswersInput,
 	type SikaiData,
 	type SikaiProgress,
+	type SikaiQuizKey,
 	type SikaiReadInput,
 	type SikaiSearchResult,
+	sikaiAnswerSchema,
 	sikaiReadMarkSchema,
 } from "@/features/sikai/schema";
+import { AppError, internalError } from "@/lib/errors";
 import { notFound } from "@/server/db/crud";
 import { inTransaction } from "@/server/db/transaction";
 import type { Db, Tx } from "@/server/db/types";
@@ -73,6 +79,60 @@ export async function setRead(
 	);
 }
 
-/** A guest's read cards, handed to the account it signs up or in as (`./guest-data.ts`). */
-export const claimProgress = (tx: Tx, fromUserId: string, toUserId: string) =>
-	repo.transferRead(tx, fromUserId, toUserId);
+/** A saved answer as the learner sees it: with the right answer and why, now that they have answered. */
+const answerOf = (key: SikaiQuizKey, row: { answer: number; correct: boolean; answeredAt: Date }): SikaiAnswer =>
+	sikaiAnswerSchema.parse({
+		id: key.id,
+		answer: row.answer,
+		correct: row.correct,
+		answeredAt: row.answeredAt,
+		right: key.answer,
+		why: key.why,
+	});
+
+/**
+ * The learner's answers to a lesson's quizzes (decision 0452). An answer to a quiz that changed
+ * since (another version) or left the lesson isn't shown: the learner answers it again. A lesson
+ * without quizzes asks the database nothing.
+ */
+export async function getAnswers(
+	{ db, learner }: SikaiServices,
+	{ lesson }: SikaiAnswersInput,
+): Promise<SikaiAnswer[]> {
+	const data = await load();
+	if (!data.lessons.some((each) => each.slug === lesson)) throw notFound("Lesson");
+	const keys = new Map(data.quizzes.filter((key) => key.lesson === lesson).map((key) => [key.id, key]));
+	if (keys.size === 0) return [];
+	const rows = await repo.listAnswers(db, learner.id, lesson);
+	return rows.flatMap((row) => {
+		const key = keys.get(row.quiz);
+		return key && key.version === row.version ? [answerOf(key, row)] : [];
+	});
+}
+
+/**
+ * Checks the learner's answer to a quiz on the server, where the right one is (decision 0452), and
+ * keeps it with their progress, replacing an earlier one. Sent again, the same answer is kept again.
+ * An answer the quiz doesn't take (no such choice, or a line with nothing on it) is refused.
+ */
+export async function submitAnswer(
+	{ db, learner }: SikaiServices,
+	{ lesson, quiz, answer }: SikaiAnswerInput,
+	now = new Date(),
+): Promise<SikaiAnswer> {
+	const data = await load();
+	if (!data.lessons.some((each) => each.slug === lesson)) throw notFound("Lesson");
+	const key = data.quizzes.find((each) => each.lesson === lesson && each.id === quiz);
+	if (!key) throw notFound("Quiz");
+	if (!key.valid.includes(answer)) throw new AppError("VALIDATION", `Quiz ${quiz} takes no answer ${answer}`);
+	const row = { ownerId: learner.id, lesson, quiz, version: key.version, answer, correct: answer === key.answer };
+	const saved = await inTransaction(db, (tx) => repo.upsertAnswer(tx, { ...row, answeredAt: now }));
+	if (!saved) throw internalError("sikai_answers: the upsert returned no row");
+	return answerOf(key, saved);
+}
+
+/** A guest's read cards and answers, handed to the account it signs up or in as (`./guest-data.ts`). */
+export async function claimProgress(tx: Tx, fromUserId: string, toUserId: string): Promise<void> {
+	await repo.transferRead(tx, fromUserId, toUserId);
+	await repo.transferAnswers(tx, fromUserId, toUserId);
+}

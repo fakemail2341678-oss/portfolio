@@ -10,12 +10,13 @@ import { getLocale } from "@/paraglide/runtime";
 import { callNumbers } from "../lib/call-number";
 import { sikaiLessonQueryOptions } from "../queries";
 import { DrawerRail } from "./drawer-rail";
+import { QuizCard } from "./quiz-card";
 import { ReadMark } from "./read-mark";
 
 const route = getRouteApi("/_sikai/dev/learn/$lesson");
 
-/** One section of the card: its heading, with a link to itself, and its blocks. */
-function CardSection({ section }: { section: LearnSection }) {
+/** One section of the card: its heading, with a link to itself, and its blocks, its quizzes as slips. */
+function CardSection({ lesson, section }: { lesson: string; section: LearnSection }) {
 	return (
 		<section id={section.id} aria-labelledby={`${section.id}-title`} className="flex scroll-mt-6 flex-col gap-4">
 			<h2 id={`${section.id}-title`} className="flex items-baseline gap-2 font-extrabold text-sk-head">
@@ -28,7 +29,7 @@ function CardSection({ section }: { section: LearnSection }) {
 					<LinkIcon className="size-4" aria-hidden />
 				</a>
 			</h2>
-			<LessonBlocks blocks={section.blocks} />
+			<LessonBlocks blocks={section.blocks} quiz={(quiz) => <QuizCard lesson={lesson} quiz={quiz} />} />
 		</section>
 	);
 }
@@ -70,8 +71,8 @@ function NeighbourLink({
 /**
  * /dev/learn/<lesson>, a card of the course (decision 0449): the drawer beside it (on a phone, in a
  * disclosure above it), then the card: its call number and module typed on its head line over a
- * double rule, its title and introduction, its sections with code and line notes, and at its foot
- * the read mark (0451) and the cards before and after it.
+ * double rule, its title and introduction, its sections with code and line notes and quizzes (0452),
+ * and at its foot the read mark (0451) and the cards before and after it.
  */
 export function LessonPage() {
 	const { lesson: slug } = route.useParams();
@@ -106,7 +107,7 @@ export function LessonPage() {
 					</header>
 					<div className="sk-prose flex flex-col gap-12 text-sk-read">
 						{lesson.sections.map((section) => (
-							<CardSection key={section.id} section={section} />
+							<CardSection key={section.id} lesson={lesson.slug} section={section} />
 						))}
 					</div>
 					{/* The card is in English; its foot speaks the page's language (the titles say lang="en"). */}

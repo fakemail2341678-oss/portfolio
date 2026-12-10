@@ -1,8 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { LearnCourseOutline, LearnLessonPage } from "@/features/learn/schema";
 import {
+	type SikaiAnswer,
 	type SikaiProgress,
 	type SikaiSearchResult,
+	sikaiAnswerInputSchema,
+	sikaiAnswersInputSchema,
 	sikaiLessonInputSchema,
 	sikaiReadInputSchema,
 	sikaiSearchInputSchema,
@@ -10,7 +13,7 @@ import {
 import { zodInput } from "@/functions/_lib/validator";
 import { requireDev } from "@/middleware/dev";
 import { requireSikaiUser, withSikaiServices } from "@/middleware/sikai";
-import { getCourse, getLesson, getProgress, search, setRead } from "@/server/sikai/service";
+import { getAnswers, getCourse, getLesson, getProgress, search, setRead, submitAnswer } from "@/server/sikai/service";
 
 /** /dev/learn: Sikai's introduction and its modules with their lessons. Dev-only, like the pages. */
 export const getSikaiCourse = createServerFn({ method: "GET" })
@@ -39,3 +42,15 @@ export const setSikaiRead = createServerFn({ method: "POST" })
 	.middleware([requireSikaiUser, withSikaiServices])
 	.validator(zodInput(sikaiReadInputSchema))
 	.handler(({ data, context }): Promise<void> => setRead(context, data));
+
+/** The learner's answers to a lesson's quizzes, each with the right answer and why (decision 0452). */
+export const getSikaiAnswers = createServerFn({ method: "GET" })
+	.middleware([requireSikaiUser, withSikaiServices])
+	.validator(zodInput(sikaiAnswersInputSchema))
+	.handler(({ data, context }): Promise<SikaiAnswer[]> => getAnswers(context, data));
+
+/** Checks the learner's answer to a quiz on the server and keeps it, replacing an earlier one. */
+export const submitSikaiAnswer = createServerFn({ method: "POST" })
+	.middleware([requireSikaiUser, withSikaiServices])
+	.validator(zodInput(sikaiAnswerInputSchema))
+	.handler(({ data, context }): Promise<SikaiAnswer> => submitAnswer(context, data));

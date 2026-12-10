@@ -29,8 +29,8 @@ import type { Block } from "./markdown.ts";
 /** The folder of a course's notes files (`docs/manual/notes`, `docs/course/notes`). */
 export const notesDir = (dir: string) => `${dir}/notes`;
 
-/** An anchor as written (`text` or /pattern/) and the test of a line. */
-type Anchor = { source: string; test: (line: string) => boolean };
+/** An anchor as written (`text` or /pattern/) and the test of a line. A quiz's answer is one too (`./quiz.ts`). */
+export type Anchor = { source: string; test: (line: string) => boolean };
 
 /** One note as written: its anchor, its optional end, and its text. */
 type WrittenNote = { anchor: Anchor; to?: Anchor; blocks: Block[] };
@@ -41,11 +41,12 @@ export type RegionNotes = { file: string; target: string; all: boolean; notes: W
 /** A note placed on its lines: `from` (included) to `to` (left out), counted in the region from 0. */
 export type Note = { from: number; to: number; blocks: Block[] };
 
-/** A line that says something: one with a letter or a digit (a `lines: all` region notes these). */
-const WORDY = /[\p{L}\p{N}]/u;
+/** A line that says something: one with a letter or a digit (a `lines: all` region notes these, a quiz picks among them). */
+export const WORDY = /[\p{L}\p{N}]/u;
 
 const PART = String.raw`(\`[^\`]+\`|/(?:\\/|[^/])+/)`;
 const ANCHOR = new RegExp(`^${PART}(?:\\s+to\\s+${PART})?$`);
+const ONE_ANCHOR = new RegExp(`^${PART}$`);
 
 function anchor(source: string): Anchor {
 	if (source.startsWith("`")) {
@@ -55,6 +56,18 @@ function anchor(source: string): Anchor {
 	const pattern = new RegExp(source.slice(1, -1));
 	return { source, test: (line) => pattern.test(line) };
 }
+
+/** One anchor as a note's is written (`text` or /pattern/, no ` to `), or undefined when it is neither. */
+export function parseAnchor(source: string): Anchor | undefined {
+	return ONE_ANCHOR.test(source) ? anchor(source) : undefined;
+}
+
+/** The lines (counted from 0) an anchor matches. */
+export const matchingLines = (anchor: Anchor, lines: ReadonlyArray<string>, from = 0): number[] => {
+	const found: number[] = [];
+	for (let index = from; index < lines.length; index++) if (anchor.test(lines[index] ?? "")) found.push(index);
+	return found;
+};
 
 /**
  * Every notes file's regions, by target (`<file>#<marker>`, or `<file>` for a whole file).
@@ -114,11 +127,7 @@ export function readNotes(
 export function placeNotes(region: RegionNotes, lines: ReadonlyArray<string>, start: number): Note[] {
 	const where = `${region.file}: ${region.target}`;
 	const lineNumbers = (indexes: number[]) => indexes.map((index) => index + start).join(", ");
-	const find = (anchor: Anchor, from = 0) => {
-		const found: number[] = [];
-		for (let index = from; index < lines.length; index++) if (anchor.test(lines[index] ?? "")) found.push(index);
-		return found;
-	};
+	const find = (anchor: Anchor, from = 0) => matchingLines(anchor, lines, from);
 	const placed = region.notes.map((note) => {
 		const found = find(note.anchor);
 		if (found.length !== 1)

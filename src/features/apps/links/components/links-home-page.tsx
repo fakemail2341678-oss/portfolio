@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
 	BarChart3Icon,
 	Link2Icon,
@@ -30,6 +30,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
 import { deleteRows, updateRows } from "@/lib/crud/collection";
 import type { RefusedSave } from "@/lib/crud/write-endings";
@@ -59,7 +60,7 @@ export function LinksHome() {
 }
 
 function LinksLanding() {
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	const features = [
 		{ icon: BarChart3Icon, title: m.links_feature_stats(), body: m.links_feature_stats_body() },
 		{ icon: QrCodeIcon, title: m.links_feature_qr(), body: m.links_feature_qr_body() },
@@ -77,7 +78,7 @@ function LinksLanding() {
 					<div className="flex flex-wrap items-center gap-3">
 						<TryAppButton />
 						<Button asChild variant="outline" size="lg">
-							<Link to="/login" search={{ redirect: location.href }}>
+							<Link to="/login" search={{ redirect: returnTo }}>
 								{m.apps_sign_in_to_use()}
 							</Link>
 						</Button>

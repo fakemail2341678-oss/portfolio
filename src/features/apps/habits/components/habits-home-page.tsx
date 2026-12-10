@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import {
 	ArchiveIcon,
 	ArchiveRestoreIcon,
@@ -28,6 +28,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
 import { deleteRows, insertRows, updateRows } from "@/lib/crud/collection";
 import { newId } from "@/lib/crud/write";
@@ -63,7 +64,7 @@ export function HabitsHome() {
 }
 
 function HabitsLanding() {
-	const location = useLocation();
+	const returnTo = useReturnTo();
 	const features = [
 		{ icon: ZapIcon, title: m.habits_feature_checkin(), body: m.habits_feature_checkin_body() },
 		{ icon: FlameIcon, title: m.habits_feature_streaks(), body: m.habits_feature_streaks_body() },
@@ -81,7 +82,7 @@ function HabitsLanding() {
 					<div className="flex flex-wrap items-center gap-3">
 						<TryAppButton />
 						<Button asChild variant="outline" size="lg">
-							<Link to="/login" search={{ redirect: location.href }}>
+							<Link to="/login" search={{ redirect: returnTo }}>
 								{m.apps_sign_in_to_use()}
 							</Link>
 						</Button>

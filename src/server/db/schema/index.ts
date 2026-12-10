@@ -8,7 +8,7 @@
  * - attachments.ts: files stored in Cloudinary, linked to entities.
  * - audit.ts: the audit log of admin actions.
  * - push.ts: web push subscriptions, one per browser and sign-in (decision 0380).
- * - sikai.ts: Sikai's progress, the cards each learner marked read (decision 0451).
+ * - sikai.ts: Sikai's progress, the cards each learner marked read (decision 0451), and their quiz answers (0452).
  * - portfolio.ts: the portfolio at `/` and its contact messages (the `portfolio` layer).
  * - apps/<app>.ts: the showcase apps' tables, each row owned by a user (the `apps` layer).
  * - taskline/*.ts: Taskline, the project management app at /app/taskline (the `taskline` layer).

@@ -34,7 +34,7 @@ const PAGES_RESOLVED = `\0${PAGES_ID}`;
 const SIKAI_RESOLVED = `\0${SIKAI_ID}`;
 
 const EMPTY: Learn = { course: { intro: [], modules: [] }, lessons: [], areas: [] };
-const EMPTY_SIKAI: SikaiCourse = { course: { intro: [], modules: [] }, lessons: [] };
+const EMPTY_SIKAI: SikaiCourse = { course: { intro: [], modules: [] }, lessons: [], quizzes: [] };
 
 const RESOLVED_IDS: Record<string, string> = { [ID]: RESOLVED, [PAGES_ID]: PAGES_RESOLVED, [SIKAI_ID]: SIKAI_RESOLVED };
 

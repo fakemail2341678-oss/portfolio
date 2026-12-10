@@ -12,25 +12,39 @@ export type Inline =
 	| { kind: "link"; text: string; href: string };
 
 /**
- * A block of a lesson. Code carries, once the course is built: `lines`, its tokens per line
- * (`[kind, text]`, `scripts/learn/highlight.ts`); `source`, the file and marker it was taken from;
- * `start`, that file's line number of its first line; `notes`, its line notes (`scripts/learn/notes.ts`).
+ * A block of code. Once the course is built it carries `lines`, its tokens per line (`[kind, text]`,
+ * `scripts/learn/highlight.ts`); `source`, the file and marker it was taken from; `start`, that
+ * file's line number of its first line; `notes`, its line notes (`scripts/learn/notes.ts`).
  */
+export type CodeBlock = {
+	kind: "code";
+	lang: string;
+	code: string;
+	source?: string;
+	start?: number;
+	lines?: [kind: number, text: string][][];
+	notes?: { from: number; to: number; blocks: Block[] }[];
+};
+
+/**
+ * A quiz of a Sikai lesson (`scripts/learn/quiz.ts`, decision 0452), as the page gets it: never its
+ * answer, which only the server keeps. `choice`: a question and its choices. `line`: a question
+ * about a block of code, whose lines are the choices; `pick` lists the lines that may be picked,
+ * counted in the block from 0.
+ */
+export type QuizBlock =
+	| { kind: "quiz"; id: string; ask: "choice"; question: Inline[]; choices: Inline[][] }
+	| { kind: "quiz"; id: string; ask: "line"; question: Inline[]; code: CodeBlock; pick: number[] };
+
+/** A block of a lesson. */
 export type Block =
 	| { kind: "heading"; level: number; id: string; text: string }
 	| { kind: "paragraph"; text: Inline[] }
 	| { kind: "list"; ordered: boolean; items: Inline[][] }
 	| { kind: "table"; head: Inline[][]; rows: Inline[][][] }
 	| { kind: "quote"; text: Inline[] }
-	| {
-			kind: "code";
-			lang: string;
-			code: string;
-			source?: string;
-			start?: number;
-			lines?: [kind: number, text: string][][];
-			notes?: { from: number; to: number; blocks: Block[] }[];
-	  };
+	| CodeBlock
+	| QuizBlock;
 
 /** A heading's anchor: lower case, words joined by dashes ("Build a feature" gives "build-a-feature"). */
 export function slugify(text: string): string {
@@ -69,12 +83,16 @@ const cells = (line: string) =>
 /** What a line `<!-- doc: <file>#<heading> -->` or `<!-- table: <name> -->` puts in the path. */
 export type Embed = (kind: "doc" | "table", target: string) => Block[];
 
+/** What a fenced block ```` ```quiz <id> ```` puts in a lesson: `info` is the rest of its first line, `body` its lines. */
+export type Quiz = (info: string, body: string[]) => Block;
+
 /**
  * The blocks of a Markdown text. `include` resolves a line `<!-- code: <file>#<marker> -->` into a
  * code block (the path's code comes from the real files, so it cannot go stale); `embed` resolves
- * `<!-- doc: … -->` (a guide's section) and `<!-- table: … -->` (a table built from the repository).
+ * `<!-- doc: … -->` (a guide's section) and `<!-- table: … -->` (a table built from the repository);
+ * `quiz` a fenced block ```` ```quiz ````, which only Sikai's lessons have (decision 0452).
  */
-export function parseMarkdown(text: string, include: (target: string) => Block, embed?: Embed): Block[] {
+export function parseMarkdown(text: string, include: (target: string) => Block, embed?: Embed, quiz?: Quiz): Block[] {
 	// A layer's strip marker at a line's end (`<!-- @taskline -->`, for `pnpm strip-demo`) is not text.
 	const lines = text
 		.replace(/\r\n/g, "\n")
@@ -97,13 +115,16 @@ export function parseMarkdown(text: string, include: (target: string) => Block, 
 			index++;
 			continue;
 		}
-		const fence = /^```(\w*)/.exec(line);
+		const fence = /^```(\w*)\s*(.*)$/.exec(line);
 		if (fence) {
 			const body: string[] = [];
 			index++;
 			while (index < lines.length && !(lines[index] ?? "").startsWith("```")) body.push(lines[index++] ?? "");
 			index++;
-			blocks.push({ kind: "code", lang: fence[1] || "text", code: body.join("\n") });
+			if (fence[1] === "quiz") {
+				if (!quiz) throw new Error(`a quiz (\`\`\`quiz ${fence[2] ?? ""}), which only a lesson of Sikai may have`);
+				blocks.push(quiz(fence[2] ?? "", body));
+			} else blocks.push({ kind: "code", lang: fence[1] || "text", code: body.join("\n") });
 			continue;
 		}
 		const directive = /^<!--\s*(code|doc|table):\s*(\S+)\s*-->$/.exec(line.trim());

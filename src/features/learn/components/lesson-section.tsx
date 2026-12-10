@@ -1,12 +1,15 @@
 import { LinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
-import type { LearnBlock, LearnInline, LearnSection } from "../schema";
+import type { LearnBlock, LearnInline, LearnQuizBlock, LearnSection } from "../schema";
 import { AnnotatedCodeCard } from "./annotated-code-card";
 import { CodeCard } from "./code-card";
 
+/** Draws a quiz (decision 0452): Sikai's lesson page passes its own; the documentation has none. */
+export type RenderQuiz = (quiz: LearnQuizBlock) => ReactNode;
+
 /** Inline runs: code, bold, links (to a web page or an anchor; a repository path shows as code). */
-function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
+export function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
 	return runs.map((run, index) => {
 		const key = `${index}-${run.kind}`;
 		switch (run.kind) {
@@ -34,8 +37,10 @@ function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
 	});
 }
 
-function Block({ block }: { block: LearnBlock }): ReactNode {
+function Block({ block, quiz }: { block: LearnBlock; quiz: RenderQuiz | undefined }): ReactNode {
 	switch (block.kind) {
+		case "quiz":
+			return quiz?.(block) ?? null;
 		case "heading":
 			return (
 				<h3 id={block.id} className="scroll-mt-24 pt-2 font-semibold text-heading">
@@ -117,11 +122,14 @@ function Block({ block }: { block: LearnBlock }): ReactNode {
 	}
 }
 
-/** A run of a lesson's blocks: its introduction, a section's text, or a line note's. */
-export function LessonBlocks({ blocks }: { blocks: ReadonlyArray<LearnBlock> }) {
+/**
+ * A run of a lesson's blocks: its introduction, a section's text, or a line note's. `quiz` draws
+ * a Sikai quiz; without it (the documentation, whose course has none) a quiz draws nothing.
+ */
+export function LessonBlocks({ blocks, quiz }: { blocks: ReadonlyArray<LearnBlock>; quiz?: RenderQuiz }) {
 	return blocks.map((block, index) => (
 		// biome-ignore lint/suspicious/noArrayIndexKey: a lesson's blocks are fixed text in a fixed order.
-		<Block key={index} block={block} />
+		<Block key={index} block={block} quiz={quiz} />
 	));
 }
 

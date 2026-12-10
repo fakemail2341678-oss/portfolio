@@ -8,6 +8,14 @@ Reads are `GET` and writes are `POST`. The guards run in a fixed order: refuse f
 
 <!-- code: src/functions/test-crud.ts -->
 
+```quiz own-delete
+Click the line that lets in a user who may delete only the items they created.
+<!-- code: src/functions/test-crud.ts -->
+answer: `"test-crud:delete-own"`
+
+`requireAnyPermission` lets the call in with either permission: `test-crud:delete` for any item, or `test-crud:delete-own` for one's own. It only lets the call in: the service then refuses an item the user didn't create (decision 0444).
+```
+
 ## Checked by tests
 
 `tests/server/functions-guards.test.ts` holds a row for every server function in the repository, Test CRUD's eight included: it calls each one signed out and without the permission, and expects UNAUTHORIZED and FORBIDDEN. It also checks the order of the guards. A new server function without its row fails that test.
