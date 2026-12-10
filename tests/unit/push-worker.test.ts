@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { PUSH_WORKER } from "@/server/push/worker";
+import { appWorker } from "@/server/pwa/worker";
 
 /**
- * The push service worker (decision 0380), run against a stand-in for the worker's `self`:
+ * The push part of a section's service worker (decision 0380), run against a stand-in for the worker's `self`:
  * a push becomes a notification, and a click focuses the tab on its page or opens it, never
  * another site's.
  */
 
 const ORIGIN = "https://app.example";
-const SCOPE = `${ORIGIN}/app/taskline/`;
+const SCOPE = `${ORIGIN}/app/taskline`;
+/** The worker as dev and tests serve it: no build, so only its lifecycle and push (decision 0470). */
+const WORKER = appWorker({ scope: "/app/taskline", build: null, assets: "/assets/", shell: [], offline: "" });
 
 type Handler = (event: object) => void;
 
@@ -19,7 +21,7 @@ function startWorker(windows: Array<{ url: string; focus: () => Promise<unknown>
 	const self = {
 		addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
 		skipWaiting: () => undefined,
-		location: new URL(`${SCOPE}sw.js`),
+		location: new URL(`${SCOPE}/sw.js`),
 		registration: {
 			scope: SCOPE,
 			showNotification: async (title: string, options: Record<string, unknown>) => {
@@ -34,7 +36,7 @@ function startWorker(windows: Array<{ url: string; focus: () => Promise<unknown>
 			},
 		},
 	};
-	new Function("self", PUSH_WORKER)(self);
+	new Function("self", WORKER)(self);
 	/** Dispatches an event and waits for what it asked the worker to wait on. */
 	const dispatch = async (type: string, event: object) => {
 		const waits: Array<Promise<unknown>> = [];

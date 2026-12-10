@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/features/auth/components/auth-field";
 import { authErrorMessage } from "@/features/auth/lib/errors";
 import { authClient } from "@/lib/auth-client";
+import { clearSavedPages } from "@/lib/pwa/browser";
 import { refreshAuth } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
@@ -37,6 +38,8 @@ export function AccountDeletePage() {
 			return setError(authErrorMessage(failure));
 		}
 		toast.success(m.account_deleted_toast());
+		// The account is gone, and with it the pages a section's worker saved for it (decision 0470).
+		await clearSavedPages();
 		await refreshAuth(queryClient);
 		await router.navigate({ href: localizeHref("/"), replace: true });
 	};

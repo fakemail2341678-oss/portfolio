@@ -13,7 +13,8 @@ import { getLocale } from "@/paraglide/runtime";
  * signed-in shell (`_shell`).
  */
 export const Route = createFileRoute("/_taskline")({
-	staticData: { brand: TASKLINE_BRAND },
+	// Installable: its service worker keeps its shell and the pages it served (decision 0470).
+	staticData: { brand: TASKLINE_BRAND, worker: "/app/taskline/sw.js" },
 	head: () => ({ meta: [{ title: tasklineTitle() }, NOINDEX], links: fontPreloads(getLocale()) }),
 	// A layout's notFoundComponent replaces the layout, so it brings the frame itself.
 	notFoundComponent: TasklinePublicNotFound,

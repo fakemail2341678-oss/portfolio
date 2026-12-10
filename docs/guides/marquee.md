@@ -392,7 +392,7 @@ Marquee is the only part of the app with ads: Monetag's MultiTag, which runs the
 
 **Setting it up:** in Coolify (or Vercel), set the four variables (the tag's URL and zone; the push zone's domain and number) and redeploy: the tag's are read at build time. **Frequency and formats** are Monetag's dashboard's: keep the popunder and the vignette capped (once a day or so), or browsing Marquee gets tiring. Checked on a production build in Chrome: no CSP refusal, the push worker registered at `/sw.js`, the tag loaded only after consent, and none on the player.
 
-**The push worker's scope is the whole site** (Monetag registers it at `/`): it only exists for a visitor who allowed ads on Marquee, but while it does, it sees that browser's requests to every section. That was the owner's choice (2026-11-17).
+**The push worker's scope is the whole site** (Monetag registers it at `/`): it only exists for a visitor who allowed ads on Marquee, but while it does, it sees that browser's requests to every section without a worker of its own (the installable sections' workers control their own pages, 0470). That was the owner's choice (2026-11-17).
 
 ## Adding to Marquee
 

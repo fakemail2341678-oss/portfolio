@@ -14,7 +14,8 @@ import chaalCss from "@/styles/chaal.css?url";
  * say otherwise with seo(). Every page is in its frame; a 404 brings the frame itself.
  */
 export const Route = createFileRoute("/_chaal")({
-	staticData: { brand: CHAAL_BRAND },
+	// Installable: its service worker keeps its shell and the pages it served (decision 0470).
+	staticData: { brand: CHAAL_BRAND, worker: "/app/chaal/sw.js" },
 	// The status (switches, whether this visitor may connect, the admin's notice) for every page;
 	// for a session its Lichess connection (the account button's dot) and preferences (the board's
 	// theme), so the first paint is whole. None of these can fail the page.

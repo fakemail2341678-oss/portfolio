@@ -12,6 +12,7 @@ import { STATIC_PAGE_CSP, STATIC_SECURITY_HEADERS } from "./src/lib/http/csp.ts"
 import { emailPreviewPlugin } from "./vite/email-preview-plugin.ts";
 import { entryPreloads } from "./vite/entry-preloads.ts";
 import { learnPlugin } from "./vite/learn-plugin.ts";
+import { pwaBuild } from "./vite/pwa-build.ts";
 import { viteEnvFirst } from "./vite/vite-env-first.ts";
 import { zodAlias } from "./vite/zod-alias.ts";
 
@@ -161,6 +162,16 @@ export default defineConfig(async ({ command, mode }) => {
 			// /dev/docs's data, built from the source (decision 0316); empty in a build without /dev.
 			learnPlugin({ enabled: command === "serve" || process.env.VITE_DEV_ROUTES === "true" }),
 			preloads.plugin,
+			// Each build's hashed files and id, for the installable sections' service workers (decision 0470):
+			// a section's shell is the entry, the root and the layouts in its folder.
+			pwaBuild({
+				sections: {
+					taskline: "src/routes/_taskline", // @taskline
+					kharcha: "src/routes/_kharcha", // @kharcha
+					chaal: "src/routes/_chaal", // @chaal
+					apps: "src/routes/_apps", // @apps
+				},
+			}),
 			// Chaal's engine: copied from the stockfish package into public/chaal/engine/ (decision 0263).
 			chaalEngine(), // @chaal
 			devtools(),
@@ -193,6 +204,10 @@ export default defineConfig(async ({ command, mode }) => {
 					"/ne/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" },
 					"/apps/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" }, // @apps
 					"/ne/apps/manifest.webmanifest": { handler: "./src/server/routes/manifest.ts", method: "GET" }, // @apps
+					// An installable section's service worker in each language: its shell, the pages it served and its
+					// push notifications, scoped to its pages (decisions 0380, 0470). /apps here, the products below.
+					"/apps/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" }, // @apps
+					"/ne/apps/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" }, // @apps
 					// Monetag's push worker, at the root where its tag registers it; 404 unless configured (decision 0301).
 					"/sw.js": { handler: "./src/server/routes/monetag-sw.ts", method: "GET" },
 					// taskline:start
@@ -201,8 +216,8 @@ export default defineConfig(async ({ command, mode }) => {
 						handler: "./src/server/routes/taskline-manifest.ts",
 						method: "GET",
 					},
-					// Its push notifications' worker, scoped to its pages; 404 without VAPID keys (decision 0380).
-					"/app/taskline/sw.js": { handler: "./src/server/routes/push-worker.ts", method: "GET" },
+					"/app/taskline/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" },
+					"/ne/app/taskline/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" },
 					// taskline:end
 					// marquee:start
 					"/app/marquee/manifest.webmanifest": { handler: "./src/server/routes/marquee-manifest.ts", method: "GET" },
@@ -222,6 +237,8 @@ export default defineConfig(async ({ command, mode }) => {
 					"/api/cron/chaal": { handler: "./src/server/routes/cron-chaal.ts", method: "GET" },
 					"/app/chaal/manifest.webmanifest": { handler: "./src/server/routes/chaal-manifest.ts", method: "GET" },
 					"/ne/app/chaal/manifest.webmanifest": { handler: "./src/server/routes/chaal-manifest.ts", method: "GET" },
+					"/app/chaal/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" },
+					"/ne/app/chaal/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" },
 					// chaal:end
 					// kharcha:start
 					"/app/kharcha/manifest.webmanifest": { handler: "./src/server/routes/kharcha-manifest.ts", method: "GET" },
@@ -229,8 +246,8 @@ export default defineConfig(async ({ command, mode }) => {
 					// Kharcha's daily job, and the unsubscribe link of its emails to people without an account (decision 0286).
 					"/api/cron/kharcha": { handler: "./src/server/routes/cron-kharcha.ts", method: "GET" },
 					"/api/kharcha/unsubscribe": { handler: "./src/server/routes/kharcha-unsubscribe.ts" },
-					// Its push notifications' worker, scoped to its pages; 404 without VAPID keys (decision 0380).
-					"/app/kharcha/sw.js": { handler: "./src/server/routes/push-worker.ts", method: "GET" },
+					"/app/kharcha/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" },
+					"/ne/app/kharcha/sw.js": { handler: "./src/server/routes/app-worker.ts", method: "GET" },
 					// kharcha:end
 				},
 				// Security headers on every response (pages, assets, API). The CSP is per

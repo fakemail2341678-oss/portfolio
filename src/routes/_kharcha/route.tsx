@@ -15,7 +15,8 @@ import kharchaCss from "@/styles/kharcha.css?url";
  * signed-in shell (`_shell`).
  */
 export const Route = createFileRoute("/_kharcha")({
-	staticData: { brand: KHARCHA_BRAND },
+	// Installable: its service worker keeps its shell and the pages it served (decision 0470).
+	staticData: { brand: KHARCHA_BRAND, worker: "/app/kharcha/sw.js" },
 	// "Bahi Khata" is its own file (decision 0433): a client-side visit waits for it.
 	loader: () => loadStylesheet(kharchaCss),
 	head: () => ({

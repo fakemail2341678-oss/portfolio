@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { clearSavedPages } from "@/lib/pwa/browser";
 import { forgetUnusedReads, refreshAuth } from "@/lib/session";
 import { localizeHref } from "@/paraglide/runtime";
 
@@ -16,6 +17,8 @@ export function useSignOut({ signedOutTo = "/" }: { signedOutTo?: string } = {})
 		// client (about 11 kB gzip) is only needed once someone signs out.
 		const { authClient } = await import("@/lib/auth-client");
 		await authClient.signOut();
+		// The pages a section's worker saved were theirs too (decision 0470).
+		await clearSavedPages();
 		await refreshAuth(queryClient);
 		await router.navigate({ href: localizeHref(signedOutTo), replace: true });
 		// The previous page's reads were the user's: none stays for whoever signs in next.

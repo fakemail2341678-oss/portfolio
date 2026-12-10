@@ -10,6 +10,7 @@ import { NotFoundPage } from "@/components/errors/not-found-page";
 import { HydrationMark } from "@/components/layout/hydration-mark";
 import { ConsentBanner, ObservabilitySync } from "@/components/layout/observability";
 import { PacingProvider } from "@/components/layout/pacing-provider";
+import { SectionWorker } from "@/components/layout/section-worker";
 import { ShortcutsProvider } from "@/components/layout/shortcuts-provider";
 import { SkipLink } from "@/components/layout/skip-link";
 import { preferenceHtmlProps, SystemThemeScript, ThemeSync } from "@/components/layout/theme";
@@ -144,6 +145,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 				<ThemeSync theme={theme} />
 				<HydrationMark />
 				<ObservabilitySync />
+				<SectionWorker />
 				<ConsentBanner />
 				{/* Vercel builds only (vite.config.ts `define`): elsewhere its script would 404. */}
 				{import.meta.env.VITE_VERCEL_ANALYTICS === "true" && <Analytics />}

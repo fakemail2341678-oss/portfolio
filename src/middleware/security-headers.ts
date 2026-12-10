@@ -48,20 +48,15 @@ const loadTurnstileOrigins = () => {
 };
 
 /**
- * The products whose pages register a push worker from this origin (`/app/<product>/sw.js`,
- * decision 0380): they get `worker-src 'self'` while push is configured.
+ * The installable sections, whose pages register their service worker from this origin
+ * (`/app/<product>/sw.js`, `/apps/sw.js`; decisions 0380 and 0470): they get `worker-src 'self'`.
  */
-const PUSH_PAGES: ReadonlyArray<RegExp> = [
+const WORKER_PAGES: ReadonlyArray<RegExp> = [
 	/^(?:\/ne)?\/app\/taskline(?:\/|$)/, // @taskline
 	/^(?:\/ne)?\/app\/kharcha(?:\/|$)/, // @kharcha
+	/^(?:\/ne)?\/app\/chaal(?:\/|$)/, // @chaal
+	/^(?:\/ne)?\/apps(?:\/|$)/, // @apps
 ];
-let pushConfigured: Promise<boolean> | undefined;
-const loadPushConfigured = () => {
-	pushConfigured ??= import("@/server/env").then(({ serverEnv }) =>
-		Boolean(serverEnv.VAPID_PUBLIC_KEY && serverEnv.VAPID_PRIVATE_KEY),
-	);
-	return pushConfigured;
-};
 
 // taskline:start
 /** Taskline's pages may open their project's live channel (decision 0383), while TASKLINE_REALTIME_KEY is set. */
@@ -188,7 +183,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 		if (TASKLINE_PAGE.test(path)) section.connect.push(...(await loadTasklineLiveOrigins()));
 		// taskline:end
 		// learn:start headers
-		if (PUSH_PAGES.some((page) => page.test(path)) && (await loadPushConfigured())) section.worker.push("'self'");
+		if (WORKER_PAGES.some((page) => page.test(path))) section.worker.push("'self'");
 		result.response.headers.set("reporting-endpoints", reportingEndpoints(reportUrl));
 		if (section.trustedTypes === "report") {
 			result.response.headers.set("content-security-policy-report-only", buildTrustedTypesReportOnly(reportUrl));
@@ -201,7 +196,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 				imgOrigins: [...cloudinary.img, ...section.img],
 				frameOrigins,
 				embedOrigins: section.embed,
-				workerOrigins: section.worker,
+				workerOrigins: [...new Set(section.worker)],
 				upgradeInsecureRequests: upgradesInsecureRequests(request.url),
 				reportUrl,
 				trustedTypes: section.trustedTypes === "enforce",

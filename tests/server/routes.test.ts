@@ -132,21 +132,34 @@ describe("the Nitro routes", () => {
 		await problem(await nitro("monetag-sw", "/sw.js", { method: "POST" }), 405, "METHOD_NOT_ALLOWED");
 	});
 
-	it("serve the push worker at each product's own path, uncached and under its own policy (decision 0380)", async () => {
+	it("serve each installable section's worker at its own path in each language, uncached and under its own policy (decisions 0380, 0470)", async () => {
 		quiet();
-		const { PUSH_WORKER } = await import("@/server/push/worker");
-		for (const path of [
-			"/app/taskline/sw.js", // @taskline
-			"/app/kharcha/sw.js", // @kharcha
+		const { appWorker } = await import("@/server/pwa/worker");
+		for (const scope of [
+			"/app/taskline", // @taskline
+			"/app/kharcha", // @kharcha
+			"/app/chaal", // @chaal
+			"/apps", // @apps
 		]) {
-			const worker = await nitro("push-worker", path);
-			expect(worker.status, path).toBe(200);
-			expect(worker.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
-			expect(worker.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
-			expect(worker.headers.get("content-security-policy")).toBe("default-src 'self'");
-			expect(await worker.text()).toBe(PUSH_WORKER);
-			await problem(await nitro("push-worker", path, { method: "POST" }), 405, "METHOD_NOT_ALLOWED");
+			for (const [path, allowed] of [
+				[`${scope}/sw.js`, scope],
+				[`/ne${scope}/sw.js`, `/ne${scope}`],
+			] as const) {
+				const worker = await nitro("app-worker", path);
+				expect(worker.status, path).toBe(200);
+				expect(worker.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+				expect(worker.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
+				expect(worker.headers.get("content-security-policy")).toBe("default-src 'self'");
+				// Its scope is the section's path, without the slash, so the section's start page is in it.
+				expect(worker.headers.get("service-worker-allowed")).toBe(allowed);
+				// No build in tests: the worker only shows pushes.
+				expect(await worker.text()).toBe(
+					appWorker({ scope: "/", build: null, assets: "/assets/", shell: [], offline: "" }),
+				);
+				await problem(await nitro("app-worker", path, { method: "POST" }), 405, "METHOD_NOT_ALLOWED");
+			}
 		}
+		await problem(await nitro("app-worker", "/app/marquee/sw.js"), 404, "NOT_FOUND");
 	});
 
 	// marquee:start

@@ -54,6 +54,7 @@ export const NO_EXAMPLE: Readonly<Record<string, string>> = {
 		"Shift+Tab out of a Radix roving group in Firefox (decision 0407): the kit's tabs, radio and toggle groups",
 	"src/lib/push":
 		"web push needs a product's service worker and the VAPID keys: Taskline's and Kharcha's notification settings",
+	"src/lib/pwa": "an installable section's service worker (decision 0470): registered in a build only, never in dev",
 	"src/lib/section-brand": "a branded section's look: the portfolio and the products",
 	"src/lib/sortable-groups": "the order a drag between lists keeps (decision 0394): Taskline's board and backlog", // @taskline
 	"src/lib/session-scope": "routes that skip the session: the root route and /api",

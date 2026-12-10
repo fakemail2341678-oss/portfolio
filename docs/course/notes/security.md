@@ -59,9 +59,9 @@ The base policy is strict; a section that needs more (a worker of its own, a liv
 ## src/middleware/security-headers.ts#headers
 <!-- lines: all -->
 
-### `if (PUSH_PAGES.some(`
+### `if (WORKER_PAGES.some(`
 
-A page whose product registers a push worker gets `worker-src 'self'`, and only while push is configured. Every other page may start no worker at all.
+A page of an installable section registers that section's service worker, so it gets `worker-src 'self'`. Every other page may start no worker at all.
 
 ### `"reporting-endpoints"`
 

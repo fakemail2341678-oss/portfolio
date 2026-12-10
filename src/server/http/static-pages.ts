@@ -5,7 +5,8 @@ import { m } from "@/paraglide/messages";
  * answer, so nothing here may need the app. One HTML file each, both languages on the page, a
  * stylesheet of its own (light and dark), no script, no font, no image. Served by Nitro's error
  * handler (src/server/plugins/error-page.ts) and as `public/404.html` and `public/500.html`, which
- * `tests/unit/static-pages.test.ts` keeps equal to this (`-u` writes them again).
+ * `tests/unit/static-pages.test.ts` keeps equal to this (`-u` writes them again). The offline
+ * page of a section's service worker is made the same way, in one language (decision 0470).
  */
 export type StaticStatus = 404 | 500;
 
@@ -70,6 +71,32 @@ export function staticErrorPage(status: StaticStatus): string {
 <main id="main" data-status="${status}">
 ${block(en, "h1")}
 ${block(ne, "h2")}
+</main>
+</body>
+</html>
+`;
+}
+
+/**
+ * The page a section's service worker shows for a page neither reachable nor saved on the device
+ * (src/server/pwa/worker.ts, decision 0470), in the worker's language: the section's name above
+ * the app's own offline message. "Try again" links to the address asked for (an empty href), so
+ * it needs no script.
+ */
+export function staticOfflinePage(locale: Locale, section: string): string {
+	const title = m.error_title_offline({}, { locale });
+	return `<!DOCTYPE html>
+<html lang="${locale}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escapeHtml(title)} · ${escapeHtml(section)}</title>
+<style>${STYLE}</style>
+</head>
+<body>
+<main id="main" data-status="offline">
+<section><p>${escapeHtml(section)}</p><h1>${escapeHtml(title)}</h1><p>${escapeHtml(m.error_offline({}, { locale }))}</p><a class="action" href="">${escapeHtml(m.error_retry({}, { locale }))}</a></section>
 </main>
 </body>
 </html>

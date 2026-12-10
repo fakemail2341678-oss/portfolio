@@ -8,6 +8,7 @@ import { defineConfig } from "vitest/config";
 import { storybookAliases, storybookEnv } from "./.storybook/aliases.ts";
 import { workersFor } from "./scripts/lib/workers.ts";
 import { learnPlugin } from "./vite/learn-plugin.ts";
+import { pwaBuild } from "./vite/pwa-build.ts";
 import { zodAlias } from "./vite/zod-alias.ts";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,8 +66,13 @@ const nodeTests = {
 // Nitro or TanStack Start plugins. Each test supplies the env it needs.
 export default defineConfig({
 	// Compiles messages before tests run (options from project.inlang/paraglide.config.ts).
-	// learnPlugin resolves `virtual:learn` (empty here: tests/server/learn.test.ts mocks it with the real data).
-	plugins: [paraglideVitePlugin({ project: "./project.inlang" }), learnPlugin({ enabled: false })],
+	// learnPlugin resolves `virtual:learn` (empty here: tests/server/learn.test.ts mocks it with the real data),
+	// pwaBuild `virtual:pwa-build` (no build here: the section workers cache nothing).
+	plugins: [
+		paraglideVitePlugin({ project: "./project.inlang" }),
+		learnPlugin({ enabled: false }),
+		pwaBuild({ sections: {} }),
+	],
 	resolve: { tsconfigPaths: true, alias: [zodAlias] },
 	test: {
 		// Transformed modules are kept on disk (node_modules/.vitest-cache) and reused by the next run

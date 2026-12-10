@@ -43,6 +43,9 @@ export default defineConfig({
 		locale: "en-US",
 		timezoneId: "Asia/Kathmandu",
 		trace: "on-first-retry",
+		// No service worker: an installable section registers one once idle (decision 0470), and page.route
+		// can't see what a worker answers. A spec about the workers allows them for itself (test.use).
+		serviceWorkers: "block",
 		screenshot: "only-on-failure",
 	},
 	// No setup project: tests sign in on demand (signInState in e2e/support/fixtures.ts), which also works

@@ -10,7 +10,7 @@ type Status = "checking" | "unsupported" | "blocked" | "off" | "on";
 
 /** What a product's notification settings give the switch: its worker, the server's settings and its two writes. */
 export type PushSwitchProps = {
-	/** The product's push worker (`/app/taskline/sw.js`); its folder is the worker's scope. */
+	/** The product's worker (`/app/taskline/sw.js`); its folder without the slash is its scope (decision 0470). */
 	worker: string;
 	/** The server's key (null: push isn't offered, the switch renders nothing) and this sign-in's devices. */
 	settings: PushSettings;

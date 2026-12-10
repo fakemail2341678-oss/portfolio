@@ -25,7 +25,7 @@ const HOME_THEME_COLORS = {
 
 /** Every manifest the site answers, and the colour its pages give the browser's frame in their default scheme. */
 const MANIFESTS: Array<{ name: string; build: (locale: Locale) => Manifest; theme: string }> = [
-	{ name: "the app's", build: webManifest, theme: HOME_THEME_COLORS.light },
+	{ name: "the app's", build: webManifest, theme: manifestThemeColor({ themeColors: HOME_THEME_COLORS }) },
 	{ name: "/apps", build: appsManifest, theme: APP_THEME_COLORS.light }, // @apps
 	{ name: "Taskline", build: tasklineManifest, theme: manifestThemeColor(TASKLINE_BRAND) }, // @taskline
 	{ name: "Marquee", build: marqueeManifest, theme: manifestThemeColor(MARQUEE_BRAND) }, // @marquee

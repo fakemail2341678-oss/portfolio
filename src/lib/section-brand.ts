@@ -50,6 +50,8 @@ declare module "@tanstack/react-router" {
 		themeColors?: ThemeColors;
 		/** A section installed as an app of its own without a brand (/apps): its manifest's unlocalized path, linked in place of the app's (0468). */
 		manifest?: string;
+		/** An installable section's service worker: its unlocalized path (`/app/kharcha/sw.js`), registered once the page is idle (0470). */
+		worker?: string;
 	}
 }
 
@@ -58,6 +60,7 @@ type Match = {
 		brand?: SectionBrand | undefined;
 		themeColors?: ThemeColors | undefined;
 		manifest?: string | undefined;
+		worker?: string | undefined;
 	};
 };
 
@@ -79,6 +82,12 @@ export const sectionThemeColorsOf = (matches: ReadonlyArray<Match> | undefined):
 /** The manifest the deepest unbranded section links in place of the app's, if any. */
 export const sectionManifestOf = (matches: ReadonlyArray<Match> | undefined): string | undefined => {
 	for (const match of [...(matches ?? [])].reverse()) if (match.staticData.manifest) return match.staticData.manifest;
+	return undefined;
+};
+
+/** The service worker of the deepest section that has one (unlocalized), if any. */
+export const sectionWorkerOf = (matches: ReadonlyArray<Match> | undefined): string | undefined => {
+	for (const match of [...(matches ?? [])].reverse()) if (match.staticData.worker) return match.staticData.worker;
 	return undefined;
 };
 

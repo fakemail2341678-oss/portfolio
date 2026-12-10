@@ -1,9 +1,11 @@
+import { workerScope } from "@/lib/pwa/browser";
 import { trustedScriptUrl } from "@/lib/trusted-types";
 import type { PushSubscriptionInput } from "./schema";
 
 /**
  * Web push in the browser (decision 0380): a product's own service worker (`/app/<product>/sw.js`,
- * scoped to its folder, so never the root scope Monetag's worker uses in Marquee) and this
+ * scoped to its folder, so never the root scope Monetag's worker uses in Marquee; the same worker
+ * keeps the product's shell and pages, decision 0470) and this
  * device's subscription through it. The settings page's `PushSwitch` calls these; the server
  * stores what `subscribePush` returns.
  */
@@ -17,7 +19,7 @@ export const pushPermission = (): NotificationPermission =>
 	typeof Notification === "undefined" ? "default" : Notification.permission;
 
 /** A worker's scope: the folder its script is in, as an absolute URL. */
-const scopeOf = (worker: string) => new URL(worker.slice(0, worker.lastIndexOf("/") + 1), window.location.href).href;
+const scopeOf = (worker: string) => new URL(workerScope(worker), window.location.href).href;
 
 /** The worker's own registration, or undefined (another worker's wider scope doesn't count). */
 async function registrationOf(worker: string): Promise<ServiceWorkerRegistration | undefined> {

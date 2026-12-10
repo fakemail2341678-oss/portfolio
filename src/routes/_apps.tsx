@@ -20,7 +20,8 @@ export const Route = createFileRoute("/_apps")({
 	},
 	// portfolio:end
 	head: () => ({ meta: [NOINDEX], links: fontPreloads(getLocale()) }),
-	// Installed on its own: the root links this manifest in place of the app's (decision 0468).
-	staticData: { manifest: "/apps/manifest.webmanifest" },
+	// Installed on its own: the root links this manifest in place of the app's (decision 0468), and its
+	// service worker keeps its shell and the pages it served (decision 0470).
+	staticData: { manifest: "/apps/manifest.webmanifest", worker: "/apps/sw.js" },
 	component: AppsLayout,
 });
