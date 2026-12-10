@@ -118,12 +118,15 @@ const loadTrustedTypesMode = () => {
 	return trustedTypesMode;
 };
 
+// learn:start nonce
 const createNonce = () => {
 	const bytes = new Uint8Array(16);
 	crypto.getRandomValues(bytes);
 	return btoa(String.fromCharCode(...bytes));
 };
+// learn:end nonce
 
+// learn:start middleware
 /**
  * A fresh CSP nonce per request, passed on as `context.nonce` (the router puts
  * it on Start's inline scripts via ssr.nonce, see src/router.tsx) and sent in
@@ -152,6 +155,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 			worker: [] as string[],
 			trustedTypes,
 		};
+		// learn:end middleware
 		// marquee:start
 		const { pathname } = new URL(request.url);
 		if (MARQUEE_PAGE.test(pathname)) {
@@ -183,6 +187,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 		// taskline:start
 		if (TASKLINE_PAGE.test(path)) section.connect.push(...(await loadTasklineLiveOrigins()));
 		// taskline:end
+		// learn:start headers
 		if (PUSH_PAGES.some((page) => page.test(path)) && (await loadPushConfigured())) section.worker.push("'self'");
 		result.response.headers.set("reporting-endpoints", reportingEndpoints(reportUrl));
 		if (section.trustedTypes === "report") {
@@ -202,6 +207,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 				trustedTypes: section.trustedTypes === "enforce",
 			}),
 		);
+		// learn:end headers
 	}
 	return result;
 });

@@ -7,6 +7,7 @@ import { serverEnv } from "@/server/env";
 /** The only header Better Auth trusts for the client IP (advanced.ipAddress in auth.ts). */
 export const CLIENT_IP_HEADER = "x-client-ip";
 
+// learn:start trusted
 /**
  * Rate limiting needs a client IP it can trust. A raw request has none, and
  * trusting a client-supplied X-Forwarded-For would let attackers spoof their way
@@ -37,6 +38,7 @@ export const clientIpOf = (request: Request, socketIp: string | undefined): stri
 	if (proxyHeader) return request.headers.get(proxyHeader)?.split(",").at(-1)?.trim() || socketIp;
 	return socketIp;
 };
+// learn:end trusted
 
 /** The eight groups of an IPv6 address, or null when it isn't one. */
 function ipv6Groups(ip: string): string[] | null {

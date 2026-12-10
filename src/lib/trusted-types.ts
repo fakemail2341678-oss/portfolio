@@ -48,6 +48,7 @@ const lazyPolicy = (name: (typeof TRUSTED_TYPES_POLICIES)[number], rules: Rules)
 	};
 };
 
+// learn:start default
 /** What React writes to make a `<script>` element it renders on the client (JSON-LD on a navigation). */
 const REACT_SCRIPT_SHELL = "<script></script>";
 
@@ -92,7 +93,9 @@ export function installTrustedTypes(scriptOrigins: ReadonlyArray<string>): void 
 	if (!types || types.defaultPolicy) return;
 	types.createPolicy("default", defaultPolicyRules(scriptOrigins, window.location.origin));
 }
+// learn:end default
 
+// learn:start sinks
 const safeHtmlPolicy = lazyPolicy("safe-html", { createHTML: (input) => input });
 
 /**
@@ -130,3 +133,4 @@ export function trustedScriptUrl(url: string): string {
 	// The DOM types know no TrustedScriptURL: the sinks take one where the browser has them.
 	return policy ? (policy.createScriptURL(url) as string) : url;
 }
+// learn:end sinks

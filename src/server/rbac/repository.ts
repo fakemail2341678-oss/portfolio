@@ -28,6 +28,7 @@ import type { Db, Tx } from "@/server/db/types";
 /** The fields of a user that decide their permissions. */
 export type AuthSubject = { id: string; role: string | null; banned: boolean | null; isAnonymous?: boolean | null };
 
+// learn:start resolve
 /**
  * Everything `subject` may do, resolved from the database on every request:
  * admins get the whole catalog; everyone else gets the `user` baseline plus their
@@ -55,6 +56,7 @@ export async function permissionsForUser(db: Db, subject: AuthSubject): Promise<
 	// Catalog order, so lists are stable.
 	return ALL_PERMISSIONS.filter((permission) => granted.has(permission));
 }
+// learn:end resolve
 
 // ---------------------------------------------------------------------------
 // Roles

@@ -24,6 +24,7 @@ export type RateLimitRule = {
 /** What consumeRateLimit answers: allowed, how many are left, and when to retry. */
 export type RateLimitResult = { allowed: boolean; remaining: number; retryAfterSeconds: number };
 
+// learn:start consume
 /** Takes one from a key's budget in a fixed window (in the database, so every instance shares it). */
 export async function consumeRateLimit(
 	db: Db,
@@ -53,6 +54,7 @@ export async function consumeRateLimit(
 		retryAfterSeconds: Math.max(0, Math.ceil((started + windowSeconds * 1000 - now) / 1000)),
 	};
 }
+// learn:end consume
 
 /**
  * Gives a key its whole budget back: the caller proved themselves (a right PIN is not a guess).
@@ -79,6 +81,7 @@ export async function pruneRateLimits(db: Db, now = Date.now()): Promise<{ delet
 	return { deleted: rows.length };
 }
 
+// learn:start enforce
 /** Throws the localized "too many attempts" error when `key` is over its limit. */
 export async function enforceRateLimit(db: Db, key: string, rule: RateLimitRule, now?: number) {
 	const result = await consumeRateLimit(db, key, rule, now);
@@ -87,3 +90,4 @@ export async function enforceRateLimit(db: Db, key: string, rule: RateLimitRule,
 	}
 	return result;
 }
+// learn:end enforce

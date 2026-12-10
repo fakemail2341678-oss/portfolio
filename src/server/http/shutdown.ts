@@ -18,6 +18,7 @@ const scope = globalThis as typeof globalThis & { [KEY]?: ShutdownState };
 scope[KEY] ??= { pending: new Set(), closers: [] };
 const state: ShutdownState = scope[KEY];
 
+// learn:start wait-until
 /**
  * Runs `promise` in the background, after the answer (an email after a commit, a counter): Vercel's
  * `waitUntil`, and kept until it settles so that a graceful shutdown waits for it.
@@ -36,6 +37,7 @@ export function waitUntil(promise: Promise<unknown>): void {
 	);
 	platformWaitUntil(promise);
 }
+// learn:end wait-until
 
 /** Registers what a graceful shutdown closes after the background work: call it where the resource is created, once per resource. */
 export function onShutdown(name: string, close: () => Promise<unknown>): void {

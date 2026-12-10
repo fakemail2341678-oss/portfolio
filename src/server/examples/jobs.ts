@@ -12,6 +12,7 @@ import { ExampleCrash } from "./demos";
  */
 export type StepLog = { step: string; attempt: number; outcome: "ok" | "failed"; delayMs: number };
 
+// learn:start steps
 // timer: the sleep between retries (the backoff), passed in so tests don't wait.
 export async function runSteps(
 	steps: ReadonlyArray<{ name: string; run: (attempt: number) => Promise<void> }>,
@@ -36,6 +37,7 @@ export async function runSteps(
 	}
 	return { ok: true, log };
 }
+// learn:end steps
 
 /** The example job: three steps, the second fails `failures` times before it succeeds. */
 export const runExampleJob = (failures: number, options?: Parameters<typeof runSteps>[1]) =>

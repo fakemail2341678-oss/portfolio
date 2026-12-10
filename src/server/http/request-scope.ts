@@ -185,6 +185,7 @@ export type RequestScopeOptions = {
 	createId?: () => string;
 };
 
+// learn:start run
 /**
  * Runs `handle` as one request: inside it `currentRequestId()`, `requestMemo` and the
  * rest of this file work. Inside a scope that is already open (a server route of the
@@ -245,3 +246,4 @@ export const runInRequestScope = async (
 		...(timing ? { [SERVER_TIMING_HEADER]: serverTiming(ms, scope.timings, scope.queries) } : {}),
 	});
 };
+// learn:end run

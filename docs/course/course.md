@@ -151,3 +151,21 @@ Every package the repository depends on and what the code takes from each, count
 10. [The UI's packages](lessons/the-uis-packages.md)
 11. [Email, push, errors and analytics](lessons/email-errors-and-analytics.md)
 12. [The test tools](lessons/the-test-tools.md)
+
+## Across every feature
+
+What no feature writes for itself and every one relies on: the headers and the policy each page is sent with, the strings that could run as script, calls from other sites and calls too often, permissions from the catalog to the page, records only their creator may change, the audit log, transactions, the repository's helpers, migrations, the server's log and its request id, the image that migrates, serves and stops, and the work that waits for the answer.
+
+1. [Headers on every page](lessons/security-headers.md)
+2. [Strings that could run](lessons/trusted-types.md)
+3. [Calls from elsewhere, and too many](lessons/calls-from-elsewhere.md)
+4. [Permissions, from the catalog to the page](lessons/the-permission-catalog.md)
+5. [Only your own records](lessons/own-records.md)
+6. [The audit log](lessons/the-audit-log.md)
+7. [Transactions that run again](lessons/transactions.md)
+8. [The repository's helpers](lessons/the-repository-helpers.md)
+9. [Migrations the running release survives](lessons/migrations.md)
+10. [The server's log](lessons/the-server-log.md)
+11. [One request, one id](lessons/one-request-one-id.md)
+12. [The image: migrate, serve, stop](lessons/the-image.md)
+13. [Work after the answer](lessons/work-after-the-answer.md)

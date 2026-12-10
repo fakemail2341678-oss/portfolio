@@ -35,6 +35,7 @@ export type LintRule =
 /** One statement a lint rule refused, with its line and why. */
 export type LintFinding = { rule: LintRule; line: number; statement: string; message: string };
 
+// learn:start rules
 /** What each rule finds, and why it is dangerous while the previous release still runs. */
 const RULES: ReadonlyArray<{ rule: LintRule; test: RegExp; message: string; unless?: RegExp }> = [
 	{
@@ -83,6 +84,7 @@ const RULES: ReadonlyArray<{ rule: LintRule; test: RegExp; message: string; unle
 
 /** `-- lint-allow <rule>: <reason>` on the lines above a statement lets that rule pass for it. */
 const ALLOW = /^--\s*lint-allow\s+([a-z-]+)\s*:\s*(\S.*)$/;
+// learn:end rules
 
 /** The statements of a migration (split at Drizzle's breakpoints and at `;`), each with its line and allows. */
 function statements(sql: string): Array<{ text: string; line: number; allowed: Set<string> }> {
@@ -160,6 +162,7 @@ export const hashMigration = (sql: string): string =>
 export const readShipped = (file = SHIPPED_FILE): Record<string, string> =>
 	JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
 
+// learn:start shipped
 /** A shipped migration that changed, went missing, or was never recorded. */
 export type ShippedProblem = { file: string; problem: "edited" | "missing" | "unrecorded" };
 
@@ -175,6 +178,7 @@ export function checkShipped(dir = MIGRATIONS_DIR, shipped = readShipped()): Shi
 	for (const file of files) if (!(file in shipped)) problems.push({ file, problem: "unrecorded" });
 	return problems;
 }
+// learn:end shipped
 
 /**
  * Records every unrecorded migration file's hash (or only those `only` accepts): run in the commit

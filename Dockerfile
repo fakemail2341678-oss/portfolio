@@ -57,6 +57,7 @@ RUN pnpm build \
 # new dependency with a native addon must ship a musl build. Alpine keeps a shell (Coolify's
 # scheduled tasks run `sh -c`) and BusyBox wget (Coolify's own HTTP healthcheck runs curl or wget):
 # a distroless image has neither.
+# learn:start runtime
 FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
@@ -78,3 +79,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
 
 # SKIP_MIGRATIONS=true starts the server without migrating (when migrations run elsewhere).
 CMD ["sh", "-c", "if [ \"$SKIP_MIGRATIONS\" != \"true\" ]; then node .output/migrate.mjs || exit 1; fi; exec node .output/server/index.mjs"]
+# learn:end runtime

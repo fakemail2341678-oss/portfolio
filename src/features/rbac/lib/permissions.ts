@@ -66,6 +66,7 @@ export const PERMISSION_CATALOG = {
 	// @new-feature:permissions
 } as const;
 
+// learn:start types
 type Catalog = typeof PERMISSION_CATALOG;
 export type Resource = keyof Catalog;
 export type Permission = { [R in Resource]: `${R}:${Catalog[R][number]}` }[Resource];
@@ -82,6 +83,7 @@ export const isPermission = (value: string): value is Permission => KNOWN.has(va
 
 export const permissionsOf = (resource: Resource): Permission[] =>
 	ALL_PERMISSIONS.filter((permission) => permission.startsWith(`${resource}:`));
+// learn:end types
 
 /** System roles: `admin` holds every permission and can't be edited; `user` is everyone's baseline. */
 export const SYSTEM_ROLE_KEYS = ["admin", "user"] as const;

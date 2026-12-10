@@ -30,6 +30,7 @@ export type AuditEntry = {
 	after?: AuditValues | null;
 };
 
+// learn:start record
 /** Writes the rows; returns their ids. */
 export async function recordAudit(
 	db: Db,
@@ -62,7 +63,9 @@ export async function recordAudit(
 		.returning({ id: auditEvent.id });
 	return rows.map((row) => row.id);
 }
+// learn:end record
 
+// learn:start changes
 /**
  * The summary of an edit: the fields among `keys` whose value changed, before and
  * after (lists compared by value). Null when none did, so an unchanged save writes
@@ -83,3 +86,4 @@ export function changes<K extends string>(
 		after: Object.fromEntries(shown.map((key) => [key, after[key] ?? null])),
 	};
 }
+// learn:end changes

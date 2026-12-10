@@ -16,6 +16,7 @@ export type LogLevel = "info" | "warn" | "error";
 
 const REDACTED = "[redacted]";
 
+// learn:start scrubs
 /** A field with one of these names is never written, whatever it holds. */
 const SECRET_KEY =
 	/(password|passwd|secret|token|authorization|cookie|api[-_]?key|signature|credentials?|otp|backup[-_]?codes?)$/i;
@@ -34,6 +35,7 @@ const SCRUBS: ReadonlyArray<[pattern: RegExp, replacement: string]> = [
 	// An email address keeps its first letter and its domain: enough to recognise, not to write to.
 	[/\b([\w%+-])[\w.%+-]*@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/gi, "$1***@$2"],
 ];
+// learn:end scrubs
 
 const MAX_STRING = 4_000;
 const MAX_ITEMS = 50;
@@ -65,6 +67,7 @@ export const redact = (value: unknown, depth = 0): unknown => {
 	return out;
 };
 
+// learn:start log
 /** A server log line: JSON, with the standard fields first and everything redacted. */
 export const log = (level: LogLevel, msg: string, fields: Record<string, unknown> = {}) => {
 	const request = currentRequest();
@@ -89,6 +92,7 @@ export const log = (level: LogLevel, msg: string, fields: Record<string, unknown
 	// biome-ignore lint/suspicious/noConsole: the log's one writer
 	else console.info(line);
 };
+// learn:end log
 
 /** The deepest cause chain a line keeps. */
 const MAX_CAUSES = 5;
@@ -99,6 +103,7 @@ const describe = (error: unknown): string => {
 	return `${error.name}: ${error.message}${code === "" ? "" : ` [${code}]`}`;
 };
 
+// learn:start error-fields
 /**
  * An error for a log line: its message, its name when it has one of its own, and its
  * cause chain (Drizzle wraps the driver's error, whose message and SQLSTATE say what
@@ -119,3 +124,4 @@ export const errorFields = (error: unknown, { stack = false }: { stack?: boolean
 		...(stack && error.stack ? { stack: error.stack } : {}),
 	};
 };
+// learn:end error-fields

@@ -25,6 +25,7 @@ type RowOf<T extends PgTable> = T["$inferSelect"];
 /** …that remembers who made each row: a `createdBy` user id (Test CRUD's and every generated feature's tables). */
 type Owned = WithId & { createdBy: AnyPgColumn };
 
+// learn:start find
 /** The record doesn't exist (or isn't visible to this caller): a 404 for pages, NOT_FOUND for functions. */
 export const notFound = (what: string) => new AppError("NOT_FOUND", `${what} not found`);
 
@@ -37,6 +38,7 @@ export async function findOrThrow<T extends WithId>(db: Db, table: T, id: string
 	if (!row) throw notFound(what);
 	return row;
 }
+// learn:end find
 
 /**
  * A settings table's one row (decision 0312: Marquee, Chaal and Kharcha each wrote this).
@@ -263,6 +265,7 @@ async function afterNoMatch<T extends WithId>(
 	throw staleError(what);
 }
 
+// learn:start versioned
 /**
  * Saves `set` only while the row still has `version` (its `updatedAt` when the
  * edit started), checked in the UPDATE's own WHERE: no separate lock, and of two
@@ -289,6 +292,7 @@ export async function updateVersioned<T extends Versioned>(
 		.returning()) as RowOf<T>[];
 	return row ?? afterNoMatch(db, table, { id, set, what, repeat });
 }
+// learn:end versioned
 
 /** …or an integer `version` the save bumps (the products' rows, which change in ways that are not edits). */
 type Counted = PgTable & { id: AnyPgColumn; version: AnyPgColumn };
@@ -320,6 +324,7 @@ export async function saveVersioned<T extends Counted>(
 	return row ?? afterNoMatch(db, table, { id, set, what, repeat });
 }
 
+// learn:start unique
 /** Postgres' unique_violation (23505) on `constraint` (or unique index), anywhere in the error's cause chain. */
 export function isUniqueViolation(error: unknown, constraint: string): boolean {
 	for (let current: unknown = error; typeof current === "object" && current !== null; ) {
@@ -348,6 +353,7 @@ export function uniqueViolation(
 	}
 	return error;
 }
+// learn:end unique
 
 /** Whether no row but `exceptId` (the one being edited) has `value` in `column`: a form's check while typing. */
 export async function isValueFree<T extends WithId>(
