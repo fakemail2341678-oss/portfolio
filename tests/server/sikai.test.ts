@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SikaiData } from "@/features/sikai/schema";
 import { getCourse, getLesson, search } from "@/server/sikai/service";
+import { sikaiExercises } from "../../scripts/learn/learn";
 
 /**
  * Sikai's reads (src/server/sikai/service.ts) over the real course: `virtual:sikai` is what the
@@ -34,7 +35,13 @@ describe("a lesson", () => {
 
 	it("shows a request end to end and Test CRUD line by line, every block of code with its notes", async () => {
 		const course = await getCourse();
-		const lessons = course.modules.slice(1).flatMap((module) => module.lessons.map((lesson) => lesson.slug));
+		// An exercise's lessons show commands and the SQL to expect, written in the lesson (decision 0453).
+		const steps = new Set(sikaiExercises().flatMap((exercise) => exercise.steps.map((step) => step.lesson)));
+		const lessons = course.modules
+			.slice(1)
+			.flatMap((module) => module.lessons.map((lesson) => lesson.slug))
+			.filter((slug) => !steps.has(slug));
+		expect(steps.size).toBeGreaterThan(0);
 		expect(lessons).toContain("a-page-end-to-end");
 		expect(lessons).toContain("the-repository");
 		const shown = new Set<string>();

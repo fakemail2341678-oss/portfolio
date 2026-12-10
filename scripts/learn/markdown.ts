@@ -36,6 +36,22 @@ export type QuizBlock =
 	| { kind: "quiz"; id: string; ask: "choice"; question: Inline[]; choices: Inline[][] }
 	| { kind: "quiz"; id: string; ask: "line"; question: Inline[]; code: CodeBlock; pick: number[] };
 
+/**
+ * An expected change of a Sikai exercise's step (`scripts/learn/exercise.ts`, decision 0453): one
+ * hunk of `file`, its lines in `code` with each line's `ops` (kept, added, removed) and `numbers`
+ * (the line in the file once changed; null for a removed line, and for a shared list's lines, whose
+ * place depends on the learner's file). Once the course is built it carries `lines`, its tokens.
+ */
+export type ChangeBlock = {
+	kind: "change";
+	file: string;
+	lang: string;
+	code: string;
+	ops: Array<"keep" | "add" | "remove">;
+	numbers: Array<number | null>;
+	lines?: [kind: number, text: string][][];
+};
+
 /** A block of a lesson. */
 export type Block =
 	| { kind: "heading"; level: number; id: string; text: string }
@@ -44,7 +60,8 @@ export type Block =
 	| { kind: "table"; head: Inline[][]; rows: Inline[][][] }
 	| { kind: "quote"; text: Inline[] }
 	| CodeBlock
-	| QuizBlock;
+	| QuizBlock
+	| ChangeBlock;
 
 /** A heading's anchor: lower case, words joined by dashes ("Build a feature" gives "build-a-feature"). */
 export function slugify(text: string): string {
@@ -87,12 +104,33 @@ export type Embed = (kind: "doc" | "table", target: string) => Block[];
 export type Quiz = (info: string, body: string[]) => Block;
 
 /**
+ * The fenced blocks only Sikai's lessons have: a quiz (decision 0452) and an exercise's start,
+ * expected changes, messages, migration and commands (decision 0453).
+ */
+export const SIKAI_FENCES: ReadonlySet<string> = new Set([
+	"quiz",
+	"exercise",
+	"change",
+	"messages",
+	"migration",
+	"check",
+]);
+
+/** What a fenced block of `SIKAI_FENCES` puts in a lesson: `kind` its name, `info` the rest of its first line, `body` its lines. */
+export type Fenced = (kind: string, info: string, body: string[]) => Block[];
+
+/**
  * The blocks of a Markdown text. `include` resolves a line `<!-- code: <file>#<marker> -->` into a
  * code block (the path's code comes from the real files, so it cannot go stale); `embed` resolves
  * `<!-- doc: … -->` (a guide's section) and `<!-- table: … -->` (a table built from the repository);
- * `quiz` a fenced block ```` ```quiz ````, which only Sikai's lessons have (decision 0452).
+ * `fenced` the fenced blocks of `SIKAI_FENCES` (a quiz, an exercise's), which only Sikai's lessons have.
  */
-export function parseMarkdown(text: string, include: (target: string) => Block, embed?: Embed, quiz?: Quiz): Block[] {
+export function parseMarkdown(
+	text: string,
+	include: (target: string) => Block,
+	embed?: Embed,
+	fenced?: Fenced,
+): Block[] {
 	// A layer's strip marker at a line's end (`<!-- @taskline -->`, for `pnpm strip-demo`) is not text.
 	const lines = text
 		.replace(/\r\n/g, "\n")
@@ -121,10 +159,11 @@ export function parseMarkdown(text: string, include: (target: string) => Block, 
 			index++;
 			while (index < lines.length && !(lines[index] ?? "").startsWith("```")) body.push(lines[index++] ?? "");
 			index++;
-			if (fence[1] === "quiz") {
-				if (!quiz) throw new Error(`a quiz (\`\`\`quiz ${fence[2] ?? ""}), which only a lesson of Sikai may have`);
-				blocks.push(quiz(fence[2] ?? "", body));
-			} else blocks.push({ kind: "code", lang: fence[1] || "text", code: body.join("\n") });
+			const kind = fence[1] ?? "";
+			if (SIKAI_FENCES.has(kind)) {
+				if (!fenced) throw new Error(`a \`\`\`${kind} ${fence[2] ?? ""} block, which only a lesson of Sikai may have`);
+				blocks.push(...fenced(kind, fence[2] ?? "", body));
+			} else blocks.push({ kind: "code", lang: kind || "text", code: body.join("\n") });
 			continue;
 		}
 		const directive = /^<!--\s*(code|doc|table):\s*(\S+)\s*-->$/.exec(line.trim());

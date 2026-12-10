@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { diskTree, type Tree } from "../standard/tree.ts";
 import { buildCourse, COURSE_DIR, type Course, type Lesson, MANUAL_DIR } from "./course.ts";
+import type { Exercise } from "./exercise.ts";
 import type { QuizKey } from "./quiz.ts";
 import { type Area, buildReference } from "./reference.ts";
 
@@ -25,9 +26,18 @@ export function buildLearn(tree: Tree = learnTree()): Learn {
 	return { course, lessons, areas: buildReference(tree) };
 }
 
-/** Sikai's course from a tree (the repository on disk by default), on the same engine as /dev/docs. */
+/**
+ * Sikai's course from a tree (the repository on disk by default), on the same engine as /dev/docs.
+ * Its exercises' expected files stay out: only `pnpm learn:check` reads them (`sikaiExercises`).
+ */
 export function buildSikai(tree: Tree = learnTree()): SikaiCourse {
-	return buildCourse(tree, COURSE_DIR, { quizzes: true });
+	const { course, lessons, quizzes } = buildCourse(tree, COURSE_DIR, { quizzes: true, exercises: true });
+	return { course, lessons, quizzes };
+}
+
+/** Sikai's exercises (decision 0453), with each step's checks and expected files: what learn:check reads. */
+export function sikaiExercises(tree: Tree = learnTree()): Exercise[] {
+	return buildCourse(tree, COURSE_DIR, { quizzes: true, exercises: true }).exercises;
 }
 
 /** The folders the generator reads: the code, its tests and scripts, and the docs. */

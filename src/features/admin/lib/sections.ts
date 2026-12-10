@@ -7,7 +7,6 @@ import {
 	ChartNoAxesCombinedIcon, // @chaal
 	ClapperboardIcon, // @marquee
 	CrownIcon, // @chaal
-	DatabaseIcon,
 	FlagIcon, // @marquee
 	FlaskConicalIcon, // @marquee
 	FlaskRoundIcon, // @chaal
@@ -58,6 +57,7 @@ import type { Permission } from "@/features/rbac/lib/permissions";
 import { TASKLINE_NAME } from "@/features/taskline/lib/brand"; // @taskline
 import { m } from "@/paraglide/messages";
 import type { FileRouteTypes } from "@/routeTree.gen";
+import { FEATURE_SECTIONS } from "./feature-sections";
 
 /** Every admin page without a path param: what a section can link to. */
 export type AdminPath = Exclude<Extract<FileRouteTypes["to"], `/admin/${string}`>, `${string}$${string}`>;
@@ -126,15 +126,8 @@ export type AdminSection = {
 };
 
 export const ADMIN_SECTIONS: ReadonlyArray<AdminSection> = [
-	{
-		...linkOptions({ to: "/admin/test-crud" }),
-		label: m.admin_nav_test_crud,
-		description: m.test_crud_admin_description,
-		icon: DatabaseIcon,
-		permission: "test-crud:read",
-		group: "content",
-		keywords: m.admin_keywords_test_crud,
-	},
+	// Test CRUD's and each generated feature's (feature-sections.ts).
+	...FEATURE_SECTIONS,
 	// portfolio:start
 	{
 		...linkOptions({ to: "/admin/portfolio/profile" }),
@@ -558,7 +551,6 @@ export const ADMIN_SECTIONS: ReadonlyArray<AdminSection> = [
 		group: "system",
 		keywords: m.admin_keywords_appearance,
 	},
-	// @new-feature:admin-sections
 ];
 
 /**

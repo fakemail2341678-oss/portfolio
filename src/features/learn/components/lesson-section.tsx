@@ -1,12 +1,18 @@
 import { LinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
-import type { LearnBlock, LearnInline, LearnQuizBlock, LearnSection } from "../schema";
+import type { LearnBlock, LearnChangeBlock, LearnInline, LearnQuizBlock, LearnSection } from "../schema";
 import { AnnotatedCodeCard } from "./annotated-code-card";
 import { CodeCard } from "./code-card";
 
 /** Draws a quiz (decision 0452): Sikai's lesson page passes its own; the documentation has none. */
 export type RenderQuiz = (quiz: LearnQuizBlock) => ReactNode;
+
+/** Draws an exercise's expected change (decision 0453): Sikai's lesson page passes its own; the documentation has none. */
+export type RenderChange = (change: LearnChangeBlock) => ReactNode;
+
+/** What only Sikai's lessons hold, each drawn by Sikai's page: quizzes and an exercise's changes. */
+type Own = { quiz?: RenderQuiz | undefined; change?: RenderChange | undefined };
 
 /** Inline runs: code, bold, links (to a web page or an anchor; a repository path shows as code). */
 export function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
@@ -37,10 +43,12 @@ export function Inline({ runs }: { runs: ReadonlyArray<LearnInline> }) {
 	});
 }
 
-function Block({ block, quiz }: { block: LearnBlock; quiz: RenderQuiz | undefined }): ReactNode {
+function Block({ block, quiz, change }: { block: LearnBlock } & Own): ReactNode {
 	switch (block.kind) {
 		case "quiz":
 			return quiz?.(block) ?? null;
+		case "change":
+			return change?.(block) ?? null;
 		case "heading":
 			return (
 				<h3 id={block.id} className="scroll-mt-24 pt-2 font-semibold text-heading">
@@ -124,12 +132,13 @@ function Block({ block, quiz }: { block: LearnBlock; quiz: RenderQuiz | undefine
 
 /**
  * A run of a lesson's blocks: its introduction, a section's text, or a line note's. `quiz` draws
- * a Sikai quiz; without it (the documentation, whose course has none) a quiz draws nothing.
+ * a Sikai quiz and `change` an exercise's expected change; without them (the documentation, whose
+ * course has neither) those blocks draw nothing.
  */
-export function LessonBlocks({ blocks, quiz }: { blocks: ReadonlyArray<LearnBlock>; quiz?: RenderQuiz }) {
+export function LessonBlocks({ blocks, quiz, change }: { blocks: ReadonlyArray<LearnBlock> } & Own) {
 	return blocks.map((block, index) => (
 		// biome-ignore lint/suspicious/noArrayIndexKey: a lesson's blocks are fixed text in a fixed order.
-		<Block key={index} block={block} quiz={quiz} />
+		<Block key={index} block={block} quiz={quiz} change={change} />
 	));
 }
 

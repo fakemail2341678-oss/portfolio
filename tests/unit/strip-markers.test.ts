@@ -102,10 +102,11 @@ describe("strip-demo markers", () => {
 		// About 13 s alone; v8 coverage (`pnpm test:coverage`) slows it past the 15 s default.
 	}, 60_000);
 
-	// new:feature adds its section's icon to sections.ts's import; once a layer went, the name before
-	// it could carry a `// @layer` comment, and Biome commented the icon out.
+	// new:feature adds its section's icon to the import of feature-sections.ts (sections.ts until
+	// decision 0454); once a layer went, the name before it could carry a `// @layer` comment, and
+	// Biome commented the icon out.
 	it("lets new:feature add its icon to the admin sections, whichever layers went", () => {
-		const sections = readFileSync("src/features/admin/lib/sections.ts", "utf8");
+		const sections = readFileSync("src/features/admin/lib/feature-sections.ts", "utf8");
 		const cuts: Layer[][] = [[], [...LAYERS], ...LAYERS.map((kept) => LAYERS.filter((layer) => layer !== kept))];
 		const problems = cuts.flatMap((cut) => {
 			const stripped = cut.reduce((text, layer) => stripLayer(text, layer) ?? text, sections);
@@ -115,11 +116,13 @@ describe("strip-demo markers", () => {
 					"node_modules/@biomejs/biome/bin/biome",
 					"check",
 					"--write",
-					"--stdin-file-path=src/features/admin/lib/sections.ts",
+					"--stdin-file-path=src/features/admin/lib/feature-sections.ts",
 				],
 				{ input: withIcon(stripped, "FolderIcon"), encoding: "utf8" },
 			);
-			return /^\tFolderIcon,$/m.test(sorted) ? [] : [cut.join(", ") || "nothing"];
+			// Imported, not commented out: the names of the import, without their comments.
+			const names = /import \{([^}]*)\} from "lucide-react"/.exec(sorted)?.[1]?.replace(/\/\/.*$/gm, "") ?? "";
+			return names.split(",").some((name) => name.trim() === "FolderIcon") ? [] : [cut.join(", ") || "nothing"];
 		});
 		expect(problems, "the cuts after which the icon is lost").toEqual([]);
 	});

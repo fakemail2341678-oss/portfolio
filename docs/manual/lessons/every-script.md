@@ -80,6 +80,7 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 | Command | What it does | Parameters |
 | --- | --- | --- |
 | `pnpm new:feature <name>` | A feature (kebab-case name) in the CRUD standard: table, migration, permissions, functions, routes, messages, tests, stories. Needs a committed tree | `--title "<plural title>"`; `--title-ne "<Nepali title>"`; `--public` a slug, a published switch and public pages; `--localized` the title and summary in both languages; `--in <product>` a module of `taskline`, `marquee`, `chaal` or `kharcha` (it ignores `--public` and `--localized`); `--no-build` skip the route tree's build |
+| `pnpm learn:check` | Checks your checkout against an exercise of Sikai, the course at `/dev/learn` (Build Bookmarks): every step in order, stopping at the first that isn't done; a step's commands (the standard, tests, the type check) run once its files pass | `<exercise>` (none: lists the exercises and their steps); `<step>` checks steps 1 to it |
 | `pnpm strip-demo` | Removes the removable layers for a neutral landing page, writes the migration that drops their tables and builds; deletes itself once nothing is left | `--keep-portfolio`, `--keep-apps`, `--keep-taskline`, `--keep-marquee`, `--keep-chaal`, `--keep-kharcha` keep that layer; `--no-build` skip the build | <!-- @strip-demo -->
 
 ## Products' fixtures and files

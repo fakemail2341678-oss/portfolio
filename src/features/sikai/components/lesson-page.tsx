@@ -9,6 +9,7 @@ import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { callNumbers } from "../lib/call-number";
 import { sikaiLessonQueryOptions } from "../queries";
+import { ChangeCard } from "./change-card";
 import { DrawerRail } from "./drawer-rail";
 import { QuizCard } from "./quiz-card";
 import { ReadMark } from "./read-mark";
@@ -29,7 +30,11 @@ function CardSection({ lesson, section }: { lesson: string; section: LearnSectio
 					<LinkIcon className="size-4" aria-hidden />
 				</a>
 			</h2>
-			<LessonBlocks blocks={section.blocks} quiz={(quiz) => <QuizCard lesson={lesson} quiz={quiz} />} />
+			<LessonBlocks
+				blocks={section.blocks}
+				quiz={(quiz) => <QuizCard lesson={lesson} quiz={quiz} />}
+				change={(change) => <ChangeCard block={change} />}
+			/>
 		</section>
 	);
 }
@@ -114,7 +119,7 @@ export function LessonPage() {
 					<footer lang={getLocale()} className="flex flex-col gap-6 border-sk-rule border-t pt-6">
 						<ReadMark lesson={lesson.slug} />
 						{previous || next ? (
-							<nav aria-label={m.sikai_drawer_label()} className="grid gap-3 sm:grid-cols-2">
+							<nav aria-label={m.sikai_neighbours_label()} className="grid gap-3 sm:grid-cols-2">
 								{previous ? (
 									<NeighbourLink lesson={previous} number={numbers.get(previous.slug) ?? ""} direction="previous" />
 								) : null}

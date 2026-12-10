@@ -102,6 +102,7 @@ pnpm typecheck | check | knip | test | test:coverage | test:storybook | test:e2e
 pnpm test:mutation | test:load | test:visual   # Stryker (weekly in CI), p95 budgets, visual snapshots (local)
 pnpm db:generate --name <layer>_<what> | db:migrate | db:lint [--ship] | db:seed <name|all> | db:explain
 pnpm new:feature <name> [--public] [--localized]   # or <module> --in <product>
+pnpm learn:check [<exercise> [<step>]]   # your checkout against an exercise of Sikai (/dev/learn)
 pnpm docs:index          # rewrites the index in docs/decisions/README.md
 pnpm i18n:translate      # machine-translates missing Nepali (review the diff)
 node scripts/check-bundle.ts   # after a build: every page's JavaScript and fonts against the budget

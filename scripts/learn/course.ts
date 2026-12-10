@@ -16,8 +16,9 @@
  * A lesson is `# Title`, an introduction (its first paragraph is its summary), then `##` sections.
  */
 import type { Tree } from "../standard/tree.ts";
+import { type Exercise, exerciser } from "./exercise.ts";
 import { highlight } from "./highlight.ts";
-import { type Block, type CodeBlock, type Inline, parseMarkdown, type Quiz } from "./markdown.ts";
+import { type Block, type CodeBlock, type Fenced, type Inline, parseMarkdown } from "./markdown.ts";
 import { notesDir, readNotes } from "./notes.ts";
 import { embedder, includer } from "./path.ts";
 import { type QuizKey, quizzer } from "./quiz.ts";
@@ -70,9 +71,10 @@ function codeTokens(block: CodeBlock): CodeBlock {
 	};
 }
 
-/** The block with its code's tokens: a block of code, or a quiz's code. */
+/** The block with its code's tokens: a block of code, an exercise's change, or a quiz's code. */
 function withTokens(block: Block): Block {
 	if (block.kind === "code") return codeTokens(block);
+	if (block.kind === "change") return { ...block, lines: highlight(block.code, block.lang) };
 	if (block.kind === "quiz" && block.ask === "line") return { ...block, code: codeTokens(block.code) };
 	return block;
 }
@@ -111,13 +113,13 @@ function readLesson(
 	tree: Tree,
 	include: ReturnType<typeof includer>,
 	embed: ReturnType<typeof embedder>,
-	quiz: Quiz | undefined,
+	fenced: Fenced | undefined,
 ): Lesson {
 	const file = `${lessonsDir(dir)}/${slug}.md`;
 	if (!tree.files.includes(file)) throw new Error(`${courseFile(dir)}: no lesson ${file}`);
 	let blocks: Block[];
 	try {
-		blocks = parseMarkdown(tree.read(file), include, embed, quiz);
+		blocks = parseMarkdown(tree.read(file), include, embed, fenced);
 	} catch (error) {
 		throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
 	}
@@ -156,15 +158,15 @@ function readLesson(
 }
 
 /**
- * The course of `dir`, its lessons in the course's order, and its quizzes' keys. Quizzes are
- * Sikai's (`quizzes: true`, decision 0452): in another course a quiz fails the build. Throws on
- * anything missing or drifted.
+ * The course of `dir`, its lessons in the course's order, its quizzes' keys and its exercises.
+ * Quizzes and exercises are Sikai's (`quizzes: true`, decision 0452; `exercises: true`, 0453): in
+ * another course one fails the build. Throws on anything missing or drifted.
  */
 export function buildCourse(
 	tree: Tree,
 	dir: string,
-	{ quizzes = false }: { quizzes?: boolean } = {},
-): { course: Course; lessons: Lesson[]; quizzes: QuizKey[] } {
+	{ quizzes = false, exercises = false }: { quizzes?: boolean; exercises?: boolean } = {},
+): { course: Course; lessons: Lesson[]; quizzes: QuizKey[]; exercises: Exercise[] } {
 	const outlineFile = courseFile(dir);
 	const lessonsFolder = lessonsDir(dir);
 	const notesFolder = notesDir(dir);
@@ -177,6 +179,7 @@ export function buildCourse(
 	const includeBare = includer(tree, new Map(), new Set());
 	const embed = embedder(tree);
 	const keys: QuizKey[] = [];
+	const steps = exercises ? exerciser() : undefined;
 	const lessons: Lesson[] = [];
 	const seen = new Set<string>();
 	for (const module of course.modules) {
@@ -186,7 +189,17 @@ export function buildCourse(
 			if (RESERVED.has(slug)) throw new Error(`${outlineFile}: ${slug} is a page of the course, not a lesson`);
 			seen.add(slug);
 			const quiz = quizzes ? quizzer(slug, includeBare, keys) : undefined;
-			lessons.push(readLesson(dir, slug, module.id, tree, include, embed, quiz));
+			const step = steps?.lesson(slug, module.id);
+			const fenced: Fenced | undefined =
+				quiz || step
+					? (kind, info, body) => {
+							if (kind === "quiz" && quiz) return [quiz(info, body)];
+							if (kind !== "quiz" && step) return step(kind, info, body);
+							throw new Error(`a \`\`\`${kind} block, which only a lesson of Sikai may have`);
+						}
+					: undefined;
+			lessons.push(readLesson(dir, slug, module.id, tree, include, embed, fenced));
+			steps?.after(slug);
 		}
 	}
 	const unlisted = tree.files.filter(
@@ -202,5 +215,6 @@ export function buildCourse(
 		course: { ...course, intro: course.intro.map(withTokens) },
 		lessons,
 		quizzes: keys.map((key) => ({ ...key, why: key.why.map(withTokens) })),
+		exercises: steps?.finish(new Map(lessons.map((lesson) => [lesson.slug, lesson.title]))) ?? [],
 	};
 }

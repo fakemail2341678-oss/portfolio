@@ -2,21 +2,22 @@
 
 Sikai (सिकाइ, "learning") is the course through this repository at `/dev/learn`: an app of its own beside the documentation at `/dev/docs`, dev-only like every `/dev` page (decisions 0448 and 0449). The documentation is the reference you come back to; Sikai is the path through it, lesson by lesson.
 
-**Where it stands: Task 40b.** The layout, the design ("card catalogue"), accounts (read freely; guest or signed in), the course page, the lesson reader with its drawer, search, three modules (decision 0450): "Start here", "A request, end to end" (a page load and a save through every file) and "Test CRUD, line by line" (its 18 files, each shown whole, a note on every line), progress: cards marked read and your place (0451), and quizzes checked on the server (0452; five so far, in four lessons). The guided "Build Bookmarks" exercise is Task 40c; more content is Tasks 41 and 42.
+**Where it stands: Task 40c.** The layout, the design ("card catalogue"), accounts (read freely; guest or signed in), the course page, the lesson reader with its drawer, search, three modules (decision 0450): "Start here", "A request, end to end" (a page load and a save through every file) and "Test CRUD, line by line" (its 18 files, each shown whole, a note on every line), progress: cards marked read and your place (0451), quizzes checked on the server (0452), and the first exercise, "Build Bookmarks" (0453): seven lessons from `pnpm new:feature bookmarks` to a tested feature, each step checked in the learner's own checkout by `pnpm learn:check`. More content is Tasks 41 and 42.
 
 ## The parts
 
 | Part | Path |
 | --- | --- |
-| Feature | `src/features/sikai/`: `lib/brand.ts` (`SIKAI_NAME`, `SIKAI_BRAND`, `sikaiTitle`), `lib/fonts.ts` (the preloads), `lib/call-number.ts` (`callNumbers`), `lib/place.ts` (`nextCard`), `lib/quiz.ts` (`hasQuizzes`), `lib/sikai-icon.svg`, `schema.ts`, `search.ts`, `keys.ts`, `queries.ts`, `collection.ts` (`sikaiReadRows`), `hooks/use-read-marks.ts`, `hooks/use-quiz-answers.ts`, `components/` (`quiz-card.tsx`: a quiz) |
+| Feature | `src/features/sikai/`: `lib/brand.ts` (`SIKAI_NAME`, `SIKAI_BRAND`, `sikaiTitle`), `lib/fonts.ts` (the preloads), `lib/call-number.ts` (`callNumbers`), `lib/place.ts` (`nextCard`), `lib/quiz.ts` (`hasQuizzes`), `lib/sikai-icon.svg`, `schema.ts`, `search.ts`, `keys.ts`, `queries.ts`, `collection.ts` (`sikaiReadRows`), `hooks/use-read-marks.ts`, `hooks/use-quiz-answers.ts`, `components/` (`quiz-card.tsx`: a quiz; `change-card.tsx`: an exercise's expected change) |
 | Routes | `src/routes/_sikai/route.tsx` (the layout: guard, brand, stylesheet, 404) and `src/routes/_sikai/dev/learn/`: `index` (the course), `$lesson`, `search` |
 | Server | `src/server/sikai/service.ts` over `src/server/learn/course.ts` (the reads it shares with `/dev/docs`) and `repository.ts` (progress and answers); `guest-data.ts` (a guest's marks and answers to its account) |
 | Data (progress) | `src/server/db/schema/sikai.ts`: `sikai_progress` (migration `0077_core_sikai_progress`), one row per card a learner marked read; `sikai_answers` (`0078_core_sikai_answers`), a learner's last answer to each quiz |
 | Guards | `src/middleware/sikai.ts`: `requireSikaiUser` (dev build, any session, guests too), `withSikaiServices` (`db`, `learner`) |
 | Functions | `src/functions/sikai.ts`: `getSikaiCourse`, `getSikaiLesson`, `searchSikai` (each `requireDev`), `getSikaiProgress`, `setSikaiRead`, `getSikaiAnswers`, `submitSikaiAnswer` (`requireSikaiUser`, `withSikaiServices`) |
-| Data | `virtual:sikai` (`vite/learn-plugin.ts`), built by `buildSikai()` in `scripts/learn/learn.ts` from `docs/course/`: the course, its lessons, and its quizzes' keys (`scripts/learn/quiz.ts`) |
+| Data | `virtual:sikai` (`vite/learn-plugin.ts`), built by `buildSikai()` in `scripts/learn/learn.ts` from `docs/course/`: the course, its lessons, and its quizzes' keys (`scripts/learn/quiz.ts`); its exercises are built by the same pass (`scripts/learn/exercise.ts`, `sikaiExercises()`) |
+| Checker | `scripts/learn-check.ts` (`pnpm learn:check [<exercise> [<step>]]`): a learner's checkout against an exercise's steps |
 | Look | `src/styles/sikai.css` (faces, tokens, the catalogue's classes; loaded by the layout), `src/styles/sikai.tailwind.css` (its Tailwind names, in `app.css`) |
-| Tests | `tests/server/sikai.test.ts` (the reads over the real course), `tests/server/sikai-progress.test.ts` (marks, a lesson outside the course, a guest's claim), `tests/server/sikai-answers.test.ts` (answers checked and kept, refusals, an older version hidden, a guest's claim), `tests/unit/learn-quiz.test.ts` (the quiz block and every way it fails the build), `tests/unit/sikai-place.test.ts` (`nextCard`), `tests/unit/sikai-tokens.test.ts` (contrast, motion, preloads), `tests/unit/dev-examples.test.ts` (404 in a plain build), the `/dev/learn` rows in `e2e/support/pages.ts` |
+| Tests | `tests/server/sikai.test.ts` (the reads over the real course), `tests/server/sikai-progress.test.ts` (marks, a lesson outside the course, a guest's claim), `tests/server/sikai-answers.test.ts` (answers checked and kept, refusals, an older version hidden, a guest's claim), `tests/unit/learn-quiz.test.ts` (the quiz block and every way it fails the build), `tests/unit/learn-exercise.test.ts` (an exercise's blocks, the ways a step fails the build, the comparison, and Build Bookmarks step by step), `tests/unit/sikai-place.test.ts` (`nextCard`), `tests/unit/sikai-tokens.test.ts` (contrast, motion, preloads), `tests/unit/dev-examples.test.ts` (404 in a plain build), the `/dev/learn` rows in `e2e/support/pages.ts` |
 
 ## A page of Sikai
 
@@ -48,6 +49,20 @@ A lesson's section can end with a quiz (decision 0452): a question and its choic
 - **The loader** reads the learner's answers only for a lesson with quizzes (`hasQuizzes`); signed out, none, without a call.
 - **A guest who signs up or in** brings its answers, as its marks; for a quiz both answered, the account's answer stays.
 
+## Exercises
+
+A module can be an exercise (decision 0453): the learner builds a feature in their own checkout, one step per lesson, and `pnpm learn:check` says which steps are done. "Build Bookmarks" is the first: `pnpm new:feature bookmarks`, then an address column (`url`, unique) and its migration, the schemas, search and a taken address in the repository, a server function that asks whether an address is free, the list's column and the form's field, and a test.
+
+- **The expected files are made, never read from the checkout.** The engine renders the generator's templates for the exercise's command and applies each step's changes in memory: step n's files are step n − 1's with its hunks. The shared lists (permissions, labels, the guards' table, …) are the entries the generator adds to them (`featureSharedEdits` in `scripts/lib/feature-templates.ts`, the generator's own data), so Sikai builds the same before, during and after a learner's exercise.
+- **Its blocks**, each inside a `##` section of a lesson of the module:
+  - ```exercise <id>``` holds the generator's command (`pnpm new:feature <name>` with `--title`, `--title-ne`, `--public` or `--localized`; not `--in`). It starts the exercise: its lesson is step 1, and each later lesson of the module one step more. The page shows the command, the files it writes and the shared files it adds to.
+  - ```change <file>``` is a hunk: a line starting with a space is kept, `+` added, `-` removed; an empty line is a kept blank. Its kept and removed lines must be found exactly once in the file as the step before leaves it, at whole lines: a hunk that drifts fails the build. The page shows it as a change card with the file's line numbers and a button that copies the added lines (a shared file's hunk shows without numbers).
+  - ```messages```: one `key: English | Nepali` per line, shown as a table.
+  - ```migration <name>```: the SQL `pnpm db:generate --name <name>` writes, with any `-- lint-allow` line the step adds; `db:lint` must pass it at build.
+  - ```check```: the commands `learn:check` runs for the step, one per line, once its files pass.
+- **How `learn:check` compares.** Step by step, it looks for each changed file's expected lines in their order, not necessarily together (the learner may add more), as code: spacing, line breaks, quote marks, semicolons, trailing commas and the quotes round a key that needs none don't count, since Biome rewrites what the learner pastes. Comments and blank lines are the learner's own and aren't checked; imports count by module and name, wherever they sit. A message must be in both files, its Nepali not the English. A migration is one `NNNN_<name>.sql` holding its expected lines, `db:lint` clean and recorded in `drizzle/shipped.json`. Then the step's commands run. It stops at the first step not done, names what is missing (twelve at most) and links the step's lesson.
+- **Writing a step.** Take the hunks from the real result: run the exercise on a branch (the generator, then each step), with `pnpm learn:check` after each. Keep a hunk to two or three kept lines that occur once in the file. Every step checks something (a change, a message, a migration or a command), and its lesson says `pnpm learn:check <exercise> <n>`. `tests/unit/learn-exercise.test.ts` checks that each step passes on its own files, fails on the step before's and still passes at the end, and that the finished feature holds the standard.
+
 ## The design: the card catalogue
 
 A library's card catalogue: the drawer (the course), guide cards (modules), the cards on the rod (lessons). The full system is `docs/design/sikai.md`; in short:
@@ -60,6 +75,7 @@ A library's card catalogue: the drawer (the course), guide cards (modules), the 
 - **Guide tabs** step across as modules go on: `.sk-tab` with `data-step` 0–3 (no inline style: the CSP forbids it).
 - **Type.** Martel Sans ("Sikai Sans", 400/600/800) for every rank in both scripts, JetBrains Mono ("Sikai Mono", no ligatures: the course shows the characters typed) for code and call numbers. Fallbacks are metric-matched (Arial, Nirmala UI, Courier New), so swapping causes no layout shift.
 - **The question slip.** A quiz is `.sk-slip`, tucked into the card: the code's ground, a dashed top edge, "Check yourself" in the mono face. Once answered, only the right option is tinted, marked "The answer" in the stamp's ink; the verdict ("Right", "Not quite") is stamped in the date stamp's box. Words carry right and wrong, never colour alone.
+- **The expected change.** An exercise's hunk is `.sk-change`, on the code's ground with its file's path above: an added line is tinted `--sk-sel` with a 3px steel bar at its start and marked `+`, a removed one is muted, struck through and marked `−`. The marks and the strike carry the change, never colour alone.
 - **One motion.** `.sk-pull` lifts a card 3px on hover or focus, only under `prefers-reduced-motion: no-preference`.
 - **The kit follows.** `sikai.css` maps Graphite's tokens (`--background`, `--primary`, `--ring`, …) to the catalogue's, and the masthead redefines them for the steel, so shared components (buttons, the user menu, the language switcher) need no Sikai variant.
 
@@ -85,6 +101,11 @@ The course's text is `docs/course/`, on the engine `/dev/docs` uses (`buildCours
   A choice quiz lists `- [ ] wrong` and `- [x] right` lines in place of the code and `answer:` lines.
 
 ## Pitfalls already solved
+
+- **Biome rewrites what a learner pastes:** it joins short imports onto one line, unwraps calls and unquotes keys (`"bookmarks": [` becomes `bookmarks: [`). The comparison ignores all three, so a hunk needs no particular layout (decision 0453).
+- **A file the generator grows can't be on the `file-size` list.** `sections.ts` sat at its listed length, so every `pnpm new:feature` failed the standard: the generator's admin sections are in `feature-sections.ts` (decision 0454).
+- **Two navigation landmarks with one name** fail the browser review (`landmark-unique`): the rail is "Lessons", the card's previous and next links "Previous and next lessons".
+- **Adding a NOT NULL column fails `db:lint`** (`adding-required-field`). Bookmarks' table is new and empty at step 2, so its migration says so with `-- lint-allow`; a learner who saved a row before then deletes `.data/pglite` (the lesson says so).
 
 - **A 404 under `/dev/learn` keeps the frame.** A layout's `notFoundComponent` replaces the layout, so `SikaiNotFound` brings the frame itself; the guard's 404 goes to the root instead (`routeId: rootRouteId`).
 - **Kit colours on the steel.** Without the masthead's token overrides, a ghost button's hover and the language switcher would draw Graphite's light-page colours on the dark steel.

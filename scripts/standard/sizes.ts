@@ -12,7 +12,6 @@ export const FILE_SIZE_LIMIT = 500;
 
 /** The files over the limit when the rule came in (2026-12-09), each with the most lines it may have. */
 export const OVERSIZED_FILES: Readonly<Record<string, number>> = {
-	"scripts/new-feature.ts": 512,
 	"scripts/seed/taskline.ts": 719, // @taskline
 	"scripts/strip-demo.ts": 760,
 	"src/components/data-table/data-table.tsx": 607,

@@ -499,6 +499,33 @@ html[data-section="sikai"] :is(.tok-comment, .tok-punctuation) {
 	border-radius: var(--radius);
 }
 
+/*
+ * An exercise's expected change (decision 0453): a typed amendment on the code's ground. An added
+ * line sits on the selection's tint with a muted bar at its start, a removed one is struck through
+ * in the muted ink; the + and − marks carry the meaning, never the tint alone. No second accent.
+ */
+.sk-change {
+	background: var(--sk-code);
+	border: 1px solid var(--sk-hair);
+	border-radius: var(--radius);
+}
+.sk-change [data-op="add"] {
+	background: var(--sk-sel);
+	box-shadow: inset 3px 0 0 var(--sk-muted);
+}
+.sk-change [data-op="remove"] {
+	color: var(--sk-muted);
+}
+.sk-change ins {
+	text-decoration: none;
+}
+.sk-change del {
+	text-decoration-color: var(--sk-muted);
+}
+.sk-change del [class*="tok-"] {
+	color: var(--sk-muted);
+}
+
 /* Links in the reading column are brass, the colour of what you press. */
 .sk-prose a {
 	color: var(--sk-brass-ink);

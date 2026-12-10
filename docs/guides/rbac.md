@@ -46,7 +46,7 @@ A user's permissions are: everything (admin), or the baseline plus their custom 
    const canPublish = useCan("projects:publish");
    ```
 
-   Add the section to `src/features/admin/lib/sections.ts` with its `permission`: the sidebar, the palette and the dashboard's quick actions filter by it. A product's pages also need its overview's permission, which its layout asks for (`permittedSections`, 0357). A count on the dashboard's Needs attention carries the read permission of the page it links to (`ATTENTION_COUNTERS`, 0320), so the server counts only what the user may open.
+   Add the section to `src/features/admin/lib/sections.ts` (a feature made with `pnpm new:feature`: `feature-sections.ts`, where the generator puts it, decision 0454) with its `permission`: the sidebar, the palette and the dashboard's quick actions filter by it. A product's pages also need its overview's permission, which its layout asks for (`permittedSections`, 0357). A count on the dashboard's Needs attention carries the read permission of the page it links to (`ATTENTION_COUNTERS`, 0320), so the server counts only what the user may open.
 
 ## Adding a permission or a resource
 

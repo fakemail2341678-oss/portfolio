@@ -61,6 +61,7 @@
 		"tools:install": "node scripts/tools-install.ts",
 		"test:coverage": "vitest run --project unit --project components --project server --coverage && node scripts/coverage-report.ts",
 		"new:feature": "node scripts/new-feature.ts",
+		"learn:check": "node scripts/learn-check.ts",
 		"strip-demo": "node scripts/strip-demo.ts",
 		"prepare": "node scripts/install-hooks.mjs"
 	},

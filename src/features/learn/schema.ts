@@ -57,6 +57,21 @@ export type LearnQuizBlock =
 	| { kind: "quiz"; id: string; ask: "choice"; question: LearnInline[]; choices: LearnInline[][] }
 	| { kind: "quiz"; id: string; ask: "line"; question: LearnInline[]; code: LearnCodeBlock; pick: number[] };
 
+/**
+ * An expected change of a Sikai exercise's step (decision 0453): one hunk of `file`, its lines in
+ * `code` with each one's tokens (`lines`), whether it is kept, added or removed (`ops`), and its
+ * line in the file once changed (`numbers`; null for a removed line, and in a shared list).
+ */
+export type LearnChangeBlock = {
+	kind: "change";
+	file: string;
+	lang: string;
+	code: string;
+	ops: Array<"keep" | "add" | "remove">;
+	numbers: Array<number | null>;
+	lines?: LearnToken[][];
+};
+
 /** A block of a lesson. */
 export type LearnBlock =
 	| { kind: "heading"; level: number; id: string; text: string }
@@ -65,7 +80,8 @@ export type LearnBlock =
 	| { kind: "table"; head: LearnInline[][]; rows: LearnInline[][][] }
 	| { kind: "quote"; text: LearnInline[] }
 	| LearnCodeBlock
-	| LearnQuizBlock;
+	| LearnQuizBlock
+	| LearnChangeBlock;
 
 /** One `##` section of a lesson, anchored at `#<id>`. */
 export type LearnSection = { id: string; title: string; blocks: LearnBlock[] };

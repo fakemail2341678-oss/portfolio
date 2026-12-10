@@ -27,8 +27,10 @@ import * as repo from "./repository";
  * change is audited in its own transaction (withAudit, decisions 0132 and 0173).
  * Editing and deleting have an own-records scope (__UPPER___SCOPES, decision 0444).
  */
+{{#public}}
 
 type Reads = Pick<Services, "db">;
+{{/public}}
 
 /** What the actor may do to each item they read (`canEdit`, `canDelete`). */
 const accessOf = (actor: Services["actor"]) => recordAccess(actor, __UPPER___SCOPES);

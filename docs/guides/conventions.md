@@ -305,7 +305,7 @@ Nothing on it is written twice, so nothing goes stale:
 
 ## Generating a feature
 
-`pnpm new:feature <name> [--public] [--localized]` (decision 0175) writes a feature in the CRUD standard's shape ([crud.md](crud.md)) from `scripts/templates/feature/` and adds the entries shared lists need at their `// @new-feature:<slot>` lines. It refuses a tree with uncommitted changes and puts it back if anything fails. Change the templates when a convention changes, so new features follow it. Full checklist: [new-project.md](new-project.md).
+`pnpm new:feature <name> [--public] [--localized]` (decision 0175) writes a feature in the CRUD standard's shape ([crud.md](crud.md)) from `scripts/templates/feature/` and adds the entries shared lists need at their `// @new-feature:<slot>` lines. It refuses a tree with uncommitted changes and puts it back if anything fails. Change the templates when a convention changes, so new features follow it. The shared entries are data (`featureSharedEdits`, `featureMessages` in `scripts/lib/feature-templates.ts`), which Sikai's exercise reads too (decision 0453), and no file they go into is on `scripts/standard/sizes.ts` (0454: the admin sections are in `feature-sections.ts`). Full checklist: [new-project.md](new-project.md).
 
 ## Import boundaries
 

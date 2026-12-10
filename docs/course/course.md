@@ -31,3 +31,15 @@ The reference feature, every file every feature copies, with a note on every lin
 9. [The routes](lessons/the-routes.md)
 10. [The list page](lessons/the-list-page.md)
 11. [The form](lessons/the-form.md)
+
+## Build Bookmarks
+
+An exercise in your own checkout: generate a feature with `pnpm new:feature`, give it an address, and carry the address through every layer, `pnpm learn:check` checking each step.
+
+1. [Build Bookmarks: generate the feature](lessons/bookmarks-generate.md)
+2. [A column for the address](lessons/bookmarks-the-column.md)
+3. [The address in the schemas](lessons/bookmarks-the-schemas.md)
+4. [Search, and an address taken](lessons/bookmarks-the-repository.md)
+5. [The service, and a server function](lessons/bookmarks-a-server-function.md)
+6. [The list and the form](lessons/bookmarks-the-list-and-the-form.md)
+7. [A test, then the gates](lessons/bookmarks-the-test.md)

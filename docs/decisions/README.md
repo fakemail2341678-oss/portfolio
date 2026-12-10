@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (451 entries)</summary>
+<summary>Index (453 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -465,5 +465,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0450](10-after-the-plan.md#0450-sikais-first-content-whole-files-with-a-note-on-every-line-marker-lines-blanked-punctuation-lines-left-bare): Sikai's first content: whole files with a note on every line, marker lines blanked, punctuation lines left bare
 - [0451](10-after-the-plan.md#0451-sikais-progress-a-card-marked-read-one-row-each-your-place-computed-from-the-marks): Sikai's progress: a card marked read, one row each, your place computed from the marks
 - [0452](10-after-the-plan.md#0452-sikais-quizzes-a-fenced-block-in-the-lesson-the-answer-only-on-the-server-click-the-line-anchored-as-notes-are): Sikai's quizzes: a fenced block in the lesson, the answer only on the server, "click the line" anchored as notes are
+- [0453](10-after-the-plan.md#0453-sikais-exercises-steps-written-as-hunks-in-the-lessons-expected-files-made-from-the-generators-templates-checked-as-code-by-pnpm-learncheck): Sikai's exercises: steps written as hunks in the lessons, expected files made from the generator's templates, checked as code by `pnpm learn:check`
+- [0454](10-after-the-plan.md#0454-the-generators-admin-sections-live-in-their-own-file-feature-sectionsts): The generator's admin sections live in their own file, `feature-sections.ts`
 
 </details>
