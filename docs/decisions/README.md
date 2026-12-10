@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (449 entries)</summary>
+<summary>Index (450 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -463,5 +463,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0448](10-after-the-plan.md#0448-no-public-course-the-documentation-moves-to-devdocs-and-devlearn-becomes-sikai-a-dev-only-app): No public course: the documentation moves to /dev/docs, and /dev/learn becomes Sikai, a dev-only app
 - [0449](10-after-the-plan.md#0449-sikai-the-course-at-devlearn-an-app-of-its-own-card-catalogue): Sikai: the course at /dev/learn, an app of its own, "card catalogue"
 - [0450](10-after-the-plan.md#0450-sikais-first-content-whole-files-with-a-note-on-every-line-marker-lines-blanked-punctuation-lines-left-bare): Sikai's first content: whole files with a note on every line, marker lines blanked, punctuation lines left bare
+- [0451](10-after-the-plan.md#0451-sikais-progress-a-card-marked-read-one-row-each-your-place-computed-from-the-marks): Sikai's progress: a card marked read, one row each, your place computed from the marks
 
 </details>

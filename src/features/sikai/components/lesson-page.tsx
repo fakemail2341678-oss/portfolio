@@ -6,9 +6,11 @@ import { LessonBlocks } from "@/features/learn/components/lesson-section";
 import type { LearnLessonLink, LearnSection } from "@/features/learn/schema";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { getLocale } from "@/paraglide/runtime";
 import { callNumbers } from "../lib/call-number";
 import { sikaiLessonQueryOptions } from "../queries";
 import { DrawerRail } from "./drawer-rail";
+import { ReadMark } from "./read-mark";
 
 const route = getRouteApi("/_sikai/dev/learn/$lesson");
 
@@ -68,8 +70,8 @@ function NeighbourLink({
 /**
  * /dev/learn/<lesson>, a card of the course (decision 0449): the drawer beside it (on a phone, in a
  * disclosure above it), then the card: its call number and module typed on its head line over a
- * double rule, its title and introduction, its sections with code and line notes, and the cards
- * before and after it.
+ * double rule, its title and introduction, its sections with code and line notes, and at its foot
+ * the read mark (0451) and the cards before and after it.
  */
 export function LessonPage() {
 	const { lesson: slug } = route.useParams();
@@ -107,14 +109,18 @@ export function LessonPage() {
 							<CardSection key={section.id} section={section} />
 						))}
 					</div>
-					{previous || next ? (
-						<nav aria-label={m.sikai_drawer_label()} className="grid gap-3 border-sk-rule border-t pt-6 sm:grid-cols-2">
-							{previous ? (
-								<NeighbourLink lesson={previous} number={numbers.get(previous.slug) ?? ""} direction="previous" />
-							) : null}
-							{next ? <NeighbourLink lesson={next} number={numbers.get(next.slug) ?? ""} direction="next" /> : null}
-						</nav>
-					) : null}
+					{/* The card is in English; its foot speaks the page's language (the titles say lang="en"). */}
+					<footer lang={getLocale()} className="flex flex-col gap-6 border-sk-rule border-t pt-6">
+						<ReadMark lesson={lesson.slug} />
+						{previous || next ? (
+							<nav aria-label={m.sikai_drawer_label()} className="grid gap-3 sm:grid-cols-2">
+								{previous ? (
+									<NeighbourLink lesson={previous} number={numbers.get(previous.slug) ?? ""} direction="previous" />
+								) : null}
+								{next ? <NeighbourLink lesson={next} number={numbers.get(next.slug) ?? ""} direction="next" /> : null}
+							</nav>
+						) : null}
+					</footer>
 				</article>
 			</div>
 		</Page>

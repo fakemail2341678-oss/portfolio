@@ -14,9 +14,10 @@ import { m } from "@/paraglide/messages";
 /**
  * "Start as guest": a guest session (decision 0185) scoped to Sikai (0236), so it gets no other
  * section's samples and starts at once. Reading needs no session (owner, 2026-12-09, decision
- * 0449); the account is where the course will keep your place. Rate limited per address.
+ * 0449); the account is where the course keeps your place (0451). Rate limited per address. The
+ * masthead shows it, and a card's foot when no one is signed in.
  */
-function StartGuestButton() {
+export function StartGuestButton({ testId = "sikai-start-guest" }: { testId?: string }) {
 	const [pending, setPending] = useState(false);
 	const { refresh } = useAuthNavigation();
 	const start = async () => {
@@ -39,13 +40,7 @@ function StartGuestButton() {
 		}
 	};
 	return (
-		<Button
-			size="sm"
-			onClick={() => void start()}
-			disabled={pending}
-			aria-busy={pending}
-			data-testid="sikai-start-guest"
-		>
+		<Button size="sm" onClick={() => void start()} disabled={pending} aria-busy={pending} data-testid={testId}>
 			{pending ? <Spinner aria-hidden /> : null}
 			{pending ? (
 				m.sikai_starting()

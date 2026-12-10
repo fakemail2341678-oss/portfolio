@@ -7,7 +7,7 @@ import { dbClientFor } from "@/lib/tanstack-db";
 /**
  * TanStack DB for the pages below it (decision 0189): the admin's layout (every admin
  * list writes through a collection, 0294), the showcase apps', Taskline's and Kharcha's
- * layouts (0328), Marquee's and Chaal's frames (0333, 0336) and the optimistic-update example mount it. It provides the request's DbClient (one per QueryClient) and, on the
+ * layouts (0328), Marquee's and Chaal's frames (0333, 0336), Sikai's layout (0451) and the optimistic-update example mount it. It provides the request's DbClient (one per QueryClient) and, on the
  * server, cleans it up when the page has rendered. Because only these pages import it,
  * DB's runtime is in their chunks, not in every page's.
  */

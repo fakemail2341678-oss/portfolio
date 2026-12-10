@@ -791,8 +791,8 @@ const UNGUARDED_FILES: Record<string, { why: string; functions: ReadonlyArray<st
 		functions: ["getLearnCourse", "getLearnLesson", "getLearnReference", "searchLearn"],
 	},
 	"sikai.ts": {
-		why: "dev-only /dev/learn data (Sikai, the course), built from the source (requireDev)",
-		functions: ["getSikaiCourse", "getSikaiLesson", "searchSikai"],
+		why: "dev-only /dev/learn (Sikai, the course): the course built from the source (requireDev); a learner's progress, scoped to the caller, guests included (requireSikaiUser, which refuses outside a dev build too, decision 0451)",
+		functions: ["getSikaiCourse", "getSikaiLesson", "searchSikai", "getSikaiProgress", "setSikaiRead"],
 	},
 	"health.ts": { why: "public health check", functions: ["getDbHealth"] },
 	"feature-flags.ts": { why: "public feature flags for the current visitor", functions: ["getHomeFlags"] },

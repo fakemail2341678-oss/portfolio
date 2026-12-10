@@ -172,8 +172,11 @@ export const DOMAIN_VERBS: ReadonlySet<string> = new Set([
 	"unshare",
 ]);
 
-/** The layers that have guards of their own: `require<Layer>User`, `with<Layer>Services`, `with<Layer>Public`. */
-const GUARD_LAYERS = ["Taskline", "Marquee", "Chaal", "Kharcha", "Apps"];
+/**
+ * The layers that have guards of their own: `require<Layer>User`, `with<Layer>Services`, `with<Layer>Public`.
+ * Sikai, the dev-only course, is not a layer but has its own too (decision 0451): its learners are guests too.
+ */
+const GUARD_LAYERS = ["Taskline", "Marquee", "Chaal", "Kharcha", "Apps", "Sikai"];
 /** `require<Who>` refuses. */
 export const REQUIRE_GUARDS: ReadonlySet<string> = new Set([
 	"requirePermission",

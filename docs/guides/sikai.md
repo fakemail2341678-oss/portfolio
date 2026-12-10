@@ -2,19 +2,21 @@
 
 Sikai (सिकाइ, "learning") is the course through this repository at `/dev/learn`: an app of its own beside the documentation at `/dev/docs`, dev-only like every `/dev` page (decisions 0448 and 0449). The documentation is the reference you come back to; Sikai is the path through it, lesson by lesson.
 
-**Where it stands: Task 39.** The layout, the design ("card catalogue"), accounts (read freely; guest or signed in), the course page, the lesson reader with its drawer, search, and three modules (decision 0450): "Start here", "A request, end to end" (a page load and a save through every file) and "Test CRUD, line by line" (its 18 files, each shown whole, a note on every line). Your place in the course and progress are Task 40; more content is Tasks 41 and 42.
+**Where it stands: Task 40a.** The layout, the design ("card catalogue"), accounts (read freely; guest or signed in), the course page, the lesson reader with its drawer, search, three modules (decision 0450): "Start here", "A request, end to end" (a page load and a save through every file) and "Test CRUD, line by line" (its 18 files, each shown whole, a note on every line), and progress: cards marked read and your place (0451). Quizzes are Task 40b, the guided "Build Bookmarks" exercise Task 40c; more content is Tasks 41 and 42.
 
 ## The parts
 
 | Part | Path |
 | --- | --- |
-| Feature | `src/features/sikai/`: `lib/brand.ts` (`SIKAI_NAME`, `SIKAI_BRAND`, `sikaiTitle`), `lib/fonts.ts` (the preloads), `lib/call-number.ts` (`callNumbers`), `lib/sikai-icon.svg`, `schema.ts`, `search.ts`, `keys.ts`, `queries.ts`, `components/` |
+| Feature | `src/features/sikai/`: `lib/brand.ts` (`SIKAI_NAME`, `SIKAI_BRAND`, `sikaiTitle`), `lib/fonts.ts` (the preloads), `lib/call-number.ts` (`callNumbers`), `lib/place.ts` (`nextCard`), `lib/sikai-icon.svg`, `schema.ts`, `search.ts`, `keys.ts`, `queries.ts`, `collection.ts` (`sikaiReadRows`), `hooks/use-read-marks.ts`, `components/` |
 | Routes | `src/routes/_sikai/route.tsx` (the layout: guard, brand, stylesheet, 404) and `src/routes/_sikai/dev/learn/`: `index` (the course), `$lesson`, `search` |
-| Server | `src/server/sikai/service.ts` over `src/server/learn/course.ts` (the reads it shares with `/dev/docs`) |
-| Functions | `src/functions/sikai.ts`: `getSikaiCourse`, `getSikaiLesson`, `searchSikai` (each `requireDev`) |
+| Server | `src/server/sikai/service.ts` over `src/server/learn/course.ts` (the reads it shares with `/dev/docs`) and `repository.ts` (progress); `guest-data.ts` (a guest's marks to its account) |
+| Data (progress) | `sikai_progress` (`src/server/db/schema/sikai.ts`, migration `0077_core_sikai_progress`): one row per card a learner marked read |
+| Guards | `src/middleware/sikai.ts`: `requireSikaiUser` (dev build, any session, guests too), `withSikaiServices` (`db`, `learner`) |
+| Functions | `src/functions/sikai.ts`: `getSikaiCourse`, `getSikaiLesson`, `searchSikai` (each `requireDev`), `getSikaiProgress`, `setSikaiRead` (`requireSikaiUser`, `withSikaiServices`) |
 | Data | `virtual:sikai` (`vite/learn-plugin.ts`), built by `buildSikai()` in `scripts/learn/learn.ts` from `docs/course/` |
 | Look | `src/styles/sikai.css` (faces, tokens, the catalogue's classes; loaded by the layout), `src/styles/sikai.tailwind.css` (its Tailwind names, in `app.css`) |
-| Tests | `tests/server/sikai.test.ts` (the reads over the real course), `tests/unit/sikai-tokens.test.ts` (contrast, motion, preloads), `tests/unit/dev-examples.test.ts` (404 in a plain build), the `/dev/learn` rows in `e2e/support/pages.ts` |
+| Tests | `tests/server/sikai.test.ts` (the reads over the real course), `tests/server/sikai-progress.test.ts` (marks, a lesson outside the course, a guest's claim), `tests/unit/sikai-place.test.ts` (`nextCard`), `tests/unit/sikai-tokens.test.ts` (contrast, motion, preloads), `tests/unit/dev-examples.test.ts` (404 in a plain build), the `/dev/learn` rows in `e2e/support/pages.ts` |
 
 ## A page of Sikai
 
@@ -25,7 +27,16 @@ Sikai (सिकाइ, "learning") is the course through this repository at `/d
 
 ## Accounts
 
-Reading needs no account (the owner's choice, 2026-12-09). The masthead offers **Log in** (back to the page) and **Start as guest**: `setGuestScope("sikai")` then `signIn.anonymous()`, the apps' guest session (decision 0185) scoped to Sikai, so it is seeded with nothing. A guest is deleted with everything it made 7 days after it started, unless it signs up. Signed in, the shared `UserMenu` shows, and signing out comes back to `/dev/learn`. Task 40 keeps your place per account.
+Reading needs no account (the owner's choice, 2026-12-09). The masthead offers **Log in** (back to the page) and **Start as guest**: `setGuestScope("sikai")` then `signIn.anonymous()`, the apps' guest session (decision 0185) scoped to Sikai, so it is seeded with nothing. A guest is deleted with everything it made 7 days after it started, unless it signs up. Signed in, the shared `UserMenu` shows, and signing out comes back to `/dev/learn`.
+
+## Progress and your place
+
+Signed in (a guest too), each card's foot has **Mark this card read**; once marked, the card carries its date stamp and the button reads **Mark unread** (decision 0451). Signed out, the foot says how to keep your place, with Log in and Start as guest. The marks are one row each in `sikai_progress`, written through `useCrudMutation` over `sikaiReadRows` (Sikai's layout mounts `<DbScope>`), so a mark shows at once and goes back if refused.
+
+- **Your place** is computed from the marks, never stored: `nextCard` gives the first unread card after the one marked last, else the first unread from the start. The course page counts the cards read and offers **Continue with …** (**Begin with …** with none read).
+- **Every page reads progress, signed out too:** `sikaiProgressQueryOptions(null)` answers no marks without calling the server, so a component reads one query (`useReadMarks`) whoever is there. A loader awaits it beside its own data.
+- **A guest who signs up or in** brings its marks to the account (`SIKAI_GUEST_DATA`); for a card both read, the account's time stays.
+- **A lesson renamed or removed** leaves its rows: `getProgress` skips them, and the learner marks the new card again.
 
 ## The design: the card catalogue
 
@@ -34,7 +45,8 @@ A library's card catalogue: the drawer (the course), guide cards (modules), the 
 - **Steel and card stock.** The masthead is the cabinet's steel drawer front, with the brass label holder (`.sk-label`, its rivets) as the home link. Pages are the drawer's floor (`--sk-ground`), lessons are cards (`.sk-card`, a 3px double rule under the head line, `.sk-card-head`).
 - **Brass only on what you press** (the primary button, the current card's hole, links' underlines). Text on brass is ink.
 - **Call numbers.** Module `m`, lesson `l` is `m.l` (`callNumbers(modules)`), set in the mono face: on each card's head, in the drawer, in search hits, in the previous and next links.
-- **The rod.** `ol.sk-rod` threads its cards on one line with a hole per card. `data-passed` makes the run heavy (up to the current lesson, until Task 40 has progress); the current card is pulled out of line (`.sk-pulled`) with a brass hole. `data-size="small"` is the rail's size.
+- **The rod.** `ol.sk-rod` threads its cards on one line with a hole per card. `data-passed` makes the run heavy: the cards marked read, or signed out, up to the current lesson; `data-read` fills a read card's hole with the rod's steel. The current card is pulled out of line (`.sk-pulled`) with a brass hole, which wins over a read one. `data-size="small"` is the rail's size.
+- **The date stamp.** A read card carries `.sk-stamp` (`ReadStamp`): "Read" and the day in the mono face, in the stamp's violet ink (`--sk-stamp`), boxed and set 1.5° askew, on its head line in the drawer and at its foot.
 - **Guide tabs** step across as modules go on: `.sk-tab` with `data-step` 0–3 (no inline style: the CSP forbids it).
 - **Type.** Martel Sans ("Sikai Sans", 400/600/800) for every rank in both scripts, JetBrains Mono ("Sikai Mono", no ligatures: the course shows the characters typed) for code and call numbers. Fallbacks are metric-matched (Arial, Nirmala UI, Courier New), so swapping causes no layout shift.
 - **One motion.** `.sk-pull` lifts a card 3px on hover or focus, only under `prefers-reduced-motion: no-preference`.

@@ -19,6 +19,7 @@
 	--color-sk-on-brass: var(--sk-on-brass);
 	--color-sk-brass-ink: var(--sk-brass-ink);
 	--color-sk-sel: var(--sk-sel);
+	--color-sk-stamp: var(--sk-stamp);
 
 	/* A lesson's title (30 to 38px), a section's heading, and the reading column's text. */
 	--text-sk-title: clamp(1.875rem, 1.6rem + 1.1vw, 2.375rem);

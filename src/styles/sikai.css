@@ -208,6 +208,8 @@ html[data-section="sikai"] {
 	/* The rod, and a pulled card's ground. */
 	--sk-rod: oklch(0.6 0.02 220);
 	--sk-sel: oklch(0.955 0.03 88);
+	/* The date stamp on a card marked read: the library's violet stamp ink (decision 0451). */
+	--sk-stamp: oklch(0.47 0.13 300);
 	/* Code, set in the cabinet's own inks: steel, brass, the ribbon's red half, ink blue. */
 	--sk-tok-keyword: oklch(0.45 0.08 168);
 	--sk-tok-string: oklch(0.48 0.1 70);
@@ -273,6 +275,7 @@ html[data-section="sikai"].dark {
 	--sk-focus: oklch(0.8 0.115 82);
 	--sk-rod: oklch(0.56 0.02 220);
 	--sk-sel: oklch(0.28 0.035 85);
+	--sk-stamp: oklch(0.79 0.1 300);
 	--sk-tok-keyword: oklch(0.8 0.09 165);
 	--sk-tok-string: oklch(0.83 0.1 82);
 	--sk-tok-constant: oklch(0.79 0.12 35);
@@ -442,6 +445,10 @@ html[data-section="sikai"] :is(.tok-comment, .tok-punctuation) {
 	border-radius: 50%;
 	background: var(--sk-ground);
 }
+/* A card marked read (decision 0451): its hole filled with the rod's steel. The current card's brass wins. */
+.sk-rod > li[data-read]::after {
+	background: var(--sk-rod);
+}
 .sk-rod > li[aria-current]::after,
 .sk-rod > li:has([aria-current="page"])::after {
 	border-color: var(--sk-brass-ink);
@@ -460,6 +467,25 @@ html[data-section="sikai"] :is(.tok-comment, .tok-punctuation) {
 	box-shadow:
 		0 0 0 1px var(--sk-brass),
 		0 6px 14px -8px oklch(0.25 0.025 255 / 45%);
+}
+
+/*
+ * The date stamp on a card marked read (decision 0451): a library's due-date stamp, in its own
+ * violet ink, a rule round it, set a little askew as a hand stamps it.
+ */
+.sk-stamp {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.375rem;
+	border: 1.5px solid currentColor;
+	border-radius: 3px;
+	padding: 0.0625rem 0.5rem;
+	color: var(--sk-stamp);
+	font-family: var(--sk-mono);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	rotate: -1.5deg;
 }
 
 /* Links in the reading column are brass, the colour of what you press. */

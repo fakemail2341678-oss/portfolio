@@ -11,8 +11,12 @@ export const Route = createFileRoute("/_sikai/dev/learn/$lesson")({
 	params: { parse: (raw) => parseParams(sikaiLessonParamSchema, raw) },
 	loader: async ({ context, params }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
-		const { sikaiLessonQueryOptions } = await import("@/features/sikai/queries");
-		const page = await ensureQuery(context.queryClient, sikaiLessonQueryOptions(params.lesson));
+		const { sikaiLessonQueryOptions, sikaiProgressQueryOptions } = await import("@/features/sikai/queries");
+		// The cards the learner marked read, beside the lesson (none signed out, without a call).
+		const [page] = await Promise.all([
+			ensureQuery(context.queryClient, sikaiLessonQueryOptions(params.lesson)),
+			ensureQuery(context.queryClient, sikaiProgressQueryOptions(context.session?.user.id ?? null)),
+		]);
 		if (!page) throw notFound();
 		return { title: page.lesson.title };
 	},

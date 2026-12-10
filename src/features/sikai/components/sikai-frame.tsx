@@ -2,6 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NotFoundPage } from "@/components/errors/not-found-page";
 import { SectionHome } from "@/components/errors/section-home";
+import { DbScope } from "@/components/layout/db-scope";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { m } from "@/paraglide/messages";
 import { SikaiFooter } from "./sikai-footer";
@@ -25,13 +26,18 @@ function SikaiFrame({ children }: { children: ReactNode }) {
 /** Where Sikai's status pages send people: the course. */
 const courseLink = () => <Link to="/dev/learn">{m.sikai_go_home()}</Link>;
 
-/** The `_sikai` layout's component: the frame, with the course as its pages' "home" on errors. */
+/**
+ * The `_sikai` layout's component: the frame, with the course as its pages' "home" on errors,
+ * and TanStack DB for the learner's read cards (decision 0451).
+ */
 export function SikaiSection() {
 	return (
 		<SectionHome link={courseLink()}>
-			<SikaiFrame>
-				<Outlet />
-			</SikaiFrame>
+			<DbScope>
+				<SikaiFrame>
+					<Outlet />
+				</SikaiFrame>
+			</DbScope>
 		</SectionHome>
 	);
 }

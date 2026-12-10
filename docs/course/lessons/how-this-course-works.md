@@ -20,4 +20,4 @@ The drawer beside each lesson lists the whole course: each module is a guide car
 
 ## Your account
 
-Reading needs no account. The header offers Start as guest and Log in. A guest is a real session that is deleted, with everything it made, 7 days after it started, unless it signs up first. Sikai runs only with `pnpm dev`: a production build answers 404 at `/dev/learn`, as the guard above shows.
+Reading needs no account. The header offers Start as guest and Log in. With either, each card's foot has **Mark this card read**: a card you mark gets a date stamp, its hole on the rod is filled, and the course page counts your cards and offers to continue with the next unread one after the last you marked. A guest is a real session that is deleted, with everything it made, 7 days after it started, unless it signs up first; signing up keeps the cards it marked. Sikai runs only with `pnpm dev`: a production build answers 404 at `/dev/learn`, as the guard above shows.

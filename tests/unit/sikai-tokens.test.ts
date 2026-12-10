@@ -47,6 +47,8 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
 	["--sk-brass-ink", "--sk-card"],
 	["--sk-brass-ink", "--sk-ground"],
 	["--sk-brass-ink", "--sk-sel"],
+	// The date stamp of a card marked read, on a card (decision 0451).
+	["--sk-stamp", "--sk-card"],
 	// Code's inks, on the code's ground.
 	...TOKEN_KINDS.map((kind) => [`--sk-tok-${kind}`, "--sk-code"] as const),
 	// The shared kit, through Graphite's names.

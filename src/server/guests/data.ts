@@ -5,6 +5,7 @@ import { CHAAL_GUEST_DATA } from "@/server/chaal/guest-data"; // @chaal
 import type { Tx } from "@/server/db/types";
 import { KHARCHA_GUEST_DATA } from "@/server/kharcha/guest-data"; // @kharcha
 import { MARQUEE_GUEST_DATA } from "@/server/marquee/guest-data"; // @marquee
+import { SIKAI_GUEST_DATA } from "@/server/sikai/guest-data";
 import { TASKLINE_GUEST_DATA } from "@/server/taskline/guest-data"; // @taskline
 
 /**
@@ -38,6 +39,7 @@ export const GUEST_DATA: ReadonlyArray<GuestData> = [
 	MARQUEE_GUEST_DATA, // @marquee
 	CHAAL_GUEST_DATA, // @chaal
 	KHARCHA_GUEST_DATA, // @kharcha
+	SIKAI_GUEST_DATA,
 ];
 
 /**

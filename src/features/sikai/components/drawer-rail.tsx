@@ -2,12 +2,15 @@ import { Link } from "@tanstack/react-router";
 import type { LearnModuleOutline, LearnSection } from "@/features/learn/schema";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { getLocale } from "@/paraglide/runtime";
+import { useReadMarks } from "../hooks/use-read-marks";
 import { callNumbers } from "../lib/call-number";
 
 /**
  * The drawer in miniature, beside a lesson (decision 0449): each module's tab, its lessons' cards
- * on the rod with their call numbers, the rod heavy up to the card being read, and that card pulled
- * out of line with its sections under it.
+ * on the rod with their call numbers, and the card being read pulled out of line with its sections
+ * under it. Signed in, each card marked read has its hole filled and the rod's heavy run (0451);
+ * signed out, the rod is heavy up to the card being read.
  */
 export function DrawerRail({
 	outline,
@@ -21,6 +24,10 @@ export function DrawerRail({
 	const numbers = callNumbers(outline);
 	const order = outline.flatMap((module) => module.lessons.map((lesson) => lesson.slug));
 	const at = order.indexOf(current);
+	const { userId, marks } = useReadMarks();
+	const read = new Set(marks.map((mark) => mark.id));
+	// Signed in, the rod is heavy where the cards are read; signed out, up to the card being read.
+	const passed = (slug: string) => (userId ? read.has(slug) : order.indexOf(slug) <= at);
 	return (
 		<nav aria-label={m.sikai_drawer_label()} lang="en">
 			<ol className="flex flex-col gap-5">
@@ -37,7 +44,11 @@ export function DrawerRail({
 							{module.lessons.map((lesson) => {
 								const reading = lesson.slug === current;
 								return (
-									<li key={lesson.slug} data-passed={order.indexOf(lesson.slug) <= at ? "" : undefined}>
+									<li
+										key={lesson.slug}
+										data-passed={passed(lesson.slug) ? "" : undefined}
+										data-read={read.has(lesson.slug) ? "" : undefined}
+									>
 										<Link
 											to="/dev/learn/$lesson"
 											params={{ lesson: lesson.slug }}
@@ -50,7 +61,14 @@ export function DrawerRail({
 											<span className="shrink-0 font-mono text-sk-muted text-xs leading-5">
 												{numbers.get(lesson.slug)}
 											</span>
-											<span className="min-w-0">{lesson.title}</span>
+											<span className="min-w-0">
+												{lesson.title}
+												{read.has(lesson.slug) ? (
+													<span lang={getLocale()} className="sr-only">
+														, {m.sikai_read_stamp()}
+													</span>
+												) : null}
+											</span>
 										</Link>
 										{reading && sections.length > 0 ? (
 											<ol aria-label={m.sikai_contents()} className="mt-1.5 flex flex-col ps-3">
