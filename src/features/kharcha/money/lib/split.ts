@@ -77,6 +77,7 @@ const firstDuplicate = (people: ReadonlyArray<string>): string | null => {
 	return null;
 };
 
+// learn:start allocate
 /**
  * `total` divided in proportion to `weights`, in whole units that add up to `total`: each
  * gets the floor of its part, and the units left go to the largest remainders, ties to
@@ -102,6 +103,7 @@ export function allocate(total: number, weights: ReadonlyArray<number>): number[
 	}
 	return result;
 }
+// learn:end allocate
 
 /** `amount` × `bp` / 10,000, rounded half up, in minor units. */
 const portion = (amount: number, bp: number): number => Number((BigInt(amount) * BigInt(bp) + 5_000n) / 10_000n);

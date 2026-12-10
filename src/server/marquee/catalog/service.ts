@@ -34,6 +34,7 @@ import { fillInSearch, mapSearch, type SearchKind, type SearchResults } from "..
 import { cappedRequest } from "./kids-requests";
 import { creditsPath, DETAILS_PARAMS, PERSON_PARAMS, seasonPath } from "./requests";
 
+// learn:start read
 /**
  * Every catalogue read goes through here: the one place that applies
  * takedowns, the kids' cap (decision 0240) and the cache epoch, so no page can show a
@@ -68,6 +69,7 @@ async function read<T>(
 	const [nepali, english] = await Promise.all([inLocale("ne"), inLocale("en")]);
 	return fill(nepali, english);
 }
+// learn:end read
 
 /**
  * Titles minus takedowns, and under a cap minus every title whose US certificate
@@ -197,6 +199,7 @@ export async function keywordName(services: CatalogServices, scope: CatalogScope
 	);
 }
 
+// learn:start details
 /** A title's details, with its recommendations and similar titles minus takedowns (and over the cap). */
 export async function titleDetails(
 	services: CatalogServices,
@@ -222,6 +225,7 @@ export async function titleDetails(
 		similar: await visible(services, scope, details.similar),
 	};
 }
+// learn:end details
 
 /** One season of a series, every episode (the page shows them a page at a time). */
 export async function titleSeason(

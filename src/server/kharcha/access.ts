@@ -98,6 +98,7 @@ export async function resolveMe(db: Conn, user: KharchaUser): Promise<Me> {
 	return { ...user, personId: person.id, person };
 }
 
+// learn:start group
 export type GroupAccess = {
 	group: KhGroupRow;
 	member: KhGroupMemberRow;
@@ -148,11 +149,13 @@ export function assertGroupCan(access: GroupAccess, action: keyof GroupCan): voi
 	}
 	if (!access.can.edit) throw groupRefusal(access, action);
 }
+// learn:end group
 
 /** Whether a trashed row can still be restored (the daily job purges it after). */
 const inTrashWindow = (deletedAt: Date, now: Date) =>
 	now.getTime() - deletedAt.getTime() <= TRASH_DAYS * 24 * 60 * 60 * 1000;
 
+// learn:start payer
 /** What someone may do to an expense or a payment they can see. */
 const sourceCan = (editable: boolean, deletedAt: Date | null): ExpenseCan => ({
 	edit: editable && deletedAt === null,
@@ -197,6 +200,7 @@ export function groupPaymentAccess(me: Me, payment: KhPaymentRow, group: GroupAc
 		group.can.edit && payerOnlyFor(group) && payment.fromPerson !== me.personId && payment.toPerson !== me.personId;
 	return { payment, group, held, can: sourceCan(group.can.edit && !held, payment.deletedAt) };
 }
+// learn:end payer
 
 /**
  * A group's expense or payment as the caller reaches it: a current member everything, a

@@ -29,6 +29,7 @@ type Source =
 			>;
 	  };
 
+// learn:start write
 /**
  * Rewrites the source's rows from what is stored now: an expense's payers and shares, a
  * payment's two people. A source in the trash has none. Returns the debts written.
@@ -79,6 +80,7 @@ async function insertDebts(
 		})),
 	);
 }
+// learn:end write
 
 const total = sql<number>`sum(${khLedger.amountMinor})`.mapWith(Number);
 

@@ -14,6 +14,7 @@ export type Debt = { debtor: string; creditor: string; amount: number };
 /** A debt with its currency: a row of the ledger. */
 export type LedgerEntry = Debt & { currency: string };
 
+// learn:start debts
 /**
  * The debts an expense makes. Everyone's net is what they paid minus what they owe; those
  * below zero owe those above, matched greedily in entry order (payers, then shares), which
@@ -61,6 +62,7 @@ export const paymentDebt = (from: string, to: string, amount: number): Debt => (
 	creditor: from,
 	amount,
 });
+// learn:end debts
 
 /** What the debts come to in all: the sum an expense's rows must have. */
 export const totalDebt = (debts: ReadonlyArray<Debt>): number => debts.reduce((sum, debt) => sum + debt.amount, 0);

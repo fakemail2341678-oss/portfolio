@@ -821,3 +821,226 @@ Deleted in the meantime: NOT_FOUND.
 
 The page builds the link from it.
 <!-- apps:end -->
+
+<!-- kharcha:start -->
+## src/server/kharcha/access.ts#group
+<!-- lines: all -->
+
+### `export type GroupAccess = {`
+
+What every service of a group gets back: the group, the caller's member row, whether they are still in it, and what they may do.
+
+### `group: KhGroupRow;`
+
+The group's row and the caller's place in it, as one join read them.
+
+### `False once they left`
+
+A member who left keeps their row with `leftAt` set: the history up to then stays theirs to read.
+
+### `can: GroupCan;`
+
+Two rights, which the page reads too, to hide what the server would refuse.
+
+### `const groupAccess =`
+
+The rights from the two rows.
+
+### `const current = member.leftAt === null;`
+
+Still in the group.
+
+### `return {`
+
+The rows as they are, and the rights.
+
+### `can: { edit: current`
+
+`edit` for a current member of a group that isn't archived; `manage` for a current member who owns it.
+
+### `The group, with the caller's place in it.`
+
+The resolver every group's service runs first.
+
+### `export async function resolveGroup(`
+
+The group's id from the input, and the name a refusal uses ("Expense" when it is reached through one).
+
+### `const [row] = await db`
+
+One query: the group with the caller's member row.
+
+### `.innerJoin(khGroupMember`
+
+An inner join on the caller's person: a group they never belonged to gives no row.
+
+### `if (!row) throw notFound(what);`
+
+No such group, or not theirs: NOT_FOUND, the same either way, so a stranger learns nothing.
+
+### `return groupAccess(`
+
+The rights, from the rows.
+
+### `Why a member can't change the group now`
+
+The FORBIDDEN that names why, for the page to show.
+
+### `const groupRefusal =`
+
+Which of the two it is depends on `current`.
+
+### `Kharcha group archived`
+
+Still a member: the group is archived.
+
+### `Kharcha former member`
+
+No longer a member: they left, or were removed.
+
+### `Refuses what the caller may see but not do in a group`
+
+The doc comment: what each right covers.
+
+### `export function assertGroupCan(`
+
+The access, and the right an action needs.
+
+### `if (!access.current) throw groupRefusal`
+
+A former member changes nothing, whatever the action.
+
+### `if (action === "manage") {`
+
+Owner's actions: removing someone, archiving and restoring.
+
+### `if (!access.can.manage) {`
+
+Not the owner: refused with its own reason.
+
+### `return;`
+
+The owner may.
+
+### `if (!access.can.edit) throw`
+
+Anything else needs `edit`: refused in an archived group.
+
+## src/server/kharcha/access.ts#payer
+<!-- lines: all -->
+
+### `What someone may do to an expense or a payment they can see.`
+
+Three rights, from whether they may change it at all and whether it is in the trash.
+
+### `const sourceCan =`
+
+The same rule for an expense and a payment.
+
+### `edit: editable`
+
+Edit and trash: allowed, and not already in the trash.
+
+### `restore: editable`
+
+Restore: allowed, and in the trash.
+
+### `setting (Task 36, decision 0445) keeps`
+
+`held` is the third answer: the caller sees the row, and the setting keeps them from changing it.
+
+### `type SourceAccess =`
+
+The group, if any, the rights, and `held`.
+
+### `Whether the group's "only the payer or the owner" setting applies`
+
+The doc comment: on, and the caller isn't the owner.
+
+### `const payerOnlyFor =`
+
+The group's settings and the caller's role, both already in the access: no query.
+
+### `The caller's access to a group's expense`
+
+An expense reached through its group.
+
+### `export async function groupExpenseAccess(`
+
+The caller, the expense and the group's access the resolver already found.
+
+### `let held = false;`
+
+Not held unless the setting says so.
+
+### `if (group.can.edit && payerOnlyFor(group)) {`
+
+Only when the caller could edit at all and the setting applies: one query, and none otherwise.
+
+### `const [paid] = await db`
+
+Is the caller among the expense's payers?
+
+### `held = !paid;`
+
+Not a payer: held.
+
+### `return { expense, group, held`
+
+The rights: edit, trash and restore only for a caller who may edit the group and isn't held.
+
+### `The caller's access to a group's payment`
+
+The same for a payment, without a query: its two people are on its row.
+
+### `export function groupPaymentAccess(`
+
+The caller, the payment and the group's access.
+
+### `const held =`
+
+Held when the setting applies and the caller neither made nor received it.
+
+### `return { payment, group, held`
+
+The same three rights.
+
+## src/server/kharcha/rev.ts#bump
+<!-- lines: all -->
+
+### `of each of these people who has an account`
+
+The rev is per person: a page shows one person's money, so a change bumps everyone it touches.
+
+### `export async function bumpRevs(`
+
+The change's transaction, and the people it touched.
+
+### `const ids = [...new Set(personIds)];`
+
+Each person once, however many of the change's rows name them.
+
+### `if (ids.length === 0) return;`
+
+Nobody touched: no query.
+
+### `// Row locks in one order`
+
+The profiles are locked first, ordered by user id: two changes touching the same people lock them in the same order and wait for each other instead of deadlocking.
+
+### `.for("update");`
+
+The lock; then the bump itself.
+
+### `.update(khProfile)`
+
+One update for all of them.
+
+### `.set({ rev:`
+
+The rev goes up by one. `updated_at` is set to itself: the rev is bookkeeping, not an edit of the profile.
+
+### `.where(inArray(khProfile.personId, ids));`
+
+People without an account have no profile row, so nothing is bumped for them.
+<!-- kharcha:end -->

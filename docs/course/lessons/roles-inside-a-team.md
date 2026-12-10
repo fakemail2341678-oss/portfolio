@@ -84,6 +84,52 @@ An archived project reads only, for everyone. `can.manage` stays true so the lea
 `tests/server/taskline-access.test.ts` runs every Taskline operation (its `OPERATIONS`) as each kind of caller (a lead, a member, a viewer, a contributor, a deactivated member, an account off the team, a guest, a holder of `taskline:read` and one of `taskline:manage`) against a team-visible project, a private one and a guest's sandbox, and checks what each gets: a result, NOT_FOUND or FORBIDDEN. A new service function adds its operation there ("Products resolve access first", CLAUDE.md).
 <!-- taskline:end -->
 
+<!-- kharcha:start -->
+## Kharcha: a group, its owner, and who left
+
+Kharcha's groups have two roles, owner and member, and two states a member's place can be in: current, or gone (they left or were removed), when they still read the group's history up to that day and change nothing. One resolver answers whether the caller may see the group, and with what rights (decision 0277):
+
+<!-- code: src/server/kharcha/access.ts#group -->
+
+What the caller can't see is NOT_FOUND; what they can see but not do is FORBIDDEN, with the reason the page shows. The same two refusals as Taskline's, from a resolver of Kharcha's own shape: one join for the group and the caller's member row, and rights worked out from them.
+
+```quiz group-owner-only
+Click the line that keeps a member who isn't the owner from archiving the group.
+<!-- code: src/server/kharcha/access.ts#group -->
+answer: `can: { edit: current && group.archivedAt === null, manage: current && member.role === "owner" },`
+
+Archiving is `manage`, and `manage` is true only for a current member whose role is `owner`. `assertGroupCan(access, "manage")` then refuses everyone else with "Only the group's owner can do that".
+```
+
+```quiz former-member-edit
+A member left a group last week. They open the group and try to rename it. What do they get?
+- [ ] NOT_FOUND: a former member can't see the group
+- [x] FORBIDDEN, "You're no longer in this group": they still see it, but `assertGroupCan` refuses a member who isn't current
+- [ ] It works: renaming isn't `manage`
+
+`resolveGroup` finds them through their member row, which stays with `leftAt` set. `assertGroupCan` checks `current` first and throws `groupRefusal`, whose reason is the left-group message.
+```
+
+## Kharcha: only the payer or the owner
+
+A group's owner can turn on a setting (decision 0445): an expense then changes only by whoever paid it, a payment only by whoever made or received it, and the owner changes everything. The others still see it, comment and react:
+
+<!-- code: src/server/kharcha/access.ts#payer -->
+
+A setting that holds the caller back is a third outcome beside "can" and "can't see": `held`, so the refusal says why and the thread stays open.
+
+```quiz payer-only
+In a group with "only the payer or the owner" on, a member who isn't the owner tries to delete an expense another member paid. What happens?
+- [ ] It works: deleting needs only a current member
+- [x] FORBIDDEN, with the payer-only reason: the expense is `held` for them, while they can still see it and comment
+- [ ] NOT_FOUND: the expense is hidden from everyone but its payer
+
+`groupExpenseAccess` looks for the caller among the payers, finds nobody, and sets `held`. `can.delete` is then false, and `assertSourceCan` throws the payer-only refusal.
+```
+
+`tests/server/kharcha-access.test.ts` runs every Kharcha operation as each kind of caller (the owner, a member, a former member, a friend, a stranger, a guest, an admin), with the payer-only setting off and on; `tests/unit/kharcha-access-properties.test.ts` checks the rules over generated groups.
+<!-- kharcha:end -->
+
 ## Checked by tests
 
 `tests/server/request-scope.test.ts` checks the memo: it computes once per request and shares the promise, never shares a value between requests, computes again after a failure, and just computes outside a request.

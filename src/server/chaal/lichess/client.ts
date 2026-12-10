@@ -116,6 +116,7 @@ export class LichessAuthError extends AppError {
 	}
 }
 
+// learn:start cooldown
 /** The next cooldown after a 429: a minute, or double the last one when it ended less than ten minutes ago. */
 export function nextCooldown(previous: Cooldown | null, now: number): Cooldown {
 	const repeat = previous !== null && now - previous.until < REPEAT_WINDOW_MS;
@@ -125,6 +126,7 @@ export function nextCooldown(previous: Cooldown | null, now: number): Cooldown {
 
 export const waitError = (endpoint: string) =>
 	new AppError("RATE_LIMITED", `Lichess cooldown (${endpoint})`, { reason: "lichess-wait" });
+// learn:end cooldown
 
 const unavailable = (endpoint: string, detail: string, cause?: unknown) =>
 	new AppError("UPSTREAM_UNAVAILABLE", `Lichess ${endpoint}: ${detail}`, cause === undefined ? {} : { cause });
@@ -225,6 +227,7 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 		});
 	};
 
+	// learn:start call
 	/** One attempt (and the retry of a GET after a 5xx), returning a response with a 2xx status. */
 	const call = async (
 		request: LichessRequest,
@@ -266,6 +269,7 @@ export function createLichess(config: LichessConfig, transport: typeof fetch = f
 		}
 		throw new AppError("BAD_REQUEST", `Lichess ${request.endpoint}: status ${response.status}`);
 	};
+	// learn:end call
 
 	/** A call in its lane, made only when its turn came in time. */
 	const inLane = <T>(request: LichessRequest, task: () => Promise<T>): Promise<T> => {

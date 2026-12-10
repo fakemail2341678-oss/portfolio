@@ -172,10 +172,12 @@ What no feature writes for itself and every one relies on: the headers and the p
 
 ## The products as case studies
 
-What a product needs that a feature doesn't, each shown first where the core does it (guest sessions, the course's own rows, the request's scope, the sitemap) and then where a product does: visitors without an account, rows that are someone's, roles inside a team, pages that stay fresh while others change them, and public pages built from the admin's rows.
+What a product needs that a feature doesn't, each shown first where the core does it (guest sessions, the course's own rows, the request's scope, the sitemap, the currency helpers, the cache of upstream answers) and then where a product does: visitors without an account, rows that are someone's, roles inside a team, pages that stay fresh while others change them, public pages built from the admin's rows, money that adds up to the paisa, and answers from a service that is slow and rations them.
 
 1. [A guest, from the click to the claim](lessons/a-guest-from-click-to-claim.md)
 2. [Rows that are someone's](lessons/rows-that-are-someones.md)
 3. [Roles inside a team](lessons/roles-inside-a-team.md)
 4. [Pages that stay fresh](lessons/pages-that-stay-fresh.md)
 5. [Public pages from the admin's rows](lessons/public-pages-from-the-admins-rows.md)
+6. [Money in whole minor units](lessons/money-in-minor-units.md)
+7. [Answers from another service](lessons/answers-from-another-service.md)

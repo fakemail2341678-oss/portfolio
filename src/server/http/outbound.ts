@@ -75,6 +75,7 @@ export type OutboundInit = RequestInit & { outbound?: OutboundCall };
 /** A `fetch` that only reaches its service. Fits wherever a `typeof fetch` is taken. */
 export type Outbound = (input: RequestInfo | URL, init?: OutboundInit) => Promise<Response>;
 
+// learn:start retry
 const DEFAULT_TIMEOUT_MS = 8_000;
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const BACKOFF_MS = 200;
@@ -92,6 +93,7 @@ const retryDelay = (response: Response, attempt: number, capMs: number): number 
 	}
 	return Math.min(BACKOFF_MS * 2 ** (attempt - 1), capMs);
 };
+// learn:end retry
 
 const isTimeoutError = (error: unknown) => error instanceof Error && error.name === "TimeoutError";
 

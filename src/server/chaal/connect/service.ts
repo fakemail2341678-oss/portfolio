@@ -287,6 +287,7 @@ export function requireFeature(settings: ChaalSettingsRow, feature: ChaalFeature
 		throw new AppError("FORBIDDEN", `Chaal's ${feature} is off`, { reason: "feature-off" });
 }
 
+// learn:start token
 /** How often `lastUsedAt` is written: not on every call. */
 const USE_WRITE_MS = 5 * 60_000;
 
@@ -342,3 +343,4 @@ export async function withToken<T>(
 		throw error;
 	}
 }
+// learn:end token

@@ -14,6 +14,7 @@ import type { Db, Tx } from "@/server/db/types";
  *   each other unseen.
  */
 
+// learn:start bump
 /** Bumps the `rev` of each of these people who has an account. Bookkeeping: `updated_at` stays. */
 export async function bumpRevs(tx: Tx, personIds: Iterable<string>): Promise<void> {
 	const ids = [...new Set(personIds)];
@@ -30,6 +31,7 @@ export async function bumpRevs(tx: Tx, personIds: Iterable<string>): Promise<voi
 		.set({ rev: sql`${khProfile.rev} + 1`, updatedAt: sql`${khProfile.updatedAt}` })
 		.where(inArray(khProfile.personId, ids));
 }
+// learn:end bump
 
 /** The caller's `rev`; 0 before their first use. */
 export async function revOf(db: Db | Tx, userId: string): Promise<number> {

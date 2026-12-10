@@ -75,6 +75,25 @@ The `predicate` leaves out the query whose key ends in `"rev"`. Everything else 
 ```
 <!-- taskline:end -->
 
+<!-- kharcha:start -->
+## Kharcha: a rev per person, not per project
+
+A Kharcha page shows one person's money across groups and friends, so the counter is the person's: `kh_profile.rev` goes up for everyone a change touches, in the change's transaction:
+
+<!-- code: src/server/kharcha/rev.ts#bump -->
+
+The shell asks for the caller's rev every 15 seconds while the page is visible, and on focus, and a moved rev reads every query under the caller's key again (the core's `useRevRefresh`, decision 0313). The same answer carries the bell's unread count. No socket (decision 0209): a person's balances change far less often than a board's cards.
+
+```quiz rev-lock-order
+Why does `bumpRevs` lock the profiles in `userId` order before updating them?
+- [ ] So the update reads the rows in a stable order for the page
+- [x] So two changes that touch the same people lock them in the same order, and can't each wait for the other
+- [ ] To skip people without an account
+
+Two transactions that lock A then B, and B then A, can deadlock. Locked in one order, the second simply waits for the first. People without an account have no profile row, so they are skipped by the `where` alone.
+```
+<!-- kharcha:end -->
+
 ## Checked by tests
 
 `tests/server/request-scope.test.ts` checks that `afterRequest` keeps one value per key and runs its work once, after the answer; that it runs nothing when the handler throws, and nothing outside a request; and that work which throws is logged while the request still answers. `tests/components/layout/use-rev-refresh.test.tsx` checks the hook's rules on revs.

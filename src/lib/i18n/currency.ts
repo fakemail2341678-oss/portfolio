@@ -45,6 +45,7 @@ export type CurrencyCode = (typeof CURRENCIES)[number];
 /** Whether a value is a currency code the app knows. */
 export const isCurrency = (value: unknown): value is CurrencyCode => CURRENCIES.some((code) => code === value);
 
+// learn:start money
 const digits = new Map<string, number>();
 
 /** Decimal places of the currency's minor unit: 2 for NPR (paisa), 0 for JPY, 3 for KWD. */
@@ -87,6 +88,7 @@ export const money = (code: string, { min = 0, max }: { min?: number; max?: numb
 			allowed === 0 ? m.validation_money_whole() : m.validation_money_decimals({ digits: formatNumber(allowed) }),
 	});
 };
+// learn:end money
 
 // kharcha:start (only Kharcha's pickers use it so far: Task 97's matrix)
 /** A currency for a picker: "NPR · Nepalese Rupee" / "NPR · नेपाली रूपैयाँ", the code alone where Intl has no name. */
