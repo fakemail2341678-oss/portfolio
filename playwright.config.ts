@@ -1,3 +1,4 @@
+// learn:start suite
 import { defineConfig, devices } from "@playwright/test";
 import { E2E } from "./e2e/harness/config.ts";
 import { workersFor } from "./scripts/lib/workers.ts";
@@ -50,6 +51,8 @@ export default defineConfig({
 		// Flows run their tests in order within a file (they share rate limits and data).
 		{ name: "flows", testMatch: /flows\/.*\.spec\.ts/, use: chrome },
 		{ name: "review", testMatch: /review\.spec\.ts/, fullyParallel: true, use: chrome },
+		// learn:end suite
+		// learn:start browsers
 		// The flows in Firefox and WebKit (G40), only when `pnpm test:browsers` asks (decision 0407).
 		...(process.env.BROWSERS
 			? [
@@ -57,9 +60,13 @@ export default defineConfig({
 					{ name: "flows-webkit", testMatch: /flows\/.*\.spec\.ts/, use: devices["Desktop Safari"] },
 				]
 			: []),
+		// learn:end browsers
+		// learn:start network
 		// The network faults (G41), only when `pnpm test:network` asks (decision 0408): a fault is the whole
 		// harness's, so they run alone, one test at a time.
 		...(process.env.NETWORK ? [{ name: "network", testMatch: /network\/.*\.spec\.ts/, use: chrome }] : []),
+		// learn:end network
+		// learn:start visual
 		// The visual snapshots, only when `pnpm test:visual` asks (decision 0352).
 		...(process.env.VISUAL ? [{ name: "visual", testMatch: /visual\/.*\.spec\.ts/, retries: 0, use: chrome }] : []),
 		// The same snapshots in Chromium in Playwright's Linux image (G43), only when `pnpm test:visual --linux`
@@ -75,6 +82,7 @@ export default defineConfig({
 					},
 				]
 			: []),
+		// learn:end visual
 		// portfolio:start
 		// The portfolio's screenshots of the products, only when `pnpm portfolio:screens` asks (decision 0342).
 		...(process.env.PORTFOLIO_SCREENS
@@ -82,6 +90,7 @@ export default defineConfig({
 			: []),
 		// portfolio:end
 	],
+	// learn:start server
 	webServer: {
 		command: "node e2e/harness/server.ts",
 		url: `${E2E.baseURL}/health`,
@@ -92,4 +101,5 @@ export default defineConfig({
 		stdout: "ignore",
 		stderr: "pipe",
 	},
+	// learn:end server
 });

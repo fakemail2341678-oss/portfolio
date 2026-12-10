@@ -136,6 +136,7 @@ async function describeMessage(message: ConsoleMessage): Promise<string> {
 	return parts.length === 0 || parts.includes(null) ? text : parts.join(" ");
 }
 
+// learn:start guard
 export class PageGuard {
 	readonly problems: Problem[] = [];
 	private readonly allowed: RegExp[] = BROWSER_NOTES.map((note) => note.pattern);
@@ -185,6 +186,7 @@ export class PageGuard {
 		return this.problems.filter((problem) => !this.allowed.some((pattern) => pattern.test(problem.text)));
 	}
 }
+// learn:end guard
 
 export class Harness {
 	/** Emails the fake Resend API received for `to`, oldest first. */
@@ -474,6 +476,7 @@ function loadsWaitForHydration(page: Page): void {
 	};
 }
 
+// learn:start test
 export const test = base.extend<{ guard: PageGuard; harness: Harness; as: E2EUser | undefined }>({
 	/** Who the test's browser is signed in as (`test.use(signedIn("admin"))`); anonymous when unset. */
 	as: [undefined, { option: true }],
@@ -510,6 +513,7 @@ export const test = base.extend<{ guard: PageGuard; harness: Harness; as: E2EUse
 
 /** Test options for a browser signed in as `user`: `test.use(signedIn("admin"))`. */
 export const signedIn = (user: E2EUser) => ({ as: user });
+// learn:end test
 
 /**
  * Waits until React has hydrated the page (`<html data-hydrated>`, src/components/layout/hydration-mark.tsx).

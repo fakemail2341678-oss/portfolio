@@ -79,6 +79,7 @@ if (scan.status !== 0) {
 	process.exit(1);
 }
 
+// learn:start judge
 const report = JSON.parse(readFileSync(path.join(DIR, "report.json"), "utf8")) as Report;
 const alerts = report.site.flatMap((site) => site.alerts);
 const used = new Set<string>();
@@ -113,3 +114,4 @@ if (refused.length > 0) {
 	process.exit(1);
 }
 console.log("[zap] every alert is accepted");
+// learn:end judge

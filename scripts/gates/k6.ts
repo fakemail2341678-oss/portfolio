@@ -35,6 +35,7 @@ type RunName = (typeof RUNS)[number];
 /** What a request is: a public page, a heavy one (Marquee's rails), a guest's write. */
 type Kind = "page" | "heavy" | "write";
 
+// learn:start budgets
 /**
  * Each run's p95 budget per kind, in milliseconds: about three times what decision 0404 measured
  * on the owner's laptop, so a slower machine passes and a page several times slower fails.
@@ -48,6 +49,7 @@ const BUDGETS: Record<RunName, Partial<Record<Kind, number>>> = {
 
 /** How much the app server's memory may grow over the soak (the median of its last minute against its second). */
 const SOAK_GROWTH_MB = 150;
+// learn:end budgets
 
 /** The public pages, in turn; `heavy` has its own budget. */
 const READS: K6Plan["reads"] = [
@@ -226,6 +228,7 @@ function seconds(text: string): number {
 	return Number(match[1]) * { s: 1, m: 60, h: 3600 }[match[2] as "s" | "m" | "h"];
 }
 
+// learn:start scenarios
 /** A run's scenarios, how many writes it makes, and whether readers wait between pages. */
 function scenariosOf(run: RunName, soakSeconds: number) {
 	const writes = (rate: number, duration: number) => ({
@@ -285,6 +288,7 @@ function thresholdsOf(run: RunName, withWrites: boolean): Record<string, string[
 	}
 	return thresholds;
 }
+// learn:end scenarios
 
 /** The app server's resident memory in bytes (Linux: /proc; Windows: tasklist), or undefined. */
 function memoryOf(pid: number): number | undefined {
@@ -401,6 +405,7 @@ async function main() {
 			`${name.padEnd(8)}${requests} requests, ${(failedRate * 100).toFixed(2)}% failed, ${checks?.fails ?? 0} checks failed`,
 		);
 
+		// learn:start soak
 		if (name === "soak") {
 			const settled = samples.filter((each) => each.at >= 60 && each.at < 120).map((each) => each.bytes);
 			const last = samples.filter((each) => each.at >= soakSeconds - 60).map((each) => each.bytes);
@@ -417,6 +422,7 @@ async function main() {
 				writeFileSync(path.join(DIR, "soak-memory.json"), JSON.stringify(samples));
 			}
 		}
+		// learn:end soak
 	}
 	console.log(
 		`\n${"run".padEnd(8)}${"kind".padEnd(7)}${"med".padStart(7)}${"p95".padStart(7)}${"max".padStart(7)}  budget`,

@@ -68,6 +68,7 @@ function fill(value: WireValue, answers: unknown[]): WireValue {
 	return value;
 }
 
+// learn:start reads
 /** A public page, in turn: the visitor of a first load (no cookie, English). */
 export function reads() {
 	const page = plan.reads[exec.scenario.iterationInTest % plan.reads.length];
@@ -80,6 +81,7 @@ export function reads() {
 	check(response, { "page answered 200": () => response.status === 200 });
 	if (plan.think > 0) sleep(plan.think);
 }
+// learn:end reads
 
 /** The guest of a product's write, in turn; with a quota, each guest takes `perGuest` writes. */
 function guestOf(write: K6Write, ordinal: number): K6Guest | undefined {

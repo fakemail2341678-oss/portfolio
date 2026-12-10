@@ -29,6 +29,7 @@ function serverListening(container: string): boolean {
 	return false;
 }
 
+// learn:start server
 /**
  * Starts the image's Playwright server as `container` on `port`, runs `test` with the environment
  * that sends Playwright's browsers there, and removes the container. `tag` prefixes the messages.
@@ -84,3 +85,5 @@ export function withPlaywrightServer(
 		docker(["rm", "-f", container]);
 	}
 }
+
+// learn:end server

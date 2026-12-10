@@ -93,6 +93,7 @@ function lhci(args: string[], cwd = DIR): Promise<number> {
 	});
 }
 
+// learn:start calibrate
 /**
  * The phone's CPU slowdown for this machine: one desktop run of the sign-in page, kept out of the
  * results, reads the host's `benchmarkIndex`; 4× is scaled by it against REFERENCE_BENCHMARK (between 1× and 8×).
@@ -118,7 +119,9 @@ async function phoneSlowdown(): Promise<number> {
 	);
 	return slowdown;
 }
+// learn:end calibrate
 
+// learn:start collect
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR, { recursive: true });
 // The first request of each page compiles nothing, but warms the server's caches and the database.
@@ -178,3 +181,4 @@ await lhci(["upload", "--target=filesystem", `--outputDir=${DIR}/reports`]);
 const status = await lhci(["assert", `--config=${assertConfig}`]);
 console.log(`[lighthouse] reports: ${path.relative(process.cwd(), `${DIR}/reports`)}`);
 process.exit(status);
+// learn:end collect

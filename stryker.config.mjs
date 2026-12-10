@@ -6,6 +6,7 @@
  * `--mutate <glob>` narrows a run; the report is reports/mutation/mutation.html. G24 of `pnpm gates --full`, and weekly in CI
  * (.github/workflows/mutation.yml): a full run takes about an hour.
  */
+// learn:start what
 export default {
 	plugins: ["@stryker-mutator/vitest-runner"],
 	testRunner: "vitest",
@@ -14,9 +15,6 @@ export default {
 		"src/lib/i18n/currency.ts",
 		"src/lib/list/*.ts",
 		"src/server/db/list.ts",
-		"src/features/kharcha/money/lib/*.ts", // @kharcha
-		"src/server/kharcha/access.ts", // @kharcha
-		"src/server/taskline/access.ts", // @taskline
 		// Auth, RBAC and guests (Task 14 of the 44 gates, decision 0412)
 		"src/middleware/auth.ts",
 		"src/lib/session.ts",
@@ -27,13 +25,18 @@ export default {
 		"src/server/rbac/repository.ts:37-56", // permissionsForUser
 		"src/server/auth/policy.ts",
 		"src/server/guests/*.ts",
-		// The products' gates and resolvers
+		// learn:end what
+		// The products' money, gates and resolvers
+		"src/features/kharcha/money/lib/*.ts", // @kharcha
+		"src/server/kharcha/access.ts", // @kharcha
+		"src/server/taskline/access.ts", // @taskline
 		"src/middleware/apps.ts:12-19", // @apps
 		"src/middleware/taskline.ts:14-23", // @taskline
 		"src/middleware/kharcha.ts:13-22", // @kharcha
 		"src/server/chaal/context.ts:65-70", // @chaal
 		"src/server/marquee/profiles/service.ts:56-151", // @marquee
 	],
+	// learn:start run
 	// Static mutants (code that runs when a module loads, such as a schema built once) are tested
 	// too: skipping them reported list params as untested that the tests did check.
 	ignoreStatic: false,
@@ -58,4 +61,5 @@ export default {
 	// survivors were killed (decisions 0352, 0412), so a drop means new code nothing tests.
 	thresholds: { high: 90, low: 80, break: 85 },
 	tempDirName: ".stryker-tmp",
+	// learn:end run
 };

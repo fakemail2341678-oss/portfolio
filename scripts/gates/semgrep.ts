@@ -53,6 +53,7 @@ const listed = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--ex
 if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`);
 const files = listed.stdout.split("\0").filter((file) => file && existsSync(file));
 
+// learn:start suppress
 // A suppression says why: `// nosemgrep: <rule-id> -- <reason>`.
 const bare: string[] = [];
 for (const file of files) {
@@ -65,6 +66,7 @@ for (const file of files) {
 			}
 		});
 }
+// learn:end suppress
 
 const list = path.join(DIR, "files.txt");
 const archive = path.join(DIR, "files.tar");
@@ -102,6 +104,7 @@ try {
 	process.exit(1);
 }
 
+// learn:start verdict
 const kind = (error: ScanError) => (Array.isArray(error.type) ? error.type[0] : error.type);
 // Semgrep's parsers skip a construct they don't know (a GitHub expression inside a shell snippet);
 // the rest of the file is still scanned, so those are notes. Anything else left a file unchecked.
@@ -124,3 +127,4 @@ if (report.results.length > 0 || failed.length > 0 || bare.length > 0) {
 	process.exit(1);
 }
 console.log("[semgrep] no findings");
+// learn:end verdict

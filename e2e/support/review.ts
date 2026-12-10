@@ -69,6 +69,7 @@ export function watchServerFunctions(page: Page, { nextDocument = false } = {}) 
 	return calls;
 }
 
+// learn:start review
 export async function reviewPage(
 	page: Page,
 	url: string,
@@ -158,3 +159,4 @@ export async function reviewPage(
 	});
 	expect.soft(skipLink, "skip link to the page's <main>").toBeNull();
 }
+// learn:end review

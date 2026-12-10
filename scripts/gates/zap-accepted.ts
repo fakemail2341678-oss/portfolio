@@ -6,6 +6,7 @@
  * or add an entry here with the reason in the same commit.
  */
 
+// learn:start entry
 /** One accepted alert. */
 export type Accepted = {
 	/** ZAP's alertRef: the rule id, with its variant where the rule has several. */
@@ -19,6 +20,7 @@ export type Accepted = {
 	/** Only when ZAP's evidence (trimmed) matches; any evidence when absent. */
 	evidence?: RegExp;
 };
+// learn:end entry
 
 /** Every alert the scan may report without failing. */
 export const ACCEPTED: Accepted[] = [

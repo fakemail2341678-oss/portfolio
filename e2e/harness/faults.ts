@@ -52,6 +52,7 @@ const answer = (response: ServerResponse, status: number, body: unknown) => {
 	response.end(JSON.stringify(body));
 };
 
+// learn:start serve
 /**
  * The fault controls, then the faults themselves: true when the request was answered here
  * (a control, a refusal, a cut connection); false when the stand-in should answer it, after
@@ -95,3 +96,4 @@ export async function serveFaults(url: URL, request: IncomingMessage, response: 
 	// The app may have given up meanwhile (its timeout): then there is no one to answer.
 	return request.socket.destroyed;
 }
+// learn:end serve

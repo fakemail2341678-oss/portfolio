@@ -22,6 +22,7 @@ import { prepareDatabase } from "./database.ts";
 import { serveHarness } from "./inbox.ts";
 import { servePglite } from "./pglite-server.ts";
 
+// learn:start start
 const log = (message: string) => console.log(`[e2e] ${message}`);
 
 // Saved sign-ins belong to the previous harness's database: start without them.
@@ -70,6 +71,7 @@ if (databaseUrl) {
 }
 
 const database = await prepareDatabase(databaseUrl, { reset: Boolean(process.env.E2E_DATABASE_URL), fixtures: true });
+// learn:end start
 // marquee:start
 // The seeded Servers 1 to 4 follow the Viduki contract (decision 0248), which obeys no command. Most
 // flows test the code a commandable player reaches (the click shield, a party that pauses together,
@@ -147,6 +149,7 @@ const app = spawn(process.execPath, [".output/server/index.mjs"], {
 appPid = app.pid;
 log(`server: ${E2E.baseURL}`);
 
+// learn:start stop
 let stopping = false;
 /** Stops the server, then everything else. Never waits long: a lingering harness holds the ports. */
 const shutdown = async (code: number) => {
@@ -172,3 +175,4 @@ setInterval(() => {
 		void shutdown(0);
 	}
 }, 2000).unref();
+// learn:end stop

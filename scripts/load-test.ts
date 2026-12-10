@@ -36,6 +36,7 @@ const LOAD_TARGETS: ReadonlyArray<LoadTarget> = [
 	{ path: "/app/chaal", p95Ms: 900 }, // 79; 339 to 501 since its home's puzzle and TV boards (Task 119) @chaal
 ];
 
+// learn:start run
 /** The value at fraction `p` (0–1) of sorted `values`, by the nearest rank. */
 export const percentile = (values: ReadonlyArray<number>, p: number): number => {
 	const sorted = [...values].sort((a, b) => a - b);
@@ -62,6 +63,7 @@ async function run(base: string, path: string, requests: number, concurrency: nu
 	await Promise.all(Array.from({ length: concurrency }, caller));
 	return { times, failures };
 }
+// learn:end run
 
 async function main() {
 	const { values } = parseArgs({

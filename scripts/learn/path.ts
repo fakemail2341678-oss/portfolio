@@ -14,7 +14,7 @@ import { packagesTable } from "./packages.ts";
 import { testsTables } from "./tests.ts";
 
 /** A code block's language, by its file's extension. */
-const LANGS: Record<string, string> = { ts: "ts", tsx: "tsx", sql: "sql", json: "json", md: "md" };
+const LANGS: Record<string, string> = { ts: "ts", tsx: "tsx", mjs: "ts", sql: "sql", json: "json", md: "md" };
 
 const START = (marker: string) => new RegExp(`learn:start ${marker}\\b`);
 const END = (marker: string) => new RegExp(`learn:end ${marker}\\b`);

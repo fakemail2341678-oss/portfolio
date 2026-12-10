@@ -119,3 +119,18 @@ The suites Vitest runs, one lesson each, and how to write a test for each: pure 
 6. [Fuzzing every server function](lessons/fuzz-tests.md)
 7. [The standard's tests](lessons/standard-tests.md)
 8. [Stories as tests](lessons/story-tests.md)
+
+## Tests in the browser and beyond
+
+The suites that run the built app: flows in a real browser against the harness, the browser review of every page, pictures of pages, the flows in Firefox and WebKit, a network that fails, then the code mutated to see whether the tests notice, load, Lighthouse, and the two security scans.
+
+1. [The harness the browser meets](lessons/the-e2e-harness.md)
+2. [Flows: a user's way through](lessons/e2e-flows.md)
+3. [The browser review of every page](lessons/the-browser-review.md)
+4. [Pictures of pages](lessons/visual-snapshots.md)
+5. [The flows in Firefox and WebKit](lessons/other-browsers.md)
+6. [When the network fails](lessons/network-failures.md)
+7. [Testing the tests: mutation](lessons/mutation-testing.md)
+8. [Load: a budget per endpoint, then k6](lessons/load-tests.md)
+9. [Lighthouse on the landings](lessons/lighthouse.md)
+10. [Two security scans: ZAP and Semgrep](lessons/security-scans.md)

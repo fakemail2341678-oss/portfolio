@@ -7,6 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signedIn, test } from "../support/fixtures.ts";
 
+// learn:start helpers
 test.use(signedIn("admin"));
 
 const SERVER_FN = "**/_serverFn/**";
@@ -39,7 +40,9 @@ const serverDown = (page: Page) =>
 	page.route(SERVER_FN, (route) =>
 		route.request().method() === "POST" ? route.fulfill({ status: 503, body: "e2e: down" }) : route.fallback(),
 	);
+// learn:end helpers
 
+// learn:start down
 test("a write the server answers 5xx on every try ends Not saved, and Discard puts the row back", async ({
 	page,
 	guard,
@@ -64,6 +67,7 @@ test("a write the server answers 5xx on every try ends Not saved, and Discard pu
 	await open(page, `/admin/test-crud?q=${encodeURIComponent(title)}`);
 	await expect(row.getByText("Draft", { exact: true })).toBeVisible();
 });
+// learn:end down
 
 test("a write that failed for good lands with Retry once the server answers", async ({ page, guard }) => {
 	guard.allow(/status of 503/);
@@ -82,6 +86,7 @@ test("a write that failed for good lands with Retry once the server answers", as
 	await expect(row.getByText("Published", { exact: true })).toBeVisible();
 });
 
+// learn:start lost
 test("a create whose answer is lost is sent again and makes one row", async ({ page, guard }) => {
 	guard.allow(/Failed to fetch|ERR_CONNECTION_RESET|net::/);
 	const title = `E2E lost ${Date.now()}`;
@@ -103,3 +108,4 @@ test("a create whose answer is lost is sent again and makes one row", async ({ p
 	await open(page, `/admin/test-crud?q=${encodeURIComponent(title)}`);
 	await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(1);
 });
+// learn:end lost
