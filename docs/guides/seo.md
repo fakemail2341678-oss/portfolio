@@ -8,7 +8,7 @@ Every page is one of two kinds, and `tests/unit/route-seo.test.ts` checks every 
 
 | Kind | Head | In the sitemap |
 | --- | --- | --- |
-| **Indexable** (public content: the home page and the portfolio's pages; any public page or list you add) | `seo()` or `listSeo()` | yes |
+| **Indexable** (public content: the home page, the portfolio's pages, the apps' and products' public pages; any public page or list you add) | `seo()` or `listSeo()` | yes |
 | **Private** (admin, sign-in pages, account, health, everything under `/dev`, token links) | `privateHead()` or a private layout | no |
 
 A new page that is neither fails the test with "needs privateHead() or seo()".
@@ -66,7 +66,7 @@ Builders live in `src/lib/structured-data.ts`, typed with `schema-dts` (a misspe
 | Where | Types |
 | --- | --- |
 | Home | `WebSite` (in the page's language, `websiteJsonLd(description, publisher?)`); on the portfolio its publisher is the owner's `Person` (`@id` `/#person`) |
-| Pages with breadcrumbs | `BreadcrumbList`, from `<Breadcrumbs jsonLd />` (above the page's `PageHeader`) |
+| Pages with breadcrumbs | `BreadcrumbList`, from `<Breadcrumbs jsonLd />` (above the page's `PageHeader`). Today only Test CRUD's public detail page (`/dev/test-crud/$slug`, private like all of `/dev`) renders it: no indexable page emits a `BreadcrumbList` yet (Part K's Task 72 adds it to case studies, articles and Marquee titles) |
 | Portfolio pages | `Person`, `ProfilePage`, `CollectionPage`, `Blog`, `CreativeWork` (case studies), `BlogPosting` (`src/features/portfolio/lib/structured-data.ts`); every author and creator carries a `name` and `url`, and no JSON-LD names a placeholder URL (route-seo test, decision 0490) <!-- @portfolio --> |
 
 Add a builder there for a new type, and assert its output in the route test.
@@ -80,11 +80,21 @@ Add a builder there for a new type, and assert its output in the route test.
 
 | URL | Source | Notes |
 | --- | --- | --- |
-| `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` → `src/server/seo/sitemap.ts` | The home page and the portfolio's pages (`/work`, each case study, `/about`, `/journal`, each article, `/contact`; the published slugs and their last change from the database, guides/portfolio.md); one `<url>` per language, each listing every `hreflang` alternate. Nothing under `/dev` (0101, 0162). |
-| `/robots.txt` | `src/server/seo/robots.ts` | Disallows `/admin`, `/ne/admin`, `/api/`, `/_serverFn/`; points to the sitemap. Other private pages stay crawlable so crawlers can read their `noindex`. |
+| `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` → `src/server/seo/sitemap.ts` | The home page and every section's public pages (listed below the table); one `<url>` per language, each listing every `hreflang` alternate. Nothing under `/dev` (0101, 0162). |
+| `/robots.txt` | `src/server/seo/robots.ts` | One `User-agent: *` group for every crawler, search, AI and training agents alike: no named groups, no `llms.txt` (0492). Disallows `/admin`, `/ne/admin`, `/api/`, `/_serverFn/`; points to the sitemap. Other private pages stay crawlable so crawlers can read their `noindex`. |
 | `/manifest.webmanifest` | `src/server/routes/manifest.ts` (Nitro) → `src/server/seo/manifest.ts` | Localized (`/ne/manifest.webmanifest`); the root head links the current language's. Id `/`, scope the whole site in both languages, shortcuts to Work, Journal, Contact and Apps (0468). |
 | `/apps/manifest.webmanifest` <!-- @apps --> | the same route → `src/server/apps/manifest.ts` | The showcase apps installed on their own: `_apps` sets `staticData.manifest`, which the root links in place of the app's; a shortcut per app (0468). |
 | `/app/<product>/manifest.webmanifest` | `src/server/routes/<product>-manifest.ts` (Nitro) → `src/server/<product>/manifest.ts` → `productManifest()` | A product's, from its address, colours, icon folder, shortcuts and screens (0312, 0468). |
+
+**What the sitemap lists** (`sitemapEntries()`, each section's list in its own file):
+
+- The home page (`/`), its last change the newest of the portfolio's rows.
+- The portfolio: `/work`, each published case study, `/about`, `/journal`, each published article and `/contact`, with their last change from the database (portfolio.md). <!-- @portfolio -->
+- The apps: `/apps` and each app's page (`APPS` in `src/features/apps/lib/registry.ts`). <!-- @apps -->
+- Taskline: `/app/taskline`. <!-- @taskline -->
+- Marquee: its home, the hubs, Discover and About (`MARQUEE_SITEMAP` in `src/features/marquee/links.ts`), then the published curated collections and the 500 most popular titles minus takedowns (`marqueeSitemapEntries`, `src/server/marquee/catalog/sitemap.ts`). The credits, person and TMDB collection pages are indexable but not listed (0491). <!-- @marquee -->
+- Chaal: its home, play, analysis, puzzles, players, watch, broadcasts, tournaments and About pages (`CHAAL_SITEMAP` in `src/features/chaal/links.ts`). <!-- @chaal -->
+- Kharcha: `/app/kharcha` (`KHARCHA_SITEMAP` in `src/features/kharcha/links.ts`). <!-- @kharcha -->
 
 **What every manifest holds (0468):** an `id` that is the same in both languages, so a product installs once, in the language it was installed from (switching language leaves the scope and shows the browser's bar); `launch_handler` `navigate-existing`, so a shortcut reuses the open window; `theme_color` from `manifestThemeColor()` (`src/lib/section-brand.ts`), the colour the section's pages give the browser's frame in their default scheme, and `background_color` their ground; shortcuts as unlocalized paths, localized by `productManifest()`; screenshots from the portfolio's screens (`public/portfolio/screens/`, in `portfolio:start`/`end` blocks), each listed twice: 1440 × 960 as `form_factor: "wide"`, then the phone-sized 780 × 1688 as `"narrow"` (0469), a label each in both message files. `tests/server/manifest.test.ts` checks every manifest: one id, the colour, shortcuts inside the scope, every screen and icon file present, as many narrow screens as wide.
 
