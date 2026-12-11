@@ -1,6 +1,13 @@
 import "@tanstack/react-start/server-only";
 import type { CreateNoteInput, SetNoteFlagsInput, UpdateNoteInput } from "@/features/apps/notes/schema";
-import { NOTES_QUOTAS, type Note, type NoteList, type NoteSummary, type SharedNote } from "@/features/apps/notes/types";
+import {
+	NOTES_QUOTAS,
+	type Note,
+	type NoteList,
+	type NoteSummary,
+	type NotesExport,
+	type SharedNote,
+} from "@/features/apps/notes/types";
 import type { ImageAsset, UploadTicket } from "@/features/attachments/schema";
 import { internalError, ruleError } from "@/lib/errors";
 import { formatNumber } from "@/lib/i18n/intl";
@@ -17,6 +24,7 @@ import type { NoteRow } from "@/server/db/schema";
 import { inTransaction } from "@/server/db/transaction";
 import type { Db, Tx } from "@/server/db/types";
 import { enforceRateLimit } from "@/server/http/rate-limit";
+import { richTextToMarkdown } from "@/server/rich-text/markdown";
 import { richTextToText, sanitizeRichText } from "@/server/rich-text/sanitize";
 import * as repo from "./repository";
 
@@ -38,6 +46,31 @@ const quotaError = () =>
 
 export async function listNotes({ db, user, imageStore }: NoteServices): Promise<NoteList> {
 	return { notes: await repo.listNotes(db, imageStore, user.id), now: new Date().toISOString() };
+}
+
+/**
+ * Every note of the caller for the Markdown export (Task 55, decision 0481): each body as
+ * Markdown (converted from the sanitized HTML here, so the parser stays on the server)
+ * and its images' addresses. The page writes the file around them in the reader's language.
+ */
+export async function exportNotes({ db, user, imageStore }: NoteServices): Promise<NotesExport> {
+	const rows = await repo.exportNotes(db, imageStore, user.id);
+	return {
+		notes: rows.map(({ row, images }) => ({
+			title: row.title,
+			tags: row.tags,
+			pinned: row.pinned,
+			archived: row.archived,
+			updatedAt: row.updatedAt.toISOString(),
+			markdown: richTextToMarkdown(sanitizeRichText(row.body)),
+			images: imageStore
+				? images.map((image) => {
+						const asset = toImageAsset(imageStore, image);
+						return { url: asset.url, alt: asset.alt };
+					})
+				: [],
+		})),
+	};
 }
 
 export async function searchNotes({ db, user }: Pick<NoteServices, "db" | "user">, q: string) {

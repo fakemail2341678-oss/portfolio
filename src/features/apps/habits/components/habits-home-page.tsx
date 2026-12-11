@@ -28,20 +28,24 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { exportHabitCheckins } from "@/functions/apps/habits";
 import { useReturnTo } from "@/hooks/use-return-to";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
 import { deleteRows, insertRows, updateRows } from "@/lib/crud/collection";
 import { newId } from "@/lib/crud/write";
 import type { RefusedSave } from "@/lib/crud/write-endings";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import { GUEST_LIFETIME_DAYS } from "@/lib/guests";
 import { addDays, type IsoDate, isoDateInstant } from "@/lib/i18n/date-only";
 import { formatDate, formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { ExportButton } from "../../components/export-button";
 import { TryAppButton } from "../../components/try-app-button";
 import { appColor } from "../../lib/colors";
 import { checkinRows, habitRows } from "../collection";
 import { habitsKeys } from "../keys";
+import { habitsCsvColumns } from "../lib/export";
 import { rateLabel, scheduleLabel, targetLabel } from "../lib/format";
 import { habitMutations, habitsOverviewQueryOptions } from "../queries";
 import type { CreateHabitInput } from "../schema";
@@ -229,6 +233,12 @@ function HabitsList({ userId }: { userId: string }) {
 			{ onSuccess: () => toast.success(archived ? m.habits_toast_archived() : m.habits_toast_restored()) },
 		);
 
+	/** Every check-in of every habit, archived ones too, as one CSV file (Task 55). */
+	const saveExport = async () => {
+		const data = await exportHabitCheckins();
+		downloadCsv(`habits-${today}.csv`, toCsv(data.rows, habitsCsvColumns()));
+	};
+
 	useActionShortcuts({ create: full ? undefined : { run: () => setEditing({}), name: m.habits_new() } });
 	const newButton = (
 		<Button onClick={() => setEditing({})} disabled={full} data-testid="habits-new">
@@ -242,7 +252,12 @@ function HabitsList({ userId }: { userId: string }) {
 			<PageHeader
 				title={m.habits_title()}
 				description={m.habits_today({ date: formatDate(isoDateInstant(today), { dateStyle: "full" }) })}
-				actions={newButton}
+				actions={
+					<>
+						<ExportButton label={m.habits_export()} disabled={habits.length === 0} save={saveExport} />
+						{newButton}
+					</>
+				}
 			/>
 			<nav aria-label={m.habits_views()} className="flex items-center gap-2">
 				<ViewLink view="active" current={search.view} label={m.habits_view_active()} />

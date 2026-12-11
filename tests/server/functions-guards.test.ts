@@ -297,6 +297,7 @@ const GUARDED_FUNCTIONS: Record<
 const APP_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 	"apps/notes.ts": [
 		"listNotes",
+		"exportNotes",
 		"searchNotes",
 		"getNote",
 		"createNote",
@@ -321,7 +322,15 @@ const APP_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"getFormResults",
 		"exportFormResponses",
 	],
-	"apps/habits.ts": ["getHabitsOverview", "getHabit", "createHabit", "updateHabit", "deleteHabit", "setHabitCheckin"],
+	"apps/habits.ts": [
+		"getHabitsOverview",
+		"exportHabitCheckins",
+		"getHabit",
+		"createHabit",
+		"updateHabit",
+		"deleteHabit",
+		"setHabitCheckin",
+	],
 };
 // apps:end
 

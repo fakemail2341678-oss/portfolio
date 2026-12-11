@@ -69,6 +69,7 @@ Every write of an app goes through the write hook (`useCrudMutation`, state.md "
 - **Search:** a generated `search tsvector` (title A, body text B, the `simple` configuration: no stemming, so Nepali works as written) with a GIN index; `websearch_to_tsquery` takes quoted phrases and `-word`. The server returns ranked ids; the list shows those rows of its TanStack DB collection.
 - **Images:** an app user holds no `attachments:upload`, so the editor gives `ImageGalleryField` Notes' own `UploadTransport` (`features/apps/notes/lib/uploads.ts`, the `notes` scope, 30 uploads an hour). Any app that uploads does the same.
 - **Sharing:** accounts only; a random token, revoked by clearing it. The shared page `/apps/notes/s/$token` is public and `noindex` (in the head and in `X-Robots-Tag`, `src/middleware/robots.ts`).
+- **Export (0481):** "Export" on the list saves every note, archived ones too, as one Markdown file. `exportNotes` converts each sanitized body on the server (`src/server/rich-text/markdown.ts`, `richTextToMarkdown`, over `htmlparser2`), and the page writes the file in the reader's language (`lib/export.ts`, `notesMarkdown`): a `#` section per note (the editor's headings are `##` and `###`), a line of tags, flags and date, the body, the images by address, a rule between notes.
 - **Quotas:** 500 notes per user, 8 images per note.
 
 ## Links (0191)
@@ -83,6 +84,7 @@ Every write of an app goes through the write hook (`useCrudMutation`, state.md "
 - **Streaks on calendar days:** `features/apps/habits/lib/streaks.ts` takes "today" from `todayInZone(APP_TIME_ZONE)` and works on "YYYY-MM-DD" strings. Unscheduled weekdays neither count nor break a streak; today stays open until it ends. The server computes each habit's streak, best and 30-day rate from every check-in.
 - **Check-ins** are rows of `checkinRows` over the overview query: a tap sets the day's count (back to none after the target) through the write hook, one write at a time per day, rolled back with a toast if refused; the refetch after the save brings the new streak. Today and the 366 days before only.
 - **Heatmap:** server-rendered SVG, 53 weeks by 7 days (`lib/heatmap.ts` places the cells).
+- **Export (0481):** "Export CSV" on the list saves every check-in of every habit, archived ones too: one row per habit and day (date as written, habit, check-ins, check-ins a day), by day, then in the habits' order (`exportHabitCheckins`, `lib/export.ts`'s `habitsCsvColumns`).
 - **Quotas:** 20 habits.
 
 ## Forms (0195)
@@ -90,7 +92,7 @@ Every write of an app goes through the write hook (`useCrudMutation`, state.md "
 - **Definitions are data:** `features/apps/forms/lib/fields.ts` is a Zod union of nine field types; `toZodSchema(fields)` makes the schema a response must pass, used by the public form's validators and again by the server. Answers are keyed by field id and choices stored as option ids (both made in the browser), so renaming keeps the answers.
 - **Builder** (`/apps/forms/$formId`): a draft in the page; Save validates it with `saveFormInputSchema` and sends it against the loaded version (stale: Reload). Problems are keyed like the input (`fields.2.label`). The palette and the questions share one dnd-kit provider (a type dropped on a question goes in there); every palette entry also has an add button, and questions move with Alt + ↑/↓. Publishing keeps the version and needs an account.
 - **Public page** `/f/$slug`: outside every section (its own frame, no session lookup), an account's published form only, `noindex` in the head and `X-Robots-Tag`. Submissions: honeypot, Turnstile, 5 an hour per sender and form (`clientIpHash`), the form's schema, 1,000 per form. A published form keeps a question: a save that removes the last one is refused until the form is taken down (0358). The submit waits for the server (`// write: irreversible`): the captcha's token is used once, so the write hook's retries can't send it again. The CSV keeps numbers as numbers.
-- **Results:** `summarize` (`lib/results.ts`) per question, the responses in a `DataTable` (`?page=`), every response as CSV.
+- **Results:** `summarize` (`lib/results.ts`) per question, the responses in a `DataTable` (`?page=`), every response as CSV. The three apps' exports share `ExportButton` (`features/apps/components/export-button.tsx`): it waits while the file is made and shows a failure as a toast.
 - **Quotas:** 20 forms per user. A submission whose answers don't match the form's question ids (the questions changed since the page loaded) is a CONFLICT asking to reload (0199).
 
 ## Turning guest sessions off

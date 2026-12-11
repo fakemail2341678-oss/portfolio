@@ -1,13 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, DownloadIcon, InboxIcon, ListChecksIcon, MessageSquareTextIcon, StarIcon } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { ArrowLeftIcon, InboxIcon, ListChecksIcon, MessageSquareTextIcon, StarIcon } from "lucide-react";
 import { BarChart } from "@/components/charts";
 import { DescriptionList } from "@/components/data-display/description-list";
 import { StatCard } from "@/components/data-display/stat-card";
 import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
-import { errorMessage } from "@/components/errors/error-page";
 import { Pagination } from "@/components/navigation/pagination";
 import { EmptyState } from "@/components/page/empty-state";
 import { Page, PageHeader } from "@/components/page/page";
@@ -17,6 +14,7 @@ import { exportFormResponses } from "@/functions/apps/forms";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatDateTime, formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
+import { ExportButton } from "../../components/export-button";
 import { FIELD_TYPE_INFO } from "../labels";
 import { type FormField, RATING_MAX } from "../lib/fields";
 import { answerCsv, answerText } from "../lib/results";
@@ -40,19 +38,11 @@ export function FormResultsPage() {
 	const { session } = route.useRouteContext();
 	const userId = session.user.id;
 	const { data } = useSuspenseQuery(formResultsQueryOptions(userId, formId, page));
-	const [exporting, setExporting] = useState(false);
 	const fields = data.form.fields;
 
 	const exportCsv = async () => {
-		setExporting(true);
-		try {
-			const rows = await exportFormResponses({ data: { id: formId } });
-			downloadCsv(`${data.form.slug}-responses.csv`, toCsv(rows, csvColumns(fields)));
-		} catch (error) {
-			toast.error(m.common_toast_failed(), { description: errorMessage(error) });
-		} finally {
-			setExporting(false);
-		}
+		const rows = await exportFormResponses({ data: { id: formId } });
+		downloadCsv(`${data.form.slug}-responses.csv`, toCsv(rows, csvColumns(fields)));
 	};
 
 	return (
@@ -66,12 +56,7 @@ export function FormResultsPage() {
 			<PageHeader
 				title={data.form.title}
 				description={m.forms_results_description()}
-				actions={
-					<Button variant="outline" onClick={exportCsv} disabled={exporting || data.total === 0}>
-						<DownloadIcon aria-hidden />
-						{m.forms_export_csv()}
-					</Button>
-				}
+				actions={<ExportButton label={m.forms_export_csv()} disabled={data.total === 0} save={exportCsv} />}
 			/>
 			<section aria-labelledby="forms-stats" className="grid gap-4 sm:grid-cols-3">
 				<h2 id="forms-stats" className="sr-only">

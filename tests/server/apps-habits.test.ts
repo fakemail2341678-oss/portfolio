@@ -56,6 +56,23 @@ describe("Habits ownership", () => {
 		expect(await code(habits.getHabit(bob(), read.id, NOW))).toBe("NOT_FOUND");
 	});
 
+	it("exports the caller's check-ins only, by day, then in the habits' order", async () => {
+		const read = await habit(alice());
+		const water = await habit(alice(), { name: "Water", target: 8 });
+		const yesterday = addDays(TODAY, -1);
+		await checkin(alice(), water.id, TODAY, 3);
+		await checkin(alice(), read.id, TODAY);
+		await checkin(alice(), water.id, yesterday, 8);
+		await habits.updateHabit(alice(), { id: water.id, archived: true });
+		await checkin(bob(), (await habit(bob())).id, TODAY);
+		expect((await habits.exportCheckins(alice())).rows).toEqual([
+			{ day: yesterday, habit: "Water", count: 8, target: 8 },
+			{ day: TODAY, habit: "Read", count: 1, target: 1 },
+			{ day: TODAY, habit: "Water", count: 3, target: 8 },
+		]);
+		expect((await habits.exportCheckins(guest())).rows).toEqual([]);
+	});
+
 	it("refuses every change to someone else's habit as not found", async () => {
 		const read = await habit(alice());
 		expect(await code(habits.updateHabit(bob(), { id: read.id, name: "Mine" }))).toBe("NOT_FOUND");

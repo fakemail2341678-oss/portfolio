@@ -1,5 +1,6 @@
 import type { FieldImage } from "@/features/attachments/components/image-gallery-field";
 import type { ImageAsset } from "@/features/attachments/schema";
+import type { Localized } from "@/lib/i18n/localized";
 import type { SafeHtml } from "@/lib/safe-html";
 
 /** Notes' limits per user (decision 0190): a guest's notes count the same. */
@@ -42,6 +43,20 @@ export type SharedNote = {
 	images: ImageAsset[];
 	updatedAt: string;
 };
+
+/** One note in the Markdown export (Task 55): the body already Markdown, the images by address. */
+export type NoteExport = {
+	title: string;
+	tags: string[];
+	pinned: boolean;
+	archived: boolean;
+	updatedAt: string;
+	markdown: string;
+	images: Array<{ url: string; alt: Localized }>;
+};
+
+/** Every note of the caller, in the list's order. */
+export type NotesExport = { notes: NoteExport[] };
 
 /** A search's matches, best first (ids of the user's notes). */
 export type NoteSearchResult = { ids: string[] };

@@ -51,6 +51,12 @@ export type HabitsOverview = {
 	today: IsoDate;
 };
 
+/** One row of the CSV export (Task 55): a habit's count on a day it was checked in. */
+export type HabitCheckinExport = { day: IsoDate; habit: string; count: number; target: number };
+
+/** Every check-in of the caller, by day, then in the habits' order. */
+export type HabitsExport = { rows: HabitCheckinExport[] };
+
 /** One habit's page: the habit and its check-ins over the heatmap's year. */
 export type HabitDetail = {
 	habit: HabitSummary;

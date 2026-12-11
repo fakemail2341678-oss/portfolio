@@ -9,6 +9,7 @@ import {
 	HABITS_QUOTAS,
 	type HabitDetail,
 	type HabitSummary,
+	type HabitsExport,
 	type HabitsOverview,
 	RATE_DAYS,
 	STRIP_DAYS,
@@ -77,6 +78,30 @@ export async function getOverview({ db, user }: AppServices, now = new Date()): 
 			.filter((row) => row.day >= stripStart && row.day <= today)
 			.map((row) => ({ id: checkinId(row.habitId, row.day), ...row })),
 		today,
+	};
+}
+
+/**
+ * Every check-in of the caller for the CSV export (Task 55, decision 0481), archived habits
+ * included: by day, then in the habits' order. Bounded by the quota and the days since each
+ * habit began. The page writes the file, its headers in the reader's language.
+ */
+export async function exportCheckins({ db, user }: AppServices): Promise<HabitsExport> {
+	const [habits, rows] = await Promise.all([repo.listHabits(db, user.id), repo.checkins(db, user.id)]);
+	const order = new Map(habits.map((row, index) => [row.id, { index, row }]));
+	return {
+		rows: rows
+			.flatMap((each) => {
+				const habit = order.get(each.habitId);
+				return habit ? [{ each, habit }] : [];
+			})
+			.sort((a, b) => a.each.day.localeCompare(b.each.day) || a.habit.index - b.habit.index)
+			.map(({ each, habit }) => ({
+				day: each.day,
+				habit: habit.row.name,
+				count: each.count,
+				target: habit.row.target,
+			})),
 	};
 }
 

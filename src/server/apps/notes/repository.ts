@@ -92,6 +92,26 @@ export async function getSharedNote(db: Db, token: string): Promise<NoteRow | nu
 	return row?.note ?? null;
 }
 
+/**
+ * Every note of the owner, whole, in the list's order (pinned first, then the most recently
+ * changed), with each note's images in order: the export (Task 55). Bounded by the quota.
+ */
+export async function exportNotes(db: Db, store: ImageStore | null, ownerId: string) {
+	const rows = await db
+		.select()
+		.from(note)
+		.where(ownedBy(note, ownerId))
+		.orderBy(desc(note.pinned), desc(note.updatedAt), desc(note.id));
+	const images: ReadonlyMap<string, AttachmentRow[]> = store
+		? await listForEntities(
+				db,
+				NOTE_ENTITY,
+				rows.map((row) => row.id),
+			)
+		: new Map();
+	return rows.map((row) => ({ row, images: images.get(row.id) ?? [] }));
+}
+
 /** A note's images in order (none without a store: there is nothing to show them from). */
 export async function noteImages(db: Db | Tx, store: ImageStore | null, id: string): Promise<AttachmentRow[]> {
 	if (!store) return [];

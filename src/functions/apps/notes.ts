@@ -7,7 +7,7 @@ import {
 	setNoteFlagsInputSchema,
 	updateNoteInputSchema,
 } from "@/features/apps/notes/schema";
-import type { Note, NoteList, NoteSearchResult, NoteSummary } from "@/features/apps/notes/types";
+import type { Note, NoteList, NoteSearchResult, NoteSummary, NotesExport } from "@/features/apps/notes/types";
 import type { ImageAsset, UploadTicket } from "@/features/attachments/schema";
 import { zodInput } from "@/functions/_lib/validator";
 import { requireAppsUser, withAppsServices } from "@/middleware/apps";
@@ -23,6 +23,11 @@ import * as notes from "@/server/apps/notes/service";
 export const listNotes = createServerFn({ method: "GET" })
 	.middleware([requireAppsUser, withAppsServices])
 	.handler(({ context }): Promise<NoteList> => notes.listNotes(context));
+
+/** Every note, its body as Markdown, for the export (Task 55): the page writes the file. */
+export const exportNotes = createServerFn({ method: "GET" })
+	.middleware([requireAppsUser, withAppsServices])
+	.handler(({ context }): Promise<NotesExport> => notes.exportNotes(context));
 
 export const searchNotes = createServerFn({ method: "GET" })
 	.middleware([requireAppsUser, withAppsServices])

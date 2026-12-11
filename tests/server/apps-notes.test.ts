@@ -175,6 +175,31 @@ describe("Notes images", () => {
 		expect(cloud.destroyed).toHaveLength(1);
 	});
 
+	it("exports the caller's notes only, bodies as Markdown, with their images", async () => {
+		const note = await aliceNote("Trek plan", "<h2>Gear</h2><p>Pack <strong>boots</strong></p>");
+		const image = await upload(alice());
+		await notes.updateNote(alice(), {
+			id: note.id,
+			updatedAt: note.updatedAt,
+			title: note.title,
+			body: note.body,
+			tags: note.tags,
+			images: [{ id: image.id, alt: { en: "Boots", ne: "" } }],
+		});
+		const { notes: exported } = await notes.exportNotes(alice());
+		expect(exported).toHaveLength(1);
+		expect(exported[0]).toMatchObject({
+			title: "Trek plan",
+			tags: ["trek"],
+			pinned: false,
+			archived: false,
+			markdown: "## Gear\n\nPack **boots**",
+			images: [{ alt: { en: "Boots", ne: "" } }],
+		});
+		expect(exported[0]?.images[0]?.url).toMatch(/^https:\/\//);
+		expect((await notes.exportNotes(bob())).notes).toEqual([]);
+	});
+
 	it("refuses someone else's upload", async () => {
 		const note = await aliceNote();
 		const image = await upload(bob());

@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (479 entries)</summary>
+<summary>Index (480 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -493,5 +493,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0478](10-after-the-plan.md#0478-bikram-sambat-beside-the-gregorian-formatters-in-the-nepali-date-fields-and-the-receipt-reader): Bikram Sambat beside the Gregorian formatters, in the Nepali date fields and the receipt reader
 - [0479](10-after-the-plan.md#0479-tasklines-quick-add-reads-a-line-by-rules-in-the-browser-and-gemini-only-on-a-click): Taskline's quick add reads a line by rules in the browser, and Gemini only on a click
 - [0480](10-after-the-plan.md#0480-chaals-mistakes-trainer-puts-a-games-mistakes-on-the-puzzle-trainer-behind-practice-on-the-games-page): Chaal's mistakes trainer puts a game's mistakes on the puzzle trainer, behind `?practice=` on the game's page
+- [0481](10-after-the-plan.md#0481-notes-export-as-one-markdown-file-converted-on-the-server-habits-as-one-long-csv-of-check-ins): Notes export as one Markdown file converted on the server, Habits as one long CSV of check-ins
 
 </details>

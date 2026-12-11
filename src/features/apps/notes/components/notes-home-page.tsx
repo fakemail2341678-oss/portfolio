@@ -34,17 +34,22 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CloudImage } from "@/features/attachments/components/cloud-image";
+import { exportNotes } from "@/functions/apps/notes";
 import { useReturnTo } from "@/hooks/use-return-to";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
 import { deleteRows, updateRows } from "@/lib/crud/collection";
 import { newId } from "@/lib/crud/write";
+import { downloadMarkdown } from "@/lib/csv";
 import { GUEST_LIFETIME_DAYS } from "@/lib/guests";
-import { formatNumber } from "@/lib/i18n/intl";
+import { todayInZone } from "@/lib/i18n/date-only";
+import { APP_TIME_ZONE, formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { ExportButton } from "../../components/export-button";
 import { TryAppButton } from "../../components/try-app-button";
 import { noteRows } from "../collection";
 import { notesKeys } from "../keys";
+import { notesMarkdown } from "../lib/export";
 import { visibleNotes } from "../lib/list";
 import { noteMutations, notesListQueryOptions, notesSearchQueryOptions } from "../queries";
 import type { SetNoteFlagsInput } from "../schema";
@@ -186,13 +191,23 @@ function NotesList({ userId }: { userId: string }) {
 		</Button>
 	);
 	const filtered = Boolean(search.q || search.tag);
+	/** Every note, archived ones too, as one Markdown file (Task 55). */
+	const saveExport = async () => {
+		const data = await exportNotes();
+		downloadMarkdown(`notes-${todayInZone(APP_TIME_ZONE)}.md`, notesMarkdown(data.notes));
+	};
 
 	return (
 		<Page width="full" data-testid="notes-list">
 			<PageHeader
 				title={m.notes_title()}
 				description={m.notes_count({ count: formatNumber(notes.length), max: formatNumber(NOTES_QUOTAS.notes) })}
-				actions={newButton}
+				actions={
+					<>
+						<ExportButton label={m.notes_export()} disabled={notes.length === 0} save={saveExport} />
+						{newButton}
+					</>
+				}
 			/>
 			<div className="flex flex-col gap-3">
 				{/* Searches as you type; without JavaScript, "Apply" submits it (a GET form). */}

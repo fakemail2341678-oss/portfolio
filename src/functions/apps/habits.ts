@@ -5,7 +5,7 @@ import {
 	habitIdInputSchema,
 	updateHabitInputSchema,
 } from "@/features/apps/habits/schema";
-import type { HabitDetail, HabitSummary, HabitsOverview } from "@/features/apps/habits/types";
+import type { HabitDetail, HabitSummary, HabitsExport, HabitsOverview } from "@/features/apps/habits/types";
 import { zodInput } from "@/functions/_lib/validator";
 import { requireAppsUser, withAppsServices } from "@/middleware/apps";
 import * as habits from "@/server/apps/habits/service";
@@ -19,6 +19,11 @@ import * as habits from "@/server/apps/habits/service";
 export const getHabitsOverview = createServerFn({ method: "GET" })
 	.middleware([requireAppsUser, withAppsServices])
 	.handler(({ context }): Promise<HabitsOverview> => habits.getOverview(context));
+
+/** Every check-in, for the CSV export (Task 55): the page writes the file. */
+export const exportHabitCheckins = createServerFn({ method: "GET" })
+	.middleware([requireAppsUser, withAppsServices])
+	.handler(({ context }): Promise<HabitsExport> => habits.exportCheckins(context));
 
 export const getHabit = createServerFn({ method: "GET" })
 	.middleware([requireAppsUser, withAppsServices])
