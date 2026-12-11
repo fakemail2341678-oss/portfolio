@@ -487,6 +487,23 @@ Chess words are Chaal's own messages, in both languages, and must read the same 
 | curation, featured | छनोट, विशेष | |
 | announcement | सूचना | |
 
+## Chaal speaks as Chaal (Tasks 60–64, decisions 0487–0489)
+
+Chaal says "Lichess" only where the visitor must know which outside service they deal with: under every Connect button (`chaal_connect_where`, through `ConnectButton`), in the settings' connection section, and in the About page's disclosure (`#sources` and `#account`). Everywhere else, the admin included, it uses the neutral words below, and a link out names what opens ("Open original game", through `OriginalLink`), not the site. `tests/unit/chaal-keep-list.test.ts` holds the keys allowed to name it, with the reason for each, and fails on any other message in either language. A key joins that list only by a decision. Code, file, folder and environment-variable names keep "lichess" (the owner's choice).
+
+| Not | English | Nepali |
+| --- | --- | --- |
+| Lichess account | chess account, your chess account | चेस खाता, तपाईंको चेस खाता |
+| Connect Lichess | Connect your chess account (button: Connect account) | चेस खाता जोड्नुहोस् (बटन: खाता जोड्नुहोस्) |
+| Lichess connected / not connected / needs a reconnect | Account connected / not connected / needs reconnecting | खाता जोडिएको छ / जोडिएको छैन / फेरि जोड्नुपर्छ |
+| Play on Lichess | Play online, online games | अनलाइन खेल्नुहोस्, अनलाइन खेल |
+| the Lichess AI | the computer, online | अनलाइन कम्प्युटर |
+| Lichess TV | Live now | अहिले प्रत्यक्ष |
+| Lichess username | Player name | खेलाडीको नाम |
+| View on lichess.org | Open original game ↗ (Open player's page ↗, Open original study ↗) | मूल खेल खोल्नुहोस् ↗ (खेलाडीको पेज खोल्नुहोस् ↗, मूल अध्ययन खोल्नुहोस् ↗) |
+| Lichess isn't answering | The chess server isn't answering | चेस सर्भरले जवाफ दिइरहेको छैन |
+| Revokes its token at Lichess | ends its access to your chess account | तपाईंको चेस खातामा यसको पहुँच अन्त्य गर्छ |
+
 ## Adding to Chaal
 
 0. **A module whose rows belong to their user** (as the analyses and local games): start from the generator, `pnpm new:feature <module> --in chaal` (decision 0314). It writes the module, its table (`ch_<module>`) and migration, `src/functions/chaal/<module>.ts` on `requireChaalUser` then `withChaalServices`, the page `/app/chaal/<module>`, messages, a story and `tests/server/chaal-<module>.test.ts`, its access matrix; the module's test file is in strip-demo's paths (step 6). Then a guest's rows on the claim (step 5).
@@ -496,7 +513,7 @@ Chess words are Chaal's own messages, in both languages, and must read the same 
 4. **A page:** a route under `src/routes/_chaal/app/chaal/` that renders one component of `src/features/chaal/<area>/`, its path in `CHAAL_PATHS` (and `CHAAL_SITEMAP` when indexable, `chaalHead`/`privateHead` otherwise), a row in the frame's `SECTIONS` only if it's a section, and its entries in `e2e/support/pages.ts` for the browser review.
 5. **Tables:** in `src/server/db/schema/chaal/`, one migration; a guest's rows move on the claim (`guest-data.ts`) and leave with the layer.
 6. **Leaving with the layer:** a new file outside Chaal's folders (a test, a harness module) goes in the `chaal` entry of `scripts/strip-demo.ts`; Task 85's template matrix found Task 84's `tests/server/chaal-curation.test.ts` left behind, failing the stripped project's typecheck.
-7. **Words:** messages in both languages, chess words from the glossary above (a new one goes in it), and a section of this guide.
+7. **Words:** messages in both languages, chess words from the glossary above (a new one goes in it), no "Lichess" outside the keep-list ("Chaal speaks as Chaal" above), and a section of this guide.
 
 ## Pitfalls already solved
 - **A page that keeps a public stream open never reaches `networkidle`** (the TV's feeds, a followed game, a round's PGN): its flows wait for the stream's request instead (0275). The home opens none (its TV row is still, `live={null}`), so the flows that open it with `networkidle` keep working (0337).

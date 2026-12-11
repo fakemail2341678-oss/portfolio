@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (487 entries)</summary>
+<summary>Index (488 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -501,5 +501,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0486](10-after-the-plan.md#0486-a-dev-container-for-codespaces-and-vs-code-docker-inside-it-for-devpg-node_modules-in-a-volume-the-codespaces-url-in-env): A dev container for Codespaces and VS Code: Docker inside it for `dev:pg`, `node_modules` in a volume, the Codespace's URL in `.env`
 - [0487](10-after-the-plan.md#0487-chaals-visitor-copy-says-your-chess-account-and-play-online-every-connect-button-carries-the-line-naming-lichessorg): Chaal's visitor copy says "your chess account" and "play online"; every Connect button carries the line naming lichess.org
 - [0488](10-after-the-plan.md#0488-chaals-links-out-say-what-opens-not-where-one-originallink-carries-the-new-tab-the-icon-and-the-accessible-name-the-footer-points-to-the-about-page): Chaal's links out say what opens, not where; one `OriginalLink` carries the new tab, the icon and the accessible name; the footer points to the About page
+- [0489](10-after-the-plan.md#0489-chaals-about-page-and-metas-speak-as-chaal-a-unit-test-holds-every-message-to-task-60s-keep-list): Chaal's About page and metas speak as Chaal; a unit test holds every message to Task 60's keep-list
 
 </details>
