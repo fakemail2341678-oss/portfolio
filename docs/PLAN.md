@@ -108,6 +108,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 | 29 | Standard rules: a file-size limit with an allowlist that only shrinks, and "a product's feature never imports another product's feature"; conventions.md; a decision | medium | none | done |
 | 30 | The user's own security events (password, 2FA, passkey, email, linking and unlinking an account) in the audit log; a privacy decision is asked at task start | medium | none | done |
 | 31 | Coverage floors in `vitest.config.ts` raised to actual coverage minus a margin | low | none | done |
+| 76 | `FormEvent` is deprecated in `@types/react` (found at Task 63, owner approved 2026-12-11): the 38 files that use it take `SubmitEvent` for a form's `onSubmit`, `ChangeEvent` for an `onChange` (the filter bar's form included), else `SyntheticEvent`; typecheck, Biome, the standard, and the stories and component tests of the files touched | medium | none | todo |
 
 ### Part E: permissions
 
