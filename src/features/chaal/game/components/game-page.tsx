@@ -19,6 +19,7 @@ import { SpectateBoard } from "../../watch/components/spectate-board";
 import { lichessGameUrl } from "../lib/lichess-links";
 import { boardPlays, inProgress } from "../load";
 import { LiveGameBoard } from "./live-game-page";
+import { MistakesTrainer } from "./mistakes-page";
 import { ReplayBoard } from "./replay-page";
 
 const route = getRouteApi("/_chaal/app/chaal/game/$id");
@@ -26,13 +27,15 @@ const route = getRouteApi("/_chaal/app/chaal/game/$id");
 /**
  * /app/chaal/game/$id (noindex; decisions 0271 and 0272): a game the player plays on Lichess
  * while it's going on (Task 77), anyone else's followed live while it's played (Task 82), else
- * the game's replay for anyone (Task 81); when a followed game ends, the replay takes over.
+ * the game's replay for anyone (Task 81), or with `?practice=` its mistakes on the trainer (Task 54);
+ * when a followed game ends, the replay takes over.
  * Every other case is said where the board would be: the feature off, a game being played
  * with Watch off (connect, or follow it on Lichess), a variant, a game Lichess doesn't have,
  * or Lichess unreachable.
  */
 export function ChaalGamePage() {
 	const { id } = route.useParams();
+	const { practice } = route.useSearch();
 	const session = useSession();
 	const status = useChaalStatus();
 	const connection = useChaalConnection();
@@ -70,6 +73,7 @@ export function ChaalGamePage() {
 				</Said>
 			);
 		else if (game.ongoing) body = <BeingPlayed id={id} canPlay={playable} />;
+		else if (practice) return <MistakesTrainer key={`${id}:${practice}`} game={game} side={practice} />;
 		else return <ReplayBoard key={id} game={game} />;
 	} else if (replay.data === null)
 		body = (

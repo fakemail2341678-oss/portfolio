@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { withChaal } from "../../../../../.storybook/mocks/chaal";
 import { leaderboard, playerGames, replay } from "../../../../../.storybook/mocks/functions/chaal/players";
+import { MistakesTrainer } from "../../game/components/mistakes-page";
 import { ReplayBoard } from "../../game/components/replay-page";
 import { GameRow } from "./game-row";
 import { Leaderboard } from "./players-page";
 
 /**
- * Players and games (Task 81): a leaderboard, a player's games as rows, and a finished
+ * Players and games (Task 81): a leaderboard, a player's games as rows, a finished
  * game's replay with Lichess's analysis (the eval graph, each side's summary, the
- * judgements beside the moves) or without it. Play functions find things by test id, never
+ * judgements beside the moves) or without it, and its mistakes on the trainer (Task 54). Play functions find things by test id, never
  * by English text (the second pass is Nepali).
  */
 
@@ -56,6 +57,8 @@ export const ReplayAnalysed: Story = {
 	render: () => <ReplayBoard game={replay} />,
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.querySelector("[data-testid=chaal-replay-summary]")).not.toBeNull();
+		// Black's one blunder is there to practise.
+		await expect(canvasElement.querySelector("[data-testid=chaal-replay-practise]")).not.toBeNull();
 		// It opens at the end: the mate is on the board; the first step goes back to the start.
 		await waitFor(() => expect(canvasElement.querySelector('[data-at="f7"][data-piece="wQ"]')).not.toBeNull());
 		// The controls' first button goes to the start.
@@ -79,5 +82,22 @@ export const ReplayNotAnalysed: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.querySelector("[data-testid=chaal-replay-not-analysed]")).not.toBeNull();
+	},
+};
+
+export const Mistakes: Story = {
+	render: () => <MistakesTrainer game={replay} side="all" />,
+	play: async ({ canvasElement }) => {
+		const board = () => canvasElement.querySelector("[data-testid=chaal-puzzle-board]");
+		// The opponent's move plays, then it's the player's turn: Black, before 3…Nd4??.
+		await waitFor(() => expect(board()?.getAttribute("data-phase")).toBe("play"));
+		await expect(canvasElement.querySelectorAll("[data-testid=chaal-mistakes-list] button")).toHaveLength(1);
+		const solution = canvasElement.querySelector<HTMLButtonElement>("[data-testid=chaal-puzzle-solution]");
+		if (!solution) throw new Error("no solution button");
+		await userEvent.click(solution);
+		// The solution shows: the position is missed, and the facts say both moves.
+		await waitFor(() => expect(board()?.getAttribute("data-phase")).toBe("failed"));
+		await expect(canvasElement.querySelector("[data-result=missed]")).not.toBeNull();
+		await expect(canvasElement.querySelector("[data-testid=chaal-mistakes-facts]")).not.toBeNull();
 	},
 };

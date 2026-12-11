@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChartSplineIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
+import { ChartSplineIcon, DownloadIcon, ExternalLinkIcon, TargetIcon } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -23,7 +23,9 @@ import { gameKind } from "../../players/labels";
 import type { ChaalReplay, ReplayPlayer } from "../../players/schema";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
 import { PlayLayout } from "../../shell/components/play-layout";
+import { useChaalConnection } from "../../shell/hooks/use-chaal-connection";
 import { lichessGameUrl } from "../lib/lichess-links";
+import { mistakesOf, viewerSide } from "../lib/mistakes";
 import { clocksAt, replayEnding, replayLine, replayScores } from "../lib/replay";
 
 /** A player's name as a replay shows it: the Lichess AI by its level. */
@@ -37,7 +39,8 @@ const diffText = (diff: number | null) => (diff === null ? undefined : diff >= 0
  * A finished game, replayed (Task 81, decision 0271): the board between the players with
  * each side's clock as it stood after every move, the moves with Lichess's judgements as
  * the annotator's symbols, Lichess's eval graph and each side's summary when the game was
- * analysed, the result, and the PGN, "Analyse" and lichess.org. Opens at the end.
+ * analysed, the result, and the PGN, "Analyse", practising the mistakes (Task 54) and
+ * lichess.org. Opens at the end.
  */
 export function ReplayBoard({ game }: { game: ChaalReplay }) {
 	const { preferences } = useChaalPreferences();
@@ -52,6 +55,12 @@ export function ReplayBoard({ game }: { game: ChaalReplay }) {
 	const ending = replayEnding(game);
 	const scores = replayScores(game);
 	const analysed = game.analysis !== null && (game.white.analysis !== null || game.black.analysis !== null);
+	// The viewer's own mistakes when they played the game and made some, else both sides'.
+	const connection = useChaalConnection();
+	const own = viewerSide(game, connection?.username);
+	const ownCount = own === "all" ? 0 : mistakesOf(game, line, own).length;
+	const practice = ownCount > 0 ? own : "all";
+	const practiceCount = ownCount > 0 ? ownCount : mistakesOf(game, line).length;
 
 	const step = (to: Step) => {
 		const target = to === "first" ? 0 : to === "prev" ? ply - 1 : to === "next" ? ply + 1 : last;
@@ -211,6 +220,14 @@ export function ReplayBoard({ game }: { game: ChaalReplay }) {
 									{m.chaal_replay_analyse()}
 								</Link>
 							</Button>
+							{practiceCount > 0 ? (
+								<Button asChild variant="outline" size="sm">
+									<Link {...chaalLinks.game(game.id, { practice })} data-testid="chaal-replay-practise">
+										<TargetIcon aria-hidden />
+										{m.chaal_replay_practise({ count: String(practiceCount) })}
+									</Link>
+								</Button>
+							) : null}
 							<CopyButton value={game.pgn} label={m.chaal_export_copy_pgn()} showLabel />
 							<Button type="button" variant="outline" size="sm" onClick={download}>
 								<DownloadIcon aria-hidden />

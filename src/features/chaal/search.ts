@@ -76,6 +76,13 @@ export const puzzlesSearch = z.object({
 });
 export type PuzzlesSearch = z.infer<typeof puzzlesSearch>;
 
+/**
+ * A game's page (Task 54, decision 0480): `?practice=` opens a finished game's mistakes on the
+ * trainer, both sides' or one player's. Anything that doesn't read is the replay.
+ */
+export const gameSearch = z.object({ practice: z.enum(["all", "white", "black"]).optional().catch(undefined) });
+export type GameSearch = z.infer<typeof gameSearch>;
+
 /** Leaderboards (Task 81): which rating's list. Lichess keeps none for correspondence. */
 export const playersSearch = z.object({
 	perf: z.enum(["bullet", "blitz", "rapid", "classical", "ultraBullet"]).optional().catch(undefined),

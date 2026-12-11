@@ -27,8 +27,14 @@ export type TrainerPhase =
 
 export type TrainerMove = { uci: string; san: string };
 
+/**
+ * What the trainer reads of a puzzle: Lichess's puzzles, and a game's mistakes (Task 54,
+ * game/lib/mistakes.ts) where the solution is the one move Lichess's analysis gave instead.
+ */
+export type TrainerPuzzle = Pick<ChaalPuzzle, "id" | "before" | "lastMove" | "fen" | "color" | "solution">;
+
 export type Trainer = {
-	puzzle: ChaalPuzzle;
+	puzzle: TrainerPuzzle;
 	phase: TrainerPhase;
 	fen: string;
 	lastMove: TrainerMove | null;
@@ -48,7 +54,7 @@ export type Trainer = {
 
 export type Verdict = "right" | "solved" | "wrong" | "ignored";
 
-export function startTrainer(puzzle: ChaalPuzzle): Trainer {
+export function startTrainer(puzzle: TrainerPuzzle): Trainer {
 	return {
 		puzzle,
 		phase: "intro",

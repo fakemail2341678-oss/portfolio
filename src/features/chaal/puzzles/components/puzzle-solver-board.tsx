@@ -15,8 +15,8 @@ import { useChaalPreferences } from "../../settings/hooks/use-preferences";
 import { type TrainerResult, usePuzzleTrainer } from "../hooks/use-trainer";
 import { type StripEntry, stripOf } from "../lib/strip";
 import { themeName } from "../lib/themes";
-import type { Trainer } from "../lib/trainer";
-import type { ChaalPuzzle } from "../schema";
+import type { Trainer, TrainerPuzzle } from "../lib/trainer";
+import type { ChaalPuzzle, PuzzleColor } from "../schema";
 
 /**
  * The page's grid (`.ch-puzzle` in chaal.css, Task 119a, the comp): on a phone the side to
@@ -70,30 +70,37 @@ const analysisOf = (trainer: Trainer) =>
 	});
 
 /**
- * The comp's status line: the side to move with its swatch, and at the end the puzzle's
- * rating and first theme (as the home's puzzle of the day shows them). Its row holds its
- * height while there's no puzzle, so nothing moves when one arrives.
+ * The comp's status line: the side to move with its swatch, and at the end what the position
+ * is (a puzzle's rating and first theme, a mistake's move). Its row holds its height while
+ * there's no puzzle, so nothing moves when one arrives.
  */
-function PuzzleStatusLine({ puzzle }: { puzzle?: ChaalPuzzle }) {
-	const theme = puzzle?.themes.map(themeName).find((name) => name !== null);
+function PuzzleStatusLine({ side, children }: { side?: PuzzleColor; children?: ReactNode }) {
 	return (
 		<div
 			className={`ch-puzzle-status flex min-h-7 items-center justify-between gap-4 ${PHONE_PAD}`}
 			data-testid="chaal-puzzle-line"
 		>
-			{puzzle ? (
+			{side ? (
 				<>
-					<ToMoveMark side={puzzle.color} />
-					<p className="text-ch-muted text-sm">
-						<span className="sr-only">{m.chaal_puzzle_rating()} </span>
-						<span className="ch-figures" dir="ltr">
-							{figure(puzzle.rating)}
-						</span>
-						{theme ? ` · ${theme}` : null}
-					</p>
+					<ToMoveMark side={side} />
+					<p className="text-ch-muted text-sm">{children}</p>
 				</>
 			) : null}
 		</div>
+	);
+}
+
+/** A puzzle's rating and first theme, as the home's puzzle of the day shows them. */
+function PuzzleFigure({ puzzle }: { puzzle: ChaalPuzzle }) {
+	const theme = puzzle.themes.map(themeName).find((name) => name !== null);
+	return (
+		<>
+			<span className="sr-only">{m.chaal_puzzle_rating()} </span>
+			<span className="ch-figures" dir="ltr">
+				{figure(puzzle.rating)}
+			</span>
+			{theme ? ` · ${theme}` : null}
+		</>
 	);
 }
 
@@ -273,27 +280,45 @@ export function PuzzlePlace({
 	);
 }
 
+type SolverProps = {
+	heading: ReactNode;
+	streak?: boolean;
+	onResult: (result: TrainerResult) => void;
+	next: ReactNode;
+	extra?: ReactNode;
+};
+
 /**
  * One puzzle on the board and its panel (decision 0269; the comp's page, Task
  * 119a). Render it with `key={puzzle.id}`: each puzzle starts afresh. `heading` is the page's
  * h1 and what sits by it (the streak's count); `next` is the button or link after the puzzle;
  * `extra` follows the panel (the modes, the choices, the progress).
  */
-export function PuzzleSolver({
+export function PuzzleSolver({ puzzle, ...props }: SolverProps & { puzzle: ChaalPuzzle }) {
+	return (
+		<TrainerSolver
+			{...props}
+			puzzle={puzzle}
+			line={<PuzzleFigure puzzle={puzzle} />}
+			facts={<PuzzleFacts puzzle={puzzle} />}
+		/>
+	);
+}
+
+/**
+ * The trainer's board and panel for any position to solve (a Lichess puzzle, a game's mistake,
+ * Task 54): `line` ends the status line, `facts` shows once it's over.
+ */
+export function TrainerSolver({
 	puzzle,
+	line,
+	facts,
 	heading,
 	streak = false,
 	onResult,
 	next,
 	extra,
-}: {
-	puzzle: ChaalPuzzle;
-	heading: ReactNode;
-	streak?: boolean;
-	onResult: (result: TrainerResult) => void;
-	next: ReactNode;
-	extra?: ReactNode;
-}) {
+}: SolverProps & { puzzle: TrainerPuzzle; line: ReactNode; facts: ReactNode }) {
 	const { preferences } = useChaalPreferences();
 	const volume = preferences.sounds ? preferences.volume : 0;
 	const { trainer, done, won, move, hint, reveal } = usePuzzleTrainer({ puzzle, streak, volume, onResult });
@@ -301,7 +326,7 @@ export function PuzzleSolver({
 	const playing = trainer.phase === "play";
 	return (
 		<div className={PUZZLE_GRID}>
-			<PuzzleStatusLine puzzle={puzzle} />
+			<PuzzleStatusLine side={puzzle.color}>{line}</PuzzleStatusLine>
 			<div className={boardColumn(preferences.coordinates)}>
 				<div className="w-full" data-testid="chaal-puzzle-board" data-phase={trainer.phase} data-puzzle={puzzle.id}>
 					<Board
@@ -331,7 +356,7 @@ export function PuzzleSolver({
 					{statusOf(trainer, won, streak)}
 				</p>
 				<PuzzleStrip trainer={trainer} notation={preferences.notation} />
-				{done ? <PuzzleFacts puzzle={puzzle} /> : null}
+				{done ? facts : null}
 				<div className="flex flex-col gap-3 pt-2 lg:mt-auto">
 					{/* Typed moves for keyboards; a phone's board is its input. */}
 					{done ? null : (

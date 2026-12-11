@@ -3,6 +3,7 @@ import { sameSitePath } from "@/lib/http/redirect";
 import type {
 	BroadcastPageSearch,
 	BroadcastsSearch,
+	GameSearch,
 	PlayerSearch,
 	PlayersSearch,
 	PlaySearch,
@@ -69,9 +70,9 @@ export const chaalLinks = {
 		linkOptions({ to: "/app/chaal/studies/$id", params: { id }, search }),
 	/**
 	 * A game on Lichess (noindex): the player's own while it's played (Task 77), anyone else's
-	 * followed live (Task 82), else its replay (Task 81).
+	 * followed live (Task 82), else its replay (Task 81); `practice` its mistakes on the trainer (Task 54).
 	 */
-	game: (id: string) => linkOptions({ to: "/app/chaal/game/$id", params: { id } }),
+	game: (id: string, search: GameSearch = {}) => linkOptions({ to: "/app/chaal/game/$id", params: { id }, search }),
 	/** A local game (Task 76, noindex): its board, to play on or look back at. */
 	local: (id: string) => linkOptions({ to: "/app/chaal/local/$id", params: { id } }),
 	/** Preferences, the Lichess connection, this browser's data (noindex). `hash` opens a section. */

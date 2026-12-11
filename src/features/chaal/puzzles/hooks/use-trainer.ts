@@ -12,9 +12,9 @@ import {
 	startReveal,
 	startTrainer,
 	type Trainer,
+	type TrainerPuzzle,
 	tryMove,
 } from "../lib/trainer";
-import type { ChaalPuzzle } from "../schema";
 
 /** The longest an attempt may take, as its schema holds: a day. */
 const DAY_MS = 24 * 60 * 60_000;
@@ -38,7 +38,7 @@ export function usePuzzleTrainer({
 	volume = 0,
 	onResult,
 }: {
-	puzzle: ChaalPuzzle;
+	puzzle: TrainerPuzzle;
 	streak?: boolean;
 	/** The sounds' volume (0 for none). */
 	volume?: number;
