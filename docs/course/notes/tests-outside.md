@@ -283,11 +283,7 @@ Said, so a run's scores can be read against it.
 
 ### `rmSync(DIR, { recursive: true, force: true });`
 
-The last run's reports go.
-
-### `The first request of each page compiles nothing`
-
-Each page asked once, in both languages, to warm the server's caches and the database.
+The last run's reports go. Each page was already asked once in both languages, to find where it is served after its redirects, which also warms the server's caches and the database.
 
 ### `const proxy = await startProxy({`
 
@@ -299,15 +295,31 @@ then the phone's slowdown for this machine.
 
 ### `let collected = 0;`
 
-Four collections: indexed pages and noindex pages, each as a phone and as a desktop.
+One collection per group of pages and device.
 
-### `const urls = pages`
+### `const skipped = (page: Page)`
 
-The group's addresses, each with its device in the query.
+A page's group is the audits it is scored without: a noindex page's `is-crawlable`, which its noindex fails on purpose, and any the harness fails rather than the page (`harnessOnly`, such as a stand-in image served over plain HTTP).
+
+### `const groups = new Map`
+
+The pages, grouped by those audits, since Lighthouse takes them once per collection.
+
+### `for (const [group, members] of groups)`
+
+Each group, as a phone and as a desktop:
+
+### `const urls = members.flatMap(`
+
+its addresses, each with its device in the query.
 
 ### /^\s*const config = /
 
 Its config: the URLs, the runs per page (the best counts),
+
+### `const skipAudits = group`
+
+the group's audits back as a list,
 
 ### `chromeFlags:`
 
@@ -317,9 +329,9 @@ the proxy's own certificate accepted,
 
 the desktop preset, or the phone's defaults with this machine's slowdown,
 
-### `...(indexed ? {} : { skipAudits:`
+### `...(skipAudits.length ?`
 
-and a noindex page scored without the audit its noindex would fail on purpose.
+and those audits left out.
 
 ### `writeFileSync(config,`
 

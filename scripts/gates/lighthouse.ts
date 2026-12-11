@@ -23,6 +23,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createRequire } from "node:module";
 import path from "node:path";
 import { E2E } from "../../e2e/harness/config.ts";
+import { marqueeFixturePath } from "../../e2e/harness/tmdb.ts"; // @marquee
 import { startProxy } from "./lighthouse-proxy.ts";
 
 const DIR = path.resolve(".data/gates/lighthouse");
@@ -47,19 +48,36 @@ const PHONE_SLOWDOWN = 4;
 const DEVICES = ["mobile", "desktop"] as const;
 type Device = (typeof DEVICES)[number];
 
-/** A page: its English path, whether it is indexed, and its performance floor (0–100) per device. */
-type Page = { path: string; indexed: boolean; performance: Record<Device, number> };
+/**
+ * A page: its English path, whether it is indexed, its performance floor (0–100) per device, and the
+ * audits left out on it because the harness, not the page, fails them (`harnessOnly`).
+ */
+type Page = { path: string; indexed: boolean; performance: Record<Device, number>; harnessOnly?: string[] };
+
+// marquee:start
+/**
+ * A Marquee title shows TMDB's images, which the harness stands in for over plain HTTP on 127.0.0.1
+ * with one 2:3 placeholder: Chrome warns of mixed content on the logos (the title's and its providers'),
+ * and the square logo slots draw the placeholder out of shape. Live, the images are https and the
+ * provider logos square.
+ */
+const TMDB_STAND_IN = ["is-on-https", "inspector-issues", "image-aspect-ratio"];
+// marquee:end
 
 /** The pages measured, each also under `/ne`. Each floor is the lowest of decision 0403's runs (both
  * languages, three runs each) less about five points; Marquee's phone floor is its hero image (0245),
- * measured again after its rails were deferred (0435). */
+ * measured again after its rails were deferred (0435). The about page, a journal post and a Marquee
+ * title joined from three runs each on 2026-12-12 (decision 0499). */
 const PAGES: Page[] = [
 	{ path: "/", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @portfolio
 	{ path: "/work/taskline", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @portfolio
+	{ path: "/about", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @portfolio
+	{ path: "/journal/<post>", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @portfolio
 	{ path: "/apps", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @apps
 	{ path: "/f/<form>", indexed: false, performance: { mobile: 95, desktop: 95 } }, // @apps
 	{ path: "/app/taskline", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @taskline
 	{ path: "/app/marquee", indexed: true, performance: { mobile: 75, desktop: 90 } }, // @marquee
+	{ path: "/app/marquee/<movie>", indexed: true, performance: { mobile: 70, desktop: 90 }, harnessOnly: TMDB_STAND_IN }, // @marquee
 	{ path: "/app/chaal", indexed: true, performance: { mobile: 90, desktop: 95 } }, // @chaal
 	{ path: "/app/kharcha", indexed: true, performance: { mobile: 95, desktop: 95 } }, // @kharcha
 	{ path: "/login", indexed: false, performance: { mobile: 90, desktop: 95 } },
@@ -75,11 +93,38 @@ async function formSlug(): Promise<string> {
 
 const only = process.env.LHCI_PAGES?.split(",");
 const pages = PAGES.filter((page) => !only || only.includes(page.path));
-const slug = pages.some((page) => page.path === "/f/<form>") ? await formSlug() : "";
-const paths = (page: Page) => {
-	const english = page.path.replace("<form>", slug);
-	return [english, english === "/" ? "/ne" : `/ne${english}`];
+
+// portfolio:start
+/** A published post the sitemap lists (the e2e database seeds them), for `/journal/<post>`. */
+async function journalPost(): Promise<string> {
+	const xml = await (await fetch(`${E2E.baseURL}/sitemap.xml`)).text();
+	const post = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+		.map((match) => new URL(match[1] ?? "", E2E.baseURL).pathname)
+		.find((pathname) => /^\/journal\/[^/]+$/.test(pathname));
+	if (!post) throw new Error("the sitemap lists no journal post");
+	return post;
+}
+// portfolio:end
+
+/** The pages whose path is a row of the e2e database or a recorded TMDB title. */
+const placeholders: Record<string, () => Promise<string>> = {
+	"/f/<form>": async () => `/f/${await formSlug()}`, // @apps
+	"/journal/<post>": journalPost, // @portfolio
+	"/app/marquee/<movie>": async () => marqueeFixturePath("movie"), // @marquee
 };
+
+/**
+ * Where a path is served, after its redirects: Lighthouse opens the page itself, not a redirect to it
+ * (`/ne` is served at `/ne/`, 0494). The request also warms the server's caches and the database.
+ */
+const served = async (pathname: string) => new URL((await fetch(`${E2E.baseURL}${pathname}`)).url).pathname;
+const pagePaths = new Map<Page, string[]>();
+for (const page of pages) {
+	const english = (await placeholders[page.path]?.()) ?? page.path;
+	pagePaths.set(page, [await served(english), await served(english === "/" ? "/ne" : `/ne${english}`)]);
+}
+/** A page's English and Nepali paths. */
+const paths = (page: Page) => pagePaths.get(page) ?? [];
 /** The URL Lighthouse opens: the device in the query, so the runs of one page stay apart (lhci groups by URL). */
 const url = (pathname: string, device: Device) => `${ORIGIN}${pathname}?lhci=${device}`;
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -124,9 +169,6 @@ async function phoneSlowdown(): Promise<number> {
 // learn:start collect
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR, { recursive: true });
-// The first request of each page compiles nothing, but warms the server's caches and the database.
-for (const page of pages) for (const pathname of paths(page)) await fetch(`${E2E.baseURL}${pathname}`);
-
 const proxy = await startProxy({
 	origin: E2E.baseURL,
 	port: PROXY_PORT,
@@ -134,18 +176,24 @@ const proxy = await startProxy({
 });
 const slowdown = await phoneSlowdown();
 let collected = 0;
-for (const indexed of [true, false]) {
+/** The audits a page is scored without: a noindex page's `is-crawlable`, and what only the harness fails. */
+const skipped = (page: Page) => [...(page.indexed ? [] : ["is-crawlable"]), ...(page.harnessOnly ?? [])];
+// One lhci collect per set of skipped audits and device: the settings are per collect.
+const groups = new Map<string, Page[]>();
+for (const page of pages) {
+	const key = skipped(page).join(",");
+	groups.set(key, [...(groups.get(key) ?? []), page]);
+}
+for (const [group, members] of groups) {
 	for (const device of DEVICES) {
-		const urls = pages
-			.filter((page) => page.indexed === indexed)
-			.flatMap((page) => paths(page).map((p) => url(p, device)));
-		if (urls.length === 0) continue;
-		const config = `${DIR}/collect-${indexed ? "indexed" : "noindex"}-${device}.json`;
+		const urls = members.flatMap((page) => paths(page).map((p) => url(p, device)));
+		const config = `${DIR}/collect-${collected}-${device}.json`;
+		const skipAudits = group ? group.split(",") : [];
 		const settings = {
 			chromeFlags: "--ignore-certificate-errors",
 			// Lighthouse merges a partial `throttling` with its phone defaults (Slow 4G stays).
 			...(device === "desktop" ? { preset: "desktop" } : { throttling: { cpuSlowdownMultiplier: slowdown } }),
-			...(indexed ? {} : { skipAudits: ["is-crawlable"] }),
+			...(skipAudits.length ? { skipAudits } : {}),
 		};
 		writeFileSync(config, JSON.stringify({ ci: { collect: { url: urls, numberOfRuns: RUNS, settings } } }, null, "\t"));
 		const status = await lhci(["collect", `--config=${config}`, ...(collected > 0 ? ["--additive"] : [])]);

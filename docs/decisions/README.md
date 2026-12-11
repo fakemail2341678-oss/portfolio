@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (497 entries)</summary>
+<summary>Index (498 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -511,5 +511,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0496](10-after-the-plan.md#0496-breadcrumbs-for-case-studies-articles-and-marquee-titles-described-preview-images-the-x-handle-content-language): Breadcrumbs for case studies, articles and Marquee titles; described preview images; the X handle; Content-Language
 - [0497](10-after-the-plan.md#0497-the-journals-atom-feed-one-per-language-with-excerpts): The journal's Atom feed, one per language, with excerpts
 - [0498](10-after-the-plan.md#0498-indexnow-announces-the-portfolios-changed-pages-after-the-commit): IndexNow announces the portfolio's changed pages after the commit
+- [0499](10-after-the-plan.md#0499-lighthouse-also-scores-the-about-page-a-journal-post-and-a-marquee-title): Lighthouse also scores the about page, a journal post and a Marquee title
 
 </details>
