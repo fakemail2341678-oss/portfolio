@@ -1,0 +1,72 @@
+# Posts the bundle sizes on a pull request (decision 0483): CI's build job uploads the head's sizes
+# (`bundle-head`, with the pull request's number) and its bundle-base job the base's
+# (`bundle-base`); this workflow renders the table with scripts/bundle-diff.ts and keeps one comment
+# up to date with `gh pr comment --edit-last --create-if-none`.
+#
+# Why workflow_run and not pull_request_target: a pull request's own run gets a read-only token
+# when it comes from a fork, so it can't comment. workflow_run runs this file as it is on main,
+# with a token that can, and it never checks out or runs the pull request's code. The artifacts do
+# come from that code, so they are data only: downloaded outside the checkout, the number trusted
+# only when that pull request's head is the commit CI tested, and the JSON checked field by field
+# (scripts/lib/bundle-sizes.ts). A Dependabot pull request may get no comment (its runs are
+# treated as a fork's); the step warns and passes.
+name: Bundle comment
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: bundle-comment-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    name: Post the bundle sizes
+    runs-on: ubuntu-latest
+    if: >-
+      ${{ github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' }}
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/bundle"
+          if ! gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name bundle-head --dir "$dir/head"; then
+            echo "No head sizes: CI's build stopped before the bundle check."
+            exit 0
+          fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name bundle-base --dir "$dir/base" ||
+            echo "No base sizes: the comment shows the head alone."
+          pr="$(head -c 20 "$dir/head/pr.txt" | tr -d '[:space:]')"
+          if ! [[ "$pr" =~ ^[0-9]{1,9}$ ]]; then
+            echo "::error::pr.txt holds no pull request number."
+            exit 1
+          fi
+          current="$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)"
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "Pull request #$pr has moved on from $HEAD_SHA; its newer run posts the sizes."
+            exit 0
+          fi
+          base_sha="$(head -c 64 "$dir/base/base-sha.txt" 2>/dev/null | tr -d '[:space:]' || true)"
+          node scripts/bundle-diff.ts "$dir/base/base.json" "$dir/head/head.json" \
+            --base-sha="$base_sha" --head-sha="$HEAD_SHA" > "$dir/comment.md"
+          if [ ! -s "$dir/comment.md" ]; then exit 0; fi
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file "$dir/comment.md" ||
+            echo "::warning::Could not comment on #$pr (a Dependabot or fork token is read-only)."

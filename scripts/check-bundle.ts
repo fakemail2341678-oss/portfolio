@@ -10,13 +10,17 @@
  *   node scripts/check-bundle.ts            check and print the table
  *   node scripts/check-bundle.ts --report   print only, never fail
  *   node scripts/check-bundle.ts --routes=chaal   also list every route whose id contains "chaal"
+ *   node scripts/check-bundle.ts --json=<file>    also write the sizes as JSON (`BundleSizes`)
+ *   node scripts/check-bundle.ts --root=<dir>     measure another checkout's build (CI's base)
  *
- * Decision 0151. The numbers it prints are the ones recorded there.
+ * Decision 0151. The numbers it prints are the ones recorded there. A pull request's comment
+ * compares two `--json` files (scripts/bundle-diff.ts, decision 0483).
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, posix, resolve } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import type { BundleSizes } from "./lib/bundle-sizes.ts";
 
 // 240 until Task 41, plus a separate 105 kB line for TanStack DB. DB left every page then (0189),
 // and TanStack Query's core, which DB's chunk group used to hold, came back into the entry: every
@@ -69,11 +73,16 @@ const NOT_IN_ENTRY: ReadonlyArray<{ name: string; contains: string }> = [
  */
 const FONT_EXEMPTIONS: ReadonlyMap<string, string> = new Map<string, string>([]);
 
-const ROOT = resolve(import.meta.dirname, "..");
+const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(`--${name}=`.length);
+/** `--root=<dir>`: the checkout whose `.output`, `src` and `node_modules` are measured (CI runs the head's script on the base). */
+const rootOption = option("root");
+const ROOT = rootOption ? resolve(rootOption) : resolve(import.meta.dirname, "..");
 const OUTPUT = join(ROOT, ".output");
 const reportOnly = process.argv.includes("--report");
 /** `--routes=<text>`: also list every route whose id contains it (Task 85: `--routes=chaal`). */
-const listed = process.argv.find((arg) => arg.startsWith("--routes="))?.slice("--routes=".length);
+const listed = option("routes");
+/** `--json=<file>`: also write the sizes there, for the pull request's comment (decision 0483). */
+const jsonFile = option("json");
 
 type Manifest = { routes: Record<string, { preloads?: string[] }> };
 
@@ -201,6 +210,19 @@ for (const { file, kb: size } of fonts) {
 }
 for (const file of FONT_EXEMPTIONS.keys()) {
 	if (!fonts.some((font) => font.file === file)) failures.push(`stale exemption: ${file} isn't preloaded any more`);
+}
+
+if (jsonFile) {
+	const round = (value: number) => Math.round(value * 100) / 100;
+	const sizes: BundleSizes = {
+		entry: round(entry),
+		routes: Object.fromEntries(routes.map(({ id, extra }) => [id, round(extra)])),
+		fonts: Object.fromEntries(fonts.map(({ file, kb: size }) => [file, round(size)])),
+		budgets: { entry: ENTRY_BUDGET_KB, route: ROUTE_BUDGET_KB, font: FONT_BUDGET_KB },
+	};
+	mkdirSync(dirname(resolve(jsonFile)), { recursive: true });
+	writeFileSync(jsonFile, `${JSON.stringify(sizes, null, "\t")}\n`);
+	console.log(`\nSizes written to ${jsonFile}`);
 }
 
 if (failures.length > 0) {

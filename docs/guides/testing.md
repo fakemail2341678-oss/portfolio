@@ -38,6 +38,7 @@ Vitest for logic, server code and components; Storybook for every component in a
 | Workflow | When | Gates |
 | --- | --- | --- |
 | `ci.yml` | Every push to `main` and every pull request | "PR": G1–G7 and G9 (one job; each check runs on past a failed one), G8, G10–G15, G44 (`pnpm test:coverage`), G16–G17, G18–G20 (five shards, a real Postgres), G21–G22 and G7, G26 (seven template rows), and one job each for G32, G33, G39, G41, G42, G43. The e2e shards and those gate jobs wait for `build-e2e`, which builds the harness's `.output` once and caches it under its build hash (`node e2e/harness/build.ts`, 0420) |
+| `bundle-comment.yml` | After each CI run of a pull request (`workflow_run`) | None: posts the bundle-size table on the pull request, kept as one comment (`gh pr comment --edit-last`). CI's `build` job uploads the head's sizes (`check-bundle.ts --json`) and its `bundle-base` job builds the base and measures it with the head's script; the workflow runs main's `scripts/bundle-diff.ts` over them and never the pull request's code (0483) |
 | `security.yml` | The same, and Mondays | G27, G28 (pull requests), G29, G30, G37 and G38 |
 | `nightly.yml` | Every night (19:37 UTC) and on demand | "nightly": one job each for G25, G34, G35 (a 30-minute soak: `K6_SOAK`), G36; G40 in eight shards |
 | `mutation.yml` | Sundays and on demand | G24 |

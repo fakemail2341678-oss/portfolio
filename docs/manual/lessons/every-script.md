@@ -28,7 +28,8 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 | `pnpm check:fix` | Applies Biome's fixes and formatting | Passes on to `biome check --write` (files) |
 | `pnpm standard` | The standard's rules (folders, names, the one way for each thing) on the whole tree; any deviation fails | `<file>…` only those files; `--summary` deviations per rule; `--list <rule>` every deviation of one rule with its line |
 | `pnpm knip` | Unused files, exports, types and dependencies (`knip.json`) | Passes on to `knip` (`--fix`, `--include <type>`) |
-| `node scripts/check-bundle.ts` | After a build: every page's JavaScript and fonts against the bundle budget (the `bundle` gate) | `--report` print only, never fail; `--routes=<text>` also list every route whose id contains it |
+| `node scripts/check-bundle.ts` | After a build: every page's JavaScript and fonts against the bundle budget (the `bundle` gate) | `--report` print only, never fail; `--routes=<text>` also list every route whose id contains it; `--json=<file>` also write the sizes as JSON; `--root=<dir>` measure another checkout's build (CI's base, decision 0483) |
+| `node scripts/bundle-diff.ts <base.json> <head.json>` | The pull request's bundle-size comment (Markdown) from two `check-bundle.ts --json` files; `bundle-comment.yml` posts it | `--base-sha=<sha>`, `--head-sha=<sha>` named in the comment |
 | `pnpm docs:index` | Rewrites the index in `docs/decisions/README.md` from the files' headings (a test fails when it is behind) | None |
 
 ## Tests

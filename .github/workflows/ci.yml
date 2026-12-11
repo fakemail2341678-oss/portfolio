@@ -341,7 +341,58 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # Fails when every page's JavaScript or a preloaded font goes over budget (decision 0151).
-      - run: node scripts/check-bundle.ts
+      # Fails when every page's JavaScript or a preloaded font goes over budget (decision 0151). The
+      # sizes it writes go into the pull request's comment (bundle-comment.yml, decision 0483).
+      - run: node scripts/check-bundle.ts --json=.data/bundle/head.json
+      - if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "$PR_NUMBER" > .data/bundle/pr.txt
+      - if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bundle-head
+          path: .data/bundle/
+          retention-days: 7
+          if-no-files-found: ignore
       - run: pnpm i18n:check
         if: ${{ !cancelled() }}
+
+  # The pull request's base, built and measured by the head's check-bundle.ts so both sides are
+  # counted the same way, for the comment bundle-comment.yml posts (decision 0483). It fails nothing:
+  # without its sizes the comment shows the head alone.
+  bundle-base:
+    name: Bundle sizes of the base (for the pull request's comment)
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # After the build, so the second checkout can't change what the base builds.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: .bundle-head
+          sparse-checkout: |
+            scripts/check-bundle.ts
+            scripts/lib/bundle-sizes.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node .bundle-head/scripts/check-bundle.ts --root=. --report --json=.data/bundle/base.json
+          echo "$BASE_SHA" > .data/bundle/base-sha.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bundle-base
+          path: .data/bundle/
+          retention-days: 7
