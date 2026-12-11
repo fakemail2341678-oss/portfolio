@@ -86,6 +86,8 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	uuid: "`newId()`: v7 ids made on the client for safe optimistic creates",
 	"libphonenumber-js": "Phone number parsing and formatting",
 	"sanitize-html": "Cleans rich text on the server",
+	htmlparser2: "Reads a note's rich text into Markdown for the Notes export (decision 0481)",
+	"nepali-date-pro-max": "Bikram Sambat month table and conversions (`src/lib/i18n/bikram-sambat.ts`, decision 0478)",
 	ably: "Realtime channels (Taskline's live board, Marquee's watch party)",
 	"web-push": "Web push notifications from the server (decision 0380)",
 	resend: "Sending email",

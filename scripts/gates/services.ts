@@ -3,9 +3,10 @@
  * G23, G25 and the gates still to be built against it), and Docker. The runner starts each when the
  * first gate that needs it is reached, and stops at the end whatever it started.
  */
-import { type ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { buildCache } from "../../e2e/harness/build-hash.ts";
 import { E2E, E2E_PUBLIC_ENV } from "../../e2e/harness/config.ts";
+import { dockerAnswers, startDockerDesktop, stopDockerDesktop } from "../lib/docker-desktop.ts";
 import { stopLeftovers } from "./clean.ts";
 
 /** Ready, or why not. */
@@ -94,21 +95,11 @@ export function stopHarness() {
 
 let startedDocker = false;
 
-const dockerAnswers = () => spawnSync("docker", ["info"], { stdio: "ignore", timeout: 30_000 }).status === 0;
-
 /** Docker, answering: Docker Desktop is started when it isn't (Windows, macOS). */
 export function ensureDocker(): Ready {
 	if (dockerAnswers()) return { ok: true };
-	if (process.platform !== "win32" && process.platform !== "darwin") {
-		return { ok: false, reason: "Docker is not running (docker info failed)" };
-	}
-	console.log("[gates] starting Docker Desktop (stopped again at the end)");
-	try {
-		execFileSync("docker", ["desktop", "start", "--timeout", "240"], { stdio: "inherit", timeout: 300_000 });
-	} catch {
-		return { ok: false, reason: "Docker Desktop would not start" };
-	}
-	if (!dockerAnswers()) return { ok: false, reason: "Docker Desktop started, but docker info fails" };
+	const failed = startDockerDesktop("[gates]");
+	if (failed) return { ok: false, reason: failed };
 	startedDocker = true;
 	return { ok: true };
 }
@@ -116,7 +107,6 @@ export function ensureDocker(): Ready {
 /** Stops Docker Desktop if this run started it, to give its memory back. */
 export function stopDocker() {
 	if (!startedDocker) return;
-	console.log("[gates] stopping Docker Desktop (this run started it)");
-	spawnSync("docker", ["desktop", "stop"], { stdio: "inherit", timeout: 120_000 });
+	stopDockerDesktop("[gates]");
 	startedDocker = false;
 }

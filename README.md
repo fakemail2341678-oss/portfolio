@@ -171,6 +171,7 @@ Production runs as a Docker image (`Dockerfile`) on a VPS with Coolify (decision
 | `pnpm diagnose` | Check Node, `.env`, the database (latency, migrations) and ports, and print the fixes. |
 | `pnpm dev` | Start the Vite dev server with SSR. |
 | `pnpm dev:local` | The dev server on a local PGlite database in `.data/pglite`, kept between runs. |
+| `pnpm dev:pg` | The dev server on Postgres 17 in Docker (production's major), kept in a named volume; the container stops with the server. |
 | `pnpm dev:offline` | The dev server with no outside services: in-memory PGlite (migrated and seeded), console email, Sentry/PostHog/Cloudinary/Turnstile/Google off ([recipes](docs/guides/recipes.md#offline-development)). |
 | `pnpm build` | Production build (client, SSR and Nitro server output in `.output/`). |
 | `pnpm start` | Run the production build with Node, loading `.env` if present. |

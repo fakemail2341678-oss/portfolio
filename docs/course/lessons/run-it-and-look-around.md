@@ -11,7 +11,7 @@ Four commands take a fresh clone to a running app with a database of its own:
 3. `pnpm db:seed all --password "<a password>"` writes the demo data: the roles, the demo users, 30 Test CRUD items, then each product's own data.
 4. `pnpm dev:local` serves the app at `http://localhost:3000` on that local database (PGlite, kept in `.data/pglite`).
 
-If something fails, `pnpm diagnose` checks Node, `.env`, the database and the ports, and prints the fix for each thing that is wrong. `pnpm dev` does the same as `dev:local` on the database `DATABASE_URL` names, and `pnpm dev:offline` runs with an in-memory database and every outside service turned off.
+If something fails, `pnpm diagnose` checks Node, `.env`, the database and the ports, and prints the fix for each thing that is wrong. `pnpm dev` does the same as `dev:local` on the database `DATABASE_URL` names, `pnpm dev:offline` runs with an in-memory database and every outside service turned off, and `pnpm dev:pg` runs on Postgres 17 in Docker, the version production runs, when you need the real thing.
 
 ## What runs at which address
 

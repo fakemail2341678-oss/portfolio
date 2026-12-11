@@ -43,6 +43,19 @@ const openFailure = () => {
 	);
 };
 
+/**
+ * Applies new migrations to a local database (`dev:local`'s, `dev:pg`'s) and, when `fresh`, seeds it:
+ * the admin, the demo data and Taskline's demo team, all with the e2e password.
+ */
+export async function prepareLocalData(url: string, fresh: boolean) {
+	const database = await prepareDatabase(url, { reset: false, seed: fresh });
+	// taskline:start
+	// Taskline's demo team, with the same password (pnpm db:seed taskline on another database).
+	if (fresh) await seedTaskline(database.query, { passwordHash: await hashPassword(E2E.password) });
+	// taskline:end
+	await database.close();
+}
+
 /** Starts `dev:local`'s PGlite database behind a Postgres socket on `port`: migrated, and seeded the first time. */
 export async function startLocalDatabase({ port = Number(process.env.LOCAL_DB_PORT ?? 54320) } = {}) {
 	const fresh = !existsSync(LOCAL_DB_DIR) || !existsSync(SEEDED_MARK);
@@ -53,12 +66,7 @@ export async function startLocalDatabase({ port = Number(process.env.LOCAL_DB_PO
 	});
 	const served = await servePglite(db, { port });
 	const url = `postgresql://postgres:postgres@127.0.0.1:${served.port}/postgres`;
-	const database = await prepareDatabase(url, { reset: false, seed: fresh });
-	// taskline:start
-	// Taskline's demo team, with the same password (pnpm db:seed taskline on another database).
-	if (fresh) await seedTaskline(database.query, { passwordHash: await hashPassword(E2E.password) });
-	// taskline:end
-	await database.close();
+	await prepareLocalData(url, fresh);
 	if (fresh) writeFileSync(SEEDED_MARK, `${new Date().toISOString()}\n`);
 	return {
 		url,

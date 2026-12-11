@@ -7,18 +7,24 @@
  *   127.0.0.1:LOCAL_DB_PORT (default 54320). New migrations are applied on every
  *   start; the first start also seeds an admin and the demo data, and any start
  *   writes the portfolio's demo content while there is none (0176).
+ * - pnpm dev:pg (`--pg`, decision 0482): Postgres 17 in Docker instead
+ *   (scripts/lib/docker-db.ts), on 127.0.0.1:DEV_PG_PORT (default 54321), kept in
+ *   the volume portfolio-dev-pg; the container stops with the dev server.
  * - Everything else (email, Sentry, PostHog, Cloudinary…) comes from .env, as
  *   with `pnpm dev`. For no outside services at all, use `pnpm dev:offline`.
  */
 import { spawn } from "node:child_process";
+import { parseArgs } from "node:util";
 import { ensureDevMessages } from "./lib/dev-messages.ts";
+import { DEV_PG, startDockerDatabase } from "./lib/docker-db.ts";
 import { LOCAL_ADMIN, LOCAL_DB_DIR, startLocalDatabase } from "./lib/local-db.ts";
 
-const database = await startLocalDatabase();
-console.log(
-	`[local] database: ${LOCAL_DB_DIR} on ${database.url}${database.fresh ? " (new: migrated and seeded)" : ""}`,
-);
-if (database.fresh) console.log(`[local] sign in as ${LOCAL_ADMIN.email} / ${LOCAL_ADMIN.password}`);
+const { values } = parseArgs({ options: { pg: { type: "boolean", default: false } }, strict: true });
+const name = values.pg ? "pg" : "local";
+const database = values.pg ? await startDockerDatabase() : await startLocalDatabase();
+const where = values.pg ? `${DEV_PG.image} in ${DEV_PG.container} (volume ${DEV_PG.volume})` : LOCAL_DB_DIR;
+console.log(`[${name}] database: ${where} on ${database.url}${database.fresh ? " (new: migrated and seeded)" : ""}`);
+if (database.fresh) console.log(`[${name}] sign in as ${LOCAL_ADMIN.email} / ${LOCAL_ADMIN.password}`);
 
 ensureDevMessages();
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--port", "3000"], {

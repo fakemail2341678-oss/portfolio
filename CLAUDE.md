@@ -95,7 +95,7 @@ A bilingual (English + Nepali) portfolio with a public site, showcase apps and a
 ```bash
 pnpm setup:local         # fresh clone -> runnable: .env, secret, messages, local database
 pnpm diagnose            # checks Node, .env, database, migrations, ports; prints fixes
-pnpm dev                 # http://localhost:3000 on DATABASE_URL; dev:local (PGlite in .data/), dev:offline (in-memory, no outside services)
+pnpm dev                 # http://localhost:3000 on DATABASE_URL; dev:local (PGlite in .data/), dev:pg (Postgres 17 in Docker), dev:offline (in-memory, no outside services)
 pnpm gates               # every gate, narrowed to what changed; --full runs every suite whole; gates:clean stops leftovers
 pnpm standard [<file>]   # the standard's rules (--list <rule> prints a rule's deviations)
 pnpm typecheck | check | knip | test | test:coverage | test:storybook | test:e2e | build | i18n:check

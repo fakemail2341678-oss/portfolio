@@ -11,6 +11,7 @@
 		"diagnose": "node scripts/diagnose.ts",
 		"dev": "node scripts/lib/dev-messages.ts && vite dev --port 3000",
 		"dev:local": "node scripts/dev-local.ts",
+		"dev:pg": "node scripts/dev-local.ts --pg",
 		"dev:offline": "node scripts/dev-offline.ts",
 		"build": "vite build",
 		"start": "node --env-file-if-exists=.env .output/server/index.mjs",

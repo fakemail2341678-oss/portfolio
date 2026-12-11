@@ -7,6 +7,7 @@
  * Exits with 1 when anything is ✖. Read-only: it changes nothing.
  * (Named `diagnose` because `pnpm doctor` is pnpm's own command.)
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import pg from "pg";
@@ -136,15 +137,36 @@ if (databaseUrl) {
 		}
 	} catch (error) {
 		const local = /127\.0\.0\.1:54320/.test(databaseUrl);
+		const docker = /127\.0\.0\.1:54321/.test(databaseUrl);
 		fail(
 			`Can't reach the database: ${error instanceof Error ? error.message : error}`,
 			local
 				? "That's the dev:local database: start it with pnpm dev:local"
-				: "Check DATABASE_URL in .env (a suspended Neon database can take a few seconds to wake: run this again), or use a local database: pnpm dev:local",
+				: docker
+					? "That's the dev:pg database: start it with pnpm dev:pg"
+					: "Check DATABASE_URL in .env (a suspended Neon database can take a few seconds to wake: run this again), or use a local database: pnpm dev:local",
 		);
 	} finally {
 		await client.end().catch(() => {});
 	}
+}
+
+// --- Docker (optional: pnpm dev:pg and the Docker gates) ----------------------
+const DEV_PG_CONTAINER = "portfolio-dev-pg"; // scripts/lib/docker-db.ts
+const devPgPort = Number(process.env.DEV_PG_PORT ?? 54321);
+const dockerRun = (args: string[]) => spawnSync("docker", args, { encoding: "utf8", timeout: 15_000 });
+const dockerVersion = dockerRun(["version", "--format", "{{.Client.Version}}"]);
+let devPgRunning = false;
+if (dockerVersion.error) {
+	warn(
+		"Docker isn't installed: pnpm dev:pg (Postgres 17) and the Docker gates need it",
+		"Optional: install Docker Desktop. pnpm dev:local needs nothing",
+	);
+} else if (dockerRun(["info"]).status !== 0) {
+	ok(`Docker ${dockerVersion.stdout.trim()} installed, not running (pnpm dev:pg starts Docker Desktop)`);
+} else {
+	devPgRunning = dockerRun(["inspect", "-f", "{{.State.Running}}", DEV_PG_CONTAINER]).stdout.trim() === "true";
+	ok(devPgRunning ? `Docker running; pnpm dev:pg's ${DEV_PG_CONTAINER} is up` : "Docker running");
 }
 
 // --- Generated code ---------------------------------------------------------
@@ -160,6 +182,9 @@ const inUse = (port: number) =>
 	});
 if (await inUse(3000)) warn("Port 3000 is in use (a dev server already running?)", "pnpm dev needs it free");
 else ok("Port 3000 is free");
+if (!devPgRunning && (await inUse(devPgPort))) {
+	warn(`Port ${devPgPort} is in use: pnpm dev:pg publishes Postgres there`, "Free it, or set DEV_PG_PORT");
+}
 if (await inUse(3100)) {
 	warn(
 		"An e2e server is running on port 3100: pnpm test:e2e reuses it as is",

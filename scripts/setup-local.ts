@@ -8,7 +8,8 @@
  * 4. Creates the local database in .data/pglite: migrations, an admin and the
  *    demo data (scripts/lib/local-db.ts).
  *
- * Then: pnpm dev:local. Safe to run again. (Named `setup:local` because
+ * Then: pnpm dev:local (or pnpm dev:pg, Postgres 17 in Docker, which makes and
+ * seeds its own database on its first start: decision 0482). Safe to run again. (Named `setup:local` because
  * `pnpm setup` is pnpm's own command.)
  */
 import { spawnSync } from "node:child_process";
@@ -77,5 +78,6 @@ Ready. Start the app on the local database:
 
   pnpm dev:local          http://localhost:3000
                           sign in at /login as ${LOCAL_ADMIN.email} / ${LOCAL_ADMIN.password}
+  pnpm dev:pg             the same on Postgres 17 in Docker (production's major), seeded alike
 
 Later: pnpm diagnose checks your setup; pnpm dev uses DATABASE_URL from .env (e.g. Neon).`);

@@ -17,6 +17,7 @@ How the app reads and writes Postgres, and how the schema changes: the client, r
 
   `pnpm diagnose` warns while the pooled database has no statement timeout. Migrations use the direct connection, and a long backfill can raise its own limit with `set local statement_timeout = '5min';` at its top.
 - **Tests and dev:local** run PGlite (`tests/utils/test-db.ts`, `scripts/lib/local-db.ts`). PGlite ignores the startup limits, so nothing there times out. PGlite 0.6 is Postgres 19; Coolify's database (PostgreSQL 17, deployment.md) and CI's e2e (`postgres:17`) are older, so a query that only 19 accepts passes the server tests and fails in CI's e2e.
+- **`pnpm dev:pg`** (0482) runs the dev server on Postgres 17 instead (`scripts/lib/docker-db.ts`): the container `portfolio-dev-pg` on `127.0.0.1:54321` (`DEV_PG_PORT`), the image's own driver, collation and connection pool, autovacuum, data in the named volume `portfolio-dev-pg` with fsync on, `--memory=512m`. Use it to see what PGlite hides (19-only syntax, `bigint` as strings, concurrent pool queries, plans). Each start migrates; a database without the e2e admin is seeded as `dev:local`'s first start is (`prepareLocalData`). It starts Docker Desktop when docker doesn't answer, reuses a running container, and stops the container on exit (it is `--rm`; the volume stays). `docker volume rm portfolio-dev-pg` starts over. The volume holds a Postgres 17 data directory: a new major needs a new volume.
 
 ## Repositories and services
 
