@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (482 entries)</summary>
+<summary>Index (483 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -496,5 +496,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0481](10-after-the-plan.md#0481-notes-export-as-one-markdown-file-converted-on-the-server-habits-as-one-long-csv-of-check-ins): Notes export as one Markdown file converted on the server, Habits as one long CSV of check-ins
 - [0482](10-after-the-plan.md#0482-pnpm-devpg-runs-the-dev-server-on-postgres-17-in-docker-pglite-stays-the-default-amends-0155): `pnpm dev:pg` runs the dev server on Postgres 17 in Docker; PGlite stays the default (amends 0155)
 - [0483](10-after-the-plan.md#0483-a-pull-request-gets-a-bundle-size-comment-posted-by-a-workflow_run-workflow-from-sizes-ci-measures-on-its-base-and-head): A pull request gets a bundle-size comment, posted by a `workflow_run` workflow from sizes CI measures on its base and head
+- [0484](10-after-the-plan.md#0484-pnpm-cistatus-reads-github-through-the-gh-cli-pnpm-clean-asks-per-folder-and-never-offers-the-dev-database): `pnpm ci:status` reads GitHub through the `gh` CLI; `pnpm clean` asks per folder and never offers the dev database
 
 </details>

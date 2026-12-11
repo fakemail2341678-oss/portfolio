@@ -63,6 +63,8 @@
 		"docs:index": "node scripts/docs-index.ts",
 		"gates": "node scripts/gates.ts",
 		"gates:clean": "node scripts/gates.ts --clean",
+		"ci:status": "node scripts/ci-status.ts",
+		"clean": "node scripts/clean.ts",
 		"tools:install": "node scripts/tools-install.ts",
 		"test:coverage": "vitest run --project unit --project components --project server --coverage && node scripts/coverage-report.ts",
 		"new:feature": "node scripts/new-feature.ts",

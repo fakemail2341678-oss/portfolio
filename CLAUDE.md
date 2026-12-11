@@ -98,6 +98,7 @@ pnpm diagnose            # checks Node, .env, database, migrations, ports; print
 pnpm dev                 # http://localhost:3000 on DATABASE_URL; dev:local (PGlite in .data/), dev:pg (Postgres 17 in Docker), dev:offline (in-memory, no outside services)
 pnpm gates               # every gate, narrowed to what changed; --full runs every suite whole; gates:clean stops leftovers
 pnpm standard [<file>]   # the standard's rules (--list <rule> prints a rule's deviations)
+pnpm ci:status | clean   # each workflow's last run and failing step (gh); delete build and test leftovers, asking per folder
 pnpm typecheck | check | knip | test | test:coverage | test:storybook | test:e2e | build | i18n:check
 pnpm test:mutation | test:load | test:visual   # Stryker (weekly in CI), p95 budgets, visual snapshots (local)
 pnpm db:generate --name <layer>_<what> | db:migrate | db:lint [--ship] | db:seed <name|all> | db:explain
