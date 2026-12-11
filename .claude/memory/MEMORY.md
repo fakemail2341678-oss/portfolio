@@ -29,3 +29,4 @@
 - [Notify at task end](notify-task-end.md) — after each PLAN task's commit: PushNotification to phone, one line (task, commit, checks)
 - [No Claude attribution](no-claude-attribution.md) — commits and PRs carry no Co-Authored-By Claude or Claude Code line; owner sole author
 - [Fix found issues now](fix-found-issues-now.md) — any bug, lint, test or error found while working (any task's) is fixed in the current work
+- [Memory in codebase](memory-in-codebase.md) — every new memory lands in .claude/memory (check memory:link) and is committed
