@@ -342,6 +342,33 @@ describe("security headers middleware", () => {
 		}
 	});
 
+	it("reports violations under the site's public scheme when a proxy ended TLS (decision 0355)", async () => {
+		vi.stubEnv("PROD", true);
+		vi.resetModules();
+		const env = (await import("@/server/env")).serverEnv as { BETTER_AUTH_URL: string };
+		const before = env.BETTER_AUTH_URL;
+		env.BETTER_AUTH_URL = "https://app.example";
+		try {
+			const { securityHeadersMiddleware } = await import("@/middleware/security-headers");
+			const reportOf = async (url: string) => {
+				const result = (await stepOf(
+					securityHeadersMiddleware,
+					"server",
+				)({
+					request: new Request(url),
+					next: async () => ({ response: new Response("<html></html>", { headers: { "content-type": "text/html" } }) }),
+				})) as { response: Response };
+				return result.response.headers.get("content-security-policy") ?? "";
+			};
+			expect(await reportOf("http://app.example/")).toContain("report-uri https://app.example/api/csp-report;");
+			// Another host keeps the request's own scheme.
+			expect(await reportOf("http://other.example/")).toContain("report-uri http://other.example/api/csp-report;");
+		} finally {
+			env.BETTER_AUTH_URL = before;
+			vi.resetModules();
+		}
+	});
+
 	// Since decision 0470 every installable section serves its own worker, push keys or not (0380's push handlers moved into it).
 	it("lets the installable sections' pages register their worker, whether push is configured or not (decisions 0380, 0470)", async () => {
 		vi.stubEnv("PROD", true);
