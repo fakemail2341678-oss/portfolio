@@ -8,6 +8,7 @@
 	"type": "module",
 	"scripts": {
 		"setup:local": "node scripts/setup-local.ts",
+		"memory:link": "node scripts/memory-link.ts",
 		"diagnose": "node scripts/diagnose.ts",
 		"dev": "node scripts/lib/dev-messages.ts && vite dev --port 3000",
 		"dev:local": "node scripts/dev-local.ts",

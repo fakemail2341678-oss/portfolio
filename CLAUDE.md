@@ -2,6 +2,8 @@
 
 Entry point for working on this repository (people and AI sessions alike). Read this first, then the guide for the area you touch. The rules for each area are in `.claude/rules/` (loaded when a session touches those files), the recipes for repeated jobs in `.claude/skills/`. `/dev/docs` (`pnpm dev`; its text is [docs/manual/](docs/manual/course.md)) is the documentation through the code, one lesson per page, with a reference of every shared export; Sikai, the course through it, is at `/dev/learn` ([sikai.md](docs/guides/sikai.md)). Other tools start at [AGENTS.md](AGENTS.md).
 
+**The owner's Claude memory** is committed in `.claude/memory/` (index `MEMORY.md`, decision 0485). On a new machine or Claude account the owner runs `pnpm memory:link` once, which points Claude Code's memory folder for this checkout at it; memory edits then show in `git status` and are committed with the work. A session whose memory isn't linked (`pnpm memory:link --check`) reads `.claude/memory/MEMORY.md` before its first task and follows it.
+
 ## What this is
 
 A bilingual (English + Nepali) portfolio with a public site, showcase apps and an admin area. Every page renders on the server, works in both locales, and passes strict CSP, accessibility and layout-shift checks. **Test CRUD** is the reference feature to copy.

@@ -1,0 +1,31 @@
+- [User profile](user-profile.md) — owner: full-stack dev in Kathmandu (UTC+5:45), repo is their portfolio; terse prompts with typos
+- [Plan always](plan-always.md) — every code/file task: write docs/PLAN.md first (tasks, effort, plugins, status), then task by task to a commit
+- [Effort check](effort-mismatch-reminder.md) — before each plan task, ask the owner to verify session effort vs the plan's; wait; never guess it
+- [Tests only on request](tests-only-on-request.md) — task end: cheap necessary checks only; full suites/gates only when the owner asks
+- [Commit on main when done](commit-on-main-when-done.md) — task finished: commit on main unasked, no task branch; no push unless asked
+- [Free memory yourself](free-memory-yourself.md) — always in charge of memory and Docker: close idle hogs unasked, rerun after reaper kills, push-notify the owner when anything stops work
+- [E2E workers](e2e-workers-memory.md) — worker counts come from free memory (no flags); foreground or shards; `pnpm gates:clean` after a stopped run
+- [Machine throttle check](machine-throttle-check.md) — before timing gates or e2e: laptop unlocked, cool, idle; locked or hot ran 3x slower
+- [Template matrix rows](template-matrix-rows.md) — worktree directly under C:\ (never C:/template), own install, one row at a time, foreground
+- [Robust CI tests](robust-ci-tests.md) — tests must pass on GitHub: hold with layers stripped, no magic counts, SHARED/@public, coverage floors, waitFor fades, 390px
+- [No unasked code review](no-unasked-code-review.md) — never run /code-review or plan one unless the owner asks
+- [Token budget](token-budget.md) — work lean: section reads, Edit not heredocs, no polling, one e2e rerun; /compact at milestones
+- [Plugin management](plugin-management.md) — toggle plugins yourself per plan task; owner types /reload-plugins; context-mode blocks Agent calls
+- [Three accounts, one setup](account-sync.md) — accounts 2/3 junction to account1; memory committed in .claude/memory, new laptop: pnpm memory:link
+- [No PowerShell file rewrites](powershell-utf8-roundtrip.md) — Get-Content/Set-Content mangles UTF-8 Nepali and adds a BOM; use Edit or Node
+- [Git Bash path args](git-bash-path-args.md) — "/app/..." args get path-converted; run Playwright --grep with URL paths from PowerShell
+- [Coolify primary host](hosting-coolify-primary.md) — Coolify main from 2026-12-04, Vercel secondary: keep Vercel files; live hosting work only when asked
+- [Dev DB is remote Neon](dev-db-neon-remote.md) — ~300 ms/query from Nepal; slow dev = count queries; fix by batching; Neon not permanent
+- [AI provider: Gemini free tier](ai-provider-gemini-free.md) — Gemini via @tanstack/ai-gemini, not Claude; private data opt-in with notice
+- [Owner kept choices](owner-kept-choices.md) — Marquee as is, template tooling, full browser review, extra test suites, /dev: never re-propose removing
+- [Marquee placeholder player](marquee-placeholder-player.md) — player stays a placeholder; never unlicensed embed hosts or Viduki decryption; no downloads
+- [Ads in Marquee only](ads-paused.md) — Monetag ads on Marquee's browsing pages only (decision 0301); nowhere else unless asked
+- [Portfolio: keep Himal](portfolio-keep-himal.md) — refine Himal, focus the hero; no Newari-culture directions; no photo; never invent content
+- [/dev/docs is the manual](dev-learn-page.md) — manual moved to /dev/docs (docs/manual/); /dev/learn becomes Sikai, dev-only course app with accounts (38b)
+- [Cleanup: name each removal](cleanup-name-each-removal.md) — ask per useful tool before deleting; audit-scripts restore still unanswered
+- [Gates = all 44](gates-run-everything.md) — "run the gates": all 44 gates, no stop on failure, fix all, rerun, commit, push main, watch CI green
+- [Advanced testing standard](advanced-testing-standard.md) — no corner unsafe; all 13 proposed suites approved 2026-12-05 (44 gates, docs/PLAN.md)
+- [Live steps at the end](owner-live-steps-at-end.md) — GitHub/Coolify owner steps and Tasks 15-17 wait until all tasks done; then one ordered list
+- [Notify at task end](notify-task-end.md) — after each PLAN task's commit: PushNotification to phone, one line (task, commit, checks)
+- [No Claude attribution](no-claude-attribution.md) — commits and PRs carry no Co-Authored-By Claude or Claude Code line; owner sole author
+- [Fix found issues now](fix-found-issues-now.md) — any bug, lint, test or error found while working (any task's) is fixed in the current work
