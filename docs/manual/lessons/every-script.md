@@ -6,7 +6,7 @@ Every script of `package.json`, what it is for and every parameter it takes. "Pa
 
 | Command | What it does | Parameters |
 | --- | --- | --- |
-| `pnpm setup:local` | Fresh clone to runnable: checks Node, writes `.env` from `.env.example` with a fresh `BETTER_AUTH_SECRET` (never overwrites a value), compiles the messages, makes the local database in `.data/pglite` with an admin and the demo data. Safe to rerun | None |
+| `pnpm setup:local` | Fresh clone to runnable: checks Node, writes `.env` from `.env.example` with a fresh `BETTER_AUTH_SECRET` (never overwrites a value; in a Codespace it points the localhost site URLs at the forwarded port), compiles the messages, makes the local database in `.data/pglite` with an admin and the demo data. Safe to rerun | None |
 | `pnpm memory:link` | Points Claude Code's memory for this checkout (`<CLAUDE_CONFIG_DIR or ~/.claude>/projects/<path slug>/memory`) at the repository's `.claude/memory/`, so the owner's memories come with every clone. A memory folder already there is merged in (the repository's file wins) and kept as `memory.bak-<time>`. Once per machine and config folder; safe to rerun | `--check` say whether it is linked, change nothing |
 | `pnpm diagnose` | Checks Node, pnpm, `.env`, the database (latency, migrations) and the ports, and prints the fix for what fails | None |
 | `pnpm dev` | Compiles the messages per locale if they are missing, then the Vite dev server with SSR at `http://localhost:3000` on `DATABASE_URL` | None (port fixed at 3000) |

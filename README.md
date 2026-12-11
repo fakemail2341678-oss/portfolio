@@ -48,6 +48,8 @@ Each picture opens its product's guide. They are taken from a production build w
 
 The quick way needs no outside service: `pnpm install`, then `pnpm setup:local` (it writes `.env` with a generated secret, compiles the messages and creates a local PGlite database with an admin and demo data) and `pnpm dev:local`. `pnpm diagnose` checks the setup and prints the fix when something doesn't start.
 
+Or open it in a GitHub Codespace, or in VS Code's dev container: `.devcontainer/` brings Node 24, pnpm and Docker, and runs the install and `pnpm setup:local` for you. Then `pnpm dev:local`, or `pnpm dev:pg` for Postgres 17.
+
 With a Neon database (or any Postgres):
 
 ```bash

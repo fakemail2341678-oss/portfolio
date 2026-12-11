@@ -1,0 +1,46 @@
+// A dev container for GitHub Codespaces and VS Code (decision 0486): Node 24 and pnpm as
+// package.json pins them, and Docker inside the container so `pnpm dev:pg` can run Postgres 17.
+// After the container is made, `pnpm install` and `pnpm setup:local` run once; then
+// `pnpm dev:local` (PGlite) or `pnpm dev:pg` (Postgres 17 in Docker) serves port 3000.
+{
+	"name": "portfolio",
+	"image": "mcr.microsoft.com/devcontainers/base:bookworm",
+	"features": {
+		"ghcr.io/devcontainers/features/node:2": {
+			"version": "24",
+			"pnpmVersion": "10.33.2"
+		},
+		"ghcr.io/devcontainers/features/docker-in-docker:4": {}
+	},
+	// node_modules lives in a volume, not in the checkout: on a Windows or macOS host the
+	// checkout is shared with the host, whose own install has native packages for its platform.
+	"mounts": [
+		"source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+	],
+	"containerEnv": {
+		// Codespaces serves a forwarded port at <codespace>-3000.app.github.dev, which Vite's
+		// host check would refuse (setup:local points the app's own URLs at it).
+		"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS": ".app.github.dev"
+	},
+	"postCreateCommand": "sudo chown vscode node_modules && pnpm install --frozen-lockfile && pnpm setup:local",
+	"forwardPorts": [3000, 6006],
+	"portsAttributes": {
+		"3000": { "label": "App", "onAutoForward": "notify" },
+		"6006": { "label": "Storybook", "onAutoForward": "silent" }
+	},
+	"hostRequirements": { "cpus": 4, "memory": "8gb" },
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"biomejs.biome",
+				"bradlc.vscode-tailwindcss",
+				"inlang.vs-code-extension",
+				"vitest.explorer",
+				"ms-playwright.playwright"
+			]
+		},
+		"codespaces": {
+			"openFiles": ["README.md"]
+		}
+	}
+}

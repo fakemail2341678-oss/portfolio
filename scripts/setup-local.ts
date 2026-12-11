@@ -3,7 +3,8 @@
  *
  * 1. Checks the Node version.
  * 2. Creates .env from .env.example if it's missing, and fills BETTER_AUTH_SECRET
- *    if it's empty. Values you set are never overwritten.
+ *    if it's empty. In a Codespace, points VITE_SITE_URL and BETTER_AUTH_URL at the
+ *    forwarded port 3000 while they are localhost. Values you set are never overwritten.
  * 3. Compiles the Paraglide messages (types for your editor and tsc).
  * 4. Creates the local database in .data/pglite: migrations, an admin and the
  *    demo data (scripts/lib/local-db.ts).
@@ -45,6 +46,22 @@ if (/^BETTER_AUTH_SECRET=("")?\s*$/m.test(env)) {
 	);
 	console.log("  generated BETTER_AUTH_SECRET");
 } else console.log("  BETTER_AUTH_SECRET is set");
+// In a Codespace the browser reaches port 3000 at its forwarded address, and Better Auth
+// refuses an origin other than BETTER_AUTH_URL: point both site URLs there while they keep
+// the example's localhost (decision 0486).
+const { CODESPACE_NAME, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN } = process.env;
+if (CODESPACE_NAME && GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN) {
+	const site = `https://${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`;
+	const current = readFileSync(".env", "utf8");
+	const pointed = current.replace(
+		/^(VITE_SITE_URL|BETTER_AUTH_URL)="http:\/\/localhost:3000"[ \t]*$/gm,
+		(_line, key: string) => `${key}="${site}"`,
+	);
+	if (pointed !== current) {
+		writeFileSync(".env", pointed);
+		console.log(`  VITE_SITE_URL and BETTER_AUTH_URL point at ${site}`);
+	}
+}
 
 step("Messages");
 const compile = spawnSync(

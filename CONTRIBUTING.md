@@ -8,6 +8,7 @@ Thanks for looking. This file is the short way in; [CLAUDE.md](CLAUDE.md) is the
 2. **Node 24 and pnpm 10:** `.nvmrc` has the Node version; `corepack enable` picks up the pnpm pinned in `package.json`.
 3. `pnpm install`, then **`pnpm diagnose` first** whenever something doesn't start: it checks Node, `.env`, the database and its migrations, and the ports, and prints the fix.
 4. `pnpm setup:local` writes `.env` with a generated secret, compiles the messages and creates a local database with an admin and demo data. `pnpm dev:local` runs the app on it at http://localhost:3000, with no outside service needed (`pnpm dev:offline` keeps everything in memory).
+5. **Or skip steps 1 to 4 in a dev container:** open the repository in a GitHub Codespace, or in VS Code with "Dev Containers: Reopen in Container". `.devcontainer/` brings Node 24, pnpm and Docker (for `pnpm dev:pg`), runs `pnpm install` and `pnpm setup:local`, and forwards port 3000. In a Codespace, `setup:local` points the site URLs in `.env` at the forwarded address, so signing in works.
 
 ## Make a change
 
