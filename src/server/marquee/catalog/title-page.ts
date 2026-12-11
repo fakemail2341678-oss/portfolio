@@ -58,6 +58,7 @@ export async function titlePage(
 			certification: details.certification,
 			originalTitle: details.originalTitle,
 			originalLanguage: details.originalLanguage ? language(details.originalLanguage) : null,
+			originalLanguageCode: details.originalLanguage,
 			logo: details.logo,
 			votes: details.votes,
 			status: details.status,

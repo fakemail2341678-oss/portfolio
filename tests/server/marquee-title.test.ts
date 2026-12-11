@@ -261,7 +261,9 @@ describe("the sitemap", () => {
 			{ media: "movie", tmdbId: 10, title: { en: "Far down", ne: "" }, popularityRank: 400 },
 		]);
 		await env.db.insert(schema.pdBlockedTitle).values({ media: "tv", tmdbId: 1396, reason: "A notice" });
-		const paths = (await marqueeSitemapEntries({ db: env.db })).map((entry) => entry.path);
-		expect(paths).toEqual(["/app/marquee/movie/550-fight-club"]);
+		const entries = await marqueeSitemapEntries({ db: env.db });
+		expect(entries.map((entry) => entry.path)).toEqual(["/app/marquee/movie/550-fight-club"]);
+		// No lastmod: the daily refresh moves `refreshedAt` whether the page changed or not (decision 0495).
+		expect(entries[0]).not.toHaveProperty("lastmod");
 	});
 });

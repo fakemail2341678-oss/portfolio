@@ -238,6 +238,7 @@ export const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/marquee-curation.test.ts",
 			"tests/server/marquee-title.test.ts",
 			"tests/unit/marquee-slug.test.ts",
+			"tests/unit/marquee-title-json-ld.test.ts",
 			"tests/unit/marquee-library.test.ts",
 			"tests/unit/marquee-ranking.test.ts",
 			"tests/unit/marquee-probe.test.ts",

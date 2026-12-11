@@ -68,6 +68,7 @@ Builders live in `src/lib/structured-data.ts`, typed with `schema-dts` (a misspe
 | --- | --- |
 | Home | `WebSite` (in the page's language, `websiteJsonLd(description, publisher?)`); on the portfolio its publisher is the owner's `Person` (`@id` `/#person`) |
 | Pages with breadcrumbs | `BreadcrumbList`, from `<Breadcrumbs jsonLd />` (above the page's `PageHeader`). Today only Test CRUD's public detail page (`/dev/test-crud/$slug`, private like all of `/dev`) renders it: no indexable page emits a `BreadcrumbList` yet (Part K's Task 72 adds it to case studies, articles and Marquee titles) |
+| Marquee title pages | `Movie`, `TVSeries` (`src/features/marquee/title/lib/structured-data.ts`): `inLanguage` is the film's original language, and no `aggregateRating`, because TMDB's vote is another site's rating (decision 0495) <!-- @marquee --> |
 | Portfolio pages | `Person`, `ProfilePage`, `CollectionPage`, `Blog`, `CreativeWork` (case studies), `BlogPosting` (`src/features/portfolio/lib/structured-data.ts`); every author and creator carries a `name` and `url`, and no JSON-LD names a placeholder URL (route-seo test, decision 0490) <!-- @portfolio --> |
 
 Add a builder there for a new type, and assert its output in the route test.
@@ -93,7 +94,7 @@ Add a builder there for a new type, and assert its output in the route test.
 - The portfolio: `/work`, each published case study, `/about`, `/journal`, each published article and `/contact`, with their last change from the database (portfolio.md). <!-- @portfolio -->
 - The apps: `/apps` and each app's page (`APPS` in `src/features/apps/lib/registry.ts`). <!-- @apps -->
 - Taskline: `/app/taskline`. <!-- @taskline -->
-- Marquee: its home, the hubs, Discover and About (`MARQUEE_SITEMAP` in `src/features/marquee/links.ts`), then the published curated collections and the 500 most popular titles minus takedowns (`marqueeSitemapEntries`, `src/server/marquee/catalog/sitemap.ts`). The credits, person and TMDB collection pages are indexable but not listed (0491). <!-- @marquee -->
+- Marquee: its home, the hubs, Discover and About (`MARQUEE_SITEMAP` in `src/features/marquee/links.ts`), then the published curated collections and the 500 most popular titles minus takedowns (`marqueeSitemapEntries`, `src/server/marquee/catalog/sitemap.ts`). A title has no `lastmod` (0495): `pd_title.refreshedAt` moves daily whether the page changed or not. The credits, person and TMDB collection pages are indexable but not listed (0491). <!-- @marquee -->
 - Chaal: its home, play, analysis, puzzles, players, watch, broadcasts, tournaments and About pages (`CHAAL_SITEMAP` in `src/features/chaal/links.ts`). <!-- @chaal -->
 - Kharcha: `/app/kharcha` (`KHARCHA_SITEMAP` in `src/features/kharcha/links.ts`). <!-- @kharcha -->
 

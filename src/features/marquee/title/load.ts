@@ -3,12 +3,11 @@ import { redirect } from "@tanstack/react-router";
 import { loadDetailOr404 } from "@/lib/crud/route";
 import { formatNumber } from "@/lib/i18n/intl";
 import { ensureQuery } from "@/lib/query";
-import { type JsonLd, localizedUrl, type SeoImage } from "@/lib/seo";
+import { type JsonLd, localizedUrl } from "@/lib/seo";
 import { m } from "@/paraglide/messages";
 import { getLocale, type Locale } from "@/paraglide/runtime";
 import type { HubTitle } from "../home/types";
 import { tmdbImage } from "../kit/lib/image";
-import { GENRE_LABELS } from "../lib/genres";
 import { MARQUEE_PATHS, marqueeLinks } from "../links";
 import {
 	marqueeCollectionQueryOptions,
@@ -20,7 +19,7 @@ import {
 } from "../queries";
 import { MARQUEE_TYPES, type MarqueePage, type MarqueeType } from "../search";
 import type { ContentHead } from "./head";
-import type { TitleFacts } from "./types";
+import { preview, titleJsonLd } from "./lib/structured-data";
 
 /**
  * The loaders of a title's pages, a person's and a collection's (routes import this
@@ -41,74 +40,7 @@ const describe = (text: string, fallback: string) => {
 	return `${clean.slice(0, space > 80 ? space : DESCRIPTION_MAX - 1)}…`;
 };
 
-/** The largest backdrop TMDB keeps ready, as the social preview ("og = backdrop"). */
-const preview = (imageBase: string, path: string | null, alt: string): SeoImage | null =>
-	path ? { url: `${imageBase.replace(/\/$/, "")}/w1280${path}`, width: 1280, height: 720, alt } : null;
-
-/** ISO 8601 for a runtime in minutes: 152 → "PT2H32M". */
-const duration = (minutes: number) =>
-	`PT${Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)}H` : ""}${minutes % 60}M`;
-
 const url = (path: string) => localizedUrl(path, getLocale());
-
-const titleJsonLd = (
-	title: TitleFacts,
-	imageBase: string,
-	people: { cast: Array<{ id: number; name: string }>; crew: Array<{ id: number; name: string; jobs: string[] }> },
-): JsonLd => {
-	const person = (each: { id: number; name: string }) => ({
-		"@type": "Person" as const,
-		name: each.name,
-		url: url(MARQUEE_PATHS.person(each.id)),
-	});
-	const images = [
-		preview(imageBase, title.backdrop, "")?.url,
-		tmdbImage(imageBase, title.poster, "poster")?.src,
-	].filter((each): each is string => Boolean(each));
-	const shared = {
-		name: title.title,
-		url: url(MARQUEE_PATHS.title(title.media, title.id, title.slug)),
-		...(images.length ? { image: images } : {}),
-		...(title.overview ? { description: title.overview } : {}),
-		...(title.genres.length
-			? { genre: title.genres.flatMap((genre) => (GENRE_LABELS[genre] ? [GENRE_LABELS[genre]()] : [])) }
-			: {}),
-		...(title.votes > 0 && title.rating > 0
-			? {
-					aggregateRating: {
-						"@type": "AggregateRating" as const,
-						ratingValue: title.rating,
-						ratingCount: title.votes,
-						bestRating: 10,
-						worstRating: 0,
-					},
-				}
-			: {}),
-		...(people.cast.length ? { actor: people.cast.slice(0, 10).map(person) } : {}),
-		...(title.links.imdb ? { sameAs: [title.links.imdb] } : {}),
-		inLanguage: getLocale(),
-	};
-	if (title.media === "movie") {
-		const directors = people.crew.filter((each) => each.jobs.includes("Director"));
-		return {
-			"@type": "Movie",
-			...shared,
-			...(title.releaseDate ? { datePublished: title.releaseDate } : {}),
-			...(title.runtime ? { duration: duration(title.runtime) } : {}),
-			...(directors.length ? { director: directors.map(person) } : {}),
-		};
-	}
-	const creators = people.crew.filter((each) => each.jobs.includes("Creator"));
-	return {
-		"@type": "TVSeries",
-		...shared,
-		...(title.releaseDate ? { startDate: title.releaseDate } : {}),
-		...(title.status === "Ended" && title.lastAirDate ? { endDate: title.lastAirDate } : {}),
-		...(title.seasons ? { numberOfSeasons: title.seasons } : {}),
-		...(title.episodes ? { numberOfEpisodes: title.episodes } : {}),
-		...(creators.length ? { creator: creators.map(person) } : {}),
-	};
-};
 
 /** The canonical address differs (a wrong or missing slug): answer with it, for good. */
 const toCanonical = (params: TitleParams, slug: string, credits: boolean) => {

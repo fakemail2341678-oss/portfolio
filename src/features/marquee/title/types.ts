@@ -63,6 +63,8 @@ export type TitleFacts = HubSlide & {
 	originalTitle: string;
 	/** Already named in the page's language ("Japanese", "जापानी"). */
 	originalLanguage: string | null;
+	/** TMDB's code for it (ISO 639-1, with TMDB's own "cn" and "xx"): the JSON-LD's `inLanguage`. */
+	originalLanguageCode: string | null;
 	logo: string | null;
 	votes: number;
 	/** TMDB's status, in English ("Released", "Returning Series"); the page names the ones it knows. */
