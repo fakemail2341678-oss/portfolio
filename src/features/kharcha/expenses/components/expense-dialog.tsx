@@ -2,13 +2,11 @@ import { formOptions, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { FormDialog } from "@/components/dialogs/form-dialog";
 import { errorMessage } from "@/components/errors/error-page";
 import { formValidators, handleSaveError, useAppForm } from "@/components/forms";
 import { NativeSelect } from "@/components/ui/native-select";
-import type { ImageAsset } from "@/features/attachments/schema";
 import { newId } from "@/lib/crud/write";
 import {
 	CURRENCIES,
@@ -20,10 +18,10 @@ import {
 	toMinor,
 } from "@/lib/i18n/currency";
 import { cn } from "@/lib/utils";
-import { isoDate, optionalText } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { kharchaKeys } from "../../keys";
 import { firstRule } from "../../lib/lists";
+import { keepKharcha } from "../../lib/outbox";
 import { refreshKharcha } from "../../lib/refresh";
 import type { Paid, Share, Split } from "../../money/lib/split";
 import {
@@ -48,6 +46,7 @@ import type {
 	ReceiptDraftView,
 	ReceiptReading,
 } from "../../types";
+import { expenseValuesSchema as schema, type ExpenseValues as Values } from "../lib/expense-values";
 import { buildSplit, draftFrom, newDraft, type SplitDraft, withPeople } from "../lib/split-model";
 import { ReceiptReadButton } from "./receipt-read-button";
 import { ReceiptsField } from "./receipts-field";
@@ -57,21 +56,6 @@ const SplitDialog = lazy(() => import("./split-dialog"));
 
 /** "None" in a picker: shadcn's Select has no empty value. */
 const NONE = "none";
-
-const schema = z.object({
-	kind: z.enum(["expense", "refund"]),
-	amount: z.number().optional(),
-	currency: z.enum(CURRENCIES),
-	spentOn: isoDate(),
-	merchant: optionalText({ max: MERCHANT_MAX }),
-	title: optionalText({ max: TITLE_MAX }),
-	categoryId: z.string(),
-	tags: z.array(z.string()),
-	methodId: z.string(),
-	notes: optionalText({ max: NOTES_MAX }),
-	receipts: z.array(z.custom<ImageAsset>()),
-});
-type Values = z.infer<typeof schema>;
 
 /** The smallest amount a currency has (one paisa, one yen). */
 const smallest = (code: string) => toMajor(1, code);
@@ -183,10 +167,11 @@ export default function ExpenseDialog(props: ExpenseDialogProps) {
 		}
 	};
 	const write = { invalidate: [kharchaKeys.user(userId)], onChange: onClose, onFailure: giveBack };
-	// Said once the server has it: the dialog may be open over a page that shows no line of it.
+	// Said once the server has it: the dialog may be open over a page that shows no line of it. Kept
+	// on this device until then, so one made offline survives a reload (decision 0474).
 	const create = useCrudMutation(
 		{ ...kharchaMutations.createExpense(), onSuccess: () => void toast.success(m.kharcha_expense_added()) },
-		{ ...write, optimistic: (input) => showLine(input, "create") },
+		{ ...write, optimistic: (input) => showLine(input, "create"), outbox: keepKharcha("expense", userId) },
 	);
 	const update = useCrudMutation(
 		{ ...kharchaMutations.updateExpense(), onSuccess: () => void toast.success(m.kharcha_expense_saved()) },

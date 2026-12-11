@@ -172,7 +172,14 @@ export default defineConfig(async ({ command, mode }) => {
 			pwaBuild({
 				sections: {
 					taskline: { folder: "src/routes/_taskline", reads: [SESSION_READ] }, // @taskline
-					kharcha: { folder: "src/routes/_kharcha", reads: [SESSION_READ] }, // @kharcha
+					// kharcha:start
+					kharcha: {
+						folder: "src/routes/_kharcha",
+						// The shell's lazy expense and payment dialogs: an expense or payment is added offline (decision 0474).
+						loads: ["src/features/kharcha/expenses", "src/features/kharcha/settle"],
+						reads: [SESSION_READ],
+					},
+					// kharcha:end
 					// chaal:start
 					chaal: {
 						folder: "src/routes/_chaal",

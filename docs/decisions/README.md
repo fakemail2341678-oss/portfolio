@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (472 entries)</summary>
+<summary>Index (473 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -486,5 +486,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0471](10-after-the-plan.md#0471-a-new-build-waits-for-a-reload-toast-the-install-offer-is-a-toast-too): A new build waits for a Reload toast; the install offer is a toast too
 - [0472](10-after-the-plan.md#0472-chaal-plays-offline-its-engine-inside-each-languages-scope-fixed-files-and-kept-reads-in-its-worker): Chaal plays offline: its engine inside each language's scope, fixed files and kept reads in its worker
 - [0473](10-after-the-plan.md#0473-the-pwas-tests-the-worker-in-node-the-pages-side-with-stand-ins-offline-flows-and-chromes-install-check-on-the-build): The PWA's tests: the worker in Node, the page's side with stand-ins, offline flows and Chrome's install check on the build
+- [0474](10-after-the-plan.md#0474-kharchas-offline-creates-an-indexeddb-outbox-inside-the-write-hook-web-locks-to-pick-one-sender): Kharcha's offline creates: an IndexedDB outbox inside the write hook, Web Locks to pick one sender
 
 </details>

@@ -148,10 +148,29 @@ export function onInstallPrompt(scope: string, onPrompt: (prompt: InstallPrompt)
 }
 
 /** Deletes every page and read a section's worker saved on this device (decision 0472). */
-export async function clearSavedData(): Promise<void> {
+async function clearSavedPages(): Promise<void> {
 	if (typeof caches === "undefined") return;
 	const names = await caches.keys().catch(() => []);
 	await Promise.all(names.filter(isPrivateCache).map((name) => caches.delete(name)));
+}
+
+/** Empties the outbox, loaded only then: most pages never open it. */
+async function clearKeptWrites(): Promise<void> {
+	try {
+		const { clearOutbox } = await import("../crud/outbox");
+		await clearOutbox();
+	} catch {
+		// Its file didn't load: only the signed-in user's writes are ever sent or shown, and the next to sign in drops the rest.
+	}
+}
+
+/**
+ * Deletes what this device keeps of the person: the pages and reads a section's worker saved
+ * (decision 0472) and the writes kept to send (the outbox, decision 0474). Signing out and
+ * deleting the account call it.
+ */
+export async function clearSavedData(): Promise<void> {
+	await Promise.all([clearSavedPages(), clearKeptWrites()]);
 }
 
 /** Who the saved pages and reads belong to: the id of the user signed in when they were saved, "" for no one. */
@@ -160,7 +179,8 @@ const OWNER_KEY = "app-worker-owner";
 /**
  * Deletes the saved pages and reads when `owner` (the signed-in user's id, "" for no one) is not the person
  * they were saved for: a session that ended without signing out, then someone else signing in.
- * Signing out deletes them too (useSignOut).
+ * Signing out deletes them too (useSignOut). Kept writes stay: a session that ended keeps its
+ * person's for their next sign-in, and `useOutbox` drops another person's (decision 0474).
  */
 export async function keepSavedFor(owner: string): Promise<void> {
 	let saved: string | null;
@@ -168,11 +188,11 @@ export async function keepSavedFor(owner: string): Promise<void> {
 		saved = localStorage.getItem(OWNER_KEY);
 	} catch {
 		// Storage refused: whose pages they are can't be known, so none is kept.
-		await clearSavedData();
+		await clearSavedPages();
 		return;
 	}
 	if (saved === owner) return;
-	await clearSavedData();
+	await clearSavedPages();
 	try {
 		localStorage.setItem(OWNER_KEY, owner);
 	} catch {

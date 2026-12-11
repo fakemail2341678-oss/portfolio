@@ -19,7 +19,7 @@ export type PwaSection = {
 	folder: string;
 	/** Route files whose pages work offline: their chunks, and what those load of `loads`, join the shell. */
 	routes?: ReadonlyArray<string>;
-	/** Folders whose modules an offline route's chunks load with `import()` (its queries, Chaal's engine). */
+	/** Folders whose modules the shell's or an offline route's chunks load with `import()` (queries, Chaal's engine, Kharcha's dialogs). */
 	loads?: ReadonlyArray<string>;
 	/** Server functions (file and export) whose answers the worker keeps for when the network is gone. */
 	reads?: ReadonlyArray<{ file: string; name: string }>;

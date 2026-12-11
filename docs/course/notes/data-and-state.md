@@ -594,6 +594,10 @@ Still offline: keep waiting.
 
 Back online: stop listening and go on.
 
+### `Marks the browser offline when a request failed`
+
+Query's online state starts "online" and changes only on the browser's `online` and `offline` events, so a page opened with no network (an installed app's saved copy) thinks it is online. A failed request and `navigator.onLine` saying "no network" are trusted together; either alone is not (Chromium's `navigator.onLine` can be wrong).
+
 ### `Sends a write, trying again`
 
 The other half of "an unknown failure keeps the change": the write is tried again, and only because it is safe to repeat.
@@ -609,6 +613,10 @@ TanStack Pacer's retryer: tries, waits, tries again.
 ### `async () => {`
 
 Each try first waits for the network, so time offline uses up no tries.
+
+### `return send().catch(`
+
+A try that failed with no answer while the browser reports no network marks the page offline, so the next try waits for the network instead of being spent.
 
 ### `backoff: "exponential"`
 
@@ -664,6 +672,10 @@ A form passes this, to show a refusal on its fields and open again with its inpu
 ### `How unknown failures are tried again`
 
 Defaults to `RETRY`.
+
+### `Keeps a shown create on this device until it ends`
+
+The outbox (`src/lib/crud/outbox.ts`): the create's input is stored in IndexedDB while it runs, so a page closed or reloaded before the server answered leaves it to be sent from the next page. Only for a create whose server finds a repeat by its id.
 
 ## src/components/crud/use-crud-mutation.ts#hook
 <!-- lines: all -->
@@ -796,6 +808,10 @@ The marks the list shows beside each changed row.
 
 The caller's moment to close a dialog: the change already shows. Then the sending starts.
 
+### `// The kept copy of a shown create`
+
+With `outbox`, the input is stored before it is sent. A write that waits keeps nothing: only a shown change is known to be safe to send twice.
+
 ### `if (message !== undefined && !(await undoWindow(message)))`
 
 An undoable write waits out its Undo window first. Undo ends it before anything was sent.
@@ -818,7 +834,7 @@ Refused, discarded, dropped or failed for good: the rows go back, the lists are 
 
 ### `} finally {`
 
-The marks go, whatever happened.
+The marks go and the kept copy is deleted, whatever happened: it outlives the write only when the page goes first.
 
 ### `onError: (error, variables) => {`
 

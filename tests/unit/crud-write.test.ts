@@ -1,11 +1,12 @@
 import { onlineManager, QueryClient } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { crudCollection, deleteRows, insertRows, updateRows } from "@/lib/crud/collection";
 import {
 	chainVersion,
 	failureKind,
 	inOrder,
 	newId,
+	noteOffline,
 	openChange,
 	previousAnswer,
 	type RetryPolicy,
@@ -216,6 +217,41 @@ describe("sendWithRetry", () => {
 		onlineManager.setOnline(true);
 		await expect(sent).resolves.toBe("saved");
 		expect(calls).toBe(1);
+	});
+
+	it("a page opened offline: a try that fails with no answer while the browser says offline waits for the network", async () => {
+		vi.stubGlobal("navigator", { onLine: false });
+		try {
+			// Query starts online; the first try finds out.
+			let calls = 0;
+			const sent = sendWithRetry(async () => {
+				calls++;
+				if (calls === 1) throw unknown();
+				return "saved";
+			}, NOW);
+			await vi.waitFor(() => expect(onlineManager.isOnline()).toBe(false));
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(calls).toBe(1);
+			onlineManager.setOnline(true);
+			await expect(sent).resolves.toBe("saved");
+			expect(calls).toBe(2);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("trusts neither signal alone: a server's answer, or a failure while the browser says online, leaves it online", () => {
+		noteOffline(unknown());
+		expect(onlineManager.isOnline()).toBe(true);
+		vi.stubGlobal("navigator", { onLine: false });
+		try {
+			noteOffline(new AppError("INTERNAL", "boom"));
+			expect(onlineManager.isOnline()).toBe(true);
+			noteOffline(unknown());
+			expect(onlineManager.isOnline()).toBe(false);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });
 

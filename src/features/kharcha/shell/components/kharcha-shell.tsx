@@ -13,7 +13,7 @@ import {
 	UsersIcon,
 	WalletIcon,
 } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useRef, useState } from "react";
 import { ConfirmProvider } from "@/components/dialogs/confirm";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { useRevRefresh } from "@/hooks/use-rev-refresh";
@@ -30,6 +30,7 @@ import { refreshKharcha } from "../../lib/refresh";
 import { kharchaLinks } from "../../links";
 import { kharchaMeQueryOptions, kharchaRevQueryOptions } from "../../queries";
 import type { ReturnedPayment } from "../../settle/components/settle-dialog";
+import { useDropReceipts } from "../hooks/use-drop-receipts";
 import {
 	type CreateAction,
 	type ExpenseStart,
@@ -43,6 +44,7 @@ import type { ReturnedReceipts } from "./create-dialog";
 import { CreateMenu } from "./create-menu";
 import { KharchaPalette } from "./kharcha-palette";
 import { KharchaUserMenu } from "./kharcha-user-menu";
+import { OutboxCard } from "./outbox-card";
 import { KharchaShortcutsDialog } from "./shortcuts-dialog";
 
 const CreateDialog = lazy(() => import("./create-dialog"));
@@ -173,6 +175,7 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 						<InKharchaShell value>{children}</InKharchaShell>
 					</div>
 					<PhoneTabs guest={guest} />
+					<OutboxCard userId={session ? userId : ""} />
 					<div className="fixed end-4 bottom-20 z-30 md:hidden print:hidden" data-kh-fab>
 						<CreateMenu side="top">
 							<button
@@ -245,57 +248,6 @@ export function KharchaShell({ children }: { children: ReactNode }) {
 			</ConfirmProvider>
 		</KharchaActionsContext>
 	);
-}
-
-/** Whether a drag holds files (not text or a link dragged within the page). */
-const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
-
-/**
- * Drop a receipt anywhere: files dragged over any page show where to
- * drop them, and dropping starts an expense with them. Off while a dialog is open (its own
- * fields take files) or before the caller is known.
- */
-function useDropReceipts(onFiles: (files: File[]) => void, enabled: boolean): boolean {
-	const [dragging, setDragging] = useState(false);
-	const latest = useRef(onFiles);
-	latest.current = onFiles;
-	useEffect(() => {
-		if (!enabled) return;
-		let depth = 0;
-		const enter = (event: DragEvent) => {
-			if (!hasFiles(event)) return;
-			depth++;
-			setDragging(true);
-		};
-		const leave = (event: DragEvent) => {
-			if (!hasFiles(event)) return;
-			depth = Math.max(0, depth - 1);
-			if (depth === 0) setDragging(false);
-		};
-		const over = (event: DragEvent) => {
-			if (hasFiles(event)) event.preventDefault();
-		};
-		const drop = (event: DragEvent) => {
-			if (!hasFiles(event)) return;
-			event.preventDefault();
-			depth = 0;
-			setDragging(false);
-			const files = Array.from(event.dataTransfer?.files ?? []);
-			if (files.length > 0) latest.current(files);
-		};
-		window.addEventListener("dragenter", enter);
-		window.addEventListener("dragleave", leave);
-		window.addEventListener("dragover", over);
-		window.addEventListener("drop", drop);
-		return () => {
-			window.removeEventListener("dragenter", enter);
-			window.removeEventListener("dragleave", leave);
-			window.removeEventListener("dragover", over);
-			window.removeEventListener("drop", drop);
-			setDragging(false);
-		};
-	}, [enabled]);
-	return dragging;
 }
 
 /**

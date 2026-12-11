@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { FormDialog } from "@/components/dialogs/form-dialog";
 import { errorMessage } from "@/components/errors/error-page";
@@ -12,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { newId } from "@/lib/crud/write";
 import type { RefusedSave } from "@/lib/crud/write-endings";
 import {
-	CURRENCIES,
 	type CurrencyCode,
 	currencyLabel,
 	formatMoney,
@@ -21,9 +19,9 @@ import {
 	toMajor,
 	toMinor,
 } from "@/lib/i18n/currency";
-import { isoDate, optionalText } from "@/lib/validation";
 import { m } from "@/paraglide/messages";
 import { kharchaKeys } from "../../keys";
+import { keepKharcha } from "../../lib/outbox";
 import { refreshKharcha } from "../../lib/refresh";
 import { convertAt } from "../../money/lib/convert";
 import {
@@ -39,25 +37,11 @@ import { usePlaces } from "../../threads/hooks/use-places";
 import { dropLines, type LineScope, showLine } from "../../threads/lib/places";
 import { predictedPayment } from "../../threads/lib/predict";
 import type { KharchaMe, KharchaPerson, PaymentView, SettleChoice, SettleUp } from "../../types";
+import { paymentValuesSchema as schema, type PaymentValues as Values } from "../lib/payment-values";
 import { transferSentence } from "../lib/words";
 
 /** "Someone else" in the choices: the payer and recipient are picked by hand. */
 const CUSTOM = "custom";
-
-const schema = z.object({
-	choice: z.string(),
-	fromId: z.string(),
-	toId: z.string(),
-	amount: z.number().optional(),
-	currency: z.enum(CURRENCIES),
-	other: z.boolean(),
-	paidCurrency: z.enum(CURRENCIES),
-	rate: z.string(),
-	method: optionalText({ max: METHOD_MAX }),
-	note: optionalText({ max: PAYMENT_NOTE_MAX }),
-	paidOn: isoDate(),
-});
-type Values = z.infer<typeof schema>;
 
 /** A payment the server refused after the dialog closed: it opens again with this (decision 0328). */
 export type ReturnedPayment = RefusedSave<Values>;
@@ -201,7 +185,7 @@ function PaymentForm({ me, userId, onClose, payment, options, start, returned, o
 	// Said once the server has it: the dialog may be open over a page that shows no line of it.
 	const create = useCrudMutation(
 		{ ...kharchaMutations.createPayment(), onSuccess: () => void toast.success(m.kharcha_settle_recorded()) },
-		{ ...write, optimistic: (input) => show(input, "create", people) },
+		{ ...write, optimistic: (input) => show(input, "create", people), outbox: keepKharcha("payment", userId) },
 	);
 	const update = useCrudMutation(
 		{ ...kharchaMutations.updatePayment(), onSuccess: () => void toast.success(m.kharcha_settle_saved()) },

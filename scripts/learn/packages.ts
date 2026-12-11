@@ -143,6 +143,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	"@testing-library/user-event": "User interaction in tests",
 	"@testing-library/jest-dom": "DOM matchers (`toBeInTheDocument`)",
 	"fast-check": "Property tests (order keys, lists, Kharcha's access)",
+	"fake-indexeddb": "IndexedDB in Node and jsdom, for the outbox's tests (`src/lib/crud/outbox.ts`)",
 	"@guidepup/virtual-screen-reader":
 		"What a screen reader says, in the component tests (G44, `tests/utils/screen-reader.ts`)",
 	"@stryker-mutator/core": "Mutation tests (`pnpm test:mutation`)",

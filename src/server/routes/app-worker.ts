@@ -12,7 +12,8 @@ import { chaalOfflineFiles } from "@/features/chaal/lib/offline"; // @chaal
 import { KHARCHA_BRAND } from "@/features/kharcha/lib/brand"; // @kharcha
 import { TASKLINE_BRAND } from "@/features/taskline/lib/brand"; // @taskline
 import { AppError } from "@/lib/errors";
-import { APP_ICONS, type HeadLink } from "@/lib/section-brand";
+import type { HeadLink } from "@/lib/section-brand";
+import { APP_ICONS } from "@/lib/section-brand"; // @apps
 import type { Locale } from "@/paraglide/runtime";
 import { appsManifest } from "../apps/manifest"; // @apps
 import { chaalManifest } from "../chaal/manifest"; // @chaal

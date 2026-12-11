@@ -22,10 +22,8 @@ export const OVERSIZED_FILES: Readonly<Record<string, number>> = {
 	"src/features/chaal/players/components/player-page.tsx": 615, // @chaal
 	"src/features/chaal/puzzles/components/puzzles-page.tsx": 512, // @chaal
 	"src/features/chaal/watch/components/broadcast-page.tsx": 655, // @chaal
-	"src/features/kharcha/expenses/components/expense-dialog.tsx": 668, // @kharcha
+	"src/features/kharcha/expenses/components/expense-dialog.tsx": 653, // @kharcha
 	"src/features/kharcha/schema.ts": 506, // @kharcha
-	"src/features/kharcha/settle/components/settle-dialog.tsx": 513, // @kharcha
-	"src/features/kharcha/shell/components/kharcha-shell.tsx": 504, // @kharcha
 	"src/features/kharcha/spend/components/spend-page.tsx": 605, // @kharcha
 	"src/features/kharcha/types.ts": 807, // @kharcha
 	"src/features/marquee/party/hooks/use-party-room.ts": 501, // @marquee

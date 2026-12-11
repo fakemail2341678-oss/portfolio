@@ -2,7 +2,7 @@ import { AsyncRetryer } from "@tanstack/pacer/async-retryer";
 import type { DbClient, Transaction } from "@tanstack/react-db";
 import { onlineManager } from "@tanstack/react-query";
 import { v7 } from "uuid";
-import { isRefusal } from "@/lib/errors";
+import { isAppError, isRefusal } from "@/lib/errors";
 import { markKey } from "./write-marks";
 
 /**
@@ -214,6 +214,18 @@ export const whenOnline = (): Promise<void> =>
 			});
 
 /**
+ * Marks the browser offline when a request failed with no answer from the server while the
+ * browser says it has no network. Query's onlineManager starts online and learns only from the
+ * `online` and `offline` events, so a page opened with no network (an installed app's saved copy)
+ * would count itself online; the two signals agreeing correct it, and the `online` event undoes it
+ * (decision 0474). `navigator.onLine` alone is not trusted: Chromium has false negatives.
+ */
+export function noteOffline(error: unknown): void {
+	if (isAppError(error) || typeof navigator === "undefined" || navigator.onLine !== false) return;
+	onlineManager.setOnline(false);
+}
+
+/**
  * Sends a write, trying again after an unknown failure (TanStack Pacer's AsyncRetryer) and
  * never after a refusal. While the browser is offline a try waits for the network, so time
  * offline doesn't use up the tries. Rejects with the refusal, or with the last unknown
@@ -223,7 +235,10 @@ export async function sendWithRetry<T>(send: () => Promise<T>, policy: RetryPoli
 	const retryer = new AsyncRetryer(
 		async () => {
 			await whenOnline();
-			return send();
+			return send().catch((error: unknown) => {
+				noteOffline(error);
+				throw error;
+			});
 		},
 		{
 			backoff: "exponential",

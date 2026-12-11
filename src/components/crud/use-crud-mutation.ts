@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import { errorMessage } from "@/components/errors/error-page";
 import { isStaleError } from "@/lib/concurrency";
+import type { KeepWrite } from "@/lib/crud/outbox";
 import {
 	chainVersion,
 	failureKind,
@@ -48,6 +49,11 @@ export type CrudWriteOptions<TVariables> = {
 	onFailure?: (error: Error, variables: TVariables) => void;
 	/** How unknown failures are tried again (tests and the examples shorten it). */
 	retry?: RetryPolicy;
+	/**
+	 * Keeps a shown create on this device until it ends (`keepCreate`, src/lib/crud/outbox.ts):
+	 * sent from the next page if this one goes away first, offline or not (Kharcha's, decision 0474).
+	 */
+	outbox?: KeepWrite<TVariables>;
 };
 // learn:end options
 
@@ -83,7 +89,7 @@ export type CrudWriteOptions<TVariables> = {
 // learn:start hook
 export function useCrudMutation<TData, TVariables>(
 	options: Omit<UseMutationOptions<TData, Error, TVariables>, "onMutate" | "onError" | "onSettled">,
-	{ invalidate, optimistic, onChange, undo, onFailure, retry = RETRY }: CrudWriteOptions<TVariables>,
+	{ invalidate, optimistic, onChange, undo, onFailure, retry = RETRY, outbox }: CrudWriteOptions<TVariables>,
 ) {
 	const queryClient = useQueryClient();
 	const db = useOptionalDbClient();
@@ -141,6 +147,8 @@ export function useCrudMutation<TData, TVariables>(
 			// The rows say "saving" from the moment they change until the change ends.
 			const mark = change && change.rows.length > 0 ? markWrite(change.rows, change.created) : undefined;
 			if (change) onChange?.(variables);
+			// The kept copy of a shown create: deleted when this write ends, sent later if the page goes first.
+			const kept = change && outbox ? await outbox(variables) : undefined;
 			try {
 				if (message !== undefined && !(await undoWindow(message))) throw new WriteDiscarded();
 				// Awaited (a shown change's inside `send`, a waiting write's here), so `mutateAsync` (and
@@ -156,6 +164,7 @@ export function useCrudMutation<TData, TVariables>(
 				throw error;
 			} finally {
 				mark?.done();
+				void kept?.end();
 			}
 		},
 		onError: (error, variables) => {

@@ -128,6 +128,41 @@ describe("useCrudMutation", () => {
 		expect(toasts.list).toEqual([]);
 	});
 
+	it("outbox: keeps a shown write's input while it runs and ends the copy however it ends; a waiting write keeps none", async () => {
+		const { wrapper, rename } = await setup();
+		const ended: string[] = [];
+		const keep = vi.fn(async (edit: Item) => ({ end: async () => void ended.push(edit.title) }));
+		const answer = gate();
+		const server = vi.fn(async (edit: Item): Promise<Item> => {
+			await answer.opened;
+			if (edit.title === "refused") throw new AppError("FORBIDDEN", "no");
+			return { ...edit, updatedAt: version(1) };
+		});
+		const { result } = renderHook(
+			() => useCrudMutation({ mutationFn: server }, { invalidate: [], optimistic: rename, retry: NOW, outbox: keep }),
+			{ wrapper },
+		);
+		const landed = start(() => result.current.mutateAsync({ id: "a", title: "B", updatedAt: V0 }));
+		await waitFor(() => expect(keep).toHaveBeenCalledWith({ id: "a", title: "B", updatedAt: V0 }));
+		await flush();
+		// Kept until the server has answered: a page that goes away now leaves it to be sent later.
+		expect(ended).toEqual([]);
+		answer.open();
+		await act(() => landed);
+		await waitFor(() => expect(ended).toEqual(["B"]));
+		const refused = start(() => result.current.mutateAsync({ id: "a", title: "refused", updatedAt: version(1) }));
+		await expect(refused).rejects.toBeInstanceOf(AppError);
+		await waitFor(() => expect(ended).toEqual(["B", "refused"]));
+
+		// Nothing on screen: not known to be safe to send again, so not kept.
+		const waiting = renderHook(
+			() => useCrudMutation({ mutationFn: server }, { invalidate: [], retry: NOW, outbox: keep }),
+			{ wrapper },
+		);
+		await act(() => waiting.result.current.mutateAsync({ id: "a", title: "C", updatedAt: version(1) }));
+		expect(keep).toHaveBeenCalledTimes(2);
+	});
+
 	it("refused: puts the row back at once and says why", async () => {
 		const { collection, mark, renamer } = await setup();
 		const server = vi.fn(async (_edit: Item): Promise<Item> => {
