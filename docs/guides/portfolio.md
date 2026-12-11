@@ -20,7 +20,7 @@ features/portfolio/
   types.ts                        what the public pages receive: one language, `lang: "en"` where untranslated
   queries.ts                      one public read per page (profile, home, work, project, about, journal, post)
   admin/                          keys, queries + mutations, columns, filters, labels, commands, components/
-  lib/                            terrain/ (noise, height fields, contours, reliefs, panorama), daylight, fit, archive,
+  lib/                            links (link and source schemas), terrain/ (noise, height fields, contours, reliefs, panorama), daylight, fit, archive,
                                   format-metric, reading-time, seeded-random, structured-data, fonts, labels, cn
   components/pages/               each page's component (routes stay thin)
   components/art|primitives|chrome|sections|case-study|journal|work|content|contact/   page parts, presentational
@@ -48,7 +48,7 @@ scripts/lib/portfolio-fixtures.ts the tests' extra rows (articles, a job, a skil
 ## Editing content (the admin)
 
 - **Profile:** one form, its sections in a side navigation: identity (portrait), story (headline lines, intro, manifesto, bio), principles and numbers, links and résumé (a PDF from the library), search and sharing (SEO title, description, social image; empty means the name and intro).
-- **Projects:** the CRUD standard (list, filters, form, publish, delete) plus "Reorder" (a dialog, drag or Alt + ↑/↓): published projects show in that order. The form edits the cover (a library image, or the generated art: motif, glyph, art seed), the gallery, outcome numbers, links and the case study as typed blocks (`BlocksField`): chapter, quote, code, system diagram (boxes in tiers and arrows between them), screens (a product's screenshot and a caption per shot, 0342) and gallery (the project's uploaded pictures, one per caption). "Preview" opens the public page with `?preview=1`.
+- **Projects:** the CRUD standard (list, filters, form, publish, delete) plus "Reorder" (a dialog, drag or Alt + ↑/↓): published projects show in that order. The form edits the cover (a library image, or the generated art: motif, glyph, art seed), the gallery, outcome numbers, links, the source links ("Source links" below) and the case study as typed blocks (`BlocksField`): chapter, quote, code, system diagram (boxes in tiers and arrows between them), screens (a product's screenshot and a caption per shot, 0342) and gallery (the project's uploaded pictures, one per caption). "Preview" opens the public page with `?preview=1`.
 - **Journal:** title, excerpt and body in both languages (the body is rich text, sanitized on the server), tags, a cover. Newest first; reading time is computed.
 - **Experience, skills, process, testimonials:** short lists in display order, reordered by drag and edited in a sheet. Testimonials have a "Show on the site" switch.
 - **Permissions** (0441): `portfolio:read` sees the admin and previews; `portfolio:create` adds projects, posts and section entries; `portfolio:update` edits them, the profile included, and reorders; `portfolio:delete` deletes. The edit pages need `update`, the new pages `create`.
@@ -64,6 +64,15 @@ Images and PDFs at `/admin/media` (decision 0177): upload (the attachments flow 
 ## Content and seeding
 
 `scripts/lib/portfolio-data/` holds the owner's content (0340, 0366): the profile from their résumé (Amrit Kuikel, full-stack web developer, Patan Dhoka, Lalitpur: headline, intro, manifesto, bio with the degree, principles, impact, toolbox), both jobs, three skills cards, four process steps, three journal posts about work in this repository, the four products as case studies, Taskline, Kharcha, Chaal and Marquee, with numbers from their measured decisions (0227, 0245, 0276, 0292), and after them the four small apps, Notes, Links, Habits and Forms. Nothing is invented: the internship's dates, which the résumé doesn't give, are marked in `experience.ts`. What the owner hasn't given is a marked placeholder (`[… to come]`: the GitHub and LinkedIn links) or an empty list whose section hides: the availability (hero and contact show it only with a note) and quotes (only real, attributed ones). Tests that need the owner's address read `profile.email`.
+
+### Source links (0476)
+
+A case study can link into the public repository: its code folder, its guide and the decision that founded it. That is a project's `source` (`{ code, guide, decision }`, each an `https://` address or empty; `projectSourceSchema` in `lib/links.ts`). The fact sheet lists the ones set under "Source" (`case-study/fact-sheet.tsx`); the project form's "Source" section edits them, and "Ask about my work" reads them too.
+
+- **The seed** builds them with `sourceOf(folder, guide, decision)` from `scripts/lib/portfolio-data/source.ts`, under `REPOSITORY` (the `origin` remote's address without `.git`; change it there when the repository moves). A folder becomes `tree/main/…`, a file `blob/main/…`; a decision carries its heading's anchor as the decisions' index writes it.
+- **Each project's `source` sits in its layer's block** (`// taskline:start`, `// apps:start`, …), so `pnpm strip-demo` drops the links with the code they point to.
+- **`tests/unit/portfolio-data.test.ts` checks every seeded address:** the repository's, a folder or file that exists, a decision anchor the index has. A renamed guide or a retitled decision heading fails it.
+- **Databases seeded before the field** (the live one) have none: the seed never overwrites, so enter them in the admin.
 
 ### Trying a product (0366)
 

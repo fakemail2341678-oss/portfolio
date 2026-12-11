@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (474 entries)</summary>
+<summary>Index (475 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -488,5 +488,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0473](10-after-the-plan.md#0473-the-pwas-tests-the-worker-in-node-the-pages-side-with-stand-ins-offline-flows-and-chromes-install-check-on-the-build): The PWA's tests: the worker in Node, the page's side with stand-ins, offline flows and Chrome's install check on the build
 - [0474](10-after-the-plan.md#0474-kharchas-offline-creates-an-indexeddb-outbox-inside-the-write-hook-web-locks-to-pick-one-sender): Kharcha's offline creates: an IndexedDB outbox inside the write hook, Web Locks to pick one sender
 - [0475](10-after-the-plan.md#0475-the-readme-as-the-repositorys-front-page-a-recorded-tour-the-products-screens-badges-and-the-files-github-shows): The README as the repository's front page: a recorded tour, the products' screens, badges, and the files GitHub shows
+- [0476](10-after-the-plan.md#0476-a-case-study-links-to-its-code-guide-and-decision-on-the-public-repository): A case study links to its code, guide and decision on the public repository
 
 </details>

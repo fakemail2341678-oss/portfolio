@@ -1,4 +1,6 @@
+import { statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { NO_SOURCE } from "@/features/portfolio/lib/links";
 import {
 	experienceInputSchema,
 	postInputSchema,
@@ -10,6 +12,7 @@ import {
 	testimonialInputSchema,
 } from "@/features/portfolio/schema";
 import { isLocalized } from "@/lib/i18n/localized";
+import { decisionEntries, readDecisionFiles } from "../../scripts/lib/decisions-index.ts";
 import { proseToHtml, toStoredBlocks } from "../../scripts/lib/portfolio-content.ts";
 import {
 	capabilities,
@@ -20,6 +23,7 @@ import {
 	projects,
 	testimonials,
 } from "../../scripts/lib/portfolio-data/index.ts";
+import { REPOSITORY } from "../../scripts/lib/portfolio-data/source.ts";
 
 /**
  * The owner's content (scripts/lib/portfolio-data, what `pnpm db:seed portfolio`
@@ -65,6 +69,7 @@ describe("portfolio content", () => {
 				artSeed: "",
 				motif: cover.motif,
 				glyph: cover.glyph,
+				source: project.source ?? NO_SOURCE,
 				appSlug: project.appSlug ?? "", // @apps
 				status: "published",
 				coverId: null,
@@ -92,6 +97,23 @@ describe("portfolio content", () => {
 		}
 		for (const { id, ...entry } of testimonials) {
 			expect(testimonialInputSchema.safeParse({ ...entry, published: true }).error?.issues ?? [], id).toEqual([]);
+		}
+	});
+
+	it("links each case study's source to a folder, a guide and a decision that exist (decision 0476)", () => {
+		const anchors = new Set(
+			decisionEntries(readDecisionFiles()).map((entry) => `docs/decisions/${entry.file}#${entry.anchor}`),
+		);
+		const path = (url: string, kind: "tree" | "blob") => {
+			const prefix = `${REPOSITORY}/${kind}/main/`;
+			expect(url.startsWith(prefix), url).toBe(true);
+			return url.slice(prefix.length);
+		};
+		for (const { slug, source } of projects) {
+			if (!source) continue;
+			expect(statSync(path(source.code, "tree")).isDirectory(), slug).toBe(true);
+			expect(statSync(path(source.guide, "blob")).isFile(), slug).toBe(true);
+			expect(anchors.has(path(source.decision, "blob")), `${slug}: ${source.decision}`).toBe(true);
 		}
 	});
 

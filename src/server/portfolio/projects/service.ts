@@ -43,6 +43,7 @@ const summary = (item: ProjectDetail) => ({
 		item.duration,
 		item.summary,
 		item.links,
+		item.source,
 		item.metrics,
 		item.blocks,
 		item.artSeed,

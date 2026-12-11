@@ -111,6 +111,9 @@ function projectText(project: Project, prefix: string, locale: Locale): string {
 		...project.metrics.map((metric) => `- ${formatMetric(metric, locale)} ${metric.label}`),
 		...project.body.map(blockText),
 		...project.links.map((link) => `- ${link.label}: ${link.href}`),
+		line("Code", project.source.code),
+		line("Guide", project.source.guide),
+		line("Decision", project.source.decision),
 	]);
 }
 

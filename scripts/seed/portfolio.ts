@@ -31,8 +31,27 @@ const displayOrder = (list: ReadonlyArray<ProjectRecord>) =>
 
 const noon = (date: string) => `${date}T12:00:00Z`;
 
+/**
+ * Whether the database has the projects' `source` column (migration 0079, decision 0476). The seed
+ * writes both shapes, as the release before a migration must: the upgrade test runs it on the
+ * schema before that migration.
+ */
+async function hasSourceColumn(query: SeedQuery): Promise<boolean> {
+	const { rows } = await query(
+		`select 1 from information_schema.columns
+		 where table_schema = current_schema() and table_name = 'portfolio_project' and column_name = 'source'`,
+	);
+	return rows.length > 0;
+}
+
 /** Writes a project unless its slug is taken; true when it made the row. */
-async function insertProject(query: SeedQuery, project: ProjectRecord, sortOrder: number, now: Date): Promise<boolean> {
+async function insertProject(
+	query: SeedQuery,
+	project: ProjectRecord,
+	sortOrder: number,
+	now: Date,
+	withSource: boolean,
+): Promise<boolean> {
 	const { rowCount } = await query(
 		`insert into "portfolio_project" ("id", "slug", "title", "client", "year", "disciplines", "role", "duration",
 			"summary", "stack", "links", "metrics", "blocks", "motif", "glyph", "featured", "sort_order", "status", "published_at")
@@ -60,6 +79,11 @@ async function insertProject(query: SeedQuery, project: ProjectRecord, sortOrder
 			now.toISOString(),
 		],
 	);
+	if (rowCount && withSource && project.source)
+		await query(`update "portfolio_project" set "source" = $2::jsonb where "slug" = $1`, [
+			project.slug,
+			json(project.source),
+		]);
 	// apps:start
 	// Its own statement: the column is the apps layer's, and pnpm strip-demo drops it with the layer.
 	if (rowCount && project.appSlug)
@@ -138,7 +162,9 @@ export async function seedPortfolio(
 		],
 	);
 
-	for (const [order, project] of displayOrder(projects).entries()) await insertProject(query, project, order, now);
+	const withSource = await hasSourceColumn(query);
+	for (const [order, project] of displayOrder(projects).entries())
+		await insertProject(query, project, order, now, withSource);
 	for (const post of posts) await insertPost(query, post);
 
 	// Current position first, then by end date.

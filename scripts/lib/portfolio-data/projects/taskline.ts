@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @taskline
 import type { ProjectRecord } from "../types.ts";
 
 /** Taskline (Part 5): the numbers are decision 0227's, measured on a 10,000-task seed. */
@@ -18,6 +19,13 @@ export const taskline = {
 	cover: { motif: "blocks", glyph: "T" },
 	appSlug: "taskline", // @apps
 	links: [],
+	// taskline:start
+	source: sourceOf(
+		"src/features/taskline",
+		"docs/guides/taskline.md",
+		"docs/decisions/05-taskline.md#0203-taskline-one-team-workspace-and-a-sandbox-per-user-in-a-layer-of-its-own",
+	),
+	// taskline:end
 	metrics: [
 		{
 			value: 907,

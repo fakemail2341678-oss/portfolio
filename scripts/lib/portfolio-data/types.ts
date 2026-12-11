@@ -60,6 +60,9 @@ export type CaseStudyBlock =
 	/** Screenshots of the products (pnpm portfolio:screens, decision 0342). */
 	| { kind: "screens"; shots: Array<{ screen: PortfolioScreen; caption: Localized }> };
 
+/** A case study's links into the public repository: https addresses, or empty where there is none. */
+export type ProjectSource = { code: string; guide: string; decision: string };
+
 /** A project (a case study) as the seed writes it. */
 export type ProjectRecord = {
 	slug: string;
@@ -78,6 +81,8 @@ export type ProjectRecord = {
 	// apps:end
 	cover: { motif: "grid" | "orbit" | "waves" | "blocks" | "type" | "terrain" | "signal"; glyph: string };
 	links: Array<{ label: Localized; href: string }>;
+	/** Where its code, guide and decision are (./source.ts); left out where its layer was stripped. */
+	source?: ProjectSource;
 	metrics: MetricRecord[];
 	body: CaseStudyBlock[];
 };

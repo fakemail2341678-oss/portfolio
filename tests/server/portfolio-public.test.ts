@@ -1,5 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { NO_SOURCE } from "@/features/portfolio/lib/links";
 import * as schema from "@/server/db/schema";
 import * as portfolio from "@/server/portfolio/public";
 import { projects as ownerProjects } from "../../scripts/lib/portfolio-data/projects/index.ts";
@@ -64,6 +65,9 @@ describe("public portfolio reads", () => {
 		});
 		expect(detail?.project.body[0]).toMatchObject({ id: "block-1", type: "chapter" });
 		expect(detail?.project.cover).toMatchObject({ seed: "taskline", image: null });
+		// The seeded source links, as the fact sheet shows them (decision 0476).
+		const seeded = ownerProjects.find((project) => project.slug === "taskline")?.source ?? NO_SOURCE;
+		expect(detail?.project.source).toEqual(seeded);
 
 		await testDb.db
 			.update(schema.portfolioProject)

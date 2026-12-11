@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_SOURCE } from "@/features/portfolio/lib/links";
 import { type PostInput, type ProjectInput, projectInputSchema } from "@/features/portfolio/schema";
 import { postList } from "@/features/portfolio/search";
 import type { Actor } from "@/features/rbac/types";
@@ -56,6 +57,7 @@ const project = (overrides: Partial<ProjectInput> = {}): ProjectInput => ({
 	summary: text("A treasury dashboard."),
 	stack: ["PostgreSQL"],
 	links: [],
+	source: NO_SOURCE,
 	metrics: [],
 	blocks: [{ id: "b1", type: "quote", text: text("Hello"), cite: "" }],
 	artSeed: "",
@@ -134,6 +136,21 @@ describe("projects", () => {
 		expect(created.blocks).toEqual([{ id: "b1", type: "screens", shots }]);
 		const unknown = { ...input, blocks: [{ id: "b1", type: "screens", shots: [{ ...shots[0], screen: "nope" }] }] };
 		expect(projectInputSchema.safeParse(unknown).success).toBe(false);
+	});
+
+	it("keeps the source links, and the schema takes only https:// addresses or none (decision 0476)", async () => {
+		const source = {
+			code: "https://github.com/o/r/tree/main/src",
+			guide: "",
+			decision: "https://github.com/o/r/blob/main/d.md#0001-a",
+		};
+		const created = await projects.create(services(), project({ source }));
+		expect(created.source).toEqual(source);
+		expect((await projects.get(services(), created.id)).source).toEqual(source);
+		for (const code of ["http://example.com/src", "mailto:a@b.c", "src/features"]) {
+			expect(projectInputSchema.safeParse(project({ source: { ...source, code } })).success, code).toBe(false);
+		}
+		expect(projectInputSchema.safeParse(project({ source: { ...source, extra: "" } as never })).success).toBe(false);
 	});
 
 	it("maps a taken slug to the slug field", async () => {

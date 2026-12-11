@@ -1,6 +1,7 @@
 import type { ImageAsset } from "@/features/attachments/schema";
 import type { Resolved } from "@/lib/i18n/localized";
 import type { SafeHtml } from "@/lib/safe-html";
+import type { ProjectSource } from "./lib/links";
 import type { AvailabilityStatus, CaseStudyBlockRecord, CoverMotif, Discipline, MetricRecord } from "./schema";
 
 /**
@@ -64,6 +65,8 @@ export type ProjectSummary = Lang & {
 
 export type Project = ProjectSummary & {
 	links: Array<{ label: string; href: string }>;
+	/** Its code folder, guide and decision on the public repository; an empty one is not shown. */
+	source: ProjectSource;
 	body: CaseStudyBlock[];
 	gallery: ImageAsset[];
 	// apps:start

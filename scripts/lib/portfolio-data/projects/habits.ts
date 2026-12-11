@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @apps
 import type { ProjectRecord } from "../types.ts";
 
 /** Habits, the habit tracker at /apps (decision 0193). */
@@ -18,6 +19,13 @@ export const habits = {
 	cover: { motif: "waves", glyph: "H" },
 	appSlug: "habits", // @apps
 	links: [],
+	// apps:start
+	source: sourceOf(
+		"src/features/apps/habits",
+		"docs/guides/apps.md",
+		"docs/decisions/04-portfolio-and-apps.md#0193-habits-streaks-on-calendar-days-in-kathmandu-a-server-drawn-heatmap-optimistic-check-ins",
+	),
+	// apps:end
 	metrics: [
 		{ value: 53, format: "number", label: { en: "Weeks in the heatmap", ne: "हिटम्यापका हप्ता" } },
 		{ value: 20, format: "number", label: { en: "Habits a person can track", ne: "एक जनाले ट्र्याक गर्न सक्ने बानी" } },

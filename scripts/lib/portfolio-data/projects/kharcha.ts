@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @kharcha
 import type { ProjectRecord } from "../types.ts";
 
 /** Kharcha (Part 8): the numbers are decision 0292's, measured on 10,000 expenses and with Lighthouse. */
@@ -18,6 +19,13 @@ export const kharcha = {
 	cover: { motif: "grid", glyph: "K" },
 	appSlug: "kharcha", // @apps
 	links: [],
+	// kharcha:start
+	source: sourceOf(
+		"src/features/kharcha",
+		"docs/guides/kharcha.md",
+		"docs/decisions/08-kharcha.md#0277-kharcha-is-a-layer-of-its-own-and-people-not-users-are-who-money-is-owed-to",
+	),
+	// kharcha:end
 	metrics: [
 		{ value: 26.9, format: "ms", label: { en: "Spend over 10,000 expenses", ne: "१०,००० खर्चमाथि खर्च-सूची" } },
 		{ value: 97, format: "number", label: { en: "Lighthouse on a phone, Home", ne: "फोनमा लाइटहाउस, गृह" } },

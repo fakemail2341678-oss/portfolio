@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @marquee
 import type { ProjectRecord } from "../types.ts";
 
 /** Marquee (Part 6): the numbers are decision 0245's, measured on a heavy library seed. Its servers are a placeholder (0228). */
@@ -18,6 +19,13 @@ export const marquee = {
 	cover: { motif: "waves", glyph: "M" },
 	appSlug: "marquee", // @apps
 	links: [],
+	// marquee:start
+	source: sourceOf(
+		"src/features/marquee",
+		"docs/guides/marquee.md",
+		"docs/decisions/06-marquee.md#0228-parda-is-a-layer-its-playback-starts-as-a-placeholder",
+	),
+	// marquee:end
 	metrics: [
 		{
 			value: 5.4,

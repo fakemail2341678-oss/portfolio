@@ -9,6 +9,7 @@ import {
 	FIXTURE_PROFILE_TEXT,
 	PORTFOLIO_FIXTURES,
 } from "../../../../scripts/lib/portfolio-fixtures.ts";
+import { NO_SOURCE } from "../lib/links";
 import { readingMinutes } from "../lib/reading-time";
 import type { Experience, Post, Profile, Project, ProjectSummary, Skill } from "../types";
 
@@ -39,7 +40,13 @@ const ids = <T,>(list: ReadonlyArray<T>, prefix: string) =>
 /** The demo content in the current locale. Call inside a story's render. */
 export function demo() {
 	const locale = getLocale();
-	const summaryOf = ({ cover, body: _body, links: _links, ...record }: (typeof projects)[number]): ProjectSummary => ({
+	const summaryOf = ({
+		cover,
+		body: _body,
+		links: _links,
+		source: _source,
+		...record
+	}: (typeof projects)[number]): ProjectSummary => ({
 		...resolveLocalized(record, locale),
 		cover: { ...cover, seed: record.slug, image: null },
 	});
@@ -47,6 +54,7 @@ export function demo() {
 	const allProjects: Project[] = projects.map((record) => ({
 		...summaryOf(record),
 		links: resolveLocalized(record.links, locale),
+		source: record.source ?? NO_SOURCE,
 		body: resolveLocalized(toStoredBlocks(record.body), locale),
 		gallery: [],
 		appSlug: null, // @apps

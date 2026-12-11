@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @apps
 import type { ProjectRecord } from "../types.ts";
 
 /** Forms, the form builder at /apps (decision 0195). */
@@ -18,6 +19,13 @@ export const forms = {
 	cover: { motif: "orbit", glyph: "F" },
 	appSlug: "forms", // @apps
 	links: [],
+	// apps:start
+	source: sourceOf(
+		"src/features/apps/forms",
+		"docs/guides/apps.md",
+		"docs/decisions/04-portfolio-and-apps.md#0195-forms-field-definitions-as-data-one-schema-for-both-sides-a-public-page-outside-the-sections",
+	),
+	// apps:end
 	metrics: [
 		{ value: 9, format: "number", label: { en: "Kinds of question", ne: "प्रश्नका प्रकार" } },
 		{ value: 1000, format: "number", label: { en: "Responses a form takes", ne: "एउटा फारमले लिने जवाफ" } },

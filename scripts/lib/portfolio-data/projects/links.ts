@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @apps
 import type { ProjectRecord } from "../types.ts";
 
 /** Links, the link shortener at /apps (decision 0191). */
@@ -18,6 +19,13 @@ export const links = {
 	cover: { motif: "signal", glyph: "L" },
 	appSlug: "links", // @apps
 	links: [],
+	// apps:start
+	source: sourceOf(
+		"src/features/apps/links",
+		"docs/guides/apps.md",
+		"docs/decisions/04-portfolio-and-apps.md#0191-links-a-redirect-route-with-request-middleware-clicks-without-ips-moderation",
+	),
+	// apps:end
 	metrics: [
 		{ value: 30, format: "number", label: { en: "Days of statistics a link", ne: "एउटा लिङ्कको तथ्याङ्कका दिन" } },
 		{ value: 200, format: "number", label: { en: "Links a person can keep", ne: "एक जनाले राख्न सक्ने लिङ्क" } },

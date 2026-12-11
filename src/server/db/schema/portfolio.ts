@@ -19,6 +19,7 @@ import {
 	PROFILE_ID,
 } from "../../../features/portfolio/constants";
 // Types only (erased at runtime): drizzle-kit reads this file without path aliases.
+import type { ProjectSource } from "../../../features/portfolio/lib/links";
 import type { CaseStudyBlockRecord, MetricRecord } from "../../../features/portfolio/schema";
 import { attachment } from "./attachments";
 import { user } from "./auth";
@@ -93,6 +94,8 @@ export const portfolioProject = pgTable(
 		summary: localizedText().notNull(),
 		stack: text().array().notNull().default(sql`'{}'::text[]`),
 		links: jsonb().$type<Array<{ label: LocalizedJson; href: string }>>().notNull().default([]),
+		/** The code folder, guide and decision on the public repository (decision 0476); empty: not shown. */
+		source: jsonb().$type<ProjectSource>().notNull().default({ code: "", guide: "", decision: "" }),
 		metrics: jsonb().$type<MetricRecord[]>().notNull().default([]),
 		blocks: jsonb().$type<CaseStudyBlockRecord[]>().notNull().default([]),
 		coverId: media(),

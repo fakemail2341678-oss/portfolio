@@ -1,0 +1,1 @@
+ALTER TABLE "portfolio_project" ADD COLUMN "source" jsonb DEFAULT '{"code":"","guide":"","decision":""}'::jsonb NOT NULL;

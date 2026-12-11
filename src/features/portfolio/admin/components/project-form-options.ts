@@ -1,5 +1,6 @@
 import { formOptions } from "@tanstack/react-form";
 import { formValidators } from "@/components/forms";
+import { NO_SOURCE } from "../../lib/links";
 import { type ProjectDetail, type ProjectFormValues, projectFormSchema } from "../../schema";
 
 const EMPTY = { en: "", ne: "" };
@@ -19,6 +20,7 @@ export const projectFormOptions = (item?: ProjectDetail) =>
 			summary: item?.summary ?? EMPTY,
 			stack: item?.stack ?? [],
 			links: item?.links ?? [],
+			source: item?.source ?? NO_SOURCE,
 			metrics: item?.metrics ?? [],
 			blocks: item?.blocks ?? [],
 			artSeed: item?.artSeed ?? "",

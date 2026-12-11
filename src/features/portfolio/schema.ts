@@ -30,6 +30,7 @@ import {
 	PORTFOLIO_STATUSES,
 	PROFILE_ID,
 } from "./constants";
+import { href, linkSchema, projectSourceSchema } from "./lib/links";
 
 export * from "./constants";
 
@@ -49,14 +50,6 @@ export * from "./constants";
 // Shared pieces
 // ---------------------------------------------------------------------------
 
-/** https:// links and mailto: addresses only. */
-const href = () =>
-	z
-		.string()
-		.trim()
-		.min(1, { error: () => m.validation_required() })
-		.regex(/^(https:\/\/|mailto:)\S+$/, { error: () => m.validation_url() });
-
 const yearMonth = () => z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: () => m.validation_year_month() });
 
 export const metricSchema = z.strictObject({
@@ -65,8 +58,6 @@ export const metricSchema = z.strictObject({
 	label: localizedText({ max: 80 }),
 });
 export type MetricRecord = z.output<typeof metricSchema>;
-
-export const linkSchema = z.strictObject({ label: localizedText({ max: 80 }), href: href() });
 
 /** One image of the media library in a form: which, and its preview (not sent to the server). */
 export const mediaItemSchema = z.object({ id: z.uuid(), preview: z.custom<ImageAsset>() });
@@ -248,6 +239,7 @@ const projectFields = {
 	summary: localizedText({ max: 400 }),
 	stack: tags({ max: 20, maxLength: 40 }),
 	links: list(linkSchema, { max: 6 }),
+	source: projectSourceSchema,
 	metrics: list(metricSchema, { max: 4 }),
 	blocks: list(caseStudyBlockSchema, { max: 40 }),
 	/** Seeds the generated cover art; empty means the slug. */

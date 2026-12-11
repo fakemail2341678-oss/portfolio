@@ -28,7 +28,6 @@ export const OVERSIZED_FILES: Readonly<Record<string, number>> = {
 	"src/features/kharcha/types.ts": 807, // @kharcha
 	"src/features/marquee/party/hooks/use-party-room.ts": 501, // @marquee
 	"src/features/marquee/party/lib/sync.ts": 522, // @marquee
-	"src/features/portfolio/schema.ts": 506, // @portfolio
 	"src/features/taskline/admin/schema.ts": 508, // @taskline
 	"src/features/taskline/automations/components/automation-dialog.tsx": 502, // @taskline
 	"src/features/taskline/board/components/board.tsx": 522, // @taskline

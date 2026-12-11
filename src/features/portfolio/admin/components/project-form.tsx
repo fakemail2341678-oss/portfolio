@@ -212,6 +212,30 @@ const OutcomesSection = withForm({
 	},
 });
 
+/** Where the project's code, guide and decision are on the public repository (decision 0476). */
+const SourceSection = withForm({
+	...projectFormOptions(),
+	render: function SourceSection({ form }) {
+		const fields = [
+			{ name: "source.code", label: m.portfolio_admin_field_source_code() },
+			{ name: "source.guide", label: m.portfolio_admin_field_source_guide() },
+			{ name: "source.decision", label: m.portfolio_admin_field_source_decision() },
+		] as const;
+		return (
+			<FormSection
+				title={m.portfolio_admin_section_source()}
+				description={m.portfolio_admin_section_source_description()}
+			>
+				{fields.map(({ name, label }) => (
+					<form.AppField key={name} name={name}>
+						{(field) => <field.TextField label={label} optional inputMode="url" maxLength={500} />}
+					</form.AppField>
+				))}
+			</FormSection>
+		);
+	},
+});
+
 /**
  * Create and edit a project (docs/guides/crud.md): the shared kit's fields and
  * useCrudForm. The same Zod schema validates here and on the server; a taken
@@ -236,6 +260,7 @@ export function ProjectForm({ item }: { item?: ProjectDetail }) {
 			<BasicsSection form={form} itemId={item?.id} />
 			<CoverSection form={form} />
 			<OutcomesSection form={form} />
+			<SourceSection form={form} />
 			<FormSection title={m.portfolio_admin_section_case_study()}>
 				<CaseStudyBlocks form={form} />
 			</FormSection>

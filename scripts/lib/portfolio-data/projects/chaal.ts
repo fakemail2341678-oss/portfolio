@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @chaal
 import type { ProjectRecord } from "../types.ts";
 
 /** Chaal (Part 7): the numbers are decision 0276's, Lighthouse on a phone and the engine in desktop Chrome. */
@@ -18,6 +19,13 @@ export const chaal = {
 	cover: { motif: "signal", glyph: "C" },
 	appSlug: "chaal", // @apps
 	links: [],
+	// chaal:start
+	source: sourceOf(
+		"src/features/chaal",
+		"docs/guides/chaal.md",
+		"docs/decisions/07-chaal.md#0254-chaal-is-a-layer-that-connects-lichess-to-a-session",
+	),
+	// chaal:end
 	metrics: [
 		{ value: 98, format: "number", label: { en: "Lighthouse on a phone, the home", ne: "फोनमा लाइटहाउस, गृह" } },
 		{ value: 138, format: "ms", label: { en: "Until the engine is ready", ne: "इन्जिन तयार हुन लाग्ने समय" } },

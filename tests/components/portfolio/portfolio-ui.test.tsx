@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { FactSheet } from "@/features/portfolio/components/case-study/fact-sheet";
 import { HomeTime } from "@/features/portfolio/components/chrome/home-time-badge";
 import { PortfolioMenu } from "@/features/portfolio/components/chrome/portfolio-menu";
 import { CopyEmailButton } from "@/features/portfolio/components/contact/copy-email-button";
@@ -143,5 +144,36 @@ describe("HomeTime", () => {
 		);
 		const time = formatDate(Date.parse(generatedAt), { timeStyle: "short", timeZone: "Asia/Kathmandu" });
 		expect(older).toContain(m.portfolio_time_now({ time, place: "Kathmandu" }));
+	});
+});
+
+describe("FactSheet", () => {
+	const facts = {
+		role: "Lead",
+		client: "Own product",
+		year: 2026,
+		duration: "Built in 2026",
+		disciplines: ["product" as const],
+		stack: ["React"],
+		links: [],
+	};
+
+	it("lists the source links that are set, in order, and no Source fact without one (decision 0476)", async () => {
+		const code = "https://github.com/o/r/tree/main/src/features/x";
+		const decision = "https://github.com/o/r/blob/main/docs/decisions/01-core.md#0001-a";
+		await renderInRouter(<FactSheet project={{ ...facts, source: { code, guide: "", decision } }} />);
+		const list = screen.getByTestId("case-source");
+		const links = within(list).getAllByRole("link");
+		expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+			[m.portfolio_case_source_code(), code],
+			[m.portfolio_case_source_decision(), decision],
+		]);
+		expect(screen.getByText(m.portfolio_case_source())).toBeTruthy();
+	});
+
+	it("leaves the Source fact out when no link is set", async () => {
+		await renderInRouter(<FactSheet project={{ ...facts, source: { code: "", guide: "", decision: "" } }} />);
+		expect(screen.queryByTestId("case-source")).toBeNull();
+		expect(screen.queryByText(m.portfolio_case_source())).toBeNull();
 	});
 });

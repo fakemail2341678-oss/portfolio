@@ -193,6 +193,7 @@ export async function getProject(
 		project: {
 			...base,
 			links: content.links,
+			source: row.source,
 			body: content.body,
 			gallery: row.gallery.flatMap((id) => assets.get(id) ?? []),
 			appSlug: row.appSlug, // @apps

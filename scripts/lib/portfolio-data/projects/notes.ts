@@ -1,3 +1,4 @@
+import { sourceOf } from "../source.ts"; // @apps
 import type { ProjectRecord } from "../types.ts";
 
 /** Notes, the first of the small apps at /apps (decision 0190). */
@@ -18,6 +19,13 @@ export const notes = {
 	cover: { motif: "type", glyph: "N" },
 	appSlug: "notes", // @apps
 	links: [],
+	// apps:start
+	source: sourceOf(
+		"src/features/apps/notes",
+		"docs/guides/apps.md",
+		"docs/decisions/04-portfolio-and-apps.md#0190-notes-full-text-search-with-the-simple-configuration-app-uploads-revocable-share-links",
+	),
+	// apps:end
 	metrics: [
 		{ value: 500, format: "number", label: { en: "Notes a person can keep", ne: "एक जनाले राख्न सक्ने नोट" } },
 		{ value: 8, format: "number", label: { en: "Images in a note", ne: "एउटा नोटमा तस्बिर" } },

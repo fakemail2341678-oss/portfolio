@@ -16,7 +16,7 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 }
 
 type FactSheetProps = {
-	project: Pick<Project, "role" | "client" | "year" | "duration" | "disciplines" | "stack" | "links">;
+	project: Pick<Project, "role" | "client" | "year" | "duration" | "disciplines" | "stack" | "links" | "source">;
 };
 
 /**
@@ -24,6 +24,11 @@ type FactSheetProps = {
  * (these facts and the ways into the product) beside the story on wide screens.
  */
 export function FactSheet({ project }: FactSheetProps) {
+	const source = [
+		{ href: project.source.code, label: m.portfolio_case_source_code() },
+		{ href: project.source.guide, label: m.portfolio_case_source_guide() },
+		{ href: project.source.decision, label: m.portfolio_case_source_decision() },
+	].filter((link) => link.href);
 	return (
 		<aside aria-labelledby="facts-title">
 			<h2 id="facts-title" className="sr-only">
@@ -45,6 +50,19 @@ export function FactSheet({ project }: FactSheetProps) {
 						<ul className="flex flex-col gap-1.5">
 							{project.links.map((link) => (
 								<li key={link.href}>
+									<TextAnchor href={link.href} rel="noopener">
+										{link.label}
+									</TextAnchor>
+								</li>
+							))}
+						</ul>
+					</Fact>
+				) : null}
+				{source.length > 0 ? (
+					<Fact term={m.portfolio_case_source()}>
+						<ul className="flex flex-col gap-1.5" data-testid="case-source">
+							{source.map((link) => (
+								<li key={link.label}>
 									<TextAnchor href={link.href} rel="noopener">
 										{link.label}
 									</TextAnchor>
