@@ -3,7 +3,7 @@
  * warnings (hydration mismatches included), uncaught errors and CSP violations,
  * and the test fails on any it didn't expect. Also: the harness client and sign-in.
  */
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test as base, type ConsoleMessage, expect, type Page, type Response as PageResponse } from "@playwright/test";
 import { E2E, type E2EUser } from "../harness/config.ts";
@@ -409,7 +409,15 @@ export async function signInState(user: E2EUser): Promise<string> {
 	// Written whole, then renamed: another worker never reads half a file.
 	const partial = `${path}.${process.pid}.tmp`;
 	writeFileSync(partial, JSON.stringify(state));
-	renameSync(partial, path);
+	try {
+		renameSync(partial, path);
+	} catch (error) {
+		// On Windows a rename over a file another worker has open fails (EPERM, EBUSY). That worker
+		// signed in as the same user a moment before: its file is a session as good as this one.
+		const code = (error as NodeJS.ErrnoException).code;
+		if (!(code === "EPERM" || code === "EBUSY" || code === "EACCES") || !existsSync(path)) throw error;
+		rmSync(partial, { force: true });
+	}
 	return path;
 }
 
