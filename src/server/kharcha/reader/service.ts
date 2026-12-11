@@ -5,6 +5,7 @@ import { z } from "zod";
 import { MERCHANT_MAX, TITLE_MAX } from "@/features/kharcha/schema";
 import type { ReceiptReading } from "@/features/kharcha/types";
 import { ruleError } from "@/lib/errors";
+import { fromBs } from "@/lib/i18n/bikram-sambat";
 import { CURRENCIES, type CurrencyCode, toMajor, toMinor } from "@/lib/i18n/currency";
 import { isIsoDate } from "@/lib/i18n/date-only";
 import { m } from "@/paraglide/messages";
@@ -78,14 +79,20 @@ const answerSchema = z.object({
 		.string()
 		.nullable()
 		.meta({ description: "The currency of the total as an ISO 4217 code (NPR, INR, USD)." }),
-	date: z.string().nullable().meta({ description: "The date of the purchase as YYYY-MM-DD." }),
+	date: z
+		.string()
+		.nullable()
+		.meta({ description: "The date of the purchase as printed, written YYYY-MM-DD in the calendar it is printed in." }),
+	calendar: z.enum(["gregorian", "bikram-sambat"]).nullable().meta({
+		description: "The calendar the date is printed in: bikram-sambat for a Nepali date (वि.सं., years 2000 to 2099).",
+	}),
 });
 
 const PROMPT = [
 	"Read this receipt for an expense tracker.",
 	"Give only what is printed on it; leave a field null when it is missing or unreadable, never guess.",
 	"Amounts printed in Devanagari digits are ordinary numbers. A receipt from Nepal without a currency sign is in NPR.",
-	"A date in the Nepali calendar (Bikram Sambat, e.g. 2081-08-20) must be converted to the Gregorian date.",
+	"Copy the date as printed, without converting it: a Nepali date (Bikram Sambat, e.g. 2081-08-20) stays as it is, with its calendar.",
 ].join(" ");
 
 const clip = (value: string | null, max: number) => {
@@ -95,21 +102,36 @@ const clip = (value: string | null, max: number) => {
 
 const isCurrency = (code: string): code is CurrencyCode => (CURRENCIES as readonly string[]).includes(code);
 
+/**
+ * The printed date as a Gregorian day, or null. A Bikram Sambat date is converted here, never by
+ * the model (decision 0478): one the model calls Gregorian is taken as BS too when its year is
+ * past next year's, since no receipt is dated 2081 AD.
+ */
+function purchaseDay(date: string, calendar: z.output<typeof answerSchema>["calendar"], tomorrow: string) {
+	const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date);
+	if (!parts) return null;
+	const [, year = 0, month = 0, day = 0] = parts.map(Number);
+	// Checked before the Gregorian shape: a BS month has up to 32 days (Asar 32, 2082).
+	if (calendar === "bikram-sambat" || year > Number(tomorrow.slice(0, 4))) return fromBs({ year, month, day });
+	return isIsoDate(date) ? date : null;
+}
+
 /** The model's answer, held to what the dialog takes: a known currency, a positive amount in its digits, a date not ahead of tomorrow. */
 export function readingOf(answer: z.output<typeof answerSchema>, today: string): ReceiptReading {
 	if (!answer.isReceipt) return { merchant: null, title: null, amount: null, currency: null, spentOn: null };
 	const code = answer.currency?.trim().toUpperCase() ?? "";
 	const currency = isCurrency(code) ? code : null;
 	const total = answer.total !== null && Number.isFinite(answer.total) && answer.total > 0 ? answer.total : null;
-	const tomorrow = new Date(`${today}T00:00:00Z`);
-	tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-	const date = answer.date?.trim() ?? "";
+	const next = new Date(`${today}T00:00:00Z`);
+	next.setUTCDate(next.getUTCDate() + 1);
+	const tomorrow = next.toISOString().slice(0, 10);
+	const date = purchaseDay(answer.date?.trim() ?? "", answer.calendar, tomorrow);
 	return {
 		merchant: clip(answer.merchant, MERCHANT_MAX),
 		title: clip(answer.title, TITLE_MAX),
 		amount: total === null ? null : toMajor(toMinor(total, currency ?? "NPR"), currency ?? "NPR"),
 		currency,
-		spentOn: isIsoDate(date) && date >= "2000-01-01" && date <= tomorrow.toISOString().slice(0, 10) ? date : null,
+		spentOn: date !== null && date >= "2000-01-01" && date <= tomorrow ? date : null,
 	};
 }
 

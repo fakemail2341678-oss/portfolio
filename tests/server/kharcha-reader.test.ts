@@ -29,6 +29,7 @@ const answer = {
 	total: 1250.456,
 	currency: "npr",
 	date: "2026-11-10",
+	calendar: "gregorian" as const,
 };
 
 describe("readingOf", () => {
@@ -44,10 +45,24 @@ describe("readingOf", () => {
 	});
 
 	it("drops what it can't use: an unknown currency, a total of nothing, a date ahead or not a date", () => {
-		const reading = readingOf({ ...answer, currency: "Rs.", total: -3, date: "2081-08-20" }, today);
+		const reading = readingOf({ ...answer, currency: "Rs.", total: -3, date: "2026-11-14" }, today);
 		expect(reading).toMatchObject({ currency: null, amount: null, spentOn: null });
 		expect(readingOf({ ...answer, date: "10/11/2026" }, today).spentOn).toBeNull();
 		expect(readingOf({ ...answer, date: "2026-11-13" }, today).spentOn).toBe("2026-11-13");
+	});
+
+	it("converts a Bikram Sambat date itself, never trusting the model to (decision 0478)", () => {
+		const bs = { ...answer, calendar: "bikram-sambat" as const };
+		expect(readingOf({ ...bs, date: "2083-07-24" }, today).spentOn).toBe("2026-11-10");
+		expect(readingOf({ ...bs, date: "2081-8-20" }, today).spentOn).toBe("2024-12-05");
+		// Asar 2082 has 32 days, a day no Gregorian month has.
+		expect(readingOf({ ...bs, date: "2082-03-32" }, today).spentOn).toBe("2025-07-16");
+		// A year past next year's is no Gregorian receipt: read as BS even when called Gregorian.
+		expect(readingOf({ ...answer, date: "2081-08-20" }, today).spentOn).toBe("2024-12-05");
+		// A BS day that doesn't exist, one ahead of tomorrow, and one from before 2000 read as nothing.
+		expect(readingOf({ ...bs, date: "2083-07-31" }, today).spentOn).toBeNull();
+		expect(readingOf({ ...bs, date: "2083-08-01" }, today).spentOn).toBeNull();
+		expect(readingOf({ ...bs, date: "2050-01-01" }, today).spentOn).toBeNull();
 	});
 
 	it("reads nothing off a picture that isn't a receipt", () => {

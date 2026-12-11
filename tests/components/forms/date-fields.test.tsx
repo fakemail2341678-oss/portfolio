@@ -30,11 +30,31 @@ describe("DateField", () => {
 		overwriteGetLocale(() => "ne");
 		const { user } = renderField(<DateField label="सुरु" />, { defaultValue: "2026-03-10", schema: isoDate() });
 		const trigger = screen.getByLabelText("सुरु");
-		expect(trigger).toHaveTextContent("२०२६");
+		expect(trigger).toHaveTextContent("२०८२ फाल्गुन २६");
 		await user.click(trigger);
-		expect(await screen.findByText("२०२६ मार्च")).toBeInTheDocument();
+		expect(await screen.findByText("२०८२ फाल्गुन")).toBeInTheDocument();
 		expect(screen.getByText("आइत")).toBeInTheDocument();
 		expect(screen.getAllByText("१४").length).toBeGreaterThan(0);
+	});
+
+	it("lays the Nepali grid out in Bikram Sambat months and stores the Gregorian day", async () => {
+		overwriteGetLocale(() => "ne");
+		const { user, submit, onSubmit } = renderField(<DateField label="सुरु" />, {
+			defaultValue: "2026-03-10",
+			schema: isoDate(),
+		});
+		const trigger = screen.getByLabelText("सुरु");
+		await user.click(trigger);
+		// Falgun 2082 runs from 13 February to 14 March 2026: thirty days, the 30th the last.
+		const last = await screen.findByRole("button", { name: /^२०८२ फाल्गुन ३०, शनिबार \(.*मार्च १४/ });
+		expect(last).toHaveTextContent("३०");
+		await user.click(last);
+		expect(trigger).toHaveTextContent("२०८२ फाल्गुन ३०");
+		await submit();
+		expect(onSubmit).toHaveBeenCalledWith("2026-03-14");
+		await user.click(trigger);
+		await user.click(await screen.findByRole("button", { name: "अर्को महिना" }));
+		expect(await screen.findByText("२०८२ चैत")).toBeInTheDocument();
 	});
 
 	it("disables days outside min/max", async () => {

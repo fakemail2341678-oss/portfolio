@@ -4,6 +4,7 @@ import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { formatBsDate } from "@/lib/i18n/bikram-sambat";
 import { fromIsoDate, type IsoDate, isoDateInstant, toIsoDate } from "@/lib/i18n/date-only";
 import { formatDate } from "@/lib/i18n/intl";
 import { toDevanagariDigits } from "@/lib/i18n/intl-ne";
@@ -14,8 +15,11 @@ import { useFieldContext } from "../contexts";
 import { type FieldBaseProps, FieldShell } from "../field-shell";
 import { LocalizedCalendar } from "./localized-calendar";
 
-const display = (value: IsoDate | undefined) =>
-	value && fromIsoDate(value) ? formatDate(isoDateInstant(value), { dateStyle: "medium" }) : undefined;
+/** The picked day as the trigger shows it: in Bikram Sambat in Nepali, as the calendar's grid is. */
+const display = (value: IsoDate | undefined) => {
+	if (!value || !fromIsoDate(value)) return undefined;
+	return getLocale() === "ne" ? formatBsDate(value) : formatDate(isoDateInstant(value), { dateStyle: "medium" });
+};
 
 type DateBounds = { min?: IsoDate; max?: IsoDate };
 

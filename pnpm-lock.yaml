@@ -184,6 +184,9 @@ importers:
       lucide-react:
         specifier: ^1.89.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
+      nepali-date-pro-max:
+        specifier: ^3.0.0
+        version: 3.0.0
       nitro:
         specifier: 3.0.261103-rc
         version: 3.0.261103-rc
@@ -7284,6 +7287,10 @@ packages:
   negotiator@0.6.5:
     resolution: {integrity: sha512-vW9jHoEh5h9LhFq1ty5UHkTKj41A4KXFxNhGt9NjLgftg+90zM0JztED16gRa9p+b/8R36ACwBTomlsQVgXnFQ==}
     engines: {node: '>= 0.6'}
+
+  nepali-date-pro-max@3.0.0:
+    resolution: {integrity: sha512-conpiHiUfZjRDq3+FdVOBSOFexvGNTqKXmmZ0nvVA4uSqa1zxcbS3qGXEBdb7XQQdN+l0n37MFudONNWvhpVMQ==}
+    engines: {node: '>=22'}
 
   netmask@2.1.2:
     resolution: {integrity: sha512-In/qjEgPWP3EEKRBrATKSHRCcempKN/gUl97rrB1mTreVQfvPGthTJVwNXwbQHtIzzLf1bYyh8M50xpeYk0r6Q==}
@@ -15598,6 +15605,8 @@ snapshots:
   negotiator@0.6.4: {}
 
   negotiator@0.6.5: {}
+
+  nepali-date-pro-max@3.0.0: {}
 
   netmask@2.1.2: {}
 
