@@ -881,7 +881,7 @@ test.describe("Chaal's admin (Task 79)", () => {
 		await page.goto("/admin/chaal/blocks", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-block-open").first().click();
 		const dialog = page.getByTestId("chaal-block-dialog");
-		await dialog.getByLabel("Lichess username").fill("e2e_player");
+		await dialog.getByLabel("Player name").fill("e2e_player");
 		await dialog.getByLabel("Reason").fill("e2e: a block");
 		await dialog.getByRole("button", { name: "Block", exact: true }).click();
 		await expect(dialog).toBeHidden();
@@ -1509,7 +1509,7 @@ test.describe("Chaal's curation (Task 84)", () => {
 		await page.goto("/admin/chaal/curation?tab=tournaments", { waitUntil: "networkidle" });
 		await page.getByTestId("chaal-featured-add").click();
 		const dialog = page.getByTestId("chaal-featured-dialog");
-		await dialog.getByLabel("Lichess id or address").fill(`https://lichess.org/tournament/${TOUR_ARENA}`);
+		await dialog.getByLabel("Id or original address").fill(`https://lichess.org/tournament/${TOUR_ARENA}`);
 		await dialog
 			.getByRole("textbox", { name: /^Title/ })
 			.first()
@@ -1521,7 +1521,7 @@ test.describe("Chaal's curation (Task 84)", () => {
 
 		// The same arena twice is refused on its field.
 		await page.getByTestId("chaal-featured-add").click();
-		await dialog.getByLabel("Lichess id or address").fill(TOUR_ARENA);
+		await dialog.getByLabel("Id or original address").fill(TOUR_ARENA);
 		await dialog
 			.getByRole("textbox", { name: /^Title/ })
 			.first()
