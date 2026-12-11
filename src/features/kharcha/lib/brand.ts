@@ -21,10 +21,10 @@ export const KHARCHA_BRAND: SectionBrand = {
 	id: "kharcha",
 	accent: "rose",
 	themeColors: { light: "#9e1f1a", dark: "#6e1813" },
-	links: () => [
+	icons: [
 		{ rel: "icon", type: "image/svg+xml", href: "/kharcha/icon.svg" },
 		{ rel: "icon", type: "image/png", sizes: "32x32", href: "/kharcha/favicon-32.png" },
 		{ rel: "apple-touch-icon", href: "/kharcha/apple-touch-icon.png" },
-		{ rel: "manifest", href: localizeHref("/app/kharcha/manifest.webmanifest") },
 	],
+	links: () => [{ rel: "manifest", href: localizeHref("/app/kharcha/manifest.webmanifest") }],
 };

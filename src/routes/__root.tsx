@@ -20,7 +20,9 @@ import { ThisPagePanel } from "@/features/learn/components/this-page-panel";
 import { useSectionBrand } from "@/hooks/use-section-brand";
 import { maintenanceError } from "@/lib/errors";
 import {
+	APP_ICONS,
 	APP_THEME_COLORS,
+	brandLinks,
 	sectionBrandOf,
 	sectionManifestOf,
 	sectionTheme,
@@ -67,11 +69,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 		links: [
 			{ rel: "stylesheet", href: appCss },
 			// A section that is its own product brings its own icons and manifest (decision 0208).
-			...(sectionBrandOf(matches)?.links() ?? [
-				// Icon set: SVG for modern browsers, ICO for the rest, PNG for iOS; the manifest has the app icons.
-				{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
-				{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+			...(brandLinks(sectionBrandOf(matches)) ?? [
+				...APP_ICONS,
 				// An unbranded section installed on its own (/apps) links its manifest instead (0468).
 				{ rel: "manifest", href: localizeHref(sectionManifestOf(matches) ?? "/manifest.webmanifest") },
 			]),

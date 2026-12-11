@@ -17,5 +17,6 @@ export const SIKAI_BRAND: SectionBrand = {
 	id: "sikai",
 	accent: "amber",
 	themeColors: { light: "#385b50", dark: "#19372e" },
-	links: () => [{ rel: "icon", type: "image/svg+xml", href: sikaiIcon }],
+	icons: [{ rel: "icon", type: "image/svg+xml", href: sikaiIcon }],
+	links: () => [],
 };

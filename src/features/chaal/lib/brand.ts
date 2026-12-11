@@ -26,10 +26,10 @@ export const CHAAL_BRAND: SectionBrand = {
 	id: "chaal",
 	accent: "indigo",
 	themeColors: { light: "#f3f2ee", dark: "#121211" },
-	links: () => [
+	icons: [
 		{ rel: "icon", type: "image/svg+xml", href: "/chaal/icon.svg" },
 		{ rel: "icon", type: "image/png", sizes: "32x32", href: "/chaal/favicon-32.png" },
 		{ rel: "apple-touch-icon", href: "/chaal/apple-touch-icon.png" },
-		{ rel: "manifest", href: localizeHref("/app/chaal/manifest.webmanifest") },
 	],
+	links: () => [{ rel: "manifest", href: localizeHref("/app/chaal/manifest.webmanifest") }],
 };

@@ -1,7 +1,7 @@
 import { HTTPError } from "nitro";
 import { describe, expect, it } from "vitest";
 import { STATIC_PAGE_CSP } from "@/lib/http/csp";
-import { staticErrorPage } from "@/server/http/static-pages";
+import { staticErrorPage, staticOfflinePage } from "@/server/http/static-pages";
 import errorPage from "@/server/plugins/error-page";
 
 /**
@@ -34,6 +34,25 @@ describe("static error pages", () => {
 
 	it("escapes the messages", () => {
 		expect(staticErrorPage(404)).toContain("you&#39;re looking for");
+	});
+});
+
+describe("a section worker's offline page (decision 0470)", () => {
+	it("is in the worker's language, names the section, and retries the address asked for without a script", () => {
+		const page = staticOfflinePage("ne", "Kharcha");
+		expect(page).toContain('<html lang="ne">');
+		expect(page).toContain("<p>Kharcha</p><h1>तपाईं अफलाइन हुनुहुन्छ</h1>");
+		expect(page).toContain('<a class="action" href="">फेरि प्रयास गर्नुहोस्</a>');
+		expect(page).not.toMatch(/<script|rel="stylesheet"|https?:\/\//);
+	});
+
+	it("links the section's icons, which the worker saves, so the browser asks the network for none", () => {
+		const page = staticOfflinePage("en", "Chaal", [
+			{ rel: "icon", type: "image/png", sizes: "32x32", href: "/chaal/favicon-32.png" },
+			{ rel: "apple-touch-icon", href: '/a"b.png' },
+		]);
+		expect(page).toContain('<link rel="icon" type="image/png" sizes="32x32" href="/chaal/favicon-32.png">');
+		expect(page).toContain('<link rel="apple-touch-icon" href="/a&#34;b.png">');
 	});
 });
 

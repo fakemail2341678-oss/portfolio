@@ -1,3 +1,4 @@
+import type { HeadLink } from "@/lib/section-brand";
 import { m } from "@/paraglide/messages";
 
 /**
@@ -81,10 +82,19 @@ ${block(ne, "h2")}
  * The page a section's service worker shows for a page neither reachable nor saved on the device
  * (src/server/pwa/worker.ts, decision 0470), in the worker's language: the section's name above
  * the app's own offline message. "Try again" links to the address asked for (an empty href), so
- * it needs no script.
+ * it needs no script. It links the section's `icons`, which the worker saves: without them the
+ * browser asked the network for `/favicon.ico` and logged a failed load (Task 47).
  */
-export function staticOfflinePage(locale: Locale, section: string): string {
+export function staticOfflinePage(locale: Locale, section: string, icons: ReadonlyArray<HeadLink> = []): string {
 	const title = m.error_title_offline({}, { locale });
+	const links = icons
+		.map(
+			(icon) =>
+				`<link ${Object.entries(icon)
+					.map(([name, value]) => `${name}="${escapeHtml(String(value))}"`)
+					.join(" ")}>`,
+		)
+		.join("\n");
 	return `<!DOCTYPE html>
 <html lang="${locale}">
 <head>
@@ -92,6 +102,7 @@ export function staticOfflinePage(locale: Locale, section: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${escapeHtml(title)} · ${escapeHtml(section)}</title>
+${links}
 <style>${STYLE}</style>
 </head>
 <body>

@@ -7,8 +7,12 @@
  * its engine, pieces and sounds too (decision 0472).
  */
 import build from "virtual:pwa-build";
+import { CHAAL_BRAND } from "@/features/chaal/lib/brand"; // @chaal
 import { chaalOfflineFiles } from "@/features/chaal/lib/offline"; // @chaal
+import { KHARCHA_BRAND } from "@/features/kharcha/lib/brand"; // @kharcha
+import { TASKLINE_BRAND } from "@/features/taskline/lib/brand"; // @taskline
 import { AppError } from "@/lib/errors";
+import { APP_ICONS, type HeadLink } from "@/lib/section-brand";
 import type { Locale } from "@/paraglide/runtime";
 import { appsManifest } from "../apps/manifest"; // @apps
 import { chaalManifest } from "../chaal/manifest"; // @chaal
@@ -22,16 +26,18 @@ import { tasklineManifest } from "../taskline/manifest"; // @taskline
 type Section = {
 	/** Its manifest: the offline page shows its short name. */
 	manifest: (locale: Locale) => { short_name: string };
+	/** The icons its pages link: saved with the fixed files, so a page shown offline has its icon. */
+	icons: ReadonlyArray<HeadLink>;
 	/** Files outside the build its worker keeps, in a language. */
 	fixed?: (locale: Locale) => ReadonlyArray<string>;
 };
 
 /** Each installable section by its folder's name. */
 const SECTIONS: Readonly<Record<string, Section>> = {
-	taskline: { manifest: tasklineManifest }, // @taskline
-	kharcha: { manifest: kharchaManifest }, // @kharcha
-	chaal: { manifest: chaalManifest, fixed: chaalOfflineFiles }, // @chaal
-	apps: { manifest: appsManifest }, // @apps
+	taskline: { manifest: tasklineManifest, icons: TASKLINE_BRAND.icons }, // @taskline
+	kharcha: { manifest: kharchaManifest, icons: KHARCHA_BRAND.icons }, // @kharcha
+	chaal: { manifest: chaalManifest, icons: CHAAL_BRAND.icons, fixed: chaalOfflineFiles }, // @chaal
+	apps: { manifest: appsManifest, icons: APP_ICONS }, // @apps
 };
 
 /** Each path's script, made once: nothing in it changes while the server runs. */
@@ -49,10 +55,10 @@ const scriptFor = (path: string, locale: Locale): string | undefined => {
 		build: build.id,
 		assets: build.assets,
 		shell: build.shells[name] ?? [],
-		fixed: section.fixed?.(locale) ?? [],
+		fixed: [...section.icons.map((icon) => icon.href), ...(section.fixed?.(locale) ?? [])],
 		serverFns: SERVER_FN_BASE,
 		reads: build.reads[name] ?? [],
-		offline: staticOfflinePage(locale, section.manifest(locale).short_name),
+		offline: staticOfflinePage(locale, section.manifest(locale).short_name, section.icons),
 	});
 	scripts.set(path, script);
 	return script;

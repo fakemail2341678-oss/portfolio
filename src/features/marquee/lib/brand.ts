@@ -34,10 +34,10 @@ export const MARQUEE_BRAND: SectionBrand = {
 	accent: "amber",
 	defaultScheme: "dark",
 	themeColors: { light: "#d9d6ce", dark: "#08080a" },
-	links: () => [
+	icons: [
 		{ rel: "icon", type: "image/svg+xml", href: "/marquee/icon.svg" },
 		{ rel: "icon", type: "image/png", sizes: "32x32", href: "/marquee/favicon-32.png" },
 		{ rel: "apple-touch-icon", href: "/marquee/apple-touch-icon.png" },
-		{ rel: "manifest", href: localizeHref("/app/marquee/manifest.webmanifest") },
 	],
+	links: () => [{ rel: "manifest", href: localizeHref("/app/marquee/manifest.webmanifest") }],
 };

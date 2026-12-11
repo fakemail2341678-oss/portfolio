@@ -16,13 +16,31 @@ export type SectionBrand = {
 	id: string;
 	/** The section's accent, whatever accent the visitor picked for the admin area. */
 	accent: AccentPreference;
-	/** Its favicons, touch icon and manifest (the root's head links them in place of the app's). */
-	links: () => Array<{ rel: string; href: string; type?: string; sizes?: string }>;
+	/**
+	 * Its favicons and touch icon (the root's head links them in place of the app's). Plain data, not a
+	 * function: an installable section's worker saves them too, so a page shown offline has its icon.
+	 */
+	icons: ReadonlyArray<HeadLink>;
+	/** Its other links, read at render time: its manifest, in the page's language. */
+	links: () => HeadLink[];
 	/** What "system" means here; an explicit Light or Dark still wins (decision 0232). */
 	defaultScheme?: "dark";
 	/** The browser UI's colours, when the section's ground isn't Graphite's. */
 	themeColors?: ThemeColors;
 };
+
+/** A `<link>` in the document's head. */
+export type HeadLink = { rel: string; href: string; type?: string; sizes?: string };
+
+/**
+ * The app's own icons, on every page whose section brings none (the portfolio, /apps, the admin):
+ * SVG for modern browsers, ICO for the rest, PNG for iOS; the manifest has the app icons.
+ */
+export const APP_ICONS: ReadonlyArray<HeadLink> = [
+	{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+	{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+	{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+];
 
 /** The browser UI's colour in each scheme (`<meta name="theme-color">`, and a manifest's `theme_color`). */
 export type ThemeColors = { light: string; dark: string };
@@ -63,6 +81,10 @@ type Match = {
 		worker?: string | undefined;
 	};
 };
+
+/** A section's head links in place of the app's: its icons, then its manifest. Undefined without a brand. */
+export const brandLinks = (brand: SectionBrand | undefined): HeadLink[] | undefined =>
+	brand && [...brand.icons, ...brand.links()];
 
 /** The deepest matched section's brand, if any. `matches` is undefined where a head is computed without them (tests). */
 export const sectionBrandOf = (matches: ReadonlyArray<Match> | undefined): SectionBrand | undefined => {

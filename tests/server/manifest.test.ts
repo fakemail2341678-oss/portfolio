@@ -96,6 +96,21 @@ describe.each(MANIFESTS)("$name manifest", ({ build, theme }) => {
 		expect(build("en").theme_color).toBe(theme);
 	});
 
+	it.each(["en", "ne"] as const)("meets the browser's install rules in its language (%s)", (locale) => {
+		const manifest = build(locale);
+		expect(manifest).toMatchObject({ lang: locale, display: "standalone" });
+		expect(manifest.name.length).toBeGreaterThan(0);
+		// A launcher shows about 12 characters under an icon before it cuts the name.
+		expect(manifest.short_name.length).toBeLessThanOrEqual(12);
+		// The page it opens at is inside the scope it stays in, and in its own language.
+		expect(manifest.start_url.startsWith(manifest.scope)).toBe(true);
+		expect(manifest.start_url.startsWith("/ne")).toBe(locale === "ne");
+		// Chromium installs with a 192 and a 512 PNG; Android's launcher crops the maskable one.
+		const pngs = manifest.icons.filter((icon) => icon.type === "image/png" && !("purpose" in icon));
+		expect(pngs.map((icon) => icon.sizes).sort()).toEqual(["192x192", "512x512"]);
+		expect(manifest.icons.filter((icon) => "purpose" in icon && icon.purpose === "maskable")).toHaveLength(1);
+	});
+
 	it.each(["en", "ne"] as const)("has shortcuts inside its scope and screens that exist (%s)", (locale) => {
 		const manifest = build(locale);
 		for (const shortcut of manifest.shortcuts) {

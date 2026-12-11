@@ -14,6 +14,7 @@ import { DEFAULT_PREFERENCES } from "@/lib/stores/preferences";
 const brand = (extra: Partial<SectionBrand> = {}): SectionBrand => ({
 	id: "demo",
 	accent: "rose",
+	icons: [],
 	links: () => [],
 	...extra,
 });

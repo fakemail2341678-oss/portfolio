@@ -19,10 +19,10 @@ export const tasklineHead = (page?: string) => ({ meta: [{ title: tasklineTitle(
 export const TASKLINE_BRAND: SectionBrand = {
 	id: "taskline",
 	accent: "emerald",
-	links: () => [
+	icons: [
 		{ rel: "icon", type: "image/svg+xml", href: "/taskline/icon.svg" },
 		{ rel: "icon", type: "image/png", sizes: "32x32", href: "/taskline/favicon-32.png" },
 		{ rel: "apple-touch-icon", href: "/taskline/apple-touch-icon.png" },
-		{ rel: "manifest", href: localizeHref("/app/taskline/manifest.webmanifest") },
 	],
+	links: () => [{ rel: "manifest", href: localizeHref("/app/taskline/manifest.webmanifest") }],
 };
