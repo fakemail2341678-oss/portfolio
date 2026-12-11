@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { ExternalLinkIcon } from "lucide-react";
 import { type FormEvent, useId } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -19,6 +18,7 @@ import { tourKind, tourWhen } from "../../events/labels";
 import type { SwissSummary } from "../../events/schema";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
+import { OriginalLink } from "../../shell/components/original-link";
 import { chaalTeamsMutations, teamQueryOptions } from "../queries";
 import type { ChaalTeam, ChaalTeamPage as TeamPageData, TeamPerson } from "../schema";
 
@@ -69,15 +69,13 @@ export function TeamView({ page }: { page: TeamPageData }) {
 					<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ch-muted text-sm">
 						<span>{m.chaal_team_members_count({ count: formatNumber(team.nbMembers) })}</span>
 						<span>{team.open ? m.chaal_team_open() : m.chaal_team_closed()}</span>
-						<a
+						<OriginalLink
 							href={team.url}
-							rel="noopener"
-							target="_blank"
 							className="inline-flex items-center gap-1 hover:text-ch-ink"
+							iconClassName="size-3.5"
 						>
-							<ExternalLinkIcon aria-hidden className="size-3.5" />
-							{m.chaal_community_on_lichess()}
-						</a>
+							{m.chaal_open_team_page()}
+						</OriginalLink>
 					</p>
 				</header>
 				{team.description ? (

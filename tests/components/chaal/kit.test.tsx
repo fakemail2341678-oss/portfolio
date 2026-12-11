@@ -137,7 +137,7 @@ describe("GameControls", () => {
 });
 
 describe("PlayerStrip, Material, the eval and the result", () => {
-	it("names the player and their side, links a Lichess profile as other people's content, and shows what they lead by", () => {
+	it("names the player and their side, links their profile as other people's content in a new tab, and shows what they lead by", () => {
 		const fen = "4k3/pp6/8/8/8/8/P7/1N2K3 w - - 0 1";
 		render(
 			<PlayerStrip
@@ -150,8 +150,9 @@ describe("PlayerStrip, Material, the eval and the result", () => {
 				material={<Material fen={fen} color="white" />}
 			/>,
 		);
-		const link = screen.getByRole("link", { name: "Sherpa_77" });
+		const link = screen.getByRole("link", { name: /^Sherpa_77\s*\(opens in a new tab\)$/ });
 		expect(link).toHaveAttribute("rel", "nofollow ugc noopener");
+		expect(link).toHaveAttribute("target", "_blank");
 		expect(screen.getByText("To move")).toBeInTheDocument();
 		expect(screen.getByText("White is 2 up")).toBeInTheDocument();
 	});

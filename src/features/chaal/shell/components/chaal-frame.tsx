@@ -275,8 +275,8 @@ function ChaalTabBar({ onOpenPalette }: { onOpenPalette: () => void }) {
 const footerLink = `underline-offset-4 hover:text-ch-ink hover:underline ${focusRing}`;
 
 /**
- * The footer: "Powered by Lichess, not affiliated" on every page,
- * the about page, the credits and the engine's source, the other language on phones, and
+ * The footer: "Where Chaal's games come from" on every page (the about page's disclosure,
+ * decision 0488: the footer doesn't name the chess server), the about page, the credits and the engine's source, the other language on phones, and
  * the analytics choice.
  */
 function ChaalFooter() {
@@ -284,11 +284,9 @@ function ChaalFooter() {
 		<footer className="border-ch-hair border-t text-ch-muted text-sm" data-testid="chaal-footer">
 			<div className="flex flex-col gap-3 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
 				<p>
-					{m.chaal_footer_powered_before()}
-					<a href="https://lichess.org" rel="noopener" className={`text-ch-ink underline ${focusRing}`}>
-						Lichess
-					</a>
-					{m.chaal_footer_powered_after()}
+					<Link {...chaalLinks.about()} hash="sources" className={`text-ch-ink underline ${focusRing}`}>
+						{m.chaal_footer_sources()}
+					</Link>
 				</p>
 				{/* "More" is a phone's tab: from md the top bar has no way to these pages but here. */}
 				<nav aria-label={m.chaal_nav_more()} className="flex flex-wrap items-center gap-x-5 gap-y-2">

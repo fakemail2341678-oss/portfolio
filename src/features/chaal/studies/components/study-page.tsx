@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { ChartSplineIcon, ExternalLinkIcon } from "lucide-react";
+import { ChartSplineIcon } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -19,6 +19,7 @@ import { useAreaOn } from "../../community/hooks/use-community-area";
 import { withKeys } from "../../lib/text";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { chapterShown } from "../load";
 import { studyChapterQueryOptions, studyQueryOptions } from "../queries";
 import type { ChaalStudy, StudyChapterSummary } from "../schema";
@@ -70,15 +71,13 @@ function StudyView({ study, chapter }: { study: ChaalStudy; chapter: string | nu
 				</h1>
 				<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ch-muted text-sm">
 					<span>{m.chaal_study_chapters_count({ count: String(study.chapters.length) })}</span>
-					<a
+					<OriginalLink
 						href={shown ? `${study.url}/${shown.id}` : study.url}
-						rel="noopener"
-						target="_blank"
 						className="inline-flex items-center gap-1 hover:text-ch-ink"
+						iconClassName="size-3.5"
 					>
-						<ExternalLinkIcon aria-hidden className="size-3.5" />
-						{m.chaal_community_on_lichess()}
-					</a>
+						{m.chaal_open_original_study()}
+					</OriginalLink>
 				</p>
 			</header>
 			<div className="grid gap-x-10 gap-y-6 lg:grid-cols-[16rem_minmax(0,1fr)]">

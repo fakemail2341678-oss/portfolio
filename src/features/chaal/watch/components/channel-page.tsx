@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { ExternalLinkIcon, EyeIcon, FlipVerticalIcon } from "lucide-react";
+import { EyeIcon, FlipVerticalIcon } from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "@/components/errors/error-page";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -18,6 +18,7 @@ import { type Color, opposite, play } from "../../chess/lib/rules";
 import { lichessGameUrl } from "../../game/lib/lichess-links";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { PlayLayout } from "../../shell/components/play-layout";
 import { usePageVisible, usePublicStream } from "../hooks/use-live";
 import { CHANNEL_NAMES } from "../labels";
@@ -185,16 +186,13 @@ function ChannelBoard({
 							<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ch-muted text-sm">
 								{view.id === game.id ? <span>{tvKind(game)}</span> : null}
 								<LiveDot link={link} />
-								<a
+								<OriginalLink
 									href={lichessGameUrl(view.id)}
-									rel="noopener"
-									target="_blank"
 									className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+									iconClassName="size-3.5"
 								>
-									<ExternalLinkIcon aria-hidden className="size-3.5" />
-									{m.chaal_game_on_lichess()}
-									<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
-								</a>
+									{m.chaal_open_original_game()}
+								</OriginalLink>
 							</p>
 							<p className="text-ch-muted text-sm">{m.chaal_tv_channel_note()}</p>
 						</div>

@@ -43,7 +43,7 @@ const percent = (part: number, total: number) => (total > 0 ? Math.round((part /
  * The opening explorer (the comps): Lichess's masters, its own games (by
  * speed and rating) or one player's, from the position shown. Each move with how often
  * it was played and how those games ended, as a paper, grey and ink bar; a move plays it.
- * Below, the best games (or the player's latest), each a link to lichess.org.
+ * Below, the best games (or the player's latest), each a link to its original, in a new tab.
  */
 export function ExplorerPanel({
 	query,
@@ -364,7 +364,7 @@ function ExplorerTable({
 									</span>
 									{game.year ? <span className="shrink-0 text-ch-muted tabular-nums">{game.year}</span> : null}
 									<ExternalLinkIcon aria-hidden className="size-3.5 shrink-0 text-ch-muted" />
-									<span className="sr-only">{m.chaal_opens_lichess()}</span>
+									<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
 								</a>
 							</li>
 						))}

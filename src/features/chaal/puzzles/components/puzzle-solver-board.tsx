@@ -12,6 +12,7 @@ import { showSan } from "../../chess/lib/notation";
 import { sideName } from "../../chess/lib/speech";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { type TrainerResult, usePuzzleTrainer } from "../hooks/use-trainer";
 import { type StripEntry, stripOf } from "../lib/strip";
 import { themeName } from "../lib/themes";
@@ -37,6 +38,9 @@ const boardColumn = (coordinates: boolean) =>
 const PHONE_PAD = "px-4 sm:px-0";
 
 const LICHESS = "https://lichess.org";
+
+/** A link to the puzzle's or its game's original, inline in the "From a game between…" line. */
+const original = "inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-ch-ink";
 
 /** A chess figure (a rating, how often it's been played): Latin digits in both languages, as the notation and clocks are (0275). */
 const figure = (value: number) => formatNumber(value, {}, "en");
@@ -200,23 +204,23 @@ function PuzzleFacts({ puzzle }: { puzzle: ChaalPuzzle }) {
 					white: white.rating ? `${white.name} (${white.rating})` : white.name,
 					black: black.rating ? `${black.name} (${black.rating})` : black.name,
 				})}{" "}
-				<a
+				<OriginalLink
 					href={`${LICHESS}/${puzzle.game.id}`}
 					rel="nofollow ugc noopener"
-					target="_blank"
-					className="underline underline-offset-2 hover:text-ch-ink"
+					className={original}
+					iconClassName="size-3"
 				>
-					{m.chaal_puzzle_open_game()}
-				</a>
+					{m.chaal_open_original_game()}
+				</OriginalLink>
 				{" · "}
-				<a
+				<OriginalLink
 					href={`${LICHESS}/training/${puzzle.id}`}
 					rel="nofollow ugc noopener"
-					target="_blank"
-					className="underline underline-offset-2 hover:text-ch-ink"
+					className={original}
+					iconClassName="size-3"
 				>
-					{m.chaal_puzzle_open_lichess()}
-				</a>
+					{m.chaal_puzzle_open_original()}
+				</OriginalLink>
 			</p>
 		</div>
 	);

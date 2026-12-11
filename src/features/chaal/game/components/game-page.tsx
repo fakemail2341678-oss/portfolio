@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { ExternalLinkIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { errorMessage } from "@/components/errors/error-page";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -14,6 +13,7 @@ import { canConnect, useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 import { liveGameQueryOptions } from "../../play/queries";
 import { replayQueryOptions } from "../../players/queries";
+import { OriginalLink } from "../../shell/components/original-link";
 import { BoardPlace, SAID_PLATE } from "../../shell/components/play-layout";
 import { useNotPlaying } from "../../shell/hooks/use-zen";
 import { SpectateBoard } from "../../watch/components/spectate-board";
@@ -131,10 +131,7 @@ function Said({
 function LichessLink({ id }: { id: string }) {
 	return (
 		<Button asChild variant="outline">
-			<a href={lichessGameUrl(id)} rel="noopener" target="_blank">
-				<ExternalLinkIcon aria-hidden />
-				{m.chaal_game_on_lichess()}
-			</a>
+			<OriginalLink href={lichessGameUrl(id)}>{m.chaal_open_original_game()}</OriginalLink>
 		</Button>
 	);
 }

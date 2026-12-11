@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ExternalLinkIcon } from "lucide-react";
 import { type FormEvent, useId } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -24,6 +23,7 @@ import { useLichessFor } from "../../community/hooks/use-community-area";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
 import type { ChaalColor } from "../../live/lib/events";
+import { OriginalLink } from "../../shell/components/original-link";
 import { chaalStudiesMutations, myStudiesQueryOptions } from "../queries";
 import { STUDY_CHAPTER_NAME_MAX } from "../schema";
 
@@ -95,15 +95,13 @@ export function SaveToStudyDialog({
 				) : studies.data.length === 0 ? (
 					<div className="flex flex-col items-start gap-2 text-sm" data-testid="chaal-save-study-none">
 						<p>{m.chaal_study_save_none()}</p>
-						<a
+						<OriginalLink
 							href="https://lichess.org/study"
-							rel="noopener"
-							target="_blank"
 							className="inline-flex items-center gap-1 underline"
+							iconClassName="size-3.5"
 						>
-							<ExternalLinkIcon aria-hidden className="size-3.5" />
 							{m.chaal_study_save_create()}
-						</a>
+						</OriginalLink>
 					</div>
 				) : (
 					<form method="post" onSubmit={submit} className="flex flex-col gap-4" data-testid="chaal-save-study-form">

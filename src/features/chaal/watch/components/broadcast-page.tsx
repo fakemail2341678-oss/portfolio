@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, ChartSplineIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowLeftIcon, ChartSplineIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { errorMessage } from "@/components/errors/error-page";
@@ -25,9 +25,11 @@ import { formatClock } from "../../chess/lib/clock";
 import type { PgnGame } from "../../chess/lib/pgn";
 import { type Color, type GameResult, opposite, START_FEN } from "../../chess/lib/rules";
 import { lineFrom } from "../../chess/lib/tree";
+import { UGC_REL } from "../../game/lib/lichess-links";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { PlayLayout } from "../../shell/components/play-layout";
 import { type LiveLink, usePageVisible, usePublicStream } from "../hooks/use-live";
 import { roundStreamUrl, squaresOfMove } from "../lib/live";
@@ -118,7 +120,7 @@ function Failed({ error, retry }: { error: unknown; retry: () => void }) {
 	);
 }
 
-const external = "inline-flex items-center gap-1 underline-offset-4 hover:underline";
+const external = "inline-flex items-center gap-1 underline-offset-4 hover:underline [&>svg]:size-3.5";
 
 /**
  * The tournament: its name, its group, what it says about itself, its days, and its links
@@ -162,24 +164,18 @@ function TourHeader({ tour, compact }: { tour: ChaalBroadcastTour; compact: bool
 				) : null}
 				{tour.tier ? <span>{m.chaal_broadcast_official()}</span> : null}
 				{tour.info.website ? (
-					<a href={tour.info.website} rel="nofollow ugc noopener" target="_blank" className={external}>
-						<ExternalLinkIcon aria-hidden className="size-3.5" />
+					<OriginalLink href={tour.info.website} rel={UGC_REL} className={external}>
 						{m.chaal_broadcast_website()}
-						<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
-					</a>
+					</OriginalLink>
 				) : null}
 				{tour.info.standings ? (
-					<a href={tour.info.standings} rel="nofollow ugc noopener" target="_blank" className={external}>
-						<ExternalLinkIcon aria-hidden className="size-3.5" />
+					<OriginalLink href={tour.info.standings} rel={UGC_REL} className={external}>
 						{m.chaal_broadcast_standings()}
-						<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
-					</a>
+					</OriginalLink>
 				) : null}
-				<a href={tour.url} rel="noopener" target="_blank" className={external}>
-					<ExternalLinkIcon aria-hidden className="size-3.5" />
-					{m.chaal_game_on_lichess()}
-					<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
-				</a>
+				<OriginalLink href={tour.url} className={external}>
+					{m.chaal_open_original_broadcast()}
+				</OriginalLink>
 			</p>
 		</header>
 	);
@@ -601,11 +597,7 @@ export function FocusedBoard({
 						) : null}
 						{pgn ? <CopyButton value={pgn} label={m.chaal_export_copy_pgn()} showLabel /> : null}
 						<Button asChild variant="outline" size="sm">
-							<a href={lichessUrl} rel="noopener" target="_blank">
-								<ExternalLinkIcon aria-hidden />
-								{m.chaal_game_on_lichess()}
-								<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
-							</a>
+							<OriginalLink href={lichessUrl}>{m.chaal_open_original_game()}</OriginalLink>
 						</Button>
 					</div>
 					<OtherBoards tourId={tourId} roundId={round.round.id} boards={boards} current={board.id} />

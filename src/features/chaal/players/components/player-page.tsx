@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { CatchBoundary, getRouteApi, Link } from "@tanstack/react-router";
-import { ExternalLinkIcon, SwordsIcon, UserCheckIcon, UserPlusIcon } from "lucide-react";
+import { SwordsIcon, UserCheckIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 import { LineChart } from "@/components/charts";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -17,6 +17,7 @@ import { chaalKeys } from "../../keys";
 import { withKeys } from "../../lib/text";
 import { chaalLinks } from "../../links";
 import type { PlayerSearch } from "../../search";
+import { OriginalLink } from "../../shell/components/original-link";
 import { PERF_NAMES } from "../labels";
 import { latestGamesInput } from "../lib/games-input";
 import { historyRows } from "../lib/history";
@@ -194,10 +195,9 @@ function PlayerHeader({ player, viewer }: { player: ChaalPlayer; viewer: PlayerV
 						</Button>
 					) : null}
 					<Button asChild variant="outline">
-						<a href={lichessPlayerUrl(player.username)} rel={UGC_REL} target="_blank">
-							<ExternalLinkIcon aria-hidden />
-							{m.chaal_player_on_lichess()}
-						</a>
+						<OriginalLink href={lichessPlayerUrl(player.username)} rel={UGC_REL}>
+							{m.chaal_open_player_page()}
+						</OriginalLink>
 					</Button>
 				</div>
 			</div>

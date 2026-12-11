@@ -76,7 +76,7 @@ Sentence case everywhere.
 - **The account button** is an outline button with a connection dot: ink when connected, an open ring when not, a danger ring when Lichess needs a reconnect (0259).
 - **Tab bar:** phones only (hidden from `md` by CSS, so hydration moves nothing). Fixed to the bottom, 56 px (`h-14`) plus the safe area, ruled off with a 2 px ink line. Home, Play, Puzzles, Analysis, Watch and More, each an icon and a label; the current one is ink and semibold. The frame pads the page by the same height. "More" opens a bottom sheet with players, tournaments, teams, studies, settings, about, search and the language, in hairline rows.
 - **A phone on its side** (`land:`, landscape under 32rem tall; 0267): the tab bar hides, the top bar carries the sections, and the notices wait on game pages.
-- **Footer:** a hairline above, muted `text-sm`. "Powered by Lichess, not affiliated" on every page, about, credits, the engine's source, the language below `lg`, the analytics choice.
+- **Footer:** a hairline above, muted `text-sm`. "Where Chaal's games come from" (to the About page's sources) on every page, about, credits, the engine's source, the language below `lg`, the analytics choice.
 - **Zen** (a game's page, `z` or the preference): no top bar, notices, footer or tab bar. An outlined "Exit zen" button sits above the board for touch screens.
 - **Gutters:** `px-4`, `sm:px-6`, `lg:px-8`. The bar, the footer, the notices and the pages fill the window's width (0309, 0337). Only the about page is a reading column (`max-w-3xl`); a block of text is `max-w-prose`.
 

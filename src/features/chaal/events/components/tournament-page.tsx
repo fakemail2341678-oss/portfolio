@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { CheckIcon, ExternalLinkIcon, FlameIcon, XIcon } from "lucide-react";
+import { CheckIcon, FlameIcon, XIcon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -20,6 +20,7 @@ import { chaalKeys } from "../../keys";
 import { figure } from "../../lib/text";
 import { chaalLinks } from "../../links";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { STATUS_NAMES, tourKind, tourWhen } from "../labels";
 import { arenaQueryOptions, chaalEventsMutations, swissQueryOptions } from "../queries";
 import type {
@@ -143,10 +144,9 @@ function TourHeading({
 				<span>{when}</span>
 				<span>{m.chaal_tournament_players({ count: formatNumber(players) })}</span>
 				{by ? <span>{m.chaal_tournament_by({ name: by })}</span> : null}
-				<a href={url} rel="noopener" target="_blank" className="inline-flex items-center gap-1 hover:text-ch-ink">
-					<ExternalLinkIcon aria-hidden className="size-3.5" />
-					{m.chaal_community_on_lichess()}
-				</a>
+				<OriginalLink href={url} className="inline-flex items-center gap-1 hover:text-ch-ink" iconClassName="size-3.5">
+					{m.chaal_open_original_tournament()}
+				</OriginalLink>
 			</p>
 		</header>
 	);

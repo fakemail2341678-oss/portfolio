@@ -1,4 +1,3 @@
-import { ExternalLinkIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
@@ -22,6 +21,7 @@ import { clocksAt } from "../../game/lib/replay";
 import { gameKind } from "../../players/labels";
 import type { ChaalReplay, ReplayPlayer } from "../../players/schema";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { PlayLayout } from "../../shell/components/play-layout";
 import { usePageVisible, usePublicStream } from "../hooks/use-live";
 import { gameStreamUrl } from "../lib/live";
@@ -194,11 +194,7 @@ export function SpectateBoard({ game, onOver }: { game: ChaalReplay; onOver?: ()
 								</Button>
 							) : null}
 							<Button asChild variant="outline" size="sm">
-								<a href={lichessGameUrl(game.id)} rel="noopener" target="_blank">
-									<ExternalLinkIcon aria-hidden />
-									{m.chaal_game_on_lichess()}
-									<span className="sr-only"> {m.chaal_opens_new_tab()}</span>
-								</a>
+								<OriginalLink href={lichessGameUrl(game.id)}>{m.chaal_open_original_game()}</OriginalLink>
 							</Button>
 						</div>
 					</>

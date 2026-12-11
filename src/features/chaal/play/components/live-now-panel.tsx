@@ -15,6 +15,7 @@ import { boardPlays } from "../../game/load";
 import { chaalKeys } from "../../keys";
 import { chaalLinks } from "../../links";
 import { useLive } from "../../live/hooks/use-live";
+import { OriginalLink } from "../../shell/components/original-link";
 import { challengePace } from "../labels";
 import { reasonText } from "../lib/online";
 import { challengesQueryOptions, type PlayCalls } from "../queries";
@@ -84,11 +85,9 @@ export function LiveNowPanel({ me, calls }: { me: string; calls: PlayCalls }) {
 									{m.chaal_challenge_accept()}
 								</Button>
 							) : (
-								// Chaal's board plays standard chess: a variant is answered on Lichess.
+								// Chaal's board plays standard chess: a variant is answered on the chess server.
 								<Button asChild size="sm" variant="outline">
-									<a href={lichessGameUrl(challenge.id)} rel="noopener" target="_blank">
-										{m.chaal_game_on_lichess()}
-									</a>
+									<OriginalLink href={lichessGameUrl(challenge.id)}>{m.chaal_challenge_open()}</OriginalLink>
 								</Button>
 							)}
 							<DropdownMenu>

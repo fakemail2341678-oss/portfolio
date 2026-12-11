@@ -62,7 +62,7 @@ export function ChaalAbout() {
 					<h1 className="ch-display text-ch-title">{m.chaal_about_title()}</h1>
 					<p className="text-ch-muted text-lg">{m.chaal_about_intro()}</p>
 				</header>
-				<Section id="lichess" title={m.chaal_about_lichess_title()}>
+				<Section id="sources" title={m.chaal_about_lichess_title()}>
 					<p>{m.chaal_about_lichess_body()}</p>
 					<p>{m.chaal_about_not_affiliated()}</p>
 					<p className="text-ch-muted">{m.chaal_about_fair_play()}</p>

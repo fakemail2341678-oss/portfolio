@@ -36,6 +36,7 @@ import { paceKey } from "../../play/lib/controls";
 import { chaalPlayMutations, type PlayCalls } from "../../play/queries";
 import type { ChaalLiveGame } from "../../play/schema";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { PlayAction, PlayLayout, ZenExit } from "../../shell/components/play-layout";
 import { useNotPlaying, useZen } from "../../shell/hooks/use-zen";
 import { type LiveCalls, type LiveGameView, useLiveGame } from "../hooks/use-live-game";
@@ -253,14 +254,13 @@ export function LiveGameBoard({
 						<p className="ch-rule flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-ch-muted text-sm">
 							<span>{paceLabel(game.full)}</span>
 							<LinkDot link={view.link} />
-							<a
+							<OriginalLink
 								href={lichessGameUrl(game.full.id)}
-								rel="noopener"
-								target="_blank"
-								className="underline-offset-4 hover:underline"
+								className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+								iconClassName="size-3.5"
 							>
-								{m.chaal_game_on_lichess()}
-							</a>
+								{m.chaal_open_original_game()}
+							</OriginalLink>
 						</p>
 						{over ? null : <GameStatus game={game} />}
 						{over && ending ? (

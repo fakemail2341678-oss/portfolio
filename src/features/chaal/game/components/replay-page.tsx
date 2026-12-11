@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChartSplineIcon, DownloadIcon, ExternalLinkIcon, TargetIcon } from "lucide-react";
+import { ChartSplineIcon, DownloadIcon, TargetIcon } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -22,6 +22,7 @@ import { chaalLinks } from "../../links";
 import { gameKind } from "../../players/labels";
 import type { ChaalReplay, ReplayPlayer } from "../../players/schema";
 import { useChaalPreferences } from "../../settings/hooks/use-preferences";
+import { OriginalLink } from "../../shell/components/original-link";
 import { PlayLayout } from "../../shell/components/play-layout";
 import { useChaalConnection } from "../../shell/hooks/use-chaal-connection";
 import { lichessGameUrl } from "../lib/lichess-links";
@@ -234,10 +235,7 @@ export function ReplayBoard({ game }: { game: ChaalReplay }) {
 								{m.chaal_export_download()}
 							</Button>
 							<Button asChild variant="outline" size="sm">
-								<a href={lichessGameUrl(game.id)} rel="noopener" target="_blank">
-									<ExternalLinkIcon aria-hidden />
-									{m.chaal_game_on_lichess()}
-								</a>
+								<OriginalLink href={lichessGameUrl(game.id)}>{m.chaal_open_original_game()}</OriginalLink>
 							</Button>
 						</div>
 					</>

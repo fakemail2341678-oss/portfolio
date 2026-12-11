@@ -7,7 +7,7 @@ import { sideName } from "../../chess/lib/speech";
  * A player beside the board (`PlayerStrip`; the comps): the name, a title and
  * the rating, a note ("Your move"), the material, and the clock at the right. The side to
  * move gets the heavy ink bar at its edge. Names are other people's text: shown as text,
- * and a link to their Lichess profile is `nofollow ugc`.
+ * and a link to their profile on the chess server is `nofollow ugc` and says it opens a new tab.
  */
 export function PlayerStrip({
 	name,
@@ -53,6 +53,7 @@ export function PlayerStrip({
 							{...(external ? { rel: "nofollow ugc noopener", target: "_blank" } : {})}
 						>
 							{name}
+							{external ? <span className="sr-only"> {m.chaal_opens_new_tab()}</span> : null}
 						</a>
 					) : (
 						<span className="truncate font-semibold">{name}</span>
