@@ -1,5 +1,5 @@
 import type { Decorator } from "@storybook/react-vite";
-import { resolveLocalized } from "@/lib/i18n/localized";
+import { localizedValue, resolveLocalized } from "@/lib/i18n/localized";
 import type { SafeHtml } from "@/lib/safe-html";
 import { getLocale } from "@/paraglide/runtime";
 import { proseToHtml, toStoredBlocks } from "../../../../scripts/lib/portfolio-content.ts";
@@ -11,6 +11,7 @@ import {
 } from "../../../../scripts/lib/portfolio-fixtures.ts";
 import { NO_SOURCE } from "../lib/links";
 import { readingMinutes } from "../lib/reading-time";
+import { otherNames } from "../lib/structured-data";
 import type { Experience, Post, Profile, Project, ProjectSummary, Skill } from "../types";
 
 /**
@@ -65,6 +66,7 @@ export function demo() {
 			...resolveLocalized(record, locale),
 			body: html as SafeHtml,
 			readingMinutes: readingMinutes(html),
+			updatedAt: record.publishedAt,
 			cover: null,
 		};
 	});
@@ -73,6 +75,7 @@ export function demo() {
 	const { availability, updated, ...person } = profile;
 	const resolved: Profile = {
 		...resolveLocalized(person, locale),
+		alternateNames: otherNames(person.name, localizedValue(person.name, locale)),
 		availability: resolveLocalized(availability, locale),
 		updated,
 		portrait: null,

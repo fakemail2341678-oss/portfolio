@@ -28,13 +28,17 @@ const SITE = "http://localhost:3000";
 /** Loader data the portfolio pages' heads read (src/routes/_site). */
 const samplePerson = {
 	name: "Aarav Shrestha",
+	alternateNames: ["आरव श्रेष्ठ"],
 	role: "Full-stack developer",
 	description: "Ten years of shipping web products end to end, from schema to pixel.",
-	socials: ["https://example.com/github"],
+	// A real profile, a reserved example host and a plain-http address: only the first is a sameAs.
+	socials: ["https://github.com/aarav-shrestha", "https://example.com/linkedin", "http://dev.to/aarav"],
 	location: "Patan, Lalitpur",
+	timezone: "Asia/Kathmandu",
 	knowsAbout: ["TypeScript", "PostgreSQL"],
 	image: null,
 };
+const sampleAuthor = { author: { name: samplePerson.name } };
 const sampleHome = { person: samplePerson, seo: { title: "", description: "", image: null } };
 const sampleProject = {
 	title: "Ledgerline",
@@ -45,15 +49,18 @@ const sampleProject = {
 	stack: ["PostgreSQL", "TanStack Start"],
 	image: null,
 	preview: false,
+	...sampleAuthor,
 };
 const samplePost = {
 	title: "Server-render everything",
 	excerpt: "A love letter to complete HTML, and why spinners are expensive.",
 	slug: "server-render-everything",
 	publishedAt: "2026-09-02",
+	updatedAt: "2026-10-14",
 	tags: ["React", "SSR"],
 	image: null,
 	preview: false,
+	...sampleAuthor,
 };
 // portfolio:end
 
@@ -153,7 +160,7 @@ const INDEXABLE: ReadonlyArray<{
 }> = [
 	// portfolio:start
 	{ to: "/", label: "home", context: { loaderData: sampleHome }, path: "/" },
-	{ to: "/work", label: "work", context: { match: { search: {} } }, path: "/work" },
+	{ to: "/work", label: "work", context: { match: { search: {} }, loaderData: sampleAuthor }, path: "/work" },
 	{
 		to: "/work/$slug",
 		label: "case study",
@@ -161,7 +168,7 @@ const INDEXABLE: ReadonlyArray<{
 		path: "/work/ledgerline",
 	},
 	{ to: "/about", label: "about", context: { loaderData: samplePerson }, path: "/about" },
-	{ to: "/journal", label: "journal", context: {}, path: "/journal" },
+	{ to: "/journal", label: "journal", context: { loaderData: sampleAuthor }, path: "/journal" },
 	{
 		to: "/journal/$slug",
 		label: "article",
@@ -381,16 +388,27 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 				return headFor(route, context).jsonLd;
 			};
 			const person = { "@id": `${SITE}/#person` };
+			// Every author and creator names the owner beside the @id (a reader of one page needs no other).
+			const author = { "@type": "Person", ...person, name: samplePerson.name, url: localized("/", locale) };
 			expect(jsonLdOf("/", { loaderData: sampleHome })).toEqual([
 				expect.objectContaining({ "@type": "WebSite", publisher: person }),
 				expect.objectContaining({
 					"@type": "Person",
 					...person,
 					name: "Aarav Shrestha",
-					sameAs: samplePerson.socials,
+					alternateName: ["आरव श्रेष्ठ"],
+					sameAs: ["https://github.com/aarav-shrestha"],
 					homeLocation: { "@type": "Place", name: "Patan, Lalitpur" },
+					address: { "@type": "PostalAddress", addressLocality: "Lalitpur", addressCountry: "NP" },
+					knowsLanguage: ["en", "ne"],
 					knowsAbout: samplePerson.knowsAbout,
 				}),
+			]);
+			expect(jsonLdOf("/work", { loaderData: sampleAuthor })).toEqual([
+				expect.objectContaining({ "@type": "CollectionPage", author }),
+			]);
+			expect(jsonLdOf("/journal", { loaderData: sampleAuthor })).toEqual([
+				expect.objectContaining({ "@type": "Blog", author }),
 			]);
 			expect(jsonLdOf("/about", { loaderData: samplePerson })).toEqual([
 				expect.objectContaining({ "@type": "ProfilePage", mainEntity: expect.objectContaining(person) }),
@@ -403,7 +421,7 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					name: "Ledgerline",
 					// No uploaded cover and no card of its own: the work index's card (decision 0343).
 					image: `${SITE}/portfolio/og/work/${locale}.png`,
-					creator: person,
+					creator: author,
 					inLanguage: locale,
 				}),
 			]);
@@ -414,9 +432,31 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					"@id": `${articleUrl}#article`,
 					headline: samplePost.title,
 					datePublished: "2026-09-02",
-					author: person,
+					dateModified: "2026-10-14",
+					// No uploaded cover: the journal's card, as og:image.
+					image: `${SITE}/portfolio/og/journal/${locale}.png`,
+					author,
 				}),
 			]);
+			const article = headFor(byTo.get("/journal/$slug") as AnyRoute, { loaderData: samplePost });
+			expect(article.meta.get("article:modified_time")).toBe("2026-10-14");
+			expect(article.meta.get("og:image")).toBe(`${SITE}/portfolio/og/journal/${locale}.png`);
+		});
+	});
+
+	it("no JSON-LD names a placeholder: every URL in it is the site's or a public https address", () => {
+		withLocale(() => {
+			for (const page of INDEXABLE) {
+				const route = byTo.get(page.to);
+				if (!route) continue;
+				const urls = JSON.stringify(headFor(route, page.context).jsonLd).match(/[a-z]+:\/\/[^"\s]+/gi) ?? [];
+				for (const url of urls) {
+					const { protocol, hostname } = new URL(url);
+					expect(`${protocol}//${hostname}`, `${page.label} (${locale}): ${url}`).toMatch(
+						/^(https:\/\/(?!([^/]*\.)?example\.(com|net|org)$)[^/]+|http:\/\/localhost)$/,
+					);
+				}
+			}
 		});
 	});
 

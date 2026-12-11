@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { asc, desc, eq } from "drizzle-orm";
 import { readingMinutes } from "@/features/portfolio/lib/reading-time";
+import { otherNames } from "@/features/portfolio/lib/structured-data";
 import type { Discipline } from "@/features/portfolio/schema";
 import type {
 	AboutContent,
@@ -87,6 +88,7 @@ export async function getProfile({ db, imageStore }: PublicServices, { locale }:
 	return {
 		...(text.lang ? { lang: text.lang } : {}),
 		name: text.name,
+		alternateNames: otherNames(row.name, text.name),
 		initials: row.initials,
 		role: text.role,
 		location: text.location,
@@ -272,7 +274,12 @@ export async function getPost(
 	const next = postSummary(nextRow, null, locale);
 	const body = resolveLocalized(row.body, locale);
 	return {
-		post: { ...base, body: sanitizeRichText(body) as SafeHtml },
+		post: {
+			...base,
+			// An edit dated before the publication (a post published later) still reads as published then.
+			updatedAt: [base.publishedAt, day(row.updatedAt)].sort().at(-1) ?? base.publishedAt,
+			body: sanitizeRichText(body) as SafeHtml,
+		},
 		next: nextRow.id === row.id ? null : { slug: next.slug, title: next.title, publishedAt: next.publishedAt },
 		draft: row.status !== "published",
 	};

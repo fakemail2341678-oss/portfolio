@@ -34,6 +34,9 @@ describe("public portfolio reads", () => {
 		const ne = await portfolio.getProfile(services(), { locale: "ne" });
 		expect(en).toMatchObject({ name: "Amrit Kuikel", initials: "AK", portrait: null, resume: null });
 		expect(ne.name).toBe("अमृत कुइकेल");
+		// The name in the other language, for the Person's alternateName.
+		expect(en.alternateNames).toEqual(["अमृत कुइकेल"]);
+		expect(ne.alternateNames).toEqual(["Amrit Kuikel"]);
 		expect(ne).not.toHaveProperty("lang");
 		expect(en.updated).toBe(new Date().getUTCFullYear());
 	});
@@ -89,6 +92,9 @@ describe("public portfolio reads", () => {
 		const detail = await portfolio.getPost(services(), "fixture-article-three", { locale: "ne" });
 		expect(detail?.post.body).toContain("<h2>");
 		expect(detail?.post.body).not.toContain("<script");
+		// dateModified: a day, never before the publication.
+		expect(detail?.post.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect((detail?.post.updatedAt ?? "") >= (detail?.post.publishedAt ?? "")).toBe(true);
 		expect(detail?.next?.slug).toBe("fixture-article-four");
 		expect(await portfolio.getPost(services(), "no-such-post", { locale: "en" })).toBeNull();
 	});

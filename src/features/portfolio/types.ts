@@ -18,6 +18,8 @@ export type CaseStudyBlock = Resolved<CaseStudyBlockRecord>;
 
 export type Profile = Lang & {
 	name: string;
+	/** The name as written in the other languages, where it differs (the Person's alternateName). */
+	alternateNames: string[];
 	initials: string;
 	role: string;
 	location: string;
@@ -116,6 +118,8 @@ export type PostSummary = Lang & {
 };
 
 export type Post = PostSummary & {
+	/** The last edit, YYYY-MM-DD, never before publishedAt (dateModified, article:modified_time). */
+	updatedAt: string;
 	/** Sanitized on the server; render with RichTextContent. */
 	body: SafeHtml;
 };

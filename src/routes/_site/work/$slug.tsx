@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { CaseStudyPage } from "@/features/portfolio/components/pages/case-study-page";
 import { projectOgImage } from "@/features/portfolio/lib/og-image";
-import { caseStudyJsonLd } from "@/features/portfolio/lib/structured-data";
+import { authorInput, caseStudyJsonLd } from "@/features/portfolio/lib/structured-data";
 import { portfolioSlugParamSchema, previewSearchSchema } from "@/features/portfolio/search";
 import { loaderTitleCrumb } from "@/lib/breadcrumbs";
 import { parseParams } from "@/lib/list/params";
@@ -15,12 +15,26 @@ export const Route = createFileRoute("/_site/work/$slug")({
 	loaderDeps: ({ search }) => ({ preview: search.preview === 1 }),
 	loader: async ({ context, params, deps }) => {
 		// On demand: the queries and their server functions stay out of every page's JavaScript (0194).
-		const { projectQueryOptions } = await import("@/features/portfolio/queries");
-		const detail = await ensureQuery(context.queryClient, projectQueryOptions(params.slug, deps.preview));
+		const { profileQueryOptions, projectQueryOptions } = await import("@/features/portfolio/queries");
+		// The profile is the layout's read, already in the cache: the author's name costs no request.
+		const [profile, detail] = await Promise.all([
+			ensureQuery(context.queryClient, profileQueryOptions()),
+			ensureQuery(context.queryClient, projectQueryOptions(params.slug, deps.preview)),
+		]);
 		if (!detail) throw notFound();
 		// Only what head() and the breadcrumb need; the full project is in the Query cache.
 		const { title, summary, slug, year, client, stack, cover } = detail.project;
-		return { title, summary, slug, year, client, stack, image: cover.image, preview: deps.preview };
+		return {
+			title,
+			summary,
+			slug,
+			year,
+			client,
+			stack,
+			image: cover.image,
+			preview: deps.preview,
+			author: authorInput(profile),
+		};
 	},
 	staticData: { breadcrumb: loaderTitleCrumb },
 	head: ({ loaderData }) => {
