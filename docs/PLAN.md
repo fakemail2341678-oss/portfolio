@@ -199,7 +199,7 @@ Task 60 checks the terms and proposes the smallest set; the owner approves it be
 
 | Task | What | Effort | Plugins | Status |
 | --- | --- | --- | --- | --- |
-| 60 | Read the Lichess API terms and the OAuth flow, and list every string that must keep the name, with the reason for each; **owner** approves that keep-list. Choose the neutral words once (for example "Play online", "your chess account", "Live now", "Player name", "Open original game"), in English and Nepali | low | none | todo |
+| 60 | Read the Lichess API terms and the OAuth flow, and list every string that must keep the name, with the reason for each; **owner** approves that keep-list. Choose the neutral words once (for example "Play online", "your chess account", "Live now", "Player name", "Open original game"), in English and Nepali | low | none | done |
 | 61 | Rewrite the visitor copy outside the keep-list: home, play (`chaal_online_*`, `chaal_quick_*`, `chaal_challenge_*`, `chaal_game_*`, `chaal_live_*`), puzzles, players and replay, watch, TV and broadcasts, tournaments, teams and studies, analysis, engine, explorer and import, errors, palette, menu, connection, settings and sign-in. Both message files; `pnpm i18n:translate` and then a review of the Nepali | high | none | todo |
 | 62 | Links and visuals: the lichess.org links (`game/lib/lichess-links.ts`, `PlayerStrip`, the players page, the puzzle board, the TV channel, studies and "Save to study", the frame, settings) get neutral labels or go, as Task 60 decides; check for any Lichess logo, icon or colour; update the stories | medium | none | todo |
 | 63 | The admin copy: `chaal_admin_*`, the lab, the dashboard's attention item, the admin keywords, and the audit action and target labels | medium | none | todo |
@@ -427,6 +427,51 @@ Docs: design-system.md ("Tokens"), portfolio.md, marquee.md, chaal.md, kharcha.m
 **Task 58 (2026-12-11).** `pnpm ci:status` and `pnpm clean` (decision 0484). `scripts/ci-status.ts`: every workflow GitHub knows with its last run (one `gh run list --workflow` each, so a weekly workflow is never crowded out; `--branch=<name>`), and for a failed run each failed job, its first failed step, the address and `gh run view <id> --log-failed`; asks for `gh auth login` when signed out; exits 1 when a last run failed. `scripts/clean.ts`: the build and test leftovers that are there with their sizes, deleted only on `y` per folder; `--list`, `--yes`; without a terminal it deletes nothing; never `.data/pglite`, `.data/tools`, `.env`, `node_modules` or `src/paraglide`; folders in `.data` no script writes and the loose logs are offered too. Docs: the manual's every-script lesson (the plan said learn.md: the list moved there), CLAUDE.md's commands. **Checked:** `pnpm ci:status` against the repository (four failed workflows with their jobs and steps), `pnpm clean --list` here, a run without a terminal, `--yes` in a scratch copy (the leftovers, a stray folder and the logs deleted, `.data/pglite` kept); typecheck, Biome, the standard, knip, the learn and decisions-index tests (43). **Not run:** the interactive prompt (needs a terminal), the other gates.
 
 **Task 59 (2026-12-11).** A dev container (decision 0486). `.devcontainer/devcontainer.json`: `base:bookworm` with the `node:2` feature (Node 24, pnpm 10.33.2) and `docker-in-docker:4`, `node_modules` in a named volume (a Windows or macOS host shares the checkout and keeps its own native packages), post-create `chown` of the volume, `pnpm install --frozen-lockfile` and `pnpm setup:local`; ports 3000 and 6006 forwarded; the extensions of `.vscode/extensions.json`; 4 cores and 8 GB. **Codespaces:** `setup:local` replaces `VITE_SITE_URL` and `BETTER_AUTH_URL` with `https://<codespace>-3000.<forwarding domain>` while they hold the example's localhost (Better Auth trusts only that origin); the container sets Vite's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to `.app.github.dev` (checked in Vite 8.4.2's code), so `vite.config.ts` is unchanged. Docs: README, CONTRIBUTING, the manual's run-it and every-script lessons. **Checked:** typecheck, Biome, the standard, `pnpm docs:index` and its test, the `.env` rewrite run twice on a sample (localhost values replaced, others and blank lines kept, the second run a no-op). **Not run:** building the container or opening a Codespace (no Docker build here; the repository is private until Part B), the other gates.
+
+**Task 60 (2026-12-11).** The keep-list and the neutral words: see "Task 60" below. lichess.org answered automated fetches with 403, so the terms were read through the Wayback Machine's copy (modified 2026-08-01), and the API's introduction and the licences on GitHub. Nothing in them requires the name, a credit or links back. The logo may only refer to lichess.org. The OAuth flow signs in on lichess.org, which itself lists the scopes. The owner approved six rows and chose neutral labels for links to lichess.org. No code, messages or decision changed: the decision comes with Task 64. Checked: the 218 messages that name Lichess, grouped by key.
+
+## Task 60: the keep-list (approved by the owner 2026-12-11)
+
+**What the terms say.** lichess.org refuses automated fetches (403). The terms were read through the Wayback Machine's copy (last modified 2026-08-01). The API's introduction and the licences were read on GitHub (`lichess-org/api` `doc/specs/lichess-api.yaml` v2.0.186, `lichess-org/lila` `COPYING.md`).
+- **The name.** Nothing requires an app to show "Lichess", credit it or link back. The terms allow "your own personal or commercial use, such as in your own applications … so long as the relevant licenses and our rules are followed". The API asks only for a `User-Agent` and for its rate limits (one request at a time; wait a minute after a 429).
+- **The logo.** It is non-free: "Only use to refer to lichess.org" (`COPYING.md`, the files `public/logo`, `favicon.ico` and `apple-touch-icon.png`). Chaal may never use it as its own mark. Task 62 checks that Chaal shows none.
+- **Affiliation.** No clause covers it. The terms remove content with "trademark violations", and general passing-off law applies. The "not affiliated" line stays.
+- **OAuth.** The flow is "login with Lichess" (PKCE): the user signs in on lichess.org, and Lichess's own page shows the app and the scopes it asks for. The token lasts about a year. "You remain responsible for all activities on your account."
+- **Fair play.** "Engine assistance, or any kind of outside help, is forbidden" in games played there. Chaal already turns the engine off during online games. Only the copy changes.
+- **Privacy.** The site has no privacy page. Chaal's About page is the only place that says which outside service receives what.
+
+**The rule.** Chaal says "Lichess" only where the visitor must know which outside service they are dealing with: when they are about to sign in somewhere else, and on the page that discloses what is shared. Everywhere else it speaks as Chaal.
+
+**The keep-list (approved as written; row 4 is the owner's choice of the neutral label).**
+
+| # | Where | Keys (or new key) | Why the name stays |
+| --- | --- | --- | --- |
+| 1 | Under every Connect button | new `chaal_connect_where`: "You sign in on lichess.org. Chaal never sees your password." It replaces the sign-in half of `chaal_home_entry_connect_body` | The next page is another site's sign-in. A visitor must know which site to expect and check, or the flow teaches phishing. |
+| 2 | Settings, the connection section | `chaal_settings_connection_description`: "Your account on lichess.org, for playing online and keeping your puzzles." The title becomes "Chess account". | This is where the visitor sees and ends what is connected. They must know where the account lives. |
+| 3 | About, the disclosure | `chaal_about_lichess_title`, `chaal_about_lichess_body`, `chaal_about_lichess_api`, `chaal_about_not_affiliated`, `chaal_about_account_title`, `chaal_about_account_body`, `chaal_about_account_token`, `chaal_about_fair_play` (eight keys, reworded and merged into fewer where they read better) | The credit for the data, the not-affiliated line, what connecting shares and where the token lives. The fair-play line explains why the engine turns off. With no privacy page, this is the only disclosure. |
+| 4 | Links that leave the site | none: **the owner chose neutral labels** | The link text doesn't name the site ("Open original game ↗"). The ↗ and the link's address say it leaves Chaal, and its accessible name adds "(opens in a new tab)" where it does. The About page keeps its link to lichess.org (row 3). |
+| 5 | The admin lab's app-token field | `chaal_lab_app_token` | It names the environment variable `LICHESS_APP_TOKEN`, which stays (the owner's choice: code names stay). |
+| 6 | The admin search keywords | `admin_keywords_chaal_lab`, `admin_keywords_chaal_connections` | They are never shown, and they let the owner find the pages by typing "lichess". |
+
+Everything else is rewritten, which is about 200 strings: the admin's other 57 `chaal_admin_*` keys, the audit labels, home, play, puzzles, players, watch, community, analysis, the palette, the menu, errors and maintenance. The OAuth page itself names the scopes, so an action that changes the account needs no name in Chaal's copy.
+
+**The neutral words (English, Nepali).** These are used the same way everywhere:
+
+| Today | English | Nepali |
+| --- | --- | --- |
+| Lichess account, your Lichess account | chess account, your chess account | चेस खाता, तपाईंको चेस खाता |
+| Connect Lichess | Connect your chess account (button: Connect account) | चेस खाता जोड्नुहोस् (बटन: खाता जोड्नुहोस्) |
+| Lichess connected / not connected / needs a reconnect | Account connected / not connected / needs reconnecting | खाता जोडिएको छ / जोडिएको छैन / फेरि जोड्नुपर्छ |
+| Reconnect Lichess | Reconnect your account | खाता फेरि जोड्नुहोस् |
+| Games played on Lichess, play on Lichess | Play online, online games | अनलाइन खेल्नुहोस्, अनलाइन खेल |
+| the Lichess AI | the computer, online (Play the computer online) | अनलाइन कम्प्युटर |
+| Lichess TV, live Lichess games | Live now | अहिले प्रत्यक्ष |
+| Lichess username | Player name | खेलाडीको नाम |
+| Lichess's best players | the top players | शीर्ष खेलाडीहरू |
+| Lichess's arenas, teams, studies, broadcasts | arenas, teams, studies, broadcasts | एरिना, टोली, अध्ययन, प्रसारण |
+| View on lichess.org, Open on Lichess (a game; a player, study or channel likewise) | Open original game ↗ (Open player's page ↗, Open original study ↗) | मूल खेल खोल्नुहोस् ↗ (खेलाडीको पेज खोल्नुहोस् ↗, मूल अध्ययन खोल्नुहोस् ↗) |
+| Lichess isn't answering, can't reach Lichess | The chess server isn't answering | चेस सर्भरले जवाफ दिइरहेको छैन |
+| Revokes its token at Lichess | ends its access to your chess account | तपाईंको चेस खातामा यसको पहुँच अन्त्य गर्छ |
 
 ## Task 8b: the other 20 CodeQL findings
 
