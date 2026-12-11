@@ -635,6 +635,8 @@ export const REVIEWED_PAGES: ReadonlyArray<ReviewedPage> = [
 export const NOT_REVIEWED: Readonly<Record<string, string>> = {
 	"/robots.txt": "not a page (text)",
 	"/sitemap.xml": "not a page (XML); the review reads it to find $slug URLs",
+	"/indexnow.txt": "not a page (IndexNow's key file; checked by tests/server/indexnow.test.ts)",
+	"/feed.xml": "not a page (the journal's Atom feed; checked by tests/server/portfolio-feed.test.ts)", // @portfolio
 	"/api/auth/$": "Better Auth's HTTP API",
 	"/api/health": "JSON for uptime monitors (checked by e2e/flows/health.spec.ts)",
 	"/api/account/export": "a JSON download (checked by e2e/flows/account.spec.ts)",

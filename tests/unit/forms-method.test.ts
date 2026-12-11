@@ -48,6 +48,8 @@ describe("<form> method", () => {
 			"src/features/chaal/teams/components/teams-page.tsx", // @chaal
 			"src/features/chaal/watch/components/broadcasts-page.tsx", // @chaal
 			"src/features/marquee/search/components/search-page.tsx", // @marquee
+			// Sikai's search at /dev/learn/search (decision 0449).
+			"src/features/sikai/components/search-form.tsx",
 			"src/features/taskline/find/components/search-page.tsx", // @taskline
 		]);
 	});

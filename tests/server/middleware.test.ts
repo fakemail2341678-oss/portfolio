@@ -342,7 +342,8 @@ describe("security headers middleware", () => {
 		}
 	});
 
-	it("lets the products' pages register their push worker, only while push is configured (decision 0380)", async () => {
+	// Since decision 0470 every installable section serves its own worker, push keys or not (0380's push handlers moved into it).
+	it("lets the installable sections' pages register their worker, whether push is configured or not (decisions 0380, 0470)", async () => {
 		vi.stubEnv("PROD", true);
 		type Keys = { VAPID_PUBLIC_KEY?: string | undefined; VAPID_PRIVATE_KEY?: string | undefined };
 		const withKeys = async (keys: Keys, check: () => Promise<void>) => {
@@ -359,11 +360,14 @@ describe("security headers middleware", () => {
 		await withKeys({ VAPID_PUBLIC_KEY: `B${"A".repeat(86)}`, VAPID_PRIVATE_KEY: "A".repeat(43) }, async () => {
 			expect(await cspOf("/app/taskline/settings")).toContain("worker-src 'self'"); // @taskline
 			expect(await cspOf("/ne/app/kharcha/settings/notifications")).toContain("worker-src 'self'"); // @kharcha
-			expect(await cspOf("/apps")).not.toContain("worker-src");
+			expect(await cspOf("/apps")).toContain("worker-src 'self'"); // @apps
+			// The portfolio is no installable section: its pages get no worker.
+			expect(await cspOf("/")).not.toContain("worker-src");
 		});
 		await withKeys({ VAPID_PUBLIC_KEY: undefined, VAPID_PRIVATE_KEY: undefined }, async () => {
-			expect(await cspOf("/app/taskline/settings")).not.toContain("worker-src"); // @taskline
-			expect(await cspOf("/app/kharcha/settings/notifications")).not.toContain("worker-src"); // @kharcha
+			expect(await cspOf("/app/taskline/settings")).toContain("worker-src 'self'"); // @taskline
+			expect(await cspOf("/app/kharcha/settings/notifications")).toContain("worker-src 'self'"); // @kharcha
+			expect(await cspOf("/")).not.toContain("worker-src");
 		});
 	});
 
@@ -376,7 +380,7 @@ describe("security headers middleware", () => {
 		const chaal = await cspOf("/ne/app/chaal/tv");
 		expect(chaal).toContain("worker-src 'self'");
 		expect(chaal).toMatch(new RegExp(`connect-src [^;]*${lichess.replace(/[.]/g, "[.]")}`));
-		const other = await cspOf("/apps");
+		const other = await cspOf("/");
 		expect(other).not.toContain("worker-src");
 		expect(other).not.toContain(lichess);
 	});

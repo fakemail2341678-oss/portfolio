@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { HABITS_QUOTAS } from "@/features/apps/habits/types";
+import { newId } from "@/lib/crud/write";
 import { addDays } from "@/lib/i18n/date-only";
 import * as habits from "@/server/apps/habits/service";
 import type { AppServices } from "@/server/apps/ownership";
@@ -39,7 +40,8 @@ const TODAY = "2026-10-30";
 const habit = (services: AppServices, patch: Partial<{ name: string; days: number; target: number }> = {}) =>
 	habits.createHabit(
 		services,
-		{ id: crypto.randomUUID(), name: "Read", color: "violet", days: 127, target: 1, ...patch },
+		// newId() as the app sends: habits made at the same NOW keep their creation order by id.
+		{ id: newId(), name: "Read", color: "violet", days: 127, target: 1, ...patch },
 		NOW,
 	);
 

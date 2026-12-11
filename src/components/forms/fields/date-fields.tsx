@@ -1,5 +1,5 @@
 import { CalendarIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,19 @@ import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { useFieldContext } from "../contexts";
 import { type FieldBaseProps, FieldShell } from "../field-shell";
-import { LocalizedCalendar } from "./localized-calendar";
+
+/**
+ * The calendar grid (react-day-picker and the Bikram Sambat grid) loads when a picker is about
+ * to open, not with every form: the trigger starts the load on hover or focus, and the popover
+ * shows a calendar-sized placeholder until it arrives (decision 0500).
+ */
+const loadCalendar = () => import("./localized-calendar");
+const LocalizedCalendar = lazy(() => loadCalendar().then((module) => ({ default: module.LocalizedCalendar })));
+const preloadCalendar = () => void loadCalendar();
+
+function CalendarPlaceholder({ months = 1 }: { months?: number }) {
+	return <div aria-busy="true" className={cn("h-[18rem]", months === 2 ? "w-[33rem]" : "w-[16.5rem]")} />;
+}
 
 /** The picked day as the trigger shows it: in Bikram Sambat in Nepali, as the calendar's grid is. */
 const display = (value: IsoDate | undefined) => {
@@ -52,7 +64,14 @@ export function DateField({ label, description, optional, placeholder, min, max 
 					}}
 				>
 					<PopoverTrigger asChild>
-						<Button {...control} type="button" variant="outline" className="w-full justify-start font-normal">
+						<Button
+							{...control}
+							type="button"
+							variant="outline"
+							className="w-full justify-start font-normal"
+							onPointerEnter={preloadCalendar}
+							onFocus={preloadCalendar}
+						>
 							<CalendarIcon className="opacity-60" aria-hidden />
 							<span className={cn(!value && "text-muted-foreground")}>
 								{display(value) ?? placeholder ?? m.date_placeholder()}
@@ -60,17 +79,19 @@ export function DateField({ label, description, optional, placeholder, min, max 
 						</Button>
 					</PopoverTrigger>
 					<PopoverContent className="w-auto p-0" align="start">
-						<LocalizedCalendar
-							mode="single"
-							selected={selected}
-							defaultMonth={selected}
-							disabled={disabledDays({ ...(min ? { min } : {}), ...(max ? { max } : {}) })}
-							onSelect={(date) => {
-								field.handleChange(date ? toIsoDate(date) : "");
-								field.handleBlur();
-								setOpen(false);
-							}}
-						/>
+						<Suspense fallback={<CalendarPlaceholder />}>
+							<LocalizedCalendar
+								mode="single"
+								selected={selected}
+								defaultMonth={selected}
+								disabled={disabledDays({ ...(min ? { min } : {}), ...(max ? { max } : {}) })}
+								onSelect={(date) => {
+									field.handleChange(date ? toIsoDate(date) : "");
+									field.handleBlur();
+									setOpen(false);
+								}}
+							/>
+						</Suspense>
 					</PopoverContent>
 				</Popover>
 			)}
@@ -105,7 +126,14 @@ export function DateRangeField({ label, description, optional, placeholder, min,
 					}}
 				>
 					<PopoverTrigger asChild>
-						<Button {...control} type="button" variant="outline" className="w-full justify-start font-normal">
+						<Button
+							{...control}
+							type="button"
+							variant="outline"
+							className="w-full justify-start font-normal"
+							onPointerEnter={preloadCalendar}
+							onFocus={preloadCalendar}
+						>
 							<CalendarIcon className="opacity-60" aria-hidden />
 							<span className={cn(!text && "text-muted-foreground")}>
 								{text ?? placeholder ?? m.date_range_placeholder()}
@@ -113,19 +141,21 @@ export function DateRangeField({ label, description, optional, placeholder, min,
 						</Button>
 					</PopoverTrigger>
 					<PopoverContent className="w-auto p-0" align="start">
-						<LocalizedCalendar
-							mode="range"
-							numberOfMonths={2}
-							selected={{ from, to } satisfies DateRange}
-							defaultMonth={from}
-							disabled={disabledDays({ ...(min ? { min } : {}), ...(max ? { max } : {}) })}
-							onSelect={(range) => {
-								field.handleChange({
-									...(range?.from ? { from: toIsoDate(range.from) } : {}),
-									...(range?.to ? { to: toIsoDate(range.to) } : {}),
-								});
-							}}
-						/>
+						<Suspense fallback={<CalendarPlaceholder months={2} />}>
+							<LocalizedCalendar
+								mode="range"
+								numberOfMonths={2}
+								selected={{ from, to } satisfies DateRange}
+								defaultMonth={from}
+								disabled={disabledDays({ ...(min ? { min } : {}), ...(max ? { max } : {}) })}
+								onSelect={(range) => {
+									field.handleChange({
+										...(range?.from ? { from: toIsoDate(range.from) } : {}),
+										...(range?.to ? { to: toIsoDate(range.to) } : {}),
+									});
+								}}
+							/>
+						</Suspense>
 						<div className="flex justify-end border-t p-2">
 							<Button
 								type="button"

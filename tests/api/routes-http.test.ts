@@ -50,10 +50,15 @@ const ROUTES: Record<string, Row> = {
 	"/manifest.webmanifest": {},
 	"/ne/manifest.webmanifest": {},
 	"/sw.js": {},
+	"/apps/manifest.webmanifest": {}, // @apps
+	"/ne/apps/manifest.webmanifest": {}, // @apps
+	"/apps/sw.js": {}, // @apps
+	"/ne/apps/sw.js": {}, // @apps
 	"/api/cron/taskline": { secret: E2E.cronSecret }, // @taskline
 	"/app/taskline/manifest.webmanifest": {}, // @taskline
 	"/ne/app/taskline/manifest.webmanifest": {}, // @taskline
 	"/app/taskline/sw.js": {}, // @taskline
+	"/ne/app/taskline/sw.js": {}, // @taskline
 	"/api/cron/marquee": { secret: E2E.cronSecret }, // @marquee
 	// The placeholder player is framed by Marquee's own pages (decision 0230).
 	"/marquee/api/**": { url: "/marquee/api/1/movie/550", headers: { "x-frame-options": "SAMEORIGIN" } }, // @marquee
@@ -70,11 +75,14 @@ const ROUTES: Record<string, Row> = {
 	"/api/cron/chaal": { secret: E2E.cronSecret }, // @chaal
 	"/app/chaal/manifest.webmanifest": {}, // @chaal
 	"/ne/app/chaal/manifest.webmanifest": {}, // @chaal
+	"/app/chaal/sw.js": {}, // @chaal
+	"/ne/app/chaal/sw.js": {}, // @chaal
 	"/app/kharcha/manifest.webmanifest": {}, // @kharcha
 	"/ne/app/kharcha/manifest.webmanifest": {}, // @kharcha
 	"/api/cron/kharcha": { secret: E2E.cronSecret }, // @kharcha
 	"/api/kharcha/unsubscribe": {}, // @kharcha
 	"/app/kharcha/sw.js": {}, // @kharcha
+	"/ne/app/kharcha/sw.js": {}, // @kharcha
 };
 
 type Registered = { path: string; file: string; nitroMethod?: string };

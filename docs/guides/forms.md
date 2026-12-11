@@ -57,6 +57,7 @@ function ThingForm() {
 
 - **Images for a record** are not `ImageField`: use `ImageGalleryField` (Cloudinary uploads, sortable, alt text in both languages; [attachments.md](attachments.md)).
 - **Schema helpers for these fields** (`src/lib/validation.ts`): `localizedText()` and `localizedRichText()` (`{ en, ne }`, Nepali optional), `list(item, { min, max })` for array fields (localized min/max messages).
+- **Date pickers:** the calendar grid (react-day-picker, and the Bikram Sambat grid in Nepali) is its own chunk, loaded when the trigger is hovered or focused; the popover shows a calendar-sized placeholder until it arrives (decision 0500). The trigger's text renders on the server.
 - **Rich text:** the editor loads only in the browser, and the server renders a same-size placeholder. On the server, pass its HTML through `sanitizeRichText()` before storing it and again before sending it to a page, then render it with `<RichTextContent html={safe} />`. That component only accepts the `SafeHtml` the sanitizer returns.
 
 ## Composite fields

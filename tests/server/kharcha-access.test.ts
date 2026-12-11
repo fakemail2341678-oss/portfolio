@@ -281,6 +281,7 @@ const reading = (by: Caller): reader.ReaderServices => {
 				total: 1250.5,
 				currency: "NPR",
 				date: today,
+				calendar: "gregorian",
 			}),
 		},
 	]);

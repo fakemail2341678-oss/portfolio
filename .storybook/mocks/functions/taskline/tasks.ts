@@ -1,4 +1,5 @@
 import { fn } from "storybook/test";
+import type { QuickAddContext, TaskDraft } from "../../../../src/features/taskline/lib/quick-add";
 import type {
 	BulkResult,
 	ProjectActivity,
@@ -57,6 +58,23 @@ export const getTasklineTaskSummary = fn(
 	async (_options: { data: unknown }): Promise<string> =>
 		"The homepage design is in review with Asha. The copy is done; the hero image is still to come.",
 ).mockName("getTasklineTaskSummary");
+export const getTasklineQuickAdd = fn(
+	async (_options: { data: unknown }): Promise<QuickAddContext> => ({
+		members: sampleProjectTasks.members.map(({ id, name }) => ({ id, name })),
+		labels: sampleProjectTasks.labels,
+		today: sampleProjectTasks.today,
+		ai: true,
+	}),
+).mockName("getTasklineQuickAdd");
+export const getTasklineTaskDraft = fn(
+	async (_options: { data: unknown }): Promise<TaskDraft> => ({
+		title: "Fix login",
+		assigneeId: sampleProjectTasks.members[0]?.id ?? null,
+		labelIds: [],
+		dueOn: null,
+		priority: null,
+	}),
+).mockName("getTasklineTaskDraft");
 export const getTasklineSubtaskSuggestions = fn(
 	async (_options: { data: unknown }): Promise<string[]> => ["Pick the hero image", "Review the layout on a phone"],
 ).mockName("getTasklineSubtaskSuggestions");

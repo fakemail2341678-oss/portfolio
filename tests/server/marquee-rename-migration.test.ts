@@ -47,7 +47,10 @@ afterAll(async () => {
 
 describe("0066_marquee_rename", () => {
 	it("moves a role's grants to the new name and leaves the others", async () => {
-		const grants = await rows<{ permission: string }>("select permission from role_permission order by permission");
+		// The curator's grants only: 0075_core_default_roles adds the default roles' own.
+		const grants = await rows<{ permission: string }>(
+			"select permission from role_permission where role_id = 'aaaaaaaa-0000-4000-8000-000000000001' order by permission",
+		);
 		expect(grants.map((row) => row.permission)).toEqual(["chaal:read", "marquee:curate", "marquee:read"]);
 	});
 
