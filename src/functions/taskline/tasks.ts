@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { type QuickAddContext, type TaskDraft, taskDraftInputSchema } from "@/features/taskline/lib/quick-add";
 import {
 	bulkTasksInputSchema,
 	createTaskInputSchema,
@@ -24,6 +25,7 @@ import type { Paged } from "@/lib/list/paging";
 import { requireTasklineUser, withTasklineServices } from "@/middleware/taskline";
 import { getLocale } from "@/paraglide/runtime";
 import * as assist from "@/server/taskline/assist/service";
+import * as quickAdd from "@/server/taskline/tasks/quick-add";
 import * as tasks from "@/server/taskline/tasks/service";
 
 /** Taskline's tasks: a project's tasks, one task, and every change to one. */
@@ -126,3 +128,20 @@ export const getTasklineSubtaskSuggestions = createServerFn({ method: "POST" })
 	.middleware([requireTasklineUser, withTasklineServices])
 	.validator(zodInput(taskInputSchema))
 	.handler(({ data, context }): Promise<string[]> => assist.suggestSubtasks(context, data.ws, data.ref, getLocale()));
+
+/*
+ * Quick add (decision 0479): the new-task dialog reads a line ("Fix login @asha #bug due fri p1")
+ * by rules in the browser, against the names read here; on a click, Gemini reads it instead.
+ */
+
+/** Who and what a line can name in the project (its members and labels), its today, and whether the AI reading is offered. */
+export const getTasklineQuickAdd = createServerFn({ method: "GET" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.validator(zodInput(projectInputSchema))
+	.handler(({ data, context }): Promise<QuickAddContext> => quickAdd.quickAddContext(context, data.ws, data.key));
+
+/** A line read by the AI into a draft task (nothing is saved): POST, as it spends the app's daily allowance. */
+export const getTasklineTaskDraft = createServerFn({ method: "POST" })
+	.middleware([requireTasklineUser, withTasklineServices])
+	.validator(zodInput(taskDraftInputSchema))
+	.handler(({ data, context }): Promise<TaskDraft> => quickAdd.draftTask(context, data));

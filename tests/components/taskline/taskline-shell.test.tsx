@@ -13,6 +13,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { sessionQueryOptions } from "@/features/auth/queries";
+import type { QuickAddContext } from "@/features/taskline/lib/quick-add";
 import { TasklineShell } from "@/features/taskline/shell/components/taskline-shell";
 import type { FoundTask, NavProject, TasklineNav } from "@/features/taskline/types";
 import type { Session } from "@/lib/session";
@@ -36,8 +37,17 @@ vi.mock("@/functions/taskline/find", async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
 	listTasklineFindResults: async () => found.tasks,
 }));
+/** What New task reads a quick-add line against (decision 0479). */
+const quickAdd = vi.hoisted(
+	(): QuickAddContext => ({
+		members: [{ id: "m-asha", name: "Asha Rai" }],
+		labels: [{ id: "l-bug", name: "Bug", color: "red", projectId: null }],
+		today: "2026-12-10",
+		ai: false,
+	}),
+);
+vi.mock("@/functions/taskline/tasks", () => ({ getTasklineQuickAdd: async () => quickAdd }));
 // Server functions this test never calls: in jsdom their services would load src/server/env.ts, which refuses a window.
-vi.mock("@/functions/taskline/tasks", () => ({}));
 vi.mock("@/functions/taskline/collab", () => ({}));
 vi.mock("@/functions/taskline/inbox", () => ({}));
 vi.mock("@/functions/taskline/sprints", () => ({}));
@@ -168,6 +178,26 @@ describe("Taskline's shell", () => {
 		const dialog = await screen.findByTestId("new-task-dialog", {}, { timeout: 5000 });
 		await waitFor(() => expect(within(dialog).getByRole("textbox", { name: "Title" })).toHaveFocus());
 		expect(within(dialog).getByRole("combobox", { name: "Project" })).toHaveTextContent("Operations");
+	});
+
+	it("shows what a quick-add line sets before the task is created, and the words it couldn't place (decision 0479)", async () => {
+		const user = userEvent.setup();
+		await renderShell(sampleTasklineNav, sampleTasklineMember, "/app/taskline/team/t/OPS-7");
+		act(() => {
+			fireEvent.keyDown(document, { key: "c" });
+		});
+		const dialog = await screen.findByTestId("new-task-dialog", {}, { timeout: 5000 });
+		const title = within(dialog).getByRole("textbox", { name: "Title" });
+		await waitFor(() => expect(title).toHaveFocus());
+		await user.type(title, "Fix login @asha #bug #nope due fri p1");
+		const panel = await within(dialog).findByTestId("quick-add-panel");
+		await waitFor(() => expect(within(panel).getByTestId("quick-add-assignee")).toHaveTextContent("Asha Rai"));
+		expect(panel).toHaveTextContent("Bug");
+		expect(panel).toHaveTextContent("Dec 11, 2026");
+		expect(panel).toHaveTextContent("Urgent");
+		expect(within(panel).getByTestId("quick-add-unmatched")).toHaveTextContent("#nope");
+		// No Gemini key: no AI reading is offered.
+		expect(within(panel).queryByRole("button", { name: "Read with AI" })).toBeNull();
 	});
 
 	it("selects the first task found when the answer arrives; an exact reference is the only answer (Task 113)", async () => {

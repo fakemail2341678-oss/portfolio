@@ -62,8 +62,10 @@ import {
 import {
 	createTasklineTask,
 	getTasklineProjectRev,
+	getTasklineQuickAdd,
 	getTasklineSubtaskSuggestions,
 	getTasklineTask,
+	getTasklineTaskDraft,
 	getTasklineTaskSummary,
 	listTasklineProjectActivity,
 	listTasklineTaskPage,
@@ -282,6 +284,13 @@ export const projectMembersQueryOptions = (userId: string, ws: string, key: stri
 		queryFn: () => listTasklineProjectMembers({ data: { ws, key } }),
 	});
 
+/** Decision 0479: what the new-task dialog reads a quick-add line against, asked for once a project is chosen. */
+export const quickAddQueryOptions = (userId: string, ws: string, key: string) =>
+	queryOptions({
+		queryKey: [...tasklineKeys.project(userId, ws, key), "quick-add"],
+		queryFn: () => getTasklineQuickAdd({ data: { ws, key } }),
+	});
+
 export const projectActivityQueryOptions = (userId: string, ws: string, key: string) =>
 	queryOptions({
 		queryKey: [...tasklineKeys.project(userId, ws, key), "activity"],
@@ -370,6 +379,9 @@ export const tasklineMutations = {
 	summarizeTask: () => engineWrite((input: { ws: string; ref: string }) => getTasklineTaskSummary({ data: input })),
 	suggestSubtasks: () =>
 		engineWrite((input: { ws: string; ref: string }) => getTasklineSubtaskSuggestions({ data: input })),
+	/** Decision 0479: a quick-add line read by the AI (nothing is saved). */
+	draftTask: () =>
+		engineWrite((input: { ws: string; key: string; text: string }) => getTasklineTaskDraft({ data: input })),
 	updateProject: () => engineWrite((input: UpdateProjectInput) => updateTasklineProject({ data: input })),
 	setProjectState: () => engineWrite((input: SetProjectStateInput) => setTasklineProjectState({ data: input })),
 	postProjectUpdate: () => engineWrite((input: PostProjectUpdateInput) => createTasklineProjectUpdate({ data: input })),

@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (477 entries)</summary>
+<summary>Index (478 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -491,5 +491,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0476](10-after-the-plan.md#0476-a-case-study-links-to-its-code-guide-and-decision-on-the-public-repository): A case study links to its code, guide and decision on the public repository
 - [0477](10-after-the-plan.md#0477-text-size-and-motion-are-every-signed-in-users-on-the-html-element-beside-the-presets): Text size and motion are every signed-in user's, on the html element beside the presets
 - [0478](10-after-the-plan.md#0478-bikram-sambat-beside-the-gregorian-formatters-in-the-nepali-date-fields-and-the-receipt-reader): Bikram Sambat beside the Gregorian formatters, in the Nepali date fields and the receipt reader
+- [0479](10-after-the-plan.md#0479-tasklines-quick-add-reads-a-line-by-rules-in-the-browser-and-gemini-only-on-a-click): Taskline's quick add reads a line by rules in the browser, and Gemini only on a click
 
 </details>

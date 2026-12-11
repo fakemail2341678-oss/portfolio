@@ -20,6 +20,7 @@ import * as reports from "@/server/taskline/reports/service";
 import { seedSandbox } from "@/server/taskline/sandbox/seed";
 import * as sprints from "@/server/taskline/sprints/service";
 import * as imports from "@/server/taskline/tasks/import";
+import * as quickAdd from "@/server/taskline/tasks/quick-add";
 import * as tasks from "@/server/taskline/tasks/service";
 import * as time from "@/server/taskline/time/service";
 import * as timeline from "@/server/taskline/timeline/service";
@@ -231,6 +232,17 @@ const OPERATIONS: ReadonlyArray<Operation> = [
 				context.ws,
 				(await ownerTask(context)).ref,
 				"en",
+			),
+	},
+	// Decision 0479: quick add's names, and the AI's reading of a line (over a fake model).
+	{ name: "quickAddContext", need: "read", run: ({ ws, key }, caller) => quickAdd.quickAddContext(caller, ws, key) },
+	{
+		name: "draftTask",
+		need: "contribute",
+		run: ({ ws, key }, caller) =>
+			quickAdd.draftTask(
+				withAi(caller, { title: "Fix login", assignee: null, labels: [], dueOn: null, priority: "high" }),
+				{ ws, key, text: "Fix login p2" },
 			),
 	},
 	// Editing tasks

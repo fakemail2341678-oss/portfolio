@@ -445,6 +445,8 @@ const TASKLINE_FUNCTIONS: Record<string, ReadonlyArray<string>> = {
 		"getTasklineProjectRev",
 		"getTasklineTaskSummary",
 		"getTasklineSubtaskSuggestions",
+		"getTasklineQuickAdd",
+		"getTasklineTaskDraft",
 	],
 	// @new-feature:taskline-functions
 };
