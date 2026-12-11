@@ -20,6 +20,24 @@ test("every response has its own request id", async ({ request }) => {
 	expect(new Set(ids).size).toBe(ids.length);
 });
 
+test("a page address in another form is one permanent redirect to its canonical form", async ({ request }) => {
+	// The router and Paraglide answer these with a 307; src/server.ts answers first with a 308 (decision 0494).
+	const redirects: ReadonlyArray<readonly [string, string]> = [
+		["/ne", "/ne/"],
+		["/health/", "/health"],
+		["/ne/health/?x=1", "/ne/health?x=1"],
+	];
+	for (const [path, location] of redirects) {
+		const headerSets: ReadonlyArray<Record<string, string>> = [{}, { "sec-fetch-dest": "document" }];
+		for (const headers of headerSets) {
+			const response = await request.get(path, { headers, maxRedirects: 0 });
+			expect(response.status(), path).toBe(308);
+			expect(response.headers().location, path).toBe(location);
+			expect((await request.get(location, { headers, maxRedirects: 0 })).status(), location).toBe(200);
+		}
+	}
+});
+
 test("a path with malformed percent-encoding is a quick 400, not a hung request", async ({ request }) => {
 	// Nitro's h3 before 2.0.8 threw an uncaught URIError on these and never answered (Task 45 follow-up).
 	for (const path of ["/work/%E0", "/l/%E0"]) {

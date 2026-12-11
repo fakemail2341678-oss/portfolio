@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (492 entries)</summary>
+<summary>Index (493 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -506,5 +506,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0491](10-after-the-plan.md#0491-the-sitemap-lists-exactly-the-indexable-pages-from-one-shared-list): The sitemap lists exactly the indexable pages, from one shared list
 - [0492](10-after-the-plan.md#0492-robotstxt-keeps-one-group-for-every-crawler-ai-agents-included-no-llmstxt): robots.txt keeps one group for every crawler, AI agents included; no llms.txt
 - [0493](10-after-the-plan.md#0493-a-case-study-or-article-not-written-in-nepali-has-its-canonical-at-the-english-page): A case study or article not written in Nepali has its canonical at the English page
+- [0494](10-after-the-plan.md#0494-a-page-address-in-another-form-is-one-308-to-its-canonical-form): A page address in another form is one 308 to its canonical form
 
 </details>

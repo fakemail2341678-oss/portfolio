@@ -31,7 +31,7 @@ Everything below runs inside that scope, so any code on the server can read the 
 
 ### `collapseLeadingSlashes(request) ??`
 
-Two early answers, each `undefined` when it doesn't apply: `//evil.com`-style addresses are redirected to their one-slash form, and a server-function call without an id is refused.
+Three early answers, each `null` when it doesn't apply: `//evil.com`-style addresses are redirected to their one-slash form, a page address in another form (`/work/`, `/ne`) gets one permanent redirect to the form its canonical names (`/work`, `/ne/`), and a server-function call without an id is refused.
 
 ### `runWithErrorStatus(() =>`
 

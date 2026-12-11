@@ -11,6 +11,7 @@ import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { LOCALE_HEADER } from "./lib/i18n/locale-header";
 import { defineCustomServerStrategy, toLocale } from "./paraglide/runtime.js";
 import { paraglideMiddleware } from "./paraglide/server.js";
+import { redirectToCanonicalPath } from "./server/http/canonical-path";
 import { runWithErrorStatus } from "./server/http/error-status";
 import { collapseLeadingSlashes } from "./server/http/leading-slashes";
 import { runInRequestScope, setRequestLocale } from "./server/http/request-scope";
@@ -33,6 +34,7 @@ export default createServerEntry(
 			return runInRequestScope(
 				async () =>
 					collapseLeadingSlashes(request) ??
+					redirectToCanonicalPath(request) ??
 					refuseEmptyServerFnId(request) ??
 					runWithErrorStatus(() =>
 						paraglideMiddleware(request, ({ locale }) => {
