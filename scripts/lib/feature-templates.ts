@@ -310,7 +310,7 @@ function publicSharedEdits({ name: n, camel: c, Pascal: P }: FeatureNames): Shar
 		{ file: "src/server/seo/sitemap.ts", import: `import * as ${c} from "@/server/${n}/service";` },
 		{ file: "src/server/seo/sitemap.ts", slot: "sitemap", lines: [`${c}.sitemapEntries,`] },
 		{
-			file: "tests/unit/route-seo.test.ts",
+			file: "tests/utils/indexable-pages.ts",
 			slot: "indexable",
 			lines: [
 				`{ to: "/${n}", label: "${n} list", context: { match: { search: { q: "", page: 1 } } }, path: "/${n}" },`,
@@ -319,6 +319,7 @@ function publicSharedEdits({ name: n, camel: c, Pascal: P }: FeatureNames): Shar
 				`\tlabel: "${n} page",`,
 				'\tcontext: { params: { slug: "sample" }, loaderData: { title: "Sample", description: "The sample page of the generated feature." } },',
 				`\tpath: "/${n}/sample",`,
+				'\tsitemap: "rows",',
 				"},",
 			],
 		},

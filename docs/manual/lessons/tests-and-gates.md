@@ -23,7 +23,7 @@ A test file lives in `tests/unit` (pure logic), `tests/server` (PGlite) or `test
 | A list's SQL | Its query budget in `tests/server/db-budgets.test.ts` |
 | A component with behaviour (a field, a hook, a write) | `tests/components/<area>/<subject>.test.tsx` (jsdom, `userEvent`), and its story beside it |
 | A component's look | A `*.stories.tsx` beside it: runs in Chrome twice, en/light and ne/dark, with axe |
-| A page | Its entry in `e2e/support/pages.ts` (the browser review); a public page also in `tests/unit/route-seo.test.ts` |
+| A page | Its entry in `e2e/support/pages.ts` (the browser review); a public page also in `INDEXABLE` (`tests/utils/indexable-pages.ts`) |
 | A whole user journey | A flow in `e2e/flows/`, importing `test` from `e2e/support/fixtures.ts` |
 | A migration | `pnpm db:lint`; `tests/server/migrations-upgrade.test.ts` runs the newest on seeded data |
 

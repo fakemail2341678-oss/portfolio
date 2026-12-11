@@ -50,8 +50,8 @@ Nothing in the admin area (no permissions, not even the baseline role's), no acc
 2. Tables in `src/server/db/schema/apps/<app>.ts` with `owner_id` as above; export them from the schema index with a `// @apps` line; `pnpm db:generate`.
 3. Repository and service in `src/server/apps/<app>/`, tested on PGlite: ownership isolation first (user A can't read or change user B's rows), then quotas (a create takes `lockQuota(tx, "<app>:<user id>")` in its transaction before it counts), the seed and the claim.
 4. Functions in `src/functions/apps/<app>.ts` and their names in the guard test's `APP_FUNCTIONS`.
-5. Routes under `src/routes/_apps/apps/<app>/`: the landing at `index.tsx` with `seo()` (add it to `INDEXABLE` in `tests/unit/route-seo.test.ts`), inner pages private; every route in `e2e/support/pages.ts`. The sitemap and the gallery pick the app up from the registry. A loader imports the app's `queries.ts` with `await import(…)`, never statically (0194).
-6. Add the new paths to the `apps` layer in `scripts/strip-demo.ts`.
+5. Routes under `src/routes/_apps/apps/<app>/`: the landing at `index.tsx` with `seo()` (add it to `INDEXABLE` in `tests/utils/indexable-pages.ts`), inner pages private; every route in `e2e/support/pages.ts`. The sitemap and the gallery pick the app up from the registry. A loader imports the app's `queries.ts` with `await import(…)`, never statically (0194).
+6. Add the new paths to the `apps` layer in `scripts/lib/strip-layers.ts`.
 7. A flow in `e2e/flows/` that a guest can use it and keeps it on sign-up.
 
 ## Writes (0321)

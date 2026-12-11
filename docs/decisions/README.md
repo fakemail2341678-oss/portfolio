@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (489 entries)</summary>
+<summary>Index (490 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -503,5 +503,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0488](10-after-the-plan.md#0488-chaals-links-out-say-what-opens-not-where-one-originallink-carries-the-new-tab-the-icon-and-the-accessible-name-the-footer-points-to-the-about-page): Chaal's links out say what opens, not where; one `OriginalLink` carries the new tab, the icon and the accessible name; the footer points to the About page
 - [0489](10-after-the-plan.md#0489-chaals-about-page-and-metas-speak-as-chaal-a-unit-test-holds-every-message-to-task-60s-keep-list): Chaal's About page and metas speak as Chaal; a unit test holds every message to Task 60's keep-list
 - [0490](10-after-the-plan.md#0490-every-author-names-the-owner-sameas-keeps-public-https-profiles-only-the-persons-country-comes-from-the-profiles-time-zone): Every author names the owner; sameAs keeps public https profiles only; the Person's country comes from the profile's time zone
+- [0491](10-after-the-plan.md#0491-the-sitemap-lists-exactly-the-indexable-pages-from-one-shared-list): The sitemap lists exactly the indexable pages, from one shared list
 
 </details>

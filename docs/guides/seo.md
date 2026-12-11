@@ -103,7 +103,7 @@ Add a builder there for a new type, and assert its output in the route test.
 
 The sitemap and robots are Start server routes (`.ts` files with only `server.handlers`); `/ne/sitemap.xml` and `/ne/robots.txt` are 404s. The manifest is a Nitro route (one entry per locale in `vite.config.ts`): browsers fetch it with `Sec-Fetch-Dest: manifest`, which Nitro's dev server otherwise hands to Vite (0067). Responses are cached at the edge for an hour.
 
-**Adding pages to the sitemap:** add them to `sitemapEntries()` (published rows only; a list's later pages as `?page=N`, as `listSeo()` makes them) and to `INDEXABLE` in the route test.
+**Adding pages to the sitemap:** add them to `sitemapEntries()` (published rows only; a list's later pages as `?page=N`, as `listSeo()` makes them) and to `INDEXABLE` (`tests/utils/indexable-pages.ts`), which the route test and the sitemap test both read. The sitemap test fails when the sitemap lists a path no indexable route matches, or leaves out an indexable page's `path`. A page listed once per published row says `sitemap: "rows"` (its feature's own test checks the rows). One that is indexable but not listed says `sitemap: { unlisted: "<why>" }`: today Marquee's credits, person and TMDB collection pages (0491).
 
 ## Icons and images (`public/`)
 

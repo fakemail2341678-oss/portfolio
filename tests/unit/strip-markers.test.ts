@@ -173,7 +173,9 @@ describe("strip-demo markers", () => {
 
 	// A layer's tests leave with it: tests/unit/kharcha-predict.test.ts stayed behind.
 	it("lists every test named after a layer in that layer's paths, or a folder of them", () => {
-		const script = readFileSync("scripts/strip-demo.ts", "utf8");
+		const script = ["scripts/strip-demo.ts", "scripts/lib/strip-layers.ts"]
+			.map((each) => readFileSync(each, "utf8"))
+			.join("\n");
 		const listed = (file: string) => {
 			const parts = file.split("/");
 			return parts.some((_, index) => script.includes(`"${parts.slice(0, index + 1).join("/")}"`));

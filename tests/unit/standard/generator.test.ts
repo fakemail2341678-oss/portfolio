@@ -75,7 +75,7 @@ describe("the module templates follow the standard in every product", () => {
 		// With no product left there is nothing to check, and strip-demo may have removed itself.
 		if (products.length === 0) return;
 		const guards = readFileSync("tests/server/functions-guards.test.ts", "utf8");
-		const strip = readFileSync("scripts/strip-demo.ts", "utf8");
+		const strip = readFileSync("scripts/lib/strip-layers.ts", "utf8");
 		for (const product of products) {
 			expect(guards).toContain(`// @new-feature:${product}-functions`);
 			expect(strip).toContain(`// @new-feature:${product}-paths`);

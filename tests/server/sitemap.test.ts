@@ -5,6 +5,7 @@ import { sitemapEntries, sitemapXml } from "@/server/seo/sitemap";
 import { projects as ownerProjects } from "../../scripts/lib/portfolio-data/projects/index.ts"; // @portfolio
 import { PORTFOLIO_FIXTURES } from "../../scripts/lib/portfolio-fixtures.ts"; // @portfolio
 import { seedPortfolio } from "../../scripts/seed/portfolio.ts"; // @portfolio
+import { INDEXABLE } from "../utils/indexable-pages";
 import { createTestDb } from "../utils/test-db";
 
 /** Pages with content read their entries from the database: the portfolio's content and its test fixtures are seeded. */
@@ -63,6 +64,25 @@ describe("sitemap", () => {
 		const postDates = posts.map((path) => byPath.get(path)?.getTime() ?? 0);
 		expect(byPath.get("/")?.getTime()).toBeGreaterThanOrEqual(Math.max(...postDates));
 		// portfolio:end
+	});
+
+	it("lists exactly the indexable pages: each at its path, or once per published row (decision 0491)", async () => {
+		const paths = (await entries()).map((entry) => entry.path);
+		expect(new Set(paths).size, "a path listed twice").toBe(paths.length);
+		// Each `$param` is one segment; the route with the most fixed segments wins (/app/marquee/about is no hub).
+		const fixed = (to: string) => to.split("/").filter((part) => part && !part.startsWith("$")).length;
+		const matches = (to: string, path: string) =>
+			new RegExp(`^${to.replace(/\$[^/]+/g, "[^/]+")}$`).test(path.split("?")[0] ?? path);
+		for (const path of paths) {
+			const page = INDEXABLE.filter((each) => matches(each.to, path)).sort((a, b) => fixed(b.to) - fixed(a.to))[0];
+			expect(page, `${path} is in the sitemap but not in INDEXABLE (tests/utils/indexable-pages.ts)`).toBeDefined();
+			expect(typeof page?.sitemap === "object", `${path} is listed, yet its page says it isn't`).toBe(false);
+		}
+		for (const page of INDEXABLE.filter((each) => each.sitemap === undefined)) {
+			expect(paths, `${page.label}: add ${page.path} to sitemapEntries(), or say why not in INDEXABLE`).toContain(
+				page.path,
+			);
+		}
 	});
 
 	it("never lists private pages", async () => {

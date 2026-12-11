@@ -348,7 +348,7 @@ function makeModule(product: ProductName) {
 		`{ route: "/app/${product}/${feature}", as: "${host.e2eUser}" }, // @${product}`,
 	]);
 	// The module's other files are inside the product's folders; its test is not.
-	insert("scripts/strip-demo.ts", `${product}-paths`, [`"tests/server/${product}-${feature}.test.ts",`]);
+	insert("scripts/lib/strip-layers.ts", `${product}-paths`, [`"tests/server/${product}-${feature}.test.ts",`]);
 
 	// 3. Messages
 	addMessages({

@@ -13,7 +13,7 @@ Guide: `docs/guides/testing.md`. Running them: the `gates` skill.
 - Before moving or rewriting code that has no test, write the test.
 - Server tests use `tests/utils/test-db.ts` (`reset()`, `snapshot()`, `restore()`); a test that signs in calls `harness.resetRateLimits()` first.
 - A new server function MUST get its row in `tests/server/functions-guards.test.ts`, and a product's function its row in the product's access test. A module generated with `--in <product>` has its own matrix, `tests/server/<product>-<module>.test.ts` (decision 0314).
-- A new page MUST be listed in `e2e/support/pages.ts`; a public one also in `tests/unit/route-seo.test.ts`.
+- A new page MUST be listed in `e2e/support/pages.ts`; a public one also in `INDEXABLE` (`tests/utils/indexable-pages.ts`), which the route SEO and sitemap tests read.
 - Stories sit beside their component as `*.stories.tsx` and pass axe in en/light and ne/dark.
 - The standard's own tests are in `tests/unit/standard/`. Any deviation fails: fix the code. A rule changes only by a decision in `docs/decisions/`.
 - NEVER skip a gate, weaken an assertion or delete a test to get green. NEVER run a full suite when `pnpm gates` narrows it, except in a Part's last task.
