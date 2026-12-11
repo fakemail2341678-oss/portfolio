@@ -9,6 +9,7 @@ import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { showSan } from "../../chess/lib/notation";
 import { LICHESS_USERNAME } from "../../community/lib/limits";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { figure } from "../../lib/text";
 import {
 	type ChaalExplorer,
@@ -23,8 +24,8 @@ import type { ExplorerQuery } from "../queries";
 
 const DATABASE_NAMES: Readonly<Record<ExplorerDatabase, () => string>> = {
 	masters: m.chaal_explorer_masters,
-	// A name: never translated (the glossary).
-	lichess: () => "Lichess",
+	// Chaal speaks as Chaal (Task 61): the online database is named by what it holds.
+	lichess: m.chaal_explorer_online,
 	player: m.chaal_explorer_player,
 };
 
@@ -112,10 +113,10 @@ export function ExplorerPanel({
 				<div className="flex flex-col items-start gap-2 text-sm">
 					<p>{m.chaal_explorer_needs_token()}</p>
 					{canConnect ? (
-						<Button size="sm" variant="outline" onClick={onConnect}>
+						<ConnectButton size="sm" variant="outline" onClick={onConnect}>
 							<LinkIcon aria-hidden />
 							{m.chaal_connect()}
-						</Button>
+						</ConnectButton>
 					) : null}
 				</div>
 			) : result?.ok ? (

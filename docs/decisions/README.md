@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (485 entries)</summary>
+<summary>Index (486 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -499,5 +499,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0484](10-after-the-plan.md#0484-pnpm-cistatus-reads-github-through-the-gh-cli-pnpm-clean-asks-per-folder-and-never-offers-the-dev-database): `pnpm ci:status` reads GitHub through the `gh` CLI; `pnpm clean` asks per folder and never offers the dev database
 - [0485](10-after-the-plan.md#0485-the-owners-claude-memory-is-committed-in-claudememory-linked-into-claude-code-by-pnpm-memorylink): The owner's Claude memory is committed in `.claude/memory/`, linked into Claude Code by `pnpm memory:link`
 - [0486](10-after-the-plan.md#0486-a-dev-container-for-codespaces-and-vs-code-docker-inside-it-for-devpg-node_modules-in-a-volume-the-codespaces-url-in-env): A dev container for Codespaces and VS Code: Docker inside it for `dev:pg`, `node_modules` in a volume, the Codespace's URL in `.env`
+- [0487](10-after-the-plan.md#0487-chaals-visitor-copy-says-your-chess-account-and-play-online-every-connect-button-carries-the-line-naming-lichessorg): Chaal's visitor copy says "your chess account" and "play online"; every Connect button carries the line naming lichess.org
 
 </details>

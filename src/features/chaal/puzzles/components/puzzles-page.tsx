@@ -10,6 +10,7 @@ import { isAppError } from "@/lib/errors";
 import { formatNumber } from "@/lib/i18n/intl";
 import { prefetch } from "@/lib/query";
 import { m } from "@/paraglide/messages";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { canConnect, useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 import { STREAK_FIRST } from "../constants";
@@ -395,9 +396,7 @@ function Replay({ shell, theme }: { shell: Shell; theme: PuzzleAngle }) {
 				message={m.chaal_puzzle_replay_connect()}
 				action={
 					shell.canConnect ? (
-						<Button type="button" onClick={() => void shell.connect()}>
-							{m.chaal_connect()}
-						</Button>
+						<ConnectButton onClick={() => void shell.connect()}>{m.chaal_connect()}</ConnectButton>
 					) : null
 				}
 				extra={extra}
@@ -413,9 +412,7 @@ function Replay({ shell, theme }: { shell: Shell; theme: PuzzleAngle }) {
 				message={reconnect ? m.chaal_puzzle_replay_connect() : errorText(replay.error)}
 				action={
 					reconnect && shell.canConnect ? (
-						<Button type="button" onClick={() => void shell.connect()}>
-							{m.chaal_connect()}
-						</Button>
+						<ConnectButton onClick={() => void shell.connect()}>{m.chaal_connect()}</ConnectButton>
 					) : (
 						toTraining
 					)

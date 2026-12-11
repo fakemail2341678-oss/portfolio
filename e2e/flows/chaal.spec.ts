@@ -84,7 +84,7 @@ test.describe("Chaal's lab as the admin", () => {
 	const connect = async (page: Page, decision: "Approve" | "Deny" = "Approve") => {
 		await page.goto("/admin/chaal/lab", { waitUntil: "networkidle" });
 		await expect(page.getByTestId("ch-lab-not-connected")).toBeVisible();
-		await page.getByRole("link", { name: "Connect Lichess" }).click();
+		await page.getByRole("link", { name: "Connect account" }).click();
 		await expect(page.getByRole("heading", { name: "Authorize chaal-e2e" })).toBeVisible();
 		await expect(page.locator("#scopes")).toContainText("board:play challenge:read challenge:write");
 		skipLichessWayBackInWebKit();
@@ -99,7 +99,7 @@ test.describe("Chaal's lab as the admin", () => {
 		// A challenge waiting for the account: the stream restates it when it opens.
 		await harness("/e2e/lichess/challenge", "POST", { from: "e2e_rival", to: "e2e_player", days: 3 });
 		await expect(page).toHaveURL(/\/admin\/chaal\/lab\?lichess=connected$/);
-		await expect(page.getByTestId("ch-lab-result")).toContainText("Lichess is connected.");
+		await expect(page.getByTestId("ch-lab-result")).toContainText("Your chess account is connected.");
 		await expect(page.getByTestId("ch-lab-account")).toHaveText("E2E_Player");
 		await expect(page.getByTestId("ch-lab-state")).toHaveText("Connected");
 		// The page never holds the token, sealed or not ("portfolio_" in other keys isn't one).
@@ -136,7 +136,7 @@ test.describe("Chaal's lab as the admin", () => {
 	test("Deny on Lichess comes back as cancelled, with nothing connected", async ({ page }) => {
 		await connect(page, "Deny");
 		await expect(page).toHaveURL(/\?lichess=denied$/);
-		await expect(page.getByTestId("ch-lab-result")).toContainText("Connecting was cancelled on Lichess.");
+		await expect(page.getByTestId("ch-lab-result")).toContainText("Connecting was cancelled.");
 		await expect(page.getByTestId("ch-lab-not-connected")).toBeVisible();
 	});
 
@@ -239,7 +239,7 @@ test.describe("Chaal's pages for a visitor (Task 73)", () => {
 		await page.waitForURL(/\/app\/chaal\/settings\?lichess=connected$/);
 		await opened;
 
-		await expect(page.getByTestId("chaal-connect-result")).toContainText("Lichess is connected.");
+		await expect(page.getByTestId("chaal-connect-result")).toContainText("Your chess account is connected.");
 		await expect(page.getByTestId("chaal-connection-account")).toContainText("E2E_Player");
 		await expect(page.getByTestId("user-menu")).toContainText("E2E_Player");
 		// The guest's session took the browser's choice, and the page now saves to it.
@@ -340,7 +340,7 @@ test.describe("Chaal's analysis board (Task 75)", () => {
 		await menu(page, "chaal-import");
 		await page.getByTestId("chaal-import-text").fill("https://lichess.org/Missing1");
 		await page.getByTestId("chaal-import-submit").click();
-		await expect(page.getByRole("alert")).toContainText("Lichess has no game with that address.");
+		await expect(page.getByRole("alert")).toContainText("There's no game at that address.");
 		await page.getByTestId("chaal-import-text").fill(`https://lichess.org/${daily.game.id}`);
 		await page.getByTestId("chaal-import-submit").click();
 		await expect(page.getByTestId("chaal-import-form")).toBeHidden();
@@ -812,7 +812,7 @@ test.describe("Chaal's admin (Task 79)", () => {
 	/** Connects the admin's session to the fake Lichess from the lab. */
 	const connectFromLab = async (page: Page) => {
 		await page.goto("/admin/chaal/lab", { waitUntil: "networkidle" });
-		await page.getByRole("link", { name: "Connect Lichess" }).click();
+		await page.getByRole("link", { name: "Connect account" }).click();
 		skipLichessWayBackInWebKit();
 		await page.getByRole("button", { name: "Approve" }).click();
 		await page.waitForURL(/\/admin\/chaal\/lab\?lichess=/);
@@ -891,7 +891,7 @@ test.describe("Chaal's admin (Task 79)", () => {
 		await page.waitForTimeout(CONTROLS_TTL_MS);
 		await connectFromLab(page);
 		await expect(page).toHaveURL(/\?lichess=blocked$/);
-		await expect(page.getByTestId("ch-lab-result")).toContainText("This account can't connect Lichess here.");
+		await expect(page.getByTestId("ch-lab-result")).toContainText("This account can't connect a chess account here.");
 		await expect(page.getByTestId("ch-lab-not-connected")).toBeVisible();
 
 		await page.goto("/admin/chaal/blocks", { waitUntil: "networkidle" });

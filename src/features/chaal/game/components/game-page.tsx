@@ -9,6 +9,7 @@ import { useChaalConnection } from "@/features/chaal/shell/hooks/use-chaal-conne
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
 import { useSession } from "@/hooks/use-session";
 import { m } from "@/paraglide/messages";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { canConnect, useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 import { liveGameQueryOptions } from "../../play/queries";
@@ -148,9 +149,9 @@ function BeingPlayed({ id, canPlay }: { id: string; canPlay: boolean }) {
 	return (
 		<Said testId="chaal-game-playing" title={m.chaal_replay_playing_title()} text={m.chaal_replay_playing_body()}>
 			{!canPlay && canConnect(status) ? (
-				<Button type="button" onClick={() => void connect()} disabled={pending}>
+				<ConnectButton onClick={() => void connect()} disabled={pending}>
 					{m.chaal_replay_playing_connect()}
-				</Button>
+				</ConnectButton>
 			) : null}
 			<LichessLink id={id} />
 		</Said>

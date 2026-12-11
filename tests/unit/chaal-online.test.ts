@@ -73,8 +73,8 @@ describe("a sent challenge", () => {
 				{ state: "failed", username: "Asha", end: { kind: "refused", status: 404, error: null, reason: null } },
 				null,
 			),
-		).toBe("There's no Lichess player called Asha.");
-		expect(sentText({ state: "failed", username: "Asha", end: null }, null)).toContain("didn't send the challenge");
+		).toBe("There's no player called Asha.");
+		expect(sentText({ state: "failed", username: "Asha", end: null }, null)).toContain("wasn't sent");
 	});
 });
 

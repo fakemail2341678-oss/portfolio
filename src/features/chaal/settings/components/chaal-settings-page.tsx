@@ -18,6 +18,7 @@ import { formatDate, formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { MiniBoard } from "../../board/components/mini-board";
 import { playSound } from "../../board/lib/sounds";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { canConnect, connectionState, useConnectLichess } from "../../connect/hooks/use-connect";
 import { useDisconnectLichess } from "../../connect/hooks/use-disconnect";
 import { BOARD_NAMES, FEATURE_NAMES } from "../../labels";
@@ -382,11 +383,11 @@ function ConnectionSection() {
 					</Link>
 				</p>
 			) : null}
-			<div className="flex flex-wrap gap-3">
+			<div className="flex flex-wrap items-start gap-3">
 				{allowed && state !== "ok" ? (
-					<Button onClick={() => void connect()} disabled={pending} data-testid="chaal-settings-connect">
+					<ConnectButton onClick={() => void connect()} disabled={pending} data-testid="chaal-settings-connect">
 						{state === "attention" ? m.chaal_reconnect() : m.chaal_connect()}
-					</Button>
+					</ConnectButton>
 				) : null}
 				{allowed && state === "ok" ? (
 					<Button variant="outline" onClick={() => void connect()} disabled={pending}>

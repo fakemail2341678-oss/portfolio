@@ -3,6 +3,7 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { chaalLinks } from "../../links";
 import { isPuzzleAngle } from "../lib/angles";
 import { weakestThemes } from "../lib/progress";
@@ -29,9 +30,9 @@ function LichessPart({
 		return canConnect ? (
 			<div className="flex flex-col items-start gap-2">
 				<p className="text-ch-muted text-sm">{m.chaal_puzzle_connect_hint()}</p>
-				<Button type="button" variant="outline" size="sm" onClick={onConnect} data-testid="chaal-puzzle-connect">
+				<ConnectButton variant="outline" size="sm" onClick={onConnect} data-testid="chaal-puzzle-connect">
 					{m.chaal_connect()}
-				</Button>
+				</ConnectButton>
 			</div>
 		) : null;
 	}
@@ -39,9 +40,9 @@ function LichessPart({
 		return canConnect ? (
 			<div className="flex flex-col items-start gap-2">
 				<p className="text-ch-muted text-sm">{m.chaal_puzzle_reconnect_hint()}</p>
-				<Button type="button" variant="outline" size="sm" onClick={onConnect} data-testid="chaal-puzzle-reconnect">
+				<ConnectButton variant="outline" size="sm" onClick={onConnect} data-testid="chaal-puzzle-reconnect">
 					{m.chaal_reconnect()}
-				</Button>
+				</ConnectButton>
 			</div>
 		) : null;
 	}

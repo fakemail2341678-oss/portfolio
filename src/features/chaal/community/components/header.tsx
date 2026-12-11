@@ -5,6 +5,7 @@ import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 
@@ -130,10 +131,10 @@ export function LichessPrompt({ use, text, testId }: { use: LichessUse; text: st
 		<div className="flex flex-col items-start gap-2 border-ch-hair border-t pt-3" data-testid={testId} data-use={use}>
 			<p className="text-ch-muted text-sm">{use === "unavailable" ? m.chaal_community_connect_off() : text}</p>
 			{use === "unavailable" ? null : (
-				<Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void connect()}>
+				<ConnectButton variant="outline" size="sm" disabled={pending} onClick={() => void connect()}>
 					{use === "reconnect" ? <RefreshCwIcon aria-hidden /> : <LogInIcon aria-hidden />}
 					{use === "reconnect" ? m.chaal_reconnect() : m.chaal_connect()}
-				</Button>
+				</ConnectButton>
 			)}
 		</div>
 	);

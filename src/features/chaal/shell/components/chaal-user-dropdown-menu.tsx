@@ -64,7 +64,10 @@ export function ChaalUserDropdownMenu({ trigger, defaultOpen }: DeferredMenuProp
 					{canConnect(status) && state !== "ok" ? (
 						<DropdownMenuItem onSelect={() => void connect()} disabled={connecting} data-testid="chaal-connect">
 							<LinkIcon aria-hidden />
-							{state === "attention" ? m.chaal_reconnect() : m.chaal_connect()}
+							<span className="flex flex-col">
+								<span>{state === "attention" ? m.chaal_reconnect() : m.chaal_connect()}</span>
+								<span className="text-caption text-muted-foreground">{m.chaal_connect_where()}</span>
+							</span>
 						</DropdownMenuItem>
 					) : null}
 					{connection ? (

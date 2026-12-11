@@ -1,9 +1,9 @@
 import { GlobeIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { useChaalConnection } from "@/features/chaal/shell/hooks/use-chaal-connection";
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
 import { m } from "@/paraglide/messages";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { canConnect, useConnectLichess } from "../../connect/hooks/use-connect";
 import { Choice } from "../../local/components/choice-picker";
 import type { ChaalConnection } from "../../schema";
@@ -78,15 +78,10 @@ function ConnectToPlay({ connection }: { connection: ChaalConnection | null }) {
 					: m.chaal_online_connect_body()}
 			</p>
 			{canConnect(status) || reconnect ? (
-				<Button
-					type="button"
-					onClick={() => void connect()}
-					disabled={pending}
-					data-testid="chaal-online-connect-button"
-				>
+				<ConnectButton onClick={() => void connect()} disabled={pending} data-testid="chaal-online-connect-button">
 					<GlobeIcon aria-hidden />
 					{reconnect ? m.chaal_reconnect() : m.chaal_connect()}
-				</Button>
+				</ConnectButton>
 			) : (
 				<p className="text-ch-muted text-sm">{m.chaal_online_connect_off()}</p>
 			)}

@@ -196,7 +196,10 @@ export function ChaalPalette({
 						onSelect={() => run(() => void connect())}
 					>
 						<LinkIcon aria-hidden />
-						<span>{state === "attention" ? m.chaal_reconnect() : m.chaal_connect()}</span>
+						<span className="flex flex-col">
+							<span>{state === "attention" ? m.chaal_reconnect() : m.chaal_connect()}</span>
+							<span className="text-muted-foreground text-xs">{m.chaal_connect_where()}</span>
+						</span>
 					</CommandItem>
 				) : null}
 				<ShortcutsCommand run={run} onOpenShortcuts={onOpenShortcuts} />

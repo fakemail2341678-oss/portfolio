@@ -1,9 +1,9 @@
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import { CpuIcon, type LucideIcon, UsersIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useChaalConnection } from "@/features/chaal/shell/hooks/use-chaal-connection";
 import { useChaalStatus } from "@/features/chaal/shell/hooks/use-chaal-status";
 import { m } from "@/paraglide/messages";
+import { ConnectButton } from "../../connect/components/connect-button";
 import { canConnect, connectionState, useConnectLichess } from "../../connect/hooks/use-connect";
 import { chaalLinks } from "../../links";
 import { QuickPair } from "../../play/components/quick-pair-panel";
@@ -88,9 +88,9 @@ export function HomePlay() {
 				</ul>
 			) : null}
 			{online && !canPlay(connection) && canConnect(status) ? (
-				<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ch-muted">
-					{m.chaal_home_online_needs()}
-					<Button
+				<div className="flex flex-wrap items-start gap-x-3 gap-y-2 text-ch-muted">
+					<p>{m.chaal_home_online_needs()}</p>
+					<ConnectButton
 						variant="link"
 						className="h-auto p-0 text-ch-ink underline"
 						onClick={() => void connect()}
@@ -98,8 +98,8 @@ export function HomePlay() {
 						data-testid="chaal-home-connect"
 					>
 						{state === "attention" ? m.chaal_reconnect() : m.chaal_connect()}
-					</Button>
-				</p>
+					</ConnectButton>
+				</div>
 			) : online && canPlay(connection) ? (
 				<p className="text-ch-muted text-sm">
 					<Link {...chaalLinks.play()} className="text-ch-ink underline underline-offset-4">
