@@ -37,6 +37,22 @@ The text to show: Nepali when the page is Nepali and there is some, English othe
 
 True when the page isn't English and this text has no Nepali: the component marks it `lang="en"`.
 
+### `Whether any localized text in`
+
+Does a record, however deep, have any text of its own in this language? A case study's blocks are an array of objects, each with its texts.
+
+### `export const hasTextIn =`
+
+A localized text answers for itself; an object or an array asks each of its values, and the first yes is enough.
+
+### `The languages a page's main content is written in`
+
+The languages a page is really in. A Nepali page whose main text is English still answers at `/ne/`, but it is not a Nepali page: its head points search engines at the English one.
+
+### `export const writtenIn =`
+
+Each locale where every part that has text has some of its own. English always passes: a part's English is required. A part with no text at all (an empty body) doesn't decide.
+
 ### `once every Localized field in it is resolved`
 
 The type a record has once resolved: each `{ en, ne }` a string, deeply, and an object may gain `lang: "en"`.
@@ -292,6 +308,14 @@ One object or several, written as JSON-LD.
 
 A section with a name of its own uses it in the title and `og:site_name`.
 
+### `The languages the page's main content is written in`
+
+When a page's main text isn't in every language (a case study with no Nepali yet), the languages it is in. Elsewhere its other address serves English, so that address is not a version of its own.
+
+### `written?: ReadonlyArray<Locale>;`
+
+The list, from `writtenIn` (`src/lib/i18n/localized.ts`).
+
 ### `One entry of a route head`
 
 A `<meta>`'s props.
@@ -318,11 +342,11 @@ The input, with defaults.
 
 ### `type = "website",`
 
-A website unless it says article; indexed; no JSON-LD; the site's name unless the page's product has one.
+A website unless it says article; indexed; no JSON-LD; the site's name unless the page's product has one; written in every language.
 
-### `const locale = getLocale();`
+### `// The language the page's text is in:`
 
-The request's language.
+The request's language, or the base locale when the page isn't written in it: a Nepali address showing English is the English page.
 
 ### `const canonical = localizedUrl(path, locale);`
 
@@ -358,7 +382,7 @@ The Open Graph card: its type, the site, the title, the description and the cano
 
 ### `{ property: "og:locale", content: OG_LOCALES[locale] },`
 
-The page's language and, as alternates, the others.
+The page's language and, as alternates, the other languages it is written in.
 
 ### `{ property: "og:image", content: imageUrl },`
 
@@ -380,13 +404,13 @@ The tags, and the links.
 
 The canonical link.
 
-### `...locales.map((other) => ({ rel: "alternate"`
+### `...versions.map((other) => ({ rel: "alternate"`
 
 The page's address in each language, its own included: a search engine sends each reader to theirs.
 
-### `{ rel: "alternate", hrefLang: "x-default"`
+### `...(versions.length ? [{ rel: "alternate", hrefLang: "x-default"`
 
-`x-default`: the page for a language the site doesn't have, the base locale's.
+`x-default`: the page for a language the site doesn't have, the base locale's. Neither list for a page in one language: it has no other version.
 
 ### `What listSeo() takes:`
 

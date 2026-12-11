@@ -50,6 +50,8 @@ export const NO_EXAMPLE: Readonly<Record<string, string>> = {
 	"src/lib/dev-routes": "the switch that serves /dev at all: every page here depends on it",
 	"src/lib/fonts": "the fonts each page preloads: every page's <head>",
 	"src/lib/guests": "guest sessions: the /apps pages",
+	"src/lib/motion":
+		"the reader's reduce-motion choice (decision 0477): the account page sets it, scripts that move things (the rail's scroll) read it",
 	"src/lib/roving-focus":
 		"Shift+Tab out of a Radix roving group in Firefox (decision 0407): the kit's tabs, radio and toggle groups",
 	"src/lib/push":

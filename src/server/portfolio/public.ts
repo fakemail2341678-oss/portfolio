@@ -16,7 +16,7 @@ import type {
 	Skill,
 	Testimonial,
 } from "@/features/portfolio/types";
-import { resolveLocalized } from "@/lib/i18n/localized";
+import { resolveLocalized, writtenIn } from "@/lib/i18n/localized";
 import type { SafeHtml } from "@/lib/safe-html";
 import type { Locale } from "@/paraglide/runtime";
 import { aiConfigured } from "@/server/ai/client";
@@ -192,6 +192,8 @@ export async function getProject(
 	const next = summary(nextRow, asset(nextRow.coverId), locale);
 	const content = resolveLocalized({ links: row.links, body: row.blocks }, locale);
 	return {
+		// A case study is its summary and its blocks: without Nepali in both, /ne/ serves English (0493).
+		written: writtenIn(row.summary, row.blocks),
 		project: {
 			...base,
 			links: content.links,
@@ -274,6 +276,8 @@ export async function getPost(
 	const next = postSummary(nextRow, null, locale);
 	const body = resolveLocalized(row.body, locale);
 	return {
+		// An article is its title and its body (0493).
+		written: writtenIn(row.title, row.body),
 		post: {
 			...base,
 			// An edit dated before the publication (a post published later) still reads as published then.
@@ -368,26 +372,50 @@ export async function getAbout({ db }: PublicServices, { locale }: Reader): Prom
 	return { experience: experienceRows, skills: skillRows, testimonials: testimonialRows, ask: aiConfigured() };
 }
 
-/** Every published slug with its last change, and the profile's, for the sitemap. */
+/** A page in the sitemap: its slug, its last change and the languages it is written in. */
+type SitemapRow = { slug: string; updatedAt: Date; written: Locale[] };
+
+/**
+ * Every published slug with its last change and its languages (the same main content
+ * getProject and getPost judge), and the profile's last change, for the sitemap.
+ */
 export async function listSitemap(db: Db): Promise<{
 	profile: Date | null;
-	projects: Array<{ slug: string; updatedAt: Date }>;
-	posts: Array<{ slug: string; updatedAt: Date }>;
+	projects: SitemapRow[];
+	posts: SitemapRow[];
 }> {
 	const [profile, projects, posts] = await Promise.all([
 		findProfileRow(db),
 		db
-			.select({ slug: portfolioProject.slug, updatedAt: portfolioProject.updatedAt })
+			.select({
+				slug: portfolioProject.slug,
+				updatedAt: portfolioProject.updatedAt,
+				summary: portfolioProject.summary,
+				blocks: portfolioProject.blocks,
+			})
 			.from(portfolioProject)
 			.where(eq(portfolioProject.status, "published"))
 			.orderBy(...projectOrder),
 		db
-			.select({ slug: portfolioPost.slug, updatedAt: portfolioPost.updatedAt })
+			.select({
+				slug: portfolioPost.slug,
+				updatedAt: portfolioPost.updatedAt,
+				title: portfolioPost.title,
+				body: portfolioPost.body,
+			})
 			.from(portfolioPost)
 			.where(eq(portfolioPost.status, "published"))
 			.orderBy(...postOrder),
 	]);
-	return { profile: profile?.updatedAt ?? null, projects, posts };
+	return {
+		profile: profile?.updatedAt ?? null,
+		projects: projects.map(({ slug, updatedAt, summary, blocks }) => ({
+			slug,
+			updatedAt,
+			written: writtenIn(summary, blocks),
+		})),
+		posts: posts.map(({ slug, updatedAt, title, body }) => ({ slug, updatedAt, written: writtenIn(title, body) })),
+	};
 }
 // apps:start
 

@@ -18,9 +18,9 @@ A public list is opened at `?q=momo&page=2`. What does `listSeo` give it?
 ```quiz hreflang-line
 Click the line that gives every page its address in each language.
 <!-- code: src/lib/seo.ts -->
-answer: `...locales.map((other) => ({ rel: "alternate"`
+answer: `...versions.map((other) => ({ rel: "alternate"`
 
-One `<link rel="alternate" hreflang>` per locale, the page's own included, then `x-default` for the base locale: a search engine shows each visitor the page in their language.
+One `<link rel="alternate" hreflang>` per locale the page is written in, its own included, then `x-default` for the base locale: a search engine shows each visitor the page in their language. A page in one language only has none.
 ```
 
 ## The site as schema.org sees it

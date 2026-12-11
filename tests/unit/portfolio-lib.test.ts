@@ -5,7 +5,7 @@ import { formatMetric } from "@/features/portfolio/lib/format-metric";
 import { portfolioSpeculationRules } from "@/features/portfolio/lib/prerender";
 import { readingMinutes } from "@/features/portfolio/lib/reading-time";
 import { hashString, round, seededRandom } from "@/features/portfolio/lib/seeded-random";
-import { isFallback, isLocalized, localized, resolveLocalized } from "@/lib/i18n/localized";
+import { hasTextIn, isFallback, isLocalized, localized, resolveLocalized, writtenIn } from "@/lib/i18n/localized";
 
 describe("resolveLocalized", () => {
 	it("resolves { en, ne } pairs deeply, through arrays and objects", () => {
@@ -57,6 +57,19 @@ describe("resolveLocalized", () => {
 		expect(isLocalized({ en: "a", ne: "b", de: "c" })).toBe(false);
 		expect(isLocalized(["en", "ne"])).toBe(false);
 		expect(isLocalized(null)).toBe(false);
+	});
+
+	it("a page is written in a language when each of its parts with English text has some of its own (decision 0493)", () => {
+		const summary = { en: "Dumplings", ne: "मःम" };
+		const blocks = [{ title: { en: "A", ne: "" } }, { title: { en: "B", ne: "ख" } }];
+		// A partly translated body still counts: one Nepali text in it is enough.
+		expect(writtenIn(summary, blocks)).toEqual(["en", "ne"]);
+		expect(writtenIn({ en: "Dumplings", ne: "  " }, blocks)).toEqual(["en"]);
+		expect(writtenIn(summary, [{ title: { en: "A", ne: "" } }])).toEqual(["en"]);
+		// A part with no text at all (an empty body) doesn't decide.
+		expect(writtenIn(summary, [])).toEqual(["en", "ne"]);
+		expect(hasTextIn({ blocks: [{ cells: [{ en: "x", ne: "क" }] }] }, "ne")).toBe(true);
+		expect(hasTextIn({ en: "x", ne: "" }, "ne")).toBe(false);
 	});
 });
 

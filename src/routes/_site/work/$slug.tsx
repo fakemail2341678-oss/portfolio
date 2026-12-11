@@ -33,6 +33,7 @@ export const Route = createFileRoute("/_site/work/$slug")({
 			stack,
 			image: cover.image,
 			preview: deps.preview,
+			written: detail.written,
 			author: authorInput(profile),
 		};
 	},
@@ -49,6 +50,8 @@ export const Route = createFileRoute("/_site/work/$slug")({
 			type: "article",
 			// A preview may show a draft: never indexed.
 			noindex: loaderData.preview,
+			// Without Nepali, /ne/ serves English: canonical to the English page (decision 0493).
+			written: loaderData.written,
 			image,
 			jsonLd: caseStudyJsonLd({ ...loaderData, image: image.url }),
 		});

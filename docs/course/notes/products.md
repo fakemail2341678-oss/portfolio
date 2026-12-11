@@ -504,13 +504,13 @@ Only the rev's query, by its exact key.
 ## src/server/seo/sitemap.ts#sources
 <!-- lines: all -->
 
-### `/** One indexable page`
+### `One indexable page: its de-localized path`
 
 The doc comment of the entry type.
 
 ### `export type SitemapEntry`
 
-The path without its language prefix (`/work`, not `/ne/work`), and when the page last changed, if anyone knows.
+The path without its language prefix (`/work`, not `/ne/work`), when the page last changed, if anyone knows, and the languages its text is in, when not every one.
 
 ### `/** Features with public pages`
 
@@ -539,13 +539,17 @@ Pure: entries in, text out. The route reads the entries; a test calls this with 
 
 Each entry gives several `<url>` elements, flattened into one list.
 
-### `const alternates = [`
+### `const written = entry.written ?? locales;`
 
-The entry's alternates, the same for each of its languages.
+The languages the page is written in: every one unless the entry says otherwise.
 
-### `...locales.map(`
+### `const alternates =`
 
-Every language's absolute address (`localizedUrl` adds the prefix and the site's origin).
+The entry's alternates, the same for each of its languages. None for a page in one language: its other address serves the same text, so it is no version of its own.
+
+### `...written.map(`
+
+Every written language's absolute address (`localizedUrl` adds the prefix and the site's origin).
 
 ### `["x-default"`
 
@@ -563,9 +567,9 @@ One string.
 
 The last change as an ISO time, or nothing.
 
-### `return locales.map(`
+### `return written.map(`
 
-One `<url>` per language: its own address, the last change and every alternate.
+One `<url>` per written language: its own address, the last change and every alternate.
 
 ### `return [`
 

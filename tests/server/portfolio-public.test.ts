@@ -123,6 +123,36 @@ describe("public portfolio reads", () => {
 		expect(testimonials.find((testimonial) => testimonial.name === "Fixture Person B")).not.toHaveProperty("lang");
 	});
 
+	it("names the languages a case study and an article are written in, for their head and the sitemap (decision 0493)", async () => {
+		const project = schema.portfolioProject;
+		const post = schema.portfolioPost;
+		const [taskline] = await testDb.db.select().from(project).where(eq(project.slug, "taskline"));
+		const [article] = await testDb.db.select().from(post).where(eq(post.slug, "fixture-article-two"));
+		if (!taskline || !article) throw new Error("the seeded rows are missing");
+		// Every seeded row is written in both.
+		expect((await portfolio.getProject(services(), "taskline", { locale: "ne" }))?.written).toEqual(["en", "ne"]);
+		// A summary without Nepali: the case study is English only, whatever its blocks say.
+		await testDb.db
+			.update(project)
+			.set({ summary: { en: taskline.summary.en, ne: " " } })
+			.where(eq(project.id, taskline.id));
+		// A body without Nepali: the article is English only, though its title has Nepali.
+		await testDb.db
+			.update(post)
+			.set({ body: { en: article.body.en, ne: "" } })
+			.where(eq(post.id, article.id));
+		expect((await portfolio.getProject(services(), "taskline", { locale: "ne" }))?.written).toEqual(["en"]);
+		expect((await portfolio.getPost(services(), "fixture-article-two", { locale: "ne" }))?.written).toEqual(["en"]);
+		const sitemap = await portfolio.listSitemap(testDb.db);
+		const written = (rows: ReadonlyArray<{ slug: string; written: string[] }>, slug: string) =>
+			rows.find((row) => row.slug === slug)?.written;
+		expect(written(sitemap.projects, "taskline")).toEqual(["en"]);
+		expect(written(sitemap.posts, "fixture-article-two")).toEqual(["en"]);
+		expect(written(sitemap.posts, "fixture-article-one")).toEqual(["en", "ne"]);
+		await testDb.db.update(project).set({ summary: taskline.summary }).where(eq(project.id, taskline.id));
+		await testDb.db.update(post).set({ body: article.body }).where(eq(post.id, article.id));
+	});
+
 	it("hides unpublished testimonials", async () => {
 		await testDb.db
 			.update(schema.portfolioTestimonial)

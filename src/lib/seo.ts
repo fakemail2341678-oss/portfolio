@@ -54,6 +54,12 @@ export type SeoInput = {
 	jsonLd?: JsonLd | ReadonlyArray<JsonLd>;
 	/** The product the page belongs to, when it isn't the site (Taskline, decision 0208): the title suffix and og:site_name. */
 	siteName?: string;
+	/**
+	 * The languages the page's main content is written in (`writtenIn`), when not every
+	 * locale: hreflang lists only these, and in another locale the page serves the base
+	 * locale's text, so its canonical is that page (decision 0493).
+	 */
+	written?: ReadonlyArray<Locale>;
 };
 
 /** One entry of a route head's `meta` array. */
@@ -87,9 +93,13 @@ export function seo({
 	noindex = false,
 	jsonLd = [],
 	siteName = clientEnv.VITE_APP_TITLE,
+	written = locales,
 }: SeoInput) {
-	const locale = getLocale();
+	// The language the page's text is in: the request's, or the base locale's it falls back to.
+	const locale = written.includes(getLocale()) ? getLocale() : baseLocale;
 	const canonical = localizedUrl(path, locale);
+	// A page in one language has no other version to point to.
+	const versions = written.length > 1 ? written : [];
 	const shortTitle = title ?? siteName;
 	const preview = image ?? defaultOgImage();
 	const imageUrl = absoluteUrl(preview.url);
@@ -104,7 +114,7 @@ export function seo({
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: canonical },
 		{ property: "og:locale", content: OG_LOCALES[locale] },
-		...locales
+		...versions
 			.filter((other) => other !== locale)
 			.map((other) => ({ property: "og:locale:alternate", content: OG_LOCALES[other] })),
 		{ property: "og:image", content: imageUrl },
@@ -122,8 +132,8 @@ export function seo({
 		meta,
 		links: [
 			{ rel: "canonical", href: canonical },
-			...locales.map((other) => ({ rel: "alternate", hrefLang: other, href: localizedUrl(path, other) })),
-			{ rel: "alternate", hrefLang: "x-default", href: localizedUrl(path, baseLocale) },
+			...versions.map((other) => ({ rel: "alternate", hrefLang: other, href: localizedUrl(path, other) })),
+			...(versions.length ? [{ rel: "alternate", hrefLang: "x-default", href: localizedUrl(path, baseLocale) }] : []),
 		],
 	};
 }

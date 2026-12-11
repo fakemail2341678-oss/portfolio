@@ -1,6 +1,7 @@
 import type { ImageAsset } from "@/features/attachments/schema";
 import type { Resolved } from "@/lib/i18n/localized";
 import type { SafeHtml } from "@/lib/safe-html";
+import type { Locale } from "@/paraglide/runtime";
 import type { ProjectSource } from "./lib/links";
 import type { AvailabilityStatus, CaseStudyBlockRecord, CoverMotif, Discipline, MetricRecord } from "./schema";
 
@@ -79,6 +80,11 @@ export type Project = ProjectSummary & {
 
 /** The case study page: the project plus where "Next project" leads. */
 export type ProjectDetail = {
+	/**
+	 * The languages its main content is written in (writtenIn). In another one the page
+	 * shows English: its canonical is the English page and it has no hreflang (decision 0493).
+	 */
+	written: Locale[];
 	project: Project;
 	/** 1-based position among the published projects, for the big index numeral. */
 	index: number;
@@ -125,6 +131,11 @@ export type Post = PostSummary & {
 };
 
 export type PostDetail = {
+	/**
+	 * The languages its main content is written in (writtenIn). In another one the page
+	 * shows English: its canonical is the English page and it has no hreflang (decision 0493).
+	 */
+	written: Locale[];
 	post: Post;
 	/** The next older post (wraps to the newest), for the article footer; null when there is no other. */
 	next: Pick<PostSummary, "slug" | "title" | "publishedAt"> | null;

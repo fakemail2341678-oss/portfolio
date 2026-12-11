@@ -52,6 +52,30 @@ describe("seo()", () => {
 		expect(metaContent(tags, "robots")).toBe("noindex, follow");
 	});
 
+	it("a page written in English only has no hreflang, and its Nepali URL's canonical is English (decision 0493)", () => {
+		const input = { title: "Momo", description: "…", path: "/work/momo", written: ["en"] as const };
+		const english = seo(input);
+		expect(linkHref(english, "canonical")).toBe("http://localhost:3000/work/momo");
+		expect(english.links.filter((link) => link.rel === "alternate")).toEqual([]);
+		expect(metaContent(english, "og:locale:alternate")).toBeUndefined();
+		overwriteGetLocale(() => "ne");
+		const nepali = seo(input);
+		expect(linkHref(nepali, "canonical")).toBe("http://localhost:3000/work/momo");
+		expect(metaContent(nepali, "og:url")).toBe("http://localhost:3000/work/momo");
+		expect(metaContent(nepali, "og:locale")).toBe("en_US");
+		expect(nepali.links.filter((link) => link.rel === "alternate")).toEqual([]);
+		// Still indexable: the canonical, not noindex, folds it into the English page.
+		expect(metaContent(nepali, "robots")).toBe("index, follow, max-image-preview:large");
+	});
+
+	it("a page written in both languages keeps every alternate", () => {
+		overwriteGetLocale(() => "ne");
+		const tags = seo({ description: "…", path: "/work/momo", written: ["en", "ne"] });
+		expect(linkHref(tags, "canonical")).toBe("http://localhost:3000/ne/work/momo");
+		expect(linkHref(tags, "alternate", "en")).toBe("http://localhost:3000/work/momo");
+		expect(linkHref(tags, "alternate", "x-default")).toBe("http://localhost:3000/work/momo");
+	});
+
 	it("the home page title is the site name alone", () => {
 		const tags = seo({ description: "Home", path: "/" });
 		expect(tags.meta[0]).toEqual({ title: pageTitle() });

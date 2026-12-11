@@ -32,6 +32,7 @@ It returns, in the current language:
 - the title and description;
 - `robots`: `index, follow, max-image-preview:large` (or `noindex, follow` with `noindex: true`);
 - the canonical URL, `hreflang` alternates for en, ne and `x-default` (English);
+- with `written` (the languages the page's main content is in, from `writtenIn`), a page not written in the request's language is the base locale's page: its canonical, `og:url` and `og:locale` are English, and with one language there are no `hreflang` alternates on either address (0493). The case study and article routes pass it;
 - Open Graph (type, site name, title, description, URL, locale and alternate locale, image with width, height and alt);
 - Twitter's `summary_large_image` card with the same image;
 - JSON-LD entries, each with `"@context": "https://schema.org"` added.
@@ -80,7 +81,7 @@ Add a builder there for a new type, and assert its output in the route test.
 
 | URL | Source | Notes |
 | --- | --- | --- |
-| `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` → `src/server/seo/sitemap.ts` | The home page and every section's public pages (listed below the table); one `<url>` per language, each listing every `hreflang` alternate. Nothing under `/dev` (0101, 0162). |
+| `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` → `src/server/seo/sitemap.ts` | The home page and every section's public pages (listed below the table); one `<url>` per language, each listing every `hreflang` alternate. A case study or article not written in Nepali (`SitemapEntry.written`) is listed once, at its English URL, with no alternates (0493). Nothing under `/dev` (0101, 0162). |
 | `/robots.txt` | `src/server/seo/robots.ts` | One `User-agent: *` group for every crawler, search, AI and training agents alike: no named groups, no `llms.txt` (0492). Disallows `/admin`, `/ne/admin`, `/api/`, `/_serverFn/`; points to the sitemap. Other private pages stay crawlable so crawlers can read their `noindex`. |
 | `/manifest.webmanifest` | `src/server/routes/manifest.ts` (Nitro) → `src/server/seo/manifest.ts` | Localized (`/ne/manifest.webmanifest`); the root head links the current language's. Id `/`, scope the whole site in both languages, shortcuts to Work, Journal, Contact and Apps (0468). |
 | `/apps/manifest.webmanifest` <!-- @apps --> | the same route → `src/server/apps/manifest.ts` | The showcase apps installed on their own: `_apps` sets `staticData.manifest`, which the root links in place of the app's; a shortcut per app (0468). |

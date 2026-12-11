@@ -43,6 +43,7 @@ scripts/lib/portfolio-fixtures.ts the tests' extra rows (articles, a job, a skil
 - **UI chrome** (labels, buttons, the site's own headings) is Paraglide messages: `portfolio_*` keys in `messages/en.json` and `messages/ne.json`.
 - **Content** (projects, posts, bio…) is data. Every human-language field is `{ en, ne }` jsonb (`localizedText()`), typed in both languages in the admin (`LocalizedField`, "Nepali missing" while empty; no machine translation for content). Brand names, tech names and code are plain strings.
 - **Fallback (0178):** where Nepali is empty the page shows English; `resolveLocalized` adds `lang: "en"` to a record or block with no Nepali at all, and components put it on that element (`<article lang={project.lang}>`). Alt text works the same way in `CloudImage`.
+- **A page not written in Nepali (0493):** `getProject` and `getPost` return `written`, the languages the main content is in (`writtenIn`: a case study's summary and blocks, an article's title and body, each with some Nepali). Without Nepali, `/ne/work/<slug>` still shows English, but its canonical is the English page, neither address has `hreflang`, and the sitemap lists it once (`listSitemap` judges the same columns).
 - `tests/unit/portfolio-data.test.ts` checks the owner's content against the admin's input schemas and that every Nepali text is in Devanagari.
 
 ## Editing content (the admin)

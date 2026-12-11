@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getLocale, type Locale, locales } from "@/paraglide/runtime";
+import { baseLocale, getLocale, type Locale, locales } from "@/paraglide/runtime";
 
 /**
  * Content typed in both languages (decisions 0107, 0176, 0178): `{ en, ne }`, English
@@ -27,6 +27,25 @@ export const localizedValue = (value: Localized, locale: Locale = getLocale()) =
 
 /** Whether `value` shows its English text in `locale` (no Nepali yet): render it with `lang="en"`. */
 export const isFallback = (value: Localized, locale: Locale) => locale !== "en" && !value.ne.trim();
+
+/**
+ * Whether any localized text in `value` (deeply: objects and arrays) is written in
+ * `locale` itself, not only falling back to English. A Nepali page whose main
+ * content has none serves English, so its canonical is the English page (decision 0493).
+ */
+export const hasTextIn = (value: unknown, locale: Locale): boolean =>
+	isLocalized(value)
+		? value[locale].trim() !== ""
+		: // An array's values are its items.
+			typeof value === "object" && value !== null && Object.values(value).some((item) => hasTextIn(item, locale));
+
+/**
+ * The languages a page's main content is written in: each locale in which every
+ * part that has English text has some text of its own. English is always one.
+ * `parts` are the texts that make the page (a case study's summary and blocks).
+ */
+export const writtenIn = (...parts: ReadonlyArray<unknown>): Locale[] =>
+	locales.filter((locale) => parts.every((part) => !hasTextIn(part, baseLocale) || hasTextIn(part, locale)));
 
 /**
  * The type of `value` once every Localized field in it is resolved to one

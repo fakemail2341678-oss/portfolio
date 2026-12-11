@@ -115,6 +115,14 @@ describe("sitemap", () => {
 		expect(xml).toContain("/work?page=2&amp;x=%3C1%3E</loc>");
 		expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;)/);
 	});
+
+	it("lists a page written in English only once, with no alternates (decision 0493)", () => {
+		const xml = sitemapXml([{ path: "/work/momo", written: ["en"] }]);
+		expect(xml.match(/<url>/g)).toHaveLength(1);
+		expect(xml).toContain("<url><loc>http://localhost:3000/work/momo</loc></url>");
+		expect(xml).not.toContain("/ne/work/momo");
+		expect(xml).not.toContain("hreflang");
+	});
 });
 
 describe("robots.txt", () => {

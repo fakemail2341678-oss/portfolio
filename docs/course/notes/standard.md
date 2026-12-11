@@ -505,10 +505,6 @@ The limit, used by the rule's check, its sentence and its messages.
 
 The list, as it was when the rule came in and as it has changed since: down by itself, up only by a decision. A line with a layer's marker leaves with its layer.
 
-### `"scripts/strip-demo.ts": 763,`
-
-The tool that removes the layers, one of three core files still over the limit. Decision 0475 raised it by three lines, the paths of the README's pictures.
-
 ### `"src/components/data-table/data-table.tsx"`
 
 Listed at 607 when the rule came in, now 516: the lessons of the UI kit moved its row keys and its header cell to their own files.
