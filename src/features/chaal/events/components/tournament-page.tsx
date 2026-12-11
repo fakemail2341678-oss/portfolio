@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { CheckIcon, FlameIcon, XIcon } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -255,7 +255,7 @@ function JoinForm({
 	const [pairMeAsap, setPairMeAsap] = useState(false);
 	// Waits for Lichess; the page reads the tournament again after.
 	const join = useCrudMutation(chaalEventsMutations.join(), { invalidate: [entryKey(kind, id)] });
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		const password = String(data.get("password") ?? "").trim();

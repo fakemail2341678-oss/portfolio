@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { ScrollRegion } from "@/components/data-display/scroll-region";
 import { errorMessage } from "@/components/errors/error-page";
 import { Page, PageHeader } from "@/components/page/page";
@@ -163,7 +163,7 @@ export function PlayerLabPage() {
 	const mediaId = useId();
 	const cueId = useId();
 
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const cue = String(form.get("cue"));

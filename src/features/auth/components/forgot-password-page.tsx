@@ -1,5 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthField, FormMessage } from "@/features/auth/components/auth-field";
 import { captchaFetchOptions, Honeypot, isBot } from "@/features/auth/components/bot-check-field";
@@ -20,7 +20,7 @@ export function ForgotPasswordPage() {
 	const [sentTo, setSentTo] = useState<string>();
 	const [pending, setPending] = useState(false);
 
-	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const email = field(form, "email").trim();

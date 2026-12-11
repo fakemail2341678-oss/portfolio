@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useId } from "react";
+import { type SubmitEvent, useId } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
@@ -55,7 +55,7 @@ export function SaveToStudyDialog({
 	const save = useCrudMutation(chaalStudiesMutations.copy(), {
 		invalidate: [[...chaalKeys.all, "community", "study"]],
 	});
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		const study = String(data.get("study") ?? "");

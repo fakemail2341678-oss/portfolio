@@ -2,7 +2,7 @@ import { Accessibility, type DragEndEvent, type DragStartEvent } from "@dnd-kit/
 import { DragDropProvider, useDroppable } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { GripVerticalIcon, ListChecksIcon, ListTreeIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useActionShortcuts } from "@/hooks/use-shortcuts";
@@ -484,7 +484,7 @@ function AddTask({ status, onAdd }: { status: TasklineStatus; onAdd: (title: str
 			</Button>
 		);
 	}
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const value = String(new FormData(event.currentTarget).get("title") ?? "").trim();
 		if (!value) return;

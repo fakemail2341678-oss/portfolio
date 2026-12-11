@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { formatDate } from "@/lib/i18n/intl";
@@ -28,7 +28,7 @@ export function PasskeysSection({ passkeys }: { passkeys: ReadonlyArray<AccountP
 
 	const reload = () => queryClient.invalidateQueries({ queryKey: authKeys.security });
 
-	const add = async (event: FormEvent<HTMLFormElement>) => {
+	const add = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const formElement = event.currentTarget;
 		setPending("add");

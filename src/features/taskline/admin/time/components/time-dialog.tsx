@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { Button } from "@/components/ui/button";
@@ -82,7 +82,7 @@ export function LockDialog({ lockOn, today, onClose }: { lockOn: string | null; 
 				},
 			},
 		);
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		submit(value || null);
 	};

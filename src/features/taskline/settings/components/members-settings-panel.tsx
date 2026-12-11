@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { UserMinusIcon, UserPlusIcon } from "lucide-react";
-import { type FormEvent, useId } from "react";
+import { type SubmitEvent, useId } from "react";
 import { toast } from "sonner";
 import { useCrudCollection, useLiveRows, useRowMarks } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -58,7 +58,7 @@ export function MembersSettings() {
 		(member) => !member.deactivated && !people.some((person) => person.memberId === member.id),
 	);
 
-	const add = (event: FormEvent<HTMLFormElement>) => {
+	const add = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		const memberId = String(data.get("member") ?? "");

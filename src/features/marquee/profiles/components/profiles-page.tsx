@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { LockIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useCrudCollection, useLiveRows } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
@@ -76,7 +76,7 @@ function PinDialog({
 		},
 	});
 	const pending = opening.isPending;
-	const submit = (event: FormEvent) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (!profile) return;
 		setError(null);

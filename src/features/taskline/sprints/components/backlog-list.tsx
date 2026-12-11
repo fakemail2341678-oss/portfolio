@@ -2,7 +2,7 @@ import { Accessibility, type DragEndEvent, type DragStartEvent } from "@dnd-kit/
 import { DragDropProvider, useDroppable } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { CircleCheckIcon, GripVerticalIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type SubmitEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSortableGroups, withoutOptimisticSorting } from "@/hooks/use-sortable-groups";
@@ -357,7 +357,7 @@ function AddToBacklog({ onAdd }: { onAdd: (title: string) => void }) {
 			</Button>
 		);
 	}
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = event.currentTarget;
 		const value = String(new FormData(form).get("title") ?? "").trim();

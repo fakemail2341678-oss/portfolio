@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { type FormEvent, useId, useRef } from "react";
+import { type SubmitEvent, useId, useRef } from "react";
 import { toast } from "sonner";
 import { deletedMessage, useCrudCollection, useLiveRows } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -77,7 +77,7 @@ export function LabelsSettings() {
 	const change = (label: TasklineLabel, changes: { name?: string; color?: TasklineColor }) =>
 		update.mutate({ ws, key, id: label.id, ...changes });
 
-	const add = (event: FormEvent<HTMLFormElement>) => {
+	const add = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = event.currentTarget;
 		const values = new FormData(form);

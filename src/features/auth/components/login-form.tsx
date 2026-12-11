@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { m } from "@/paraglide/messages";
@@ -28,7 +28,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => Promise<void> | vo
 	const [pending, setPending] = useState(false);
 	const [secondStep, setSecondStep] = useState(false);
 
-	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const email = field(form, "email").trim();
@@ -83,7 +83,7 @@ function TwoFactorStep({ onSignedIn, onRestart }: { onSignedIn: () => Promise<vo
 	const [formError, setFormError] = useState<string>();
 	const [pending, setPending] = useState(false);
 
-	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const code = field(form, "code").trim();

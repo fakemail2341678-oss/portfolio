@@ -1,5 +1,5 @@
 import { DownloadIcon } from "lucide-react";
-import { type ChangeEvent, type FormEvent, useId, useRef, useState } from "react";
+import { type ChangeEvent, type SubmitEvent, useId, useRef, useState } from "react";
 import { CopyButton } from "@/components/data-display/copy-button";
 import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,7 @@ export function ImportDialog({
 		return true;
 	};
 
-	const submit = async (event: FormEvent) => {
+	const submit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setError(null);
 		const kind = readImport(text);

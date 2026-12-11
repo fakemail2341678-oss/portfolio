@@ -1,5 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthField, FormMessage } from "@/features/auth/components/auth-field";
 import { captchaFetchOptions, Honeypot, isBot } from "@/features/auth/components/bot-check-field";
@@ -26,7 +26,7 @@ export function SignInCodePage() {
 	const [formError, setFormError] = useState<string>();
 	const [pending, setPending] = useState(false);
 
-	const sendCode = async (event: FormEvent<HTMLFormElement>) => {
+	const sendCode = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const value = field(form, "email").trim();
@@ -54,7 +54,7 @@ export function SignInCodePage() {
 		setEmail(value);
 	};
 
-	const verify = async (event: FormEvent<HTMLFormElement>) => {
+	const verify = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (!email) return;
 		const otp = field(new FormData(event.currentTarget), "otp").trim();

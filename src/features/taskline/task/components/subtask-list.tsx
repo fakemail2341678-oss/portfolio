@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
-import { type FormEvent, useId } from "react";
+import { type SubmitEvent, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNumber } from "@/lib/i18n/intl";
@@ -32,7 +32,7 @@ export function SubtaskList({
 	const create = useSubtaskCreate(userId, ws, project, task);
 	const headingId = useId();
 	const done = task.subtasks.filter((each) => each.completedAt !== null).length;
-	const add = (event: FormEvent<HTMLFormElement>) => {
+	const add = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = event.currentTarget;
 		const title = String(new FormData(form).get("title") ?? "").trim();

@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
 import { Honeypot } from "@/features/auth/components/bot-check-field";
@@ -67,7 +67,7 @@ export function ContactForm({ turnstileSiteKey, posted }: { turnstileSiteKey: st
 		},
 	);
 
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError(undefined);
 		setFieldErrors({});

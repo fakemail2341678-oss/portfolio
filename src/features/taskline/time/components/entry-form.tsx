@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -39,7 +39,7 @@ export function TimeEntryForm({
 	const id = useId();
 	const [error, setError] = useState<string | null>(null);
 	const [billable, setBillable] = useState(initial.billable);
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		const minutes = parseDuration(String(data.get("duration") ?? ""), DAY_MINUTES);

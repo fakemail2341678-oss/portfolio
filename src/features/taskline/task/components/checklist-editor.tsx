@@ -1,5 +1,5 @@
 import { PlusIcon, XIcon } from "lucide-react";
-import { type FormEvent, useId } from "react";
+import { type SubmitEvent, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ export function ChecklistEditor({
 	const headingId = useId();
 	const items = task.checklistItems;
 	const update = (id: string, change: Partial<ChecklistItem>) => onChange(changeItem(items, id, change));
-	const add = (event: FormEvent<HTMLFormElement>) => {
+	const add = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = event.currentTarget;
 		const text = String(new FormData(form).get("item") ?? "").trim();

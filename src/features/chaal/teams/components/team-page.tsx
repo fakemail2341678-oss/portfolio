@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type FormEvent, useId } from "react";
+import { type SubmitEvent, useId } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
@@ -185,7 +185,7 @@ function JoinTeam({ team }: { team: ChaalTeam }) {
 	const join = useCrudMutation(chaalTeamsMutations.join(), {
 		invalidate: [teamQueryOptions(team.id).queryKey, chaalKeys.myTeams()],
 	});
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		const message = String(data.get("message") ?? "").trim();

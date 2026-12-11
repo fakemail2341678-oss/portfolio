@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type SubmitEvent, useId, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { ASK_QUESTION_MAX } from "../../constants";
 import { cn } from "../../lib/cn";
@@ -32,7 +32,7 @@ export function AskForm({ busy, onAsk, onStop, onIntent, suggestions = [] }: Ask
 		onAsk(trimmed);
 		setQuestion("");
 	};
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		ask(question);
 	};

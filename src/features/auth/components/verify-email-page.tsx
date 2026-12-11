@@ -1,5 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { AuthField, FormMessage } from "@/features/auth/components/auth-field";
@@ -37,7 +37,7 @@ export function VerifyEmailPage() {
 		if (verified) void claimGuestDataQuietly();
 	}, [verified]);
 
-	const onResend = (event: FormEvent<HTMLFormElement>) => {
+	const onResend = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const email = field(new FormData(event.currentTarget), "email").trim();
 		const invalid = validateEmail(email);

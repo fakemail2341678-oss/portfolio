@@ -2,7 +2,7 @@ import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { LinkIcon, PlusIcon, XIcon } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { useCrudCollection } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -182,7 +182,7 @@ function AddDependency({ task, userId, ws }: { task: TaskDetail; userId: string;
 		.filter((each) => each.project.ws === ws && each.ref !== task.ref && !linked.has(each.ref))
 		.slice(0, 6);
 	const submit = (other: string) => writes.add({ relation, other }, { onSuccess: () => setText("") });
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (exact) submit(exact);
 		else if (options[0]) submit(options[0].ref);

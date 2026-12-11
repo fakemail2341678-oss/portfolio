@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRightIcon, SearchIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +52,7 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 	const navigate = useNavigate();
 	const [wrong, setWrong] = useState(false);
 	const [wrongName, setWrongName] = useState(false);
-	const findBy = (event: FormEvent<HTMLFormElement>) => {
+	const findBy = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const name = String(new FormData(event.currentTarget).get("by") ?? "").trim();
 		// A name that isn't one would show another account's studies without a word.
@@ -60,7 +60,7 @@ function Toolbar({ search, by }: { search: StudiesSearch; by: string }) {
 		setWrongName(!reads);
 		if (reads) void navigate(chaalLinks.studies({ by: name }));
 	};
-	const open = (event: FormEvent<HTMLFormElement>) => {
+	const open = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		// Read from the form, as Find does: an address typed before the page hydrated is in the field, not
 		// in state (a controlled field lost it to hydration, decision 0407).

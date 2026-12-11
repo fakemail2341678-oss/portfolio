@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode, SubmitEvent } from "react";
 import { errorMessage } from "@/components/errors/error-page";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ export function ChaalBroadcastsPage() {
 /** Top or official, and the search: a form that works without JavaScript too. */
 function Toolbar({ search }: { search: BroadcastsSearch }) {
 	const navigate = useNavigate();
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
 		void navigate(chaalLinks.broadcasts(q.length >= 2 ? { q } : {}));

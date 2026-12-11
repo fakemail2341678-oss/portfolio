@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { renderSVG } from "uqr";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -50,7 +50,7 @@ export function TwoFactorSection({
 		return !invalid;
 	};
 
-	const start = async (event: FormEvent<HTMLFormElement>) => {
+	const start = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const password = passwordOf(event.currentTarget);
 		if (!checkPassword(password)) return;
@@ -63,7 +63,7 @@ export function TwoFactorSection({
 		setStep({ name: "scan", totpURI: data.totpURI, backupCodes: data.backupCodes ?? [] });
 	};
 
-	const confirm = async (event: FormEvent<HTMLFormElement>) => {
+	const confirm = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (step.name !== "scan") return;
 		const code = field(new FormData(event.currentTarget), "code").trim();
@@ -79,9 +79,9 @@ export function TwoFactorSection({
 	};
 
 	/** "New backup codes" and "Turn off" share the password field; the clicked button decides. */
-	const manage = async (event: FormEvent<HTMLFormElement>) => {
+	const manage = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		const intent = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+		const intent = event.nativeEvent.submitter?.getAttribute("value");
 		// Only the button pressed decides: a submit that names neither does nothing, never "turn off".
 		if (intent !== "codes" && intent !== "disable") return;
 		const password = passwordOf(event.currentTarget);

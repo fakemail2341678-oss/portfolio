@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
 import { setMyPassword } from "@/functions/auth";
@@ -27,7 +27,7 @@ export function SignInMethodsSection({ security }: { security: AccountSecurity }
 	const googleAccountId = security.google.accountId;
 	const reload = () => queryClient.invalidateQueries({ queryKey: authKeys.security });
 
-	const setPassword = async (event: FormEvent<HTMLFormElement>) => {
+	const setPassword = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const newPassword = field(form, "password");

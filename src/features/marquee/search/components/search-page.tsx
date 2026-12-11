@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef } from "react";
+import { type SubmitEvent, useEffect, useId, useRef } from "react";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { Pagination } from "@/components/navigation/pagination";
 import { SearchLink } from "@/components/navigation/search-link";
@@ -42,7 +42,7 @@ function SearchForm({ q, tab }: { q: string; tab: SearchTab }) {
 	useEffect(() => {
 		if (input.current && input.current !== document.activeElement) input.current.value = q;
 	}, [q]);
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const next = (input.current?.value ?? "").trim().slice(0, QUERY_MAX);
 		void navigate({ to: ".", search: { q: next, tab, page: undefined } });

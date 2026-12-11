@@ -1,5 +1,5 @@
 import { ExternalLinkIcon, LinkIcon } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -184,7 +184,7 @@ function PlayerFilter({
 	const [name, setName] = useState(query.player ?? defaultPlayer ?? "");
 	const id = useId();
 	const [wrong, setWrong] = useState(false);
-	const submit = (event: FormEvent) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const player = name.trim();
 		const reads = LICHESS_USERNAME.test(player);

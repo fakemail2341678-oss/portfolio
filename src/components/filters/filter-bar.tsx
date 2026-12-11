@@ -1,7 +1,7 @@
 import { useDebouncer } from "@tanstack/react-pacer";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, SlidersHorizontalIcon } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
+import { type ChangeEvent, type ReactNode, type SubmitEvent, useEffect, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatNumber } from "@/lib/i18n/intl";
 import { formSearchPatch } from "@/lib/list/url";
@@ -96,7 +96,7 @@ export function FilterBar({
 	// step through what was typed. A pending one is dropped on unmount.
 	const typing = useDebouncer(() => apply(true), { wait: DEBOUNCE_MS });
 
-	const onChange = (event: FormEvent<HTMLFormElement>) => {
+	const onChange = (event: ChangeEvent<HTMLFormElement>) => {
 		const target = event.target;
 		if (target instanceof HTMLInputElement && DEBOUNCED_TYPES.has(target.type)) {
 			typing.maybeExecute();
@@ -105,7 +105,7 @@ export function FilterBar({
 			apply(false);
 		}
 	};
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		typing.cancel();
 		apply(false);

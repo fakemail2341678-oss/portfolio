@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { errorMessage } from "@/components/errors/error-page";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,7 @@ function ContactExample() {
 		onFailure: (error) => setFormError(errorMessage(error)),
 	});
 
-	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setFormError(undefined);
 		if (!captcha.ready) return setFormError(m.auth_error_captcha());

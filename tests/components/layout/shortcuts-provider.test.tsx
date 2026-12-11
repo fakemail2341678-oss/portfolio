@@ -250,7 +250,7 @@ describe("the key map (decision 0311)", () => {
 	it("the shell: ? and Ctrl+/ open help, G then H goes home, Ctrl+Enter sends the focused form", () => {
 		const help = vi.fn();
 		const home = vi.fn();
-		const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+		const sent = vi.fn((event: React.SubmitEvent<HTMLFormElement>) => event.preventDefault());
 		function Shell() {
 			useShellShortcuts({ help, home });
 			return (

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type SubmitEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { deletedMessage, useCrudCollection, useLiveRows } from "@/components/crud/use-crud-collection";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
@@ -111,7 +111,7 @@ export function WorkflowSettings() {
 		change(status, { position: keyBetweenNeighbours(others[to - 1]?.position, others[to]?.position) });
 	};
 
-	const add = (event: FormEvent<HTMLFormElement>) => {
+	const add = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = event.currentTarget;
 		const values = new FormData(form);

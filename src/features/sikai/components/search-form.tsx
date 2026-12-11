@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import { type FormEvent, useId } from "react";
+import { type SubmitEvent, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ export function SearchForm({
 }) {
 	const id = useId();
 	const navigate = useNavigate();
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
 		void navigate({ to: "/dev/learn/search", search: q ? { q } : {} });

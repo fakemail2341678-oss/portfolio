@@ -1,5 +1,5 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { errorMessage } from "@/components/errors/error-page";
 import { SettingsLayout, SettingsNavLink } from "@/components/page/layouts";
 import { Page, PageHeader } from "@/components/page/page";
@@ -133,7 +133,7 @@ function ProfileSection({ name }: { name: string }) {
 	const [status, setStatus] = useState<Status>();
 	const [pending, setPending] = useState(false);
 
-	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const value = field(new FormData(event.currentTarget), "name").trim();
 		const invalid = validateRequired(value);
@@ -166,7 +166,7 @@ function EmailSection({ email, accountPath }: { email: string; accountPath: stri
 	const [status, setStatus] = useState<Status>();
 	const [pending, setPending] = useState(false);
 
-	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const newEmail = field(new FormData(event.currentTarget), "newEmail").trim();
 		const invalid =
@@ -212,7 +212,7 @@ function PasswordSection() {
 	const [status, setStatus] = useState<Status>();
 	const [pending, setPending] = useState(false);
 
-	const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const formElement = event.currentTarget;
 		const form = new FormData(formElement);

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { InboxIcon } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { useCrudMutation } from "@/components/crud/use-crud-mutation";
 import { PushSwitch } from "@/components/forms/push-switch";
@@ -43,7 +43,7 @@ export function NotifySettingsView({ userId }: { userId: string }) {
 	const [modes, setModes] = useState<Partial<Record<NotifyKind, NotifyMode>>>(data.modes);
 	const [locale, setLocale] = useState(data.locale);
 	const id = useId();
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		save.mutate({ modes, locale }, { onSuccess: () => toast.success(m.crud_toast_saved()) });
 	};
