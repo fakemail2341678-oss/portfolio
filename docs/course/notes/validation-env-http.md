@@ -255,6 +255,10 @@ So each refinement checks the value parses first. An origin only: no path, no tr
 
 And `http` or `https`.
 
+### `// The site's X (Twitter) account`
+
+Optional, and checked when set: an X handle is `@` and at most 15 letters, digits or underscores. Every public page's card names it (`seo()` in `src/lib/seo.ts`).
+
 ### `// Observability (all optional).`
 
 Unset, the service is off and nothing is sent. These keys only allow sending data, so they may be public.

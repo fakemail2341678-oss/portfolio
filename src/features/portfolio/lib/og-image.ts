@@ -1,4 +1,7 @@
+import type { ImageAsset } from "@/features/attachments/schema";
+import { localizedValue } from "@/lib/i18n/localized";
 import type { SeoImage } from "@/lib/seo";
+import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { PORTFOLIO_OG_PROJECTS, type PortfolioOgPage } from "../constants";
 
@@ -20,16 +23,28 @@ export const ogCardFile = (key: OgCardKey, locale: string) => `/portfolio/og/${k
 
 const hasCard = (slug: string) => (PORTFOLIO_OG_PROJECTS as ReadonlyArray<string>).includes(slug);
 
-/** A page's card in the page's language. */
-export const portfolioOgImage = (page: PortfolioOgPage, alt: string): SeoImage => ({
+/** A page's card in the page's language; `title` is the one the card prints, its alt says where. */
+export const portfolioOgImage = (page: PortfolioOgPage, title: string): SeoImage => ({
 	url: ogCardFile(page, getLocale()),
 	...OG_SIZE,
-	alt,
+	alt: m.portfolio_og_card_alt({ title }),
 });
 
 /** A case study's card; a project added after the cards were rendered shares the work index's. */
-export const projectOgImage = (slug: string, alt: string): SeoImage => ({
+export const projectOgImage = (slug: string, title: string): SeoImage => ({
 	url: ogCardFile(hasCard(slug) ? `work/${slug}` : "work", getLocale()),
 	...OG_SIZE,
-	alt,
+	alt: m.portfolio_og_card_alt({ title }),
+});
+
+/**
+ * An uploaded image as the page's preview: its `og` crop (a JPEG, OG_TRANSFORMATION in
+ * src/server/attachments/images.ts), its own alt text in the page's language, or, when it has
+ * none, one naming the page it is the image of (decision 0496).
+ */
+export const uploadedOgImage = (image: Pick<ImageAsset, "og" | "alt">, title: string): SeoImage => ({
+	url: image.og,
+	...OG_SIZE,
+	alt: localizedValue(image.alt).trim() || m.portfolio_og_image_alt({ title }),
+	type: "image/jpeg",
 });

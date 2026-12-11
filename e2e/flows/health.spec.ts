@@ -38,6 +38,13 @@ test("a page address in another form is one permanent redirect to its canonical 
 	}
 });
 
+test("a page names its language in Content-Language, JSON names none", async ({ request }) => {
+	// src/server.ts adds it to every HTML response, the header's twin of <html lang> (decision 0496).
+	expect((await request.get("/health")).headers()["content-language"]).toBe("en");
+	expect((await request.get("/ne/health")).headers()["content-language"]).toBe("ne");
+	expect((await request.get("/api/health")).headers()["content-language"]).toBeUndefined();
+});
+
 test("a path with malformed percent-encoding is a quick 400, not a hung request", async ({ request }) => {
 	// Nitro's h3 before 2.0.8 threw an uncaught URIError on these and never answered (Task 45 follow-up).
 	for (const path of ["/work/%E0", "/l/%E0"]) {

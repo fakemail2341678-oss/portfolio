@@ -50,7 +50,7 @@ Each task runs the usual way: verify the session effort, check that `main` is cl
 **The owner's live steps wait until every other task is done (owner, 2026-12-09).** Then the owner asks, and Claude lists every step on GitHub and Coolify in order: Task 13's five steps, Task 9's first drill, Task 12's secret, the backup drill's settings (bucket and prefix as secrets), then Tasks 15, 16 and 17, Task 49's social preview (upload `.github/readme/social-preview.png` in Settings → General → Social preview once the repository is public, and check that the README's badges show), Task 50's source links (the live database was seeded before the field: enter each case study's Code, Guide and Design decision addresses in the admin's project form, the ones `scripts/lib/portfolio-data/projects/*.ts` lists, and open one once the repository is public), then Part K's live steps. Part K's live steps, in order:
 1. View source on the live `/` and `/ne/` and check that every canonical, hreflang and `og:image` URL uses the final `https://` origin (`VITE_SITE_URL` in the Coolify build). Check that the proxy redirects HTTP to HTTPS and www to the bare domain with 301s.
 2. Verify the domain in Google Search Console as a DNS property. Import it into Bing Webmaster Tools. Submit `/sitemap.xml` in both.
-3. Enter the real GitHub and LinkedIn URLs in the admin. Check the live `sameAs` values.
+3. Enter the real GitHub and LinkedIn URLs in the admin. Check the live `sameAs` values. Set `VITE_X_HANDLE` (`@name`) as a GitHub Actions variable and in Coolify's build (Task 72), then check `twitter:site` on the live `/`.
 4. Give GitHub, LinkedIn and dev.to the same name, bio and location, each linking to the site. Point each showcase repository's website field at its `/work/<slug>` page.
 5. Review the Nepali text of the indexed pages.
 6. Compare `/sitemap.xml` on two days to see whether Marquee's `lastmod` dates move.
@@ -231,7 +231,7 @@ Claude never writes the owner's content (see "Portfolio: keep Himal").
 | 69 | Nepali pages that serve English (rows without Nepali main content, sized by Task 65): drop the `ne` hreflang pair on both URLs, leave the `ne` URL out of the sitemap, and either `noindex` it or point its canonical at English. Only one of the two: the owner chooses at task start. Touches `src/lib/seo.ts`, `src/routes/_site/work/$slug.tsx`, `src/routes/_site/journal/$slug.tsx`, `src/server/seo/sitemap.ts` and `src/server/portfolio/public.ts`; tests; portfolio.md and seo.md; a decision | high | none | done |
 | 70 | Locale and trailing-slash normalization: one 301/308 to the canonical form, only if Task 65 finds 307s, 404s or duplicate 200s (`project.inlang/paraglide.config.ts`, `src/server.ts`, `src/router.tsx`, `src/server/http/leading-slashes.ts`); `tests/unit/i18n-locale-routing.test.ts` and an e2e spec; i18n.md; a decision | medium | context7 | done |
 | 71 | Marquee: the title `lastmod` in `src/server/marquee/catalog/sitemap.ts:43` uses a time that moves only when the rendered fields change, or is left out (today it is the daily `refreshedAt`); Movie and TVSeries `inLanguage` is the film's original language, not `getLocale()` (`src/features/marquee/title/load.ts:68-107`); `AggregateRating` is kept or dropped as Task 65's Rich Results Test decides; marquee.md | medium | none | done |
-| 72 | Head details: `BreadcrumbList` on `/work/$slug`, `/journal/$slug` and Marquee titles through `src/lib/breadcrumbs.ts`; a descriptive `og:image:alt` (not the bare page title) and `og:image:type` in `src/lib/seo.ts`; `twitter:site` and `twitter:creator` only if the owner has an X handle; a `Content-Language` header per locale; tests; seo.md | medium | none | todo |
+| 72 | Head details: `BreadcrumbList` on `/work/$slug`, `/journal/$slug` and Marquee titles through `src/lib/breadcrumbs.ts`; a descriptive `og:image:alt` (not the bare page title) and `og:image:type` in `src/lib/seo.ts`; `twitter:site` and `twitter:creator` only if the owner has an X handle; a `Content-Language` header per locale; tests; seo.md | medium | none | done |
 | 73 | A journal Atom feed: a route beside `src/routes/sitemap[.]xml.ts`, linked from the journal's head and named in `robots.txt` as a sitemap; `knip.json` if needed; tests; seo.md | medium | context7 | todo |
 | 74 | IndexNow (Bing and Yandex; Google does not use it): a key route and a ping after commit when a project or post is published, through `createOutbound` and `deliverAfter`-style post-commit delivery; the key in `.env.example`, set on Coolify by the owner; tests; seo.md and deployment.md; a decision | medium | context7 | todo |
 | 75 | The Lighthouse gate (`scripts/gates/lighthouse.ts:56-64`) also covers `/about`, a `/journal/$slug` and a Marquee title, with floors from a measured run; testing.md | low | none | todo |
@@ -462,63 +462,4 @@ Docs: design-system.md ("Tokens"), portfolio.md, marquee.md, chaal.md, kharcha.m
 
 **Task 71 (2026-12-12).** Marquee title pages' structured data and sitemap (decision 0495). `titleJsonLd` moved from `src/features/marquee/title/load.ts` to `src/features/marquee/title/lib/structured-data.ts` (with `preview`), so it can be tested alone. **Rating:** `aggregateRating` dropped from Movie and TVSeries (Task 65: Google's review-snippet policy forbids ratings aggregated from other sites). **Language:** `inLanguage` is the film's original language, `languageTag(TitleFacts.originalLanguageCode)` (new field, TMDB's `original_language`; `cn` becomes `yue`, `xx` or a non-code leaves it out), not `getLocale()`. **Sitemap:** a title's entry has no `lastmod` (the page renders TMDB details `pd_title` doesn't keep, and `refreshedAt` moves daily); collections keep `updatedAt`. No migration. Tests: `tests/unit/marquee-title-json-ld.test.ts` (new: no rating, original language on the Nepali page, none for `xx`/null, a series, `languageTag`), the sitemap test in `tests/server/marquee-title.test.ts` checks no `lastmod`; the new test added to strip-demo's Marquee paths. Docs: seo.md (the JSON-LD table, the sitemap's Marquee line), marquee.md. **Checked:** typecheck, Biome, the standard, knip, `pnpm docs:index`; tests marquee-title-json-ld, marquee-title, marquee-curation, sitemap, route-seo, decisions-index, strip-markers, generator (94). **Not run:** the Rich Results Test on a live title, a browser look, Storybook, e2e, the other gates.
 
-## Task 60: the keep-list (approved by the owner 2026-12-11)
-
-**What the terms say.** lichess.org refuses automated fetches (403). The terms were read through the Wayback Machine's copy (last modified 2026-08-01). The API's introduction and the licences were read on GitHub (`lichess-org/api` `doc/specs/lichess-api.yaml` v2.0.186, `lichess-org/lila` `COPYING.md`).
-- **The name.** Nothing requires an app to show "Lichess", credit it or link back. The terms allow "your own personal or commercial use, such as in your own applications … so long as the relevant licenses and our rules are followed". The API asks only for a `User-Agent` and for its rate limits (one request at a time; wait a minute after a 429).
-- **The logo.** It is non-free: "Only use to refer to lichess.org" (`COPYING.md`, the files `public/logo`, `favicon.ico` and `apple-touch-icon.png`). Chaal may never use it as its own mark. Task 62 checks that Chaal shows none.
-- **Affiliation.** No clause covers it. The terms remove content with "trademark violations", and general passing-off law applies. The "not affiliated" line stays.
-- **OAuth.** The flow is "login with Lichess" (PKCE): the user signs in on lichess.org, and Lichess's own page shows the app and the scopes it asks for. The token lasts about a year. "You remain responsible for all activities on your account."
-- **Fair play.** "Engine assistance, or any kind of outside help, is forbidden" in games played there. Chaal already turns the engine off during online games. Only the copy changes.
-- **Privacy.** The site has no privacy page. Chaal's About page is the only place that says which outside service receives what.
-
-**The rule.** Chaal says "Lichess" only where the visitor must know which outside service they are dealing with: when they are about to sign in somewhere else, and on the page that discloses what is shared. Everywhere else it speaks as Chaal.
-
-**The keep-list (approved as written; row 4 is the owner's choice of the neutral label).**
-
-| # | Where | Keys (or new key) | Why the name stays |
-| --- | --- | --- | --- |
-| 1 | Under every Connect button | new `chaal_connect_where`: "You sign in on lichess.org. Chaal never sees your password." It replaces the sign-in half of `chaal_home_entry_connect_body` | The next page is another site's sign-in. A visitor must know which site to expect and check, or the flow teaches phishing. |
-| 2 | Settings, the connection section | `chaal_settings_connection_description`: "Your account on lichess.org, for playing online and keeping your puzzles." The title becomes "Chess account". | This is where the visitor sees and ends what is connected. They must know where the account lives. |
-| 3 | About, the disclosure | `chaal_about_lichess_title`, `chaal_about_lichess_body`, `chaal_about_lichess_api`, `chaal_about_not_affiliated`, `chaal_about_account_title`, `chaal_about_account_body`, `chaal_about_account_token`, `chaal_about_fair_play` (eight keys, reworded and merged into fewer where they read better) | The credit for the data, the not-affiliated line, what connecting shares and where the token lives. The fair-play line explains why the engine turns off. With no privacy page, this is the only disclosure. |
-| 4 | Links that leave the site | none: **the owner chose neutral labels** | The link text doesn't name the site ("Open original game ↗"). The ↗ and the link's address say it leaves Chaal, and its accessible name adds "(opens in a new tab)" where it does. The About page keeps its link to lichess.org (row 3). |
-| 5 | The admin lab's app-token field | `chaal_lab_app_token` | It names the environment variable `LICHESS_APP_TOKEN`, which stays (the owner's choice: code names stay). |
-| 6 | The admin search keywords | `admin_keywords_chaal_lab`, `admin_keywords_chaal_connections` | They are never shown, and they let the owner find the pages by typing "lichess". |
-
-Everything else is rewritten, which is about 200 strings: the admin's other 57 `chaal_admin_*` keys, the audit labels, home, play, puzzles, players, watch, community, analysis, the palette, the menu, errors and maintenance. The OAuth page itself names the scopes, so an action that changes the account needs no name in Chaal's copy.
-
-**The neutral words (English, Nepali).** These are used the same way everywhere:
-
-| Today | English | Nepali |
-| --- | --- | --- |
-| Lichess account, your Lichess account | chess account, your chess account | चेस खाता, तपाईंको चेस खाता |
-| Connect Lichess | Connect your chess account (button: Connect account) | चेस खाता जोड्नुहोस् (बटन: खाता जोड्नुहोस्) |
-| Lichess connected / not connected / needs a reconnect | Account connected / not connected / needs reconnecting | खाता जोडिएको छ / जोडिएको छैन / फेरि जोड्नुपर्छ |
-| Reconnect Lichess | Reconnect your account | खाता फेरि जोड्नुहोस् |
-| Games played on Lichess, play on Lichess | Play online, online games | अनलाइन खेल्नुहोस्, अनलाइन खेल |
-| the Lichess AI | the computer, online (Play the computer online) | अनलाइन कम्प्युटर |
-| Lichess TV, live Lichess games | Live now | अहिले प्रत्यक्ष |
-| Lichess username | Player name | खेलाडीको नाम |
-| Lichess's best players | the top players | शीर्ष खेलाडीहरू |
-| Lichess's arenas, teams, studies, broadcasts | arenas, teams, studies, broadcasts | एरिना, टोली, अध्ययन, प्रसारण |
-| View on lichess.org, Open on Lichess (a game; a player, study or channel likewise) | Open original game ↗ (Open player's page ↗, Open original study ↗) | मूल खेल खोल्नुहोस् ↗ (खेलाडीको पेज खोल्नुहोस् ↗, मूल अध्ययन खोल्नुहोस् ↗) |
-| Lichess isn't answering, can't reach Lichess | The chess server isn't answering | चेस सर्भरले जवाफ दिइरहेको छैन |
-| Revokes its token at Lichess | ends its access to your chess account | तपाईंको चेस खातामा यसको पहुँच अन्त्य गर्छ |
-
-## Task 8b: the other 20 CodeQL findings
-
-Found at Task 8: the last Security run (48239799694, at `eebce3c`) had 28 findings, not 8; the audit listed only eight. The other 20:
-- `src/server/attachments/cloudinary.ts:60`: js/weak-cryptographic-algorithm (the upload signature is SHA-1). Cloudinary can sign with SHA-256 (`signature_algorithm`); check its docs and the account setting with context7 first.
-- `e2e/harness/inbox.ts:33`: js/stack-trace-exposure (the harness answers with an error's stack).
-- `scripts/new-feature.ts:152,263,271,451`: js/regex-injection (a regular expression built from the feature name given on the command line).
-- js/file-access-to-http (6): `e2e/flows/admin-users.spec.ts:152`, `scripts/record-lichess-fixtures.ts:58,195,210,323`, `tests/utils/api-contract.ts:12`.
-- js/http-to-file-access (8): `scripts/record-lichess-fixtures.ts:62,119,198,215,328`, `scripts/record-tmdb-fixtures.ts:224`, `scripts/tools-install.ts:69,72`.
-
-The first three groups can be reshaped in the code (0424). The last two are what fixture recorders, the tools installer and API tests are for. **Owner:** choose between `query-filters` for those two queries (after checking that nothing in `src/` reads a file to send it or writes fetched data) and `paths-ignore` for `scripts/` (which drops every query there).
-
-## Task 16: the revert, in order
-
-1. Tasks 14 and 15 are done, and the repository is public. If the revert lands first, the CodeQL upload fails again ("Code scanning is not enabled for this repository") and the full phone floors fail on 2-vCPU runners.
-2. Make the file changes listed in the table, and add a decision at the bottom of the newest decisions file. Decisions 0416 and 0417 are left as they are.
-3. Run `pnpm docs:index`, commit and push.
-4. Confirm that Code scanning shows the uploaded analysis (Task 17).
+**Task 72 (2026-12-12).** Head details (decision 0496). **Owner's choice at task start:** the X handle comes from an optional `VITE_X_HANDLE` (`@name`, checked in `client-schema.ts`), set later on Coolify; `.env.example`, the Dockerfile, `docker.yml`, the README, the e2e build's env and the test env list it. **Breadcrumbs:** `breadcrumbList(crumbs)` in `src/lib/breadcrumbs.ts` (no `@context`, for `seo({ jsonLd })`; `breadcrumbJsonLd` builds on it). Case studies and articles add Home › Work or Journal › the page (`trailJsonLd`, portfolio's `structured-data.ts`); Marquee titles add Marquee › Movies or Series › the title (`titleTrailJsonLd`, through `load.ts`; `ContentHead.jsonLd` takes a list). Built in the head: `/work` and `/work/$slug` are sibling routes, so the routes' crumbs give only the page. **Images:** `SeoImage.type` and `ogImageType` give `og:image:type` (extension, else none); alts describe the picture: the portfolio's cards, `uploadedOgImage` (the upload's own alt, else "The image for {title}", JPEG), Marquee's card, backdrops ("A still from {title}") and portraits, the default image. **Header:** `withContentLanguage` (`src/server/http/content-language.ts`) in `src/server.ts` sets `Content-Language` on HTML responses. 6 messages (en, ne). Tests: seo (image type, default alt, handle off and on), route-seo (every indexable page: alt not the title, a known image type; the case study's and article's trails), marquee-title-json-ld (trails, the still's alt), `tests/server/content-language.test.ts` (new), an e2e test in `e2e/flows/health.spec.ts`. Docs: seo.md, i18n.md, Sikai's notes on `seo.ts`, `client-schema.ts` and `src/server.ts`. **Checked:** typecheck, Biome, the standard, knip, i18n:check, `pnpm docs:index`; unit tests seo, breadcrumbs, route-seo, marquee-title-json-ld, learn, decisions-index, portfolio-lib, dev-examples, strip-markers, i18n (three), env (167); server tests content-language, sikai, learn, functions-guards, sitemap, canonical-path, marquee-title; the components' breadcrumbs test; on `pnpm dev`: `/work/chaal`, `/ne/work/chaal`, a journal post and a Marquee title carry the trail, the type and the described alt, and `Content-Language` en or ne. **Not run:** the new e2e test (needs a build), Google's Rich Results Test on the trails, Storybook, the other gates.

@@ -1,3 +1,4 @@
+import type { BreadcrumbList } from "schema-dts";
 import { localizeHref } from "@/paraglide/runtime";
 import { absoluteUrl } from "./seo";
 
@@ -70,9 +71,12 @@ export function crumbsFromMatches(matches: ReadonlyArray<CrumbMatch>): Crumb[] {
 	return crumbs;
 }
 
-/** schema.org BreadcrumbList for the trail (absolute, localized URLs). */
-export const breadcrumbJsonLd = (crumbs: ReadonlyArray<Crumb>) => ({
-	"@context": "https://schema.org",
+/**
+ * schema.org BreadcrumbList for the trail (absolute, localized URLs), without `@context`:
+ * for seo({ jsonLd }), which adds it. A page whose visible trail isn't its routes' (a case
+ * study: Home › Work › its title) passes its crumbs here from its head (decision 0496).
+ */
+export const breadcrumbList = (crumbs: ReadonlyArray<Crumb>): Exclude<BreadcrumbList, string> => ({
 	"@type": "BreadcrumbList",
 	itemListElement: crumbs.map((crumb, index) => ({
 		"@type": "ListItem",
@@ -80,6 +84,12 @@ export const breadcrumbJsonLd = (crumbs: ReadonlyArray<Crumb>) => ({
 		name: crumb.label,
 		item: absoluteUrl(localizeHref(crumb.path)),
 	})),
+});
+
+/** The same as a whole JSON-LD document, for <Breadcrumbs jsonLd>'s own script. */
+export const breadcrumbJsonLd = (crumbs: ReadonlyArray<Crumb>) => ({
+	"@context": "https://schema.org",
+	...breadcrumbList(crumbs),
 });
 
 /** JSON for an inline <script type="application/ld+json">: "<" is escaped so content can't close the tag. */

@@ -1,6 +1,8 @@
 import type { Blog, BlogPosting, CollectionPage, CreativeWork, Person, ProfilePage } from "schema-dts";
+import { breadcrumbList } from "@/lib/breadcrumbs";
 import type { Localized } from "@/lib/i18n/localized";
 import { absoluteUrl } from "@/lib/seo";
+import { m } from "@/paraglide/messages";
 import { getLocale, locales, localizeHref } from "@/paraglide/runtime";
 
 /**
@@ -226,3 +228,15 @@ export const articleJsonLd = (post: ArticleJsonLdInput): Exclude<BlogPosting, st
 		author: personRef(post.author),
 	};
 };
+
+/**
+ * A case study's or article's trail as a BreadcrumbList: Home › Work (or Journal) › its title,
+ * as a reader reaches it. The routes' own crumbs can't give it: the list page is a sibling
+ * route, not a parent (decision 0496).
+ */
+export const trailJsonLd = (section: "work" | "journal", slug: string, title: string) =>
+	breadcrumbList([
+		{ label: m.portfolio_nav_home(), path: "/" },
+		{ label: section === "work" ? m.portfolio_nav_work() : m.portfolio_nav_journal(), path: `/${section}` },
+		{ label: title, path: `/${section}/${slug}` },
+	]);

@@ -121,6 +121,9 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					expect(head.meta.get(key), `${where} ${key}`).toBeTruthy();
 				}
 				expect(head.meta.get("og:image"), where).toMatch(/^https?:\/\//);
+				// The image's alt says what it shows, not the page's title again (decision 0496).
+				expect(head.meta.get("og:image:alt"), where).not.toBe(head.meta.get("og:title"));
+				expect(head.meta.get("og:image:type"), where).toMatch(/^image\/(png|jpeg|webp)$/);
 				expect(head.meta.get("og:locale"), where).toBe(locale === "en" ? "en_US" : "ne_NP");
 				// Marquee's own pages carry its card in the page's language (decision 0349).
 				if (/^marquee (home|movies|series|anime|about|discover)$/.test(page.label)) {
@@ -174,7 +177,7 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 	});
 
 	// portfolio:start
-	it("the portfolio describes its owner, case studies and articles (Person, CreativeWork, BlogPosting)", () => {
+	it("the portfolio describes its owner, case studies and articles (Person, CreativeWork, BlogPosting, BreadcrumbList)", () => {
 		withLocale(() => {
 			const jsonLdOf = (to: string, context: Partial<HeadContext>) => {
 				const route = byTo.get(to);
@@ -208,6 +211,15 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 				expect.objectContaining({ "@type": "ProfilePage", mainEntity: expect.objectContaining(person) }),
 			]);
 			const caseUrl = localized("/work/ledgerline", locale);
+			// Home › Work (or Journal) › the page, at this locale's addresses (decision 0496).
+			const trail = (section: string, name: string, path: string) => ({
+				"@type": "BreadcrumbList",
+				itemListElement: [
+					{ "@type": "ListItem", position: 1, name: locale === "en" ? "Home" : "गृहपृष्ठ", item: localized("/", locale) },
+					{ "@type": "ListItem", position: 2, name: section, item: localized(path.replace(/\/[^/]+$/, ""), locale) },
+					{ "@type": "ListItem", position: 3, name, item: localized(path, locale) },
+				],
+			});
 			expect(jsonLdOf("/work/$slug", { params: { slug: "ledgerline" }, loaderData: sampleProject })).toEqual([
 				expect.objectContaining({
 					"@type": "CreativeWork",
@@ -218,6 +230,7 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					creator: author,
 					inLanguage: locale,
 				}),
+				expect.objectContaining(trail(locale === "en" ? "Work" : "काम", "Ledgerline", "/work/ledgerline")),
 			]);
 			const articleUrl = localized("/journal/server-render-everything", locale);
 			expect(jsonLdOf("/journal/$slug", { params: { slug: samplePost.slug }, loaderData: samplePost })).toEqual([
@@ -231,6 +244,9 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					image: `${SITE}/portfolio/og/journal/${locale}.png`,
 					author,
 				}),
+				expect.objectContaining(
+					trail(locale === "en" ? "Journal" : "जर्नल", samplePost.title, `/journal/${samplePost.slug}`),
+				),
 			]);
 			const article = headFor(byTo.get("/journal/$slug") as AnyRoute, { loaderData: samplePost });
 			expect(article.meta.get("article:modified_time")).toBe("2026-10-14");

@@ -19,7 +19,7 @@ import {
 } from "../queries";
 import { MARQUEE_TYPES, type MarqueePage, type MarqueeType } from "../search";
 import type { ContentHead } from "./head";
-import { preview, titleJsonLd } from "./lib/structured-data";
+import { preview, titleJsonLd, titleTrailJsonLd } from "./lib/structured-data";
 
 /**
  * The loaders of a title's pages, a person's and a collection's (routes import this
@@ -81,7 +81,7 @@ export async function loadTitlePage(
 		description: describe(title.overview, m.marquee_title_description({ title: title.title })),
 		path: MARQUEE_PATHS.title(title.media, title.id, title.slug),
 		image: preview(imageBase, title.backdrop, title.title),
-		jsonLd: titleJsonLd(title, imageBase, data),
+		jsonLd: [titleJsonLd(title, imageBase, data), titleTrailJsonLd(title)],
 		// The hero preloads its own picture, at the top of the head (`preloadHero`, decision 0245).
 		preload: null,
 	};
@@ -142,7 +142,9 @@ export async function loadPersonPage(
 		title: person.name,
 		description: describe(person.biography, m.marquee_person_description({ name: person.name, titles: known })),
 		path,
-		image: portrait ? { url: portrait.src, width: 185, height: 278, alt: person.name } : null,
+		image: portrait
+			? { url: portrait.src, width: 185, height: 278, alt: m.marquee_og_portrait_alt({ name: person.name }) }
+			: null,
 		jsonLd: {
 			"@type": "Person",
 			name: person.name,

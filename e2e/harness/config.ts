@@ -48,6 +48,8 @@ export const E2E_PUBLIC_ENV = {
 	VITE_SITE_URL: E2E.baseURL,
 	// Set but empty, so values from .env don't reach the bundle (real env wins over .env files).
 	VITE_SENTRY_DSN: "",
+	// The route SEO checks read a build without the card's X handle.
+	VITE_X_HANDLE: "",
 	VITE_POSTHOG_KEY: "",
 	// No ads in the suite (decision 0301): third-party ads would fail the review's console and CLS checks.
 	VITE_MONETAG_TAG_URL: "",

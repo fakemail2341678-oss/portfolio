@@ -254,7 +254,15 @@ The path in a locale (`/ne/…` for Nepali), made absolute.
 
 ### `A social preview image.`
 
-What a preview needs: the image, its size and its text.
+What a preview needs: the image, its size, its text (what the picture shows, read aloud where it can't be seen) and, when the address doesn't say it, its type.
+
+### `const IMAGE_TYPES`
+
+The file extensions a preview may have, each with the MIME type it means.
+
+### `The image's MIME type for`
+
+`og:image:type`: the type the image gives, else its extension's. The address is read as a URL, so a query after the name (`x.jpg?v=1`) doesn't hide it. An address with neither, such as a Cloudinary transformation with no extension, gets no tag rather than a guess.
 
 ### `Used when a page has no image of its own`
 

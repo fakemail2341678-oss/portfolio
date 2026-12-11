@@ -12,6 +12,7 @@ import { LOCALE_HEADER } from "./lib/i18n/locale-header";
 import { defineCustomServerStrategy, toLocale } from "./paraglide/runtime.js";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import { redirectToCanonicalPath } from "./server/http/canonical-path";
+import { withContentLanguage } from "./server/http/content-language";
 import { runWithErrorStatus } from "./server/http/error-status";
 import { collapseLeadingSlashes } from "./server/http/leading-slashes";
 import { runInRequestScope, setRequestLocale } from "./server/http/request-scope";
@@ -37,9 +38,10 @@ export default createServerEntry(
 					redirectToCanonicalPath(request) ??
 					refuseEmptyServerFnId(request) ??
 					runWithErrorStatus(() =>
-						paraglideMiddleware(request, ({ locale }) => {
+						paraglideMiddleware(request, async ({ locale }) => {
 							setRequestLocale(locale);
-							return handler.fetch(request);
+							// A page says its language in a header too (decision 0496).
+							return withContentLanguage(await handler.fetch(request), locale);
 						}),
 					),
 				{ request },

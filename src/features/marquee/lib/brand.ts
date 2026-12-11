@@ -1,5 +1,6 @@
 import type { SectionBrand } from "@/lib/section-brand";
 import { NOINDEX, type SeoImage } from "@/lib/seo";
+import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 
 /** The product's name in both languages: a brand, not a message (like Taskline's, decision 0208). */
@@ -17,7 +18,7 @@ export const marqueeOgImage = (): SeoImage => ({
 	url: `/marquee/og/${getLocale() === "ne" ? "ne" : "en"}.png`,
 	width: 1200,
 	height: 630,
-	alt: MARQUEE_NAME,
+	alt: m.marquee_og_card_alt({ name: MARQUEE_NAME }),
 });
 
 /** A private Marquee page's head: its title and noindex (watch, library, sign-in and the rest). */

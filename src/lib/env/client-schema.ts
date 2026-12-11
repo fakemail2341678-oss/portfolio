@@ -32,6 +32,14 @@ export const clientEnvSchema = {
 			"Must start with http:// or https://.",
 		),
 
+	// The site's X (Twitter) account, e.g. @name: every page's card names it as twitter:site and
+	// twitter:creator. Unset, neither tag is sent.
+	VITE_X_HANDLE: z
+		.string()
+		.trim()
+		.regex(/^@\w{1,15}$/, "Must be an X handle: @ and up to 15 letters, digits or underscores.")
+		.optional(),
+
 	// Observability (all optional). Unset = that service is off and makes no network calls.
 	// Sentry DSNs and PostHog project keys are public by design (they only allow sending data).
 	VITE_SENTRY_DSN: z.url("Must be the DSN URL from Sentry project settings.").optional(),

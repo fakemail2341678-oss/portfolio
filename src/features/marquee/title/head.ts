@@ -14,7 +14,7 @@ export type ContentHead = {
 	/** De-localized, with the slug: the canonical path. */
 	path: string;
 	image: SeoImage | null;
-	jsonLd: JsonLd;
+	jsonLd: JsonLd | ReadonlyArray<JsonLd>;
 	/** The hero picture, preloaded as the page shows it. */
 	preload: MarqueeImage | null;
 };

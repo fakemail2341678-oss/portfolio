@@ -73,6 +73,7 @@ Everything is validated at startup with T3 Env (`src/server/env.ts` and `src/lib
 | --- | --- | --- |
 | `VITE_APP_TITLE` | yes | Site name in the header and `<title>`. |
 | `VITE_SITE_URL` | yes | Public origin, e.g. `https://example.com`, used for canonical, hreflang and Open Graph URLs. |
+| `VITE_X_HANDLE` | no | The site's X handle (`@name`): every public page's card names it as `twitter:site` and `twitter:creator`. |
 | `DATABASE_URL` | yes | Neon **pooled** connection string. |
 | `DATABASE_URL_UNPOOLED` | no | Neon direct connection, used for migrations. Falls back to `DATABASE_URL`. |
 | `BETTER_AUTH_SECRET` | yes | 32+ random characters (`openssl rand -base64 32`). Signs sessions. |

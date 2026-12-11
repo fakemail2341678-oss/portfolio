@@ -18,15 +18,35 @@ export const localizedUrl = (path: string, locale: Locale): string => absoluteUr
 /** The Open Graph locale for each app locale. */
 export const OG_LOCALES: Readonly<Record<Locale, string>> = { en: "en_US", ne: "ne_NP" };
 
-/** A social preview image. `url` is absolute or a site path. */
-export type SeoImage = { url: string; width: number; height: number; alt: string };
+/**
+ * A social preview image. `url` is absolute or a site path. `alt` describes what the picture
+ * shows, not the page's title alone. `type` is its MIME type, for an address whose extension
+ * doesn't say it (a Cloudinary transformation): otherwise the extension gives it.
+ */
+export type SeoImage = { url: string; width: number; height: number; alt: string; type?: string };
 
-/** Used when a page has no image of its own (public/og-default.png, 1200x630). */
+const IMAGE_TYPES: Readonly<Record<string, string>> = {
+	png: "image/png",
+	jpg: "image/jpeg",
+	jpeg: "image/jpeg",
+	webp: "image/webp",
+	gif: "image/gif",
+	avif: "image/avif",
+};
+
+/** The image's MIME type for `og:image:type`: its own, or its address's extension's; undefined when neither says. */
+export const ogImageType = (image: SeoImage): string | undefined => {
+	if (image.type) return image.type;
+	const extension = new URL(image.url, "http://x").pathname.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+	return extension ? IMAGE_TYPES[extension] : undefined;
+};
+
+/** Used when a page has no image of its own (public/og-default.png, 1200x630: the app's logo on a dark ground). */
 export const defaultOgImage = (): SeoImage => ({
 	url: "/og-default.png",
 	width: 1200,
 	height: 630,
-	alt: clientEnv.VITE_APP_TITLE,
+	alt: m.seo_default_image_alt({ site: clientEnv.VITE_APP_TITLE }),
 });
 
 /** A schema.org object; `@context` is added by seo(). */
@@ -81,8 +101,8 @@ const isJsonLdList = (value: JsonLd | ReadonlyArray<JsonLd>): value is ReadonlyA
 
 /**
  * Head tags for a public page: title, description, robots, canonical, hreflang
- * alternates for every locale plus x-default, Open Graph, Twitter cards and
- * JSON-LD. Spread into a route's `head`: `head: () => seo({...})`.
+ * alternates for every locale plus x-default, Open Graph, Twitter cards (with
+ * `twitter:site` and `twitter:creator` when VITE_X_HANDLE is set) and JSON-LD. Spread into a route's `head`: `head: () => seo({...})`.
  */
 export function seo({
 	title,
@@ -103,6 +123,9 @@ export function seo({
 	const shortTitle = title ?? siteName;
 	const preview = image ?? defaultOgImage();
 	const imageUrl = absoluteUrl(preview.url);
+	const imageType = ogImageType(preview);
+	// X's @handle (VITE_X_HANDLE), for the card's site and creator: the site has one author.
+	const handle = clientEnv.VITE_X_HANDLE;
 	const structured: ReadonlyArray<JsonLd> = isJsonLdList(jsonLd) ? jsonLd : [jsonLd];
 	const meta: HeadMeta[] = [
 		{ title: title ? `${title} · ${siteName}` : siteName },
@@ -120,12 +143,19 @@ export function seo({
 		{ property: "og:image", content: imageUrl },
 		{ property: "og:image:width", content: String(preview.width) },
 		{ property: "og:image:height", content: String(preview.height) },
+		...(imageType ? [{ property: "og:image:type", content: imageType }] : []),
 		{ property: "og:image:alt", content: preview.alt },
 		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:title", content: shortTitle },
 		{ name: "twitter:description", content: description },
 		{ name: "twitter:image", content: imageUrl },
 		{ name: "twitter:image:alt", content: preview.alt },
+		...(handle
+			? [
+					{ name: "twitter:site", content: handle },
+					{ name: "twitter:creator", content: handle },
+				]
+			: []),
 		...structured.map(jsonLdMeta),
 	];
 	return {

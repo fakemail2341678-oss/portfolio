@@ -3,7 +3,7 @@
 # needs about 8 GB of memory, more than a small VPS has, so the VPS only pulls and runs the image.
 #
 # Set up once (repository Settings):
-# - Variables: VITE_APP_TITLE and VITE_SITE_URL (required), and any of VITE_SENTRY_DSN,
+# - Variables: VITE_APP_TITLE and VITE_SITE_URL (required), and any of VITE_X_HANDLE, VITE_SENTRY_DSN,
 #   VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, VITE_MONETAG_TAG_URL, VITE_MONETAG_ZONE.
 # - Secrets: COOLIFY_WEBHOOK (the resource's Deploy Webhook URL, whole:
 #   https://<coolify host>/api/v1/deploy?uuid=<resource uuid>&force=false) and COOLIFY_TOKEN (an
@@ -71,6 +71,7 @@ jobs:
           build-args: |
             VITE_APP_TITLE=${{ vars.VITE_APP_TITLE }}
             VITE_SITE_URL=${{ vars.VITE_SITE_URL }}
+            VITE_X_HANDLE=${{ vars.VITE_X_HANDLE }}
             VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
             VITE_POSTHOG_KEY=${{ vars.VITE_POSTHOG_KEY }}
             VITE_POSTHOG_HOST=${{ vars.VITE_POSTHOG_HOST }}
@@ -114,6 +115,7 @@ jobs:
           build-args: |
             VITE_APP_TITLE=${{ vars.VITE_APP_TITLE }}
             VITE_SITE_URL=${{ vars.VITE_SITE_URL }}
+            VITE_X_HANDLE=${{ vars.VITE_X_HANDLE }}
             VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
             VITE_POSTHOG_KEY=${{ vars.VITE_POSTHOG_KEY }}
             VITE_POSTHOG_HOST=${{ vars.VITE_POSTHOG_HOST }}

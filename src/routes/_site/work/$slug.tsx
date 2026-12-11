@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { CaseStudyPage } from "@/features/portfolio/components/pages/case-study-page";
-import { projectOgImage } from "@/features/portfolio/lib/og-image";
-import { authorInput, caseStudyJsonLd } from "@/features/portfolio/lib/structured-data";
+import { projectOgImage, uploadedOgImage } from "@/features/portfolio/lib/og-image";
+import { authorInput, caseStudyJsonLd, trailJsonLd } from "@/features/portfolio/lib/structured-data";
 import { portfolioSlugParamSchema, previewSearchSchema } from "@/features/portfolio/search";
 import { loaderTitleCrumb } from "@/lib/breadcrumbs";
 import { parseParams } from "@/lib/list/params";
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_site/work/$slug")({
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const image = loaderData.image
-			? { url: loaderData.image.og, width: 1200, height: 630, alt: loaderData.title }
+			? uploadedOgImage(loaderData.image, loaderData.title)
 			: projectOgImage(loaderData.slug, loaderData.title);
 		return seo({
 			title: loaderData.title,
@@ -53,7 +53,10 @@ export const Route = createFileRoute("/_site/work/$slug")({
 			// Without Nepali, /ne/ serves English: canonical to the English page (decision 0493).
 			written: loaderData.written,
 			image,
-			jsonLd: caseStudyJsonLd({ ...loaderData, image: image.url }),
+			jsonLd: [
+				caseStudyJsonLd({ ...loaderData, image: image.url }),
+				trailJsonLd("work", loaderData.slug, loaderData.title),
+			],
 		});
 	},
 	component: CaseStudyPage,

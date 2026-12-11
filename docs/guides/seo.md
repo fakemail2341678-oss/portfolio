@@ -21,7 +21,7 @@ head: () =>
 		title: m.projects_title(),            // "Projects · <site>"; omit on the home page (site name alone)
 		description: m.projects_description(), // unique per page and language
 		path: "/projects",                     // de-localized; include a query only if it identifies the page
-		image: { url, width, height, alt },    // optional; defaults to public/og-default.png
+		image: { url, width, height, alt },    // optional; defaults to public/og-default.png; alt says what it shows; type when the URL has no extension
 		type: "article",                       // optional; "website" by default
 		jsonLd: productJsonLd({ ... }),        // optional; one object or an array
 		siteName: "Taskline",                  // optional: a product of its own (title suffix, og:site_name; 0208)
@@ -33,8 +33,8 @@ It returns, in the current language:
 - `robots`: `index, follow, max-image-preview:large` (or `noindex, follow` with `noindex: true`);
 - the canonical URL, `hreflang` alternates for en, ne and `x-default` (English);
 - with `written` (the languages the page's main content is in, from `writtenIn`), a page not written in the request's language is the base locale's page: its canonical, `og:url` and `og:locale` are English, and with one language there are no `hreflang` alternates on either address (0493). The case study and article routes pass it;
-- Open Graph (type, site name, title, description, URL, locale and alternate locale, image with width, height and alt);
-- Twitter's `summary_large_image` card with the same image;
+- Open Graph (type, site name, title, description, URL, locale and alternate locale, image with width, height, type and alt). `og:image:type` is the image's `type`, else its address's extension's (`ogImageType`); an address with neither, such as a bare Cloudinary transformation, leaves it out. The alt describes the picture, never the page's title alone (the route test checks it): the portfolio's cards are "“{title}” under a mountain range at dawn", an uploaded image keeps its own alt (`uploadedOgImage`), Marquee's backdrops are "A still from {title}" (0496);
+- Twitter's `summary_large_image` card with the same image, and `twitter:site` and `twitter:creator` when `VITE_X_HANDLE` is set (one author, so both are the same handle);
 - JSON-LD entries, each with `"@context": "https://schema.org"` added.
 
 Merging: TanStack Router keeps the deepest route's `<meta>` per `name`/`property` and its title; links and JSON-LD from every level add up. That's why layouts can set `robots` for all their children.
@@ -67,7 +67,7 @@ Builders live in `src/lib/structured-data.ts`, typed with `schema-dts` (a misspe
 | Where | Types |
 | --- | --- |
 | Home | `WebSite` (in the page's language, `websiteJsonLd(description, publisher?)`); on the portfolio its publisher is the owner's `Person` (`@id` `/#person`) |
-| Pages with breadcrumbs | `BreadcrumbList`, from `<Breadcrumbs jsonLd />` (above the page's `PageHeader`). Today only Test CRUD's public detail page (`/dev/test-crud/$slug`, private like all of `/dev`) renders it: no indexable page emits a `BreadcrumbList` yet (Part K's Task 72 adds it to case studies, articles and Marquee titles) |
+| Pages with breadcrumbs | `BreadcrumbList`, from `<Breadcrumbs jsonLd />` (above the page's `PageHeader`) when the page shows its routes' trail, or `breadcrumbList(crumbs)` in `seo({ jsonLd })` when its trail isn't its routes' (0496). Case studies and articles: Home › Work (or Journal) › the page (`trailJsonLd`, `src/features/portfolio/lib/structured-data.ts`); Marquee titles: Marquee › Movies (or Series) › the title (`titleTrailJsonLd`) |
 | Marquee title pages | `Movie`, `TVSeries` (`src/features/marquee/title/lib/structured-data.ts`): `inLanguage` is the film's original language, and no `aggregateRating`, because TMDB's vote is another site's rating (decision 0495) <!-- @marquee --> |
 | Portfolio pages | `Person`, `ProfilePage`, `CollectionPage`, `Blog`, `CreativeWork` (case studies), `BlogPosting` (`src/features/portfolio/lib/structured-data.ts`); every author and creator carries a `name` and `url`, and no JSON-LD names a placeholder URL (route-seo test, decision 0490) <!-- @portfolio --> |
 

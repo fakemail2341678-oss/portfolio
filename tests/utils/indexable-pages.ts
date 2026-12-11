@@ -80,7 +80,13 @@ const marqueeHead = (title: string, path: string, jsonLd: Meta) => ({
 	title,
 	description: `${title}: a sample description long enough for the rules.`,
 	path,
-	image: { url: "https://image.tmdb.org/t/p/w1280/backdrop.jpg", width: 1280, height: 720, alt: title },
+	// Its alt describes the picture, as preview() writes it (marquee_og_still_alt).
+	image: {
+		url: "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
+		width: 1280,
+		height: 720,
+		alt: `A still from ${title}`,
+	},
 	jsonLd,
 	preload: null,
 });

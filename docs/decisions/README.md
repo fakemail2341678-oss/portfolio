@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (494 entries)</summary>
+<summary>Index (495 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -508,5 +508,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0493](10-after-the-plan.md#0493-a-case-study-or-article-not-written-in-nepali-has-its-canonical-at-the-english-page): A case study or article not written in Nepali has its canonical at the English page
 - [0494](10-after-the-plan.md#0494-a-page-address-in-another-form-is-one-308-to-its-canonical-form): A page address in another form is one 308 to its canonical form
 - [0495](10-after-the-plan.md#0495-a-marquee-titles-json-ld-has-no-rating-its-original-language-and-no-sitemap-lastmod): A Marquee title's JSON-LD has no rating, its original language, and no sitemap lastmod
+- [0496](10-after-the-plan.md#0496-breadcrumbs-for-case-studies-articles-and-marquee-titles-described-preview-images-the-x-handle-content-language): Breadcrumbs for case studies, articles and Marquee titles; described preview images; the X handle; Content-Language
 
 </details>

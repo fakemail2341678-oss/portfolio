@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { absoluteUrl, pageTitle, seo } from "@/lib/seo";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { absoluteUrl, defaultOgImage, ogImageType, pageTitle, seo } from "@/lib/seo";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 afterEach(() => {
@@ -101,5 +101,56 @@ describe("seo()", () => {
 
 	it("absoluteUrl resolves site paths against VITE_SITE_URL", () => {
 		expect(absoluteUrl("/a?b=1")).toBe("http://localhost:3000/a?b=1");
+	});
+});
+
+describe("the preview image's type and the X handle (decision 0496)", () => {
+	const image = (url: string, type?: string) => ({
+		url,
+		width: 1200,
+		height: 630,
+		alt: "A plate",
+		...(type ? { type } : {}),
+	});
+
+	it("og:image:type comes from the image's own type, else its extension, else is left out", () => {
+		expect(ogImageType(image("/portfolio/og/work/en.png"))).toBe("image/png");
+		expect(ogImageType(image("https://image.tmdb.org/t/p/w1280/x.JPG?v=1"))).toBe("image/jpeg");
+		expect(ogImageType(image("https://res.cloudinary.com/demo/image/upload/f_jpg/v1/cover", "image/jpeg"))).toBe(
+			"image/jpeg",
+		);
+		expect(ogImageType(image("https://res.cloudinary.com/demo/image/upload/v1/cover"))).toBeUndefined();
+		const tags = seo({ description: "…", path: "/", image: image("https://cdn.test/a.webp") });
+		expect(metaContent(tags, "og:image:type")).toBe("image/webp");
+		const none = seo({ description: "…", path: "/", image: image("https://cdn.test/a") });
+		expect(none.meta.some((meta) => meta.property === "og:image:type")).toBe(false);
+	});
+
+	it("the default image is a PNG whose alt describes it, not the bare site name", () => {
+		const tags = seo({ description: "…", path: "/" });
+		expect(metaContent(tags, "og:image:type")).toBe("image/png");
+		expect(metaContent(tags, "og:image:alt")).toBe(defaultOgImage().alt);
+		expect(defaultOgImage().alt).not.toBe(pageTitle());
+		expect(defaultOgImage().alt).toContain(pageTitle());
+	});
+
+	it("names no X account without VITE_X_HANDLE", () => {
+		const tags = seo({ description: "…", path: "/" });
+		expect(metaContent(tags, "twitter:site")).toBeUndefined();
+		expect(metaContent(tags, "twitter:creator")).toBeUndefined();
+	});
+
+	it("names VITE_X_HANDLE as the card's site and creator when it is set", async () => {
+		vi.stubEnv("VITE_X_HANDLE", "@someone");
+		vi.resetModules();
+		try {
+			const fresh = await import("@/lib/seo");
+			const tags = fresh.seo({ description: "…", path: "/" });
+			expect(metaContent(tags, "twitter:site")).toBe("@someone");
+			expect(metaContent(tags, "twitter:creator")).toBe("@someone");
+		} finally {
+			vi.unstubAllEnvs();
+			vi.resetModules();
+		}
 	});
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { languageTag, titleJsonLd } from "@/features/marquee/title/lib/structured-data";
+import { languageTag, preview, titleJsonLd, titleTrailJsonLd } from "@/features/marquee/title/lib/structured-data";
 import type { TitleFacts } from "@/features/marquee/title/types";
 import { localizedUrl } from "@/lib/seo";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -98,5 +98,38 @@ describe("languageTag", () => {
 		expect(languageTag("xx")).toBeNull();
 		expect(languageTag(null)).toBeNull();
 		expect(languageTag("not a code")).toBeNull();
+	});
+});
+
+describe("a title's trail and preview (decision 0496)", () => {
+	it("is Marquee › Movies › the title, at the page's locale", () => {
+		overwriteGetLocale(() => "ne");
+		expect(titleTrailJsonLd(facts())).toEqual({
+			"@type": "BreadcrumbList",
+			itemListElement: [
+				{ "@type": "ListItem", position: 1, name: "Marquee", item: localizedUrl("/app/marquee", "ne") },
+				{ "@type": "ListItem", position: 2, name: "चलचित्र", item: localizedUrl("/app/marquee/movies", "ne") },
+				{
+					"@type": "ListItem",
+					position: 3,
+					name: "Spirited Away",
+					item: localizedUrl("/app/marquee/movie/129-spirited-away", "ne"),
+				},
+			],
+		});
+	});
+
+	it("a series sits under Series", () => {
+		const trail = titleTrailJsonLd(facts({ media: "tv", id: 1396, slug: "breaking-bad", title: "Breaking Bad" }));
+		expect(JSON.stringify(trail)).toContain(localizedUrl("/app/marquee/series", "en"));
+		expect(JSON.stringify(trail)).toContain('"name":"Series"');
+	});
+
+	it("the backdrop's alt says it is a still, not the bare title", () => {
+		expect(preview(IMAGE_BASE, "/b.jpg", "Spirited Away")).toMatchObject({
+			url: "https://image.tmdb.org/t/p/w1280/b.jpg",
+			alt: "A still from Spirited Away",
+		});
+		expect(preview(IMAGE_BASE, null, "Spirited Away")).toBeNull();
 	});
 });

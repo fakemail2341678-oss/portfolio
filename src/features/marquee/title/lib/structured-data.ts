@@ -1,13 +1,36 @@
+import { breadcrumbList } from "@/lib/breadcrumbs";
 import { type JsonLd, localizedUrl, type SeoImage } from "@/lib/seo";
+import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { tmdbImage } from "../../kit/lib/image";
+import { MARQUEE_NAME } from "../../lib/brand";
 import { GENRE_LABELS } from "../../lib/genres";
 import { MARQUEE_PATHS } from "../../links";
 import type { TitleFacts } from "../types";
 
-/** The largest backdrop TMDB keeps ready, as the social preview ("og = backdrop"). */
-export const preview = (imageBase: string, path: string | null, alt: string): SeoImage | null =>
-	path ? { url: `${imageBase.replace(/\/$/, "")}/w1280${path}`, width: 1280, height: 720, alt } : null;
+/** The largest backdrop TMDB keeps ready, as the social preview ("og = backdrop"), described as a still of `title`. */
+export const preview = (imageBase: string, path: string | null, title: string): SeoImage | null =>
+	path
+		? {
+				url: `${imageBase.replace(/\/$/, "")}/w1280${path}`,
+				width: 1280,
+				height: 720,
+				alt: m.marquee_og_still_alt({ title }),
+			}
+		: null;
+
+/**
+ * A title's trail as a BreadcrumbList: Marquee › Movies (or Series) › the title, as its
+ * hub lists it (decision 0496).
+ */
+export const titleTrailJsonLd = (title: Pick<TitleFacts, "media" | "id" | "slug" | "title">): JsonLd => {
+	const hub = title.media === "movie" ? "movies" : "series";
+	return breadcrumbList([
+		{ label: MARQUEE_NAME, path: MARQUEE_PATHS.home },
+		{ label: hub === "movies" ? m.marquee_hub_movies() : m.marquee_hub_series(), path: MARQUEE_PATHS.hub(hub) },
+		{ label: title.title, path: MARQUEE_PATHS.title(title.media, title.id, title.slug) },
+	]);
+};
 
 /** ISO 8601 for a runtime in minutes: 152 → "PT2H32M". */
 const duration = (minutes: number) =>

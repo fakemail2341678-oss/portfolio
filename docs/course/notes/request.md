@@ -39,7 +39,7 @@ A page that fails with an `AppError` answers with that error's status (403 for F
 
 ### `paraglideMiddleware(request`
 
-Paraglide reads the locale from the address (or the header above) and keeps it for this request, so `getLocale()` is right everywhere during the render. Then Start's own handler takes over.
+Paraglide reads the locale from the address (or the header above) and keeps it for this request, so `getLocale()` is right everywhere during the render. Then Start's own handler takes over, and a page it answers says its language in a `Content-Language` header too (`withContentLanguage`).
 
 ## src/start.ts
 <!-- lines: all -->
