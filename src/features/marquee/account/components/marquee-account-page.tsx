@@ -40,7 +40,7 @@ function MarqueeAccountSection({ id, title, description, children }: AccountSect
 
 /**
  * /app/marquee/account (decisions 0249 and 0334): the shared account page's sections
- * (profile, email, password, two-factor, sign-in methods, sessions, data) in Marquee's
+ * (profile, display, email, password, two-factor, sign-in methods, sessions, data) in Marquee's
  * frame, the full width of the page as the core's is (0309): the heading in the mask with
  * its actions at the end, as a title's lower mask has them, then the sections beside a
  * side navigation (a row that scrolls on phones). Signing out stays in Marquee.
@@ -55,6 +55,7 @@ export function MarqueeAccountPage() {
 	const { user } = session;
 	const sections = [
 		{ id: "profile", title: m.account_profile_title },
+		{ id: "display", title: m.account_display_title },
 		{ id: "email", title: m.account_email_title },
 		...(security.hasPassword ? [{ id: "password", title: m.account_password_title }] : []),
 		{ id: "two-factor", title: m.account_2fa_title },

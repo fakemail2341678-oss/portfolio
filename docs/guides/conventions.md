@@ -259,7 +259,7 @@ In the admin area the topbar renders the trail (`components/navigation/topbar.ts
 - **Every string goes through Paraglide** in en and ne. Delete keys when their UI goes away; `tests/unit/i18n-message-usage.test.ts` enforces it.
 - **No layout shift:** fixed image aspect boxes, skeletons with the page's footprint, and preferences read from cookies on the server.
 - **Every page has one `<main>` that is the skip link's target.** Use `Page` (it spreads `MAIN_CONTENT`), or spread `MAIN_CONTENT` from `components/layout/skip-link.tsx` on a hand-written `<main>`. The browser review fails a page whose first tab stop isn't a skip link to a `<main>` (0137).
-- **Motion respects the user.** `app.css` finishes every animation and transition at once under `prefers-reduced-motion: reduce`; don't add motion that only works with `!important` of its own (0137).
+- **Motion respects the user.** `app.css` finishes every animation and transition at once under `prefers-reduced-motion: reduce` or the reader's own `<html data-motion="reduce">`; don't add motion that only works with `!important` of its own (0137). A script asks `prefersReducedMotion()` (`src/lib/motion.ts`), never `matchMedia` alone, so it hears both (0477).
 - **Let the React Compiler memoize** (0136). Don't add `useMemo`/`useCallback`/`memo` for performance; keep `useMemo` only where identity is the point (creating a collection, a resource). A component the compiler skips (see the decision for how to list them) is still correct, just not memoized.
 
 ## Live examples

@@ -3,6 +3,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -59,7 +60,7 @@ export function Rail({
 		const node = list.current;
 		if (!node) return;
 		const rtl = getComputedStyle(node).direction === "rtl";
-		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const reduce = prefersReducedMotion();
 		node.scrollBy({ left: direction * (rtl ? -1 : 1) * node.clientWidth * 0.85, behavior: reduce ? "auto" : "smooth" });
 	};
 

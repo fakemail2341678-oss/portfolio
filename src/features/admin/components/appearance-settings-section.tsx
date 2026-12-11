@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { PaletteIcon, UserIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/data-display/status-badge";
+import { TilePicker } from "@/components/forms/tile-picker";
 import { THEME_ICONS, THEME_LABELS } from "@/components/layout/theme";
 import { SettingsLayout, SettingsNavLink } from "@/components/page/layouts";
 import { Page, PageHeader } from "@/components/page/page";
@@ -59,7 +59,7 @@ export function AppearanceSettings() {
 			<SettingsLayout label={m.settings_nav()} nav={<SettingsNav />}>
 				<div className="grid items-start gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
 					<div className="flex flex-col gap-8">
-						<Choice
+						<TilePicker
 							legend={m.theme_label()}
 							name="theme"
 							options={THEMES}
@@ -68,7 +68,7 @@ export function AppearanceSettings() {
 							label={(theme) => THEME_LABELS[theme]()}
 							preview={(theme) => <OptionIcon icon={THEME_ICONS[theme]} />}
 						/>
-						<Choice
+						<TilePicker
 							legend={m.appearance_accent()}
 							name="accent"
 							options={ACCENTS}
@@ -77,7 +77,7 @@ export function AppearanceSettings() {
 							label={(accent) => ACCENT_LABELS[accent]()}
 							preview={(accent) => <span data-accent={accent} className="size-5 rounded-full bg-primary shadow-xs" />}
 						/>
-						<Choice
+						<TilePicker
 							legend={m.appearance_radius()}
 							name="radius"
 							options={RADII}
@@ -88,7 +88,7 @@ export function AppearanceSettings() {
 								<span className={cn("size-6 border-s-2 border-t-2 border-foreground/60", RADIUS_PREVIEW[radius])} />
 							)}
 						/>
-						<Choice
+						<TilePicker
 							legend={m.appearance_density()}
 							name="density"
 							options={DENSITIES}
@@ -129,53 +129,6 @@ function SettingsNav() {
 
 function OptionIcon({ icon: Icon }: { icon: LucideIcon }) {
 	return <Icon className="size-5 text-muted-foreground" aria-hidden />;
-}
-
-/** One preference as a row of tiles: native radios, so keyboard and forms behave as usual. */
-function Choice<T extends string>({
-	legend,
-	name,
-	options,
-	value,
-	onChange,
-	label,
-	preview,
-}: {
-	legend: string;
-	name: string;
-	options: ReadonlyArray<T>;
-	value: T;
-	onChange: (value: T) => void;
-	label: (option: T) => string;
-	preview: (option: T) => ReactNode;
-}) {
-	return (
-		<fieldset className="flex flex-col gap-3">
-			<legend className="mb-3 text-heading">{legend}</legend>
-			<div className="flex flex-wrap gap-2">
-				{options.map((option) => (
-					<label
-						key={option}
-						className="flex min-w-28 cursor-pointer flex-col items-start gap-3 rounded-lg border bg-card p-3 text-body shadow-xs transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-accent-subtle has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-						data-testid={`appearance-${name}-${option}`}
-					>
-						<span className="flex h-6 items-center">{preview(option)}</span>
-						<span className="flex items-center gap-2">
-							<input
-								type="radio"
-								name={name}
-								value={option}
-								checked={value === option}
-								onChange={() => onChange(option)}
-								className="size-3.5 accent-primary outline-none"
-							/>
-							{label(option)}
-						</span>
-					</label>
-				))}
-			</div>
-		</fieldset>
-	);
 }
 
 /** Sample rows for the preview table: a peak's name and height in metres. */

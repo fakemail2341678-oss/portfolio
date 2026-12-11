@@ -7,23 +7,27 @@ import { m } from "@/paraglide/messages";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /**
- * Attributes for <html>: the theme and the Graphite presets (accent, radius, density;
- * src/styles/app.css). They come from the preference cookies, so the server renders
- * them and nothing flashes; a change in the store re-renders them at once. An explicit
- * "dark" choice is dark from the first byte. "system" can only be resolved in the
- * browser: SystemThemeScript does that before first paint.
+ * Attributes for <html>: the theme, the Graphite presets (accent, radius, density) and the
+ * reader's text size and motion (src/styles/app.css). They come from the preference cookies,
+ * so the server renders them and nothing flashes; a change in the store re-renders them at
+ * once. An explicit "dark" choice is dark from the first byte. "system" can only be resolved
+ * in the browser: SystemThemeScript does that before first paint.
  */
 export const preferenceHtmlProps = ({
 	theme,
 	accent,
 	radius,
 	density,
-}: Pick<Preferences, "theme" | "accent" | "radius" | "density">) => ({
+	textSize,
+	motion,
+}: Pick<Preferences, "theme" | "accent" | "radius" | "density" | "textSize" | "motion">) => ({
 	className: theme === "dark" ? "dark" : undefined,
 	"data-theme": theme,
 	"data-accent": accent,
 	"data-radius": radius,
 	"data-density": density,
+	"data-text-size": textSize,
+	"data-motion": motion,
 });
 
 /**

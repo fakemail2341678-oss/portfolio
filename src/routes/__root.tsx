@@ -34,7 +34,7 @@ import { skipsSession } from "@/lib/session-scope";
 import { setErrorStatus } from "@/lib/start/http-status";
 import { readPageRequest } from "@/lib/start/page-request";
 import type { ThemePreference } from "@/lib/stores/preferences";
-import { useAppearance, usePreferences, usePreferencesStore } from "@/lib/stores/use-stores";
+import { useAppearance, useDisplay, usePreferences, usePreferencesStore } from "@/lib/stores/use-stores";
 import { m } from "@/paraglide/messages";
 import { getLocale, getTextDirection, localizeHref } from "@/paraglide/runtime";
 import type { RouterContext } from "@/router";
@@ -110,6 +110,7 @@ function ThemeColor({
 function RootDocument({ children }: { children: ReactNode }) {
 	const locale = getLocale();
 	const appearance = useAppearance();
+	const display = useDisplay();
 	const singleKeys = usePreferences((state) => state.singleKeys);
 	const { actions } = usePreferencesStore();
 	const brand = useSectionBrand();
@@ -123,7 +124,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 			lang={locale}
 			dir={getTextDirection(locale)}
 			data-section={brand?.id}
-			{...preferenceHtmlProps({ ...appearance, theme, accent })}
+			{...preferenceHtmlProps({ ...appearance, ...display, theme, accent })}
 			suppressHydrationWarning
 		>
 			<head>

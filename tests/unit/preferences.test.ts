@@ -8,7 +8,17 @@ import {
 } from "@/lib/stores/preferences";
 
 const clearCookies = () => {
-	for (const name of ["theme", "accent", "radius", "density", "sidebar", "table-prefs", "analytics-consent"]) {
+	for (const name of [
+		"theme",
+		"accent",
+		"radius",
+		"density",
+		"text-size",
+		"motion",
+		"sidebar",
+		"table-prefs",
+		"analytics-consent",
+	]) {
 		// biome-ignore lint/suspicious/noDocumentCookie: test cleanup of the cookies the store writes.
 		document.cookie = `${name}=; Path=/; Max-Age=0`;
 	}
@@ -27,6 +37,8 @@ describe("parsePreferences", () => {
 				accent: "emerald",
 				radius: "sharp",
 				density: "compact",
+				"text-size": "larger",
+				motion: "reduce",
 				sidebar: "collapsed",
 				"table-prefs": JSON.stringify({ "test-crud": { pageSize: 50, hiddenColumns: ["price"] } }),
 			}),
@@ -35,6 +47,8 @@ describe("parsePreferences", () => {
 			accent: "emerald",
 			radius: "sharp",
 			density: "compact",
+			textSize: "larger",
+			motion: "reduce",
 			sidebarCollapsed: true,
 			tables: { "test-crud": { pageSize: 50, hiddenColumns: ["price"] } },
 			analyticsConsent: "unset",
@@ -49,6 +63,8 @@ describe("parsePreferences", () => {
 				accent: "chartreuse",
 				radius: "9px",
 				density: "<x>",
+				"text-size": "200%",
+				motion: "none",
 				sidebar: "yes",
 				"table-prefs": "{not json",
 			}),
@@ -81,6 +97,8 @@ describe("preferences store", () => {
 		store.actions.setAccent("amber");
 		store.actions.setRadius("round");
 		store.actions.setDensity("compact");
+		store.actions.setTextSize("large");
+		store.actions.setMotion("reduce");
 		store.actions.setSidebarCollapsed(true);
 		store.actions.setTablePageSize("test-crud", 50);
 		store.actions.setColumnVisible("test-crud", "price", false);
@@ -94,6 +112,8 @@ describe("preferences store", () => {
 			accent: "amber",
 			radius: "round",
 			density: "compact",
+			textSize: "large",
+			motion: "reduce",
 			sidebarCollapsed: true,
 			// The table's own density, whatever the site's compact preset.
 			tables: { "test-crud": { pageSize: 50, hiddenColumns: ["price"], density: "comfortable" } },

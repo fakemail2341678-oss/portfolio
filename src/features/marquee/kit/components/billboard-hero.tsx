@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/i18n/intl";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { preloadHero } from "../lib/hero-preload";
@@ -185,7 +186,7 @@ export function Billboard({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `index` starts the clock again on every slide, so a swipe or a dot gets the slide's whole time.
 	useEffect(() => {
 		if (count < 2 || paused || held || offset !== null) return;
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		if (prefersReducedMotion()) return;
 		const phone = window.matchMedia("(max-width: 767.98px)").matches;
 		// timer: the slideshow's clock, not a debounce or a throttle.
 		const timer = window.setInterval(

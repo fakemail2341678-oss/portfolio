@@ -26,15 +26,16 @@ import { accountSecurityQueryOptions, accountSessionsQueryOptions, authKeys } fr
 import { AccountDataSection } from "./account-data-section";
 import { AccountSection as Section, type Status } from "./account-section";
 import { AuthField, FormMessage } from "./auth-field";
+import { DisplaySection } from "./display-section";
 import { PasskeysSection } from "./passkeys-section";
 import { SignInMethodsSection } from "./sign-in-methods-section";
 import { TwoFactorSection } from "./two-factor-section";
 
 /**
- * The account page (/account): profile, email, password, two-factor, sign-in
- * methods, passkeys, sessions and the account's data, the full width of the page with the
- * sections in a side navigation (decision 0309, as the admin's profile page). The
- * route loads the sessions and security state and passes in what came from the URL.
+ * The account page (/account): profile, display (text size and motion), email, password,
+ * two-factor, sign-in methods, passkeys, sessions and the account's data, the full width of
+ * the page with the sections in a side navigation (decision 0309, as the admin's profile
+ * page). The route loads the sessions and security state and passes in what came from the URL.
  */
 export function AccountPage({
 	user,
@@ -54,6 +55,7 @@ export function AccountPage({
 	const { data: security } = useSuspenseQuery(accountSecurityQueryOptions());
 	const sections = [
 		{ id: "profile", title: m.account_profile_title },
+		{ id: "display", title: m.account_display_title },
 		{ id: "email", title: m.account_email_title },
 		...(security.hasPassword ? [{ id: "password", title: m.account_password_title }] : []),
 		{ id: "two-factor", title: m.account_2fa_title },
@@ -109,6 +111,7 @@ export function AccountSections({
 		<>
 			{emailChanged ? <FormMessage tone="success">{m.account_email_changed()}</FormMessage> : null}
 			<ProfileSection name={user.name} />
+			<DisplaySection />
 			<EmailSection email={user.email} accountPath={accountPath} />
 			{security.hasPassword ? <PasswordSection /> : null}
 			<TwoFactorSection

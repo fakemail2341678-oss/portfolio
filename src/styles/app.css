@@ -30,6 +30,25 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
+/*
+ * motion-reduce and motion-safe also follow the reader's own choice, <html data-motion="reduce">
+ * (the account page; decision 0477), not only the device's setting.
+ */
+@custom-variant motion-reduce {
+	@media (prefers-reduced-motion: reduce) {
+		@slot;
+	}
+	&:is([data-motion="reduce"] *) {
+		@slot;
+	}
+}
+@custom-variant motion-safe {
+	@media (prefers-reduced-motion: no-preference) {
+		&:not([data-motion="reduce"] *) {
+			@slot;
+		}
+	}
+}
 
 /*
  * Noto Sans Devanagari: Fontsource's variable Devanagari file narrowed to the weights the
@@ -325,6 +344,18 @@ html[data-density="compact"] {
 	--row-padding: 0.3125rem;
 }
 
+/*
+ * Text size (the account page; decision 0477): the root font size as a percentage, so it adds
+ * to the browser's own setting, and everything set in rem (type, spacing, controls) grows
+ * with it, as a zoom of the page that keeps it one column wide.
+ */
+html[data-text-size="large"] {
+	font-size: 112.5%;
+}
+html[data-text-size="larger"] {
+	font-size: 125%;
+}
+
 /* One table's own density (its View menu, decision 0310): only the rows, whatever the preset. */
 [data-table-density="comfortable"] {
 	--row-padding: 0.5rem;
@@ -470,6 +501,8 @@ html[data-density="compact"] {
  * of being removed, so code waiting for animationend/transitionend (Radix
  * Presence, sonner) still runs. Sections that animate only under
  * `no-preference` (the portfolio) are covered by it too (decision 0137).
+ * The same rules hold under <html data-motion="reduce">, the reader's own choice
+ * on the account page, whatever the device says (decision 0477).
  */
 /* biome-ignore-start lint/complexity/noImportantStyles: the preference must beat component styles, inline ones included. */
 @media (prefers-reduced-motion: reduce) {
@@ -489,6 +522,24 @@ html[data-density="compact"] {
 	::view-transition-new(*) {
 		animation: none !important;
 	}
+}
+
+html[data-motion="reduce"],
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+	animation-duration: 0.01ms !important;
+	animation-iteration-count: 1 !important;
+	animation-delay: 0ms !important;
+	transition-duration: 0.01ms !important;
+	transition-delay: 0ms !important;
+	scroll-behavior: auto !important;
+}
+
+html[data-motion="reduce"]::view-transition-group(*),
+html[data-motion="reduce"]::view-transition-old(*),
+html[data-motion="reduce"]::view-transition-new(*) {
+	animation: none !important;
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: end of the reduced-motion overrides. */
 

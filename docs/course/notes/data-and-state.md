@@ -1316,7 +1316,7 @@ The new state, then its cookie. Components reading the theme re-render.
 
 ### `setAccent: (accent`
 
-The three presets work the same way. The root sets them on `<html>` as data attributes the stylesheet reads.
+The three presets, the text size and motion work the same way. The root sets them on `<html>` as data attributes the stylesheet reads.
 
 ### `setSidebarCollapsed: (sidebarCollapsed`
 

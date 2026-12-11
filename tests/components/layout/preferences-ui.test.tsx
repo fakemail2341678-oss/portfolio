@@ -17,6 +17,7 @@ import { preferenceHtmlProps, ThemeSync } from "@/components/layout/theme";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { AdminShell } from "@/features/admin/components/admin-shell";
 import { AppearanceSettings } from "@/features/admin/components/appearance-settings-section";
+import { DisplaySection } from "@/features/auth/components/display-section";
 import { sessionQueryOptions } from "@/features/auth/queries";
 import { ALL_PERMISSIONS } from "@/features/rbac/lib/permissions";
 import type { Session } from "@/lib/session";
@@ -80,7 +81,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	listeners.clear();
 	document.documentElement.className = "";
-	for (const name of ["theme", "accent", "radius", "density", "sidebar", "table-prefs"]) {
+	for (const name of ["theme", "accent", "radius", "density", "text-size", "motion", "sidebar", "table-prefs"]) {
 		// biome-ignore lint/suspicious/noDocumentCookie: test cleanup of the cookies the store writes.
 		document.cookie = `${name}=; Path=/; Max-Age=0`;
 	}
@@ -152,12 +153,23 @@ describe("AdminShell sidebar", () => {
 
 describe("Graphite presets", () => {
 	it("are attributes of <html>, from the preferences", () => {
-		expect(preferenceHtmlProps({ theme: "dark", accent: "rose", radius: "round", density: "compact" })).toEqual({
+		expect(
+			preferenceHtmlProps({
+				theme: "dark",
+				accent: "rose",
+				radius: "round",
+				density: "compact",
+				textSize: "larger",
+				motion: "reduce",
+			}),
+		).toEqual({
 			className: "dark",
 			"data-theme": "dark",
 			"data-accent": "rose",
 			"data-radius": "round",
 			"data-density": "compact",
+			"data-text-size": "larger",
+			"data-motion": "reduce",
 		});
 	});
 
@@ -174,6 +186,30 @@ describe("Graphite presets", () => {
 		for (const cookie of ["accent=violet", "radius=round", "density=compact", "theme=dark"]) {
 			expect(document.cookie).toContain(cookie);
 		}
+	});
+});
+
+describe("Display (text size and motion, decision 0477)", () => {
+	it("the account page's section changes each one and keeps it in a cookie", async () => {
+		const { user, preferences } = await renderWithPreferences(<DisplaySection />);
+		const larger = await screen.findByRole("radio", { name: "Larger" });
+		expect(screen.getByRole("radio", { name: "Default" })).toBeChecked();
+		expect(screen.getByRole("radio", { name: "Follow this device" })).toBeChecked();
+		// Each group is named by its legend and described by the line under it.
+		expect(screen.getByRole("group", { name: "Text size" })).toHaveAccessibleDescription(
+			"Makes text and controls larger, on top of your browser's own setting.",
+		);
+		await user.click(larger);
+		await user.click(screen.getByRole("radio", { name: "Reduce motion" }));
+		expect(preferences.state).toMatchObject({ textSize: "larger", motion: "reduce" });
+		expect(larger).toBeChecked();
+		for (const cookie of ["text-size=larger", "motion=reduce"]) expect(document.cookie).toContain(cookie);
+	});
+
+	it("starts from the stored choice", async () => {
+		await renderWithPreferences(<DisplaySection />, { textSize: "large", motion: "reduce" });
+		expect(await screen.findByRole("radio", { name: "Large" })).toBeChecked();
+		expect(screen.getByRole("radio", { name: "Reduce motion" })).toBeChecked();
 	});
 });
 

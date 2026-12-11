@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@/lib/motion";
+
 /**
  * The hero's cursor drift (decision 0181): pointer movement sets --hm-px and
  * --hm-py (each in [-1, 1]) on the range, and himal.css translates each band
@@ -6,8 +8,7 @@
  * range is off screen. Returns a function that stops it.
  */
 export function startDrift(element: HTMLElement): () => void {
-	const wanted =
-		window.matchMedia("(pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const wanted = window.matchMedia("(pointer: fine)").matches && !prefersReducedMotion();
 	if (!wanted) return () => {};
 	let frame = 0;
 	let x = 0;

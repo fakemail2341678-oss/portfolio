@@ -32,6 +32,17 @@ export const useAppearance = () => {
 	};
 };
 
+/** Text size and motion (every signed-in user's, on the account page), with their setters. */
+export const useDisplay = () => {
+	const { actions } = usePreferencesStore();
+	return {
+		textSize: usePreferences((state) => state.textSize),
+		motion: usePreferences((state) => state.motion),
+		setTextSize: actions.setTextSize,
+		setMotion: actions.setMotion,
+	};
+};
+
 /** Whether the sidebar is open, and its setter. */
 export const useSidebar = () => {
 	const store = usePreferencesStore();

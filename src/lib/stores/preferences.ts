@@ -2,7 +2,7 @@ import { createStore } from "@tanstack/react-store";
 import { z } from "zod";
 
 /**
- * UI preferences (theme, Graphite presets, admin sidebar, table settings) in one TanStack Store.
+ * UI preferences (theme, Graphite presets, text size and motion, admin sidebar, table settings) in one TanStack Store.
  *
  * Persistence is cookies, not localStorage: the server reads them on every
  * request, so SSR renders the user's real theme / sidebar / page size and the
@@ -29,12 +29,26 @@ export const DENSITIES = ["comfortable", "compact"] as const;
 /** One of DENSITIES. */
 export type DensityPreference = (typeof DENSITIES)[number];
 
+/**
+ * Text sizes, on <html data-text-size>: the root font size, so everything set in rem grows with
+ * it, on top of the browser's own setting (app.css; decision 0477).
+ */
+export const TEXT_SIZES = ["default", "large", "larger"] as const;
+/** One of TEXT_SIZES. */
+export type TextSizePreference = (typeof TEXT_SIZES)[number];
+/** Motion, on <html data-motion>: "system" follows the device's reduced-motion setting, "reduce" always reduces. */
+export const MOTIONS = ["system", "reduce"] as const;
+/** One of MOTIONS. */
+export type MotionPreference = (typeof MOTIONS)[number];
+
 /** The cookie each preference is kept in, so the server renders with it. */
 export const PREFERENCE_COOKIES = {
 	theme: "theme",
 	accent: "accent",
 	radius: "radius",
 	density: "density",
+	textSize: "text-size",
+	motion: "motion",
 	sidebar: "sidebar",
 	tables: "table-prefs",
 	analytics: "analytics-consent",
@@ -71,6 +85,8 @@ export type Preferences = {
 	accent: AccentPreference;
 	radius: RadiusPreference;
 	density: DensityPreference;
+	textSize: TextSizePreference;
+	motion: MotionPreference;
 	sidebarCollapsed: boolean;
 	tables: Record<string, TablePreferences>;
 	analyticsConsent: AnalyticsConsent;
@@ -84,6 +100,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	accent: "indigo",
 	radius: "default",
 	density: "comfortable",
+	textSize: "default",
+	motion: "system",
 	sidebarCollapsed: false,
 	tables: {},
 	analyticsConsent: "unset",
@@ -106,6 +124,8 @@ export const parsePreferences = (cookies: Readonly<Record<string, string | undef
 	const accent = z.enum(ACCENTS).safeParse(cookies[PREFERENCE_COOKIES.accent]);
 	const radius = z.enum(RADII).safeParse(cookies[PREFERENCE_COOKIES.radius]);
 	const density = z.enum(DENSITIES).safeParse(cookies[PREFERENCE_COOKIES.density]);
+	const textSize = z.enum(TEXT_SIZES).safeParse(cookies[PREFERENCE_COOKIES.textSize]);
+	const motion = z.enum(MOTIONS).safeParse(cookies[PREFERENCE_COOKIES.motion]);
 	const tables = tablesSchema.safeParse(parseJson(cookies[PREFERENCE_COOKIES.tables]));
 	const consent = z.enum(["granted", "denied"]).safeParse(cookies[PREFERENCE_COOKIES.analytics]);
 	return {
@@ -113,6 +133,8 @@ export const parsePreferences = (cookies: Readonly<Record<string, string | undef
 		accent: accent.success ? accent.data : DEFAULT_PREFERENCES.accent,
 		radius: radius.success ? radius.data : DEFAULT_PREFERENCES.radius,
 		density: density.success ? density.data : DEFAULT_PREFERENCES.density,
+		textSize: textSize.success ? textSize.data : DEFAULT_PREFERENCES.textSize,
+		motion: motion.success ? motion.data : DEFAULT_PREFERENCES.motion,
 		sidebarCollapsed: cookies[PREFERENCE_COOKIES.sidebar] === "collapsed",
 		tables: tables.success ? tables.data : DEFAULT_PREFERENCES.tables,
 		analyticsConsent: consent.success ? consent.data : "unset",
@@ -202,6 +224,14 @@ export const createPreferencesStore = (initial: Preferences) =>
 			setDensity: (density: DensityPreference) => {
 				setState((state) => ({ ...state, density }));
 				writePreferenceCookie(PREFERENCE_COOKIES.density, density);
+			},
+			setTextSize: (textSize: TextSizePreference) => {
+				setState((state) => ({ ...state, textSize }));
+				writePreferenceCookie(PREFERENCE_COOKIES.textSize, textSize);
+			},
+			setMotion: (motion: MotionPreference) => {
+				setState((state) => ({ ...state, motion }));
+				writePreferenceCookie(PREFERENCE_COOKIES.motion, motion);
 			},
 			setSidebarCollapsed: (sidebarCollapsed: boolean) => {
 				setState((state) => ({ ...state, sidebarCollapsed }));

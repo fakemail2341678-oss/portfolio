@@ -66,6 +66,45 @@ test.describe("reduced motion", () => {
 	});
 });
 
+test.describe("display preferences (decision 0477)", () => {
+	// A device that animates: only the reader's own choice reduces motion here.
+	test.use({ ...signedIn("member"), reducedMotion: "no-preference" });
+
+	test("text size and motion chosen on the account page are rendered by the server", async ({ page }) => {
+		await page.goto("/account", { waitUntil: "load" });
+		const html = page.locator("html");
+		await expect(html).toHaveAttribute("data-text-size", "default");
+		await expect(html).toHaveAttribute("data-motion", "system");
+		await page.getByRole("radio", { name: "Larger" }).check();
+		await page.getByRole("radio", { name: "Reduce motion" }).check();
+		// At once, without a reload.
+		await expect(html).toHaveAttribute("data-text-size", "larger");
+		await expect(html).toHaveAttribute("data-motion", "reduce");
+
+		// Another page, rendered on the server from the cookies.
+		await page.goto("/apps", { waitUntil: "load" });
+		await expect(html).toHaveAttribute("data-text-size", "larger");
+		await expect(html).toHaveAttribute("data-motion", "reduce");
+		const rendered = await page.evaluate(() => {
+			const probe = document.createElement("div");
+			probe.style.transition = "opacity 700ms 300ms";
+			document.body.append(probe);
+			const style = getComputedStyle(probe);
+			const result = {
+				rootFontSize: getComputedStyle(document.documentElement).fontSize,
+				transition: Number.parseFloat(style.transitionDuration),
+				delay: Number.parseFloat(style.transitionDelay),
+			};
+			probe.remove();
+			return result;
+		});
+		// 125 % of the browser's 16 px.
+		expect(rendered.rootFontSize).toBe("20px");
+		expect(rendered.transition).toBeLessThan(0.001);
+		expect(rendered.delay).toBe(0);
+	});
+});
+
 test.describe("CSP violation reports", () => {
 	test("pages name the report endpoint in their policy", async ({ request }) => {
 		const headers = (await request.get("/")).headers();
