@@ -89,3 +89,6 @@ export type MessageStateFilter = (typeof MESSAGE_STATES_FILTER)[number];
 
 /** The longest question "Ask about my work" takes (decision 0378): the form's limit and the route's. */
 export const ASK_QUESTION_MAX = 500;
+
+/** The journal's Atom feed (decision 0497), at /feed.xml and its localized forms. */
+export const JOURNAL_FEED_PATH = "/feed.xml";

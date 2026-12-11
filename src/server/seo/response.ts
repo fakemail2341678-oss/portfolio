@@ -3,15 +3,16 @@ import "@tanstack/react-start/server-only";
 /**
  * A crawler file response. The router maps /ne/... onto the same route, so
  * `onlyAt` (when set) refuses any other path: /ne/robots.txt is a 404, not a
- * second copy. Cached for an hour at the edge.
+ * second copy; a file answered in each language lists every address it has. Cached for an hour at the edge.
  */
 export async function textResponse(
 	request: Request,
-	onlyAt: string | null,
+	onlyAt: string | ReadonlyArray<string> | null,
 	contentType: string,
 	body: () => string | Promise<string>,
 ): Promise<Response> {
-	if (onlyAt && new URL(request.url).pathname !== onlyAt) {
+	const path = new URL(request.url).pathname;
+	if (onlyAt && !(typeof onlyAt === "string" ? [onlyAt] : onlyAt).includes(path)) {
 		return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
 	}
 	return new Response(await body(), {

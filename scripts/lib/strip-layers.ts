@@ -27,6 +27,8 @@ export const SPECS: Record<Layer, LayerSpec> = {
 		paths: [
 			"src/routes/_site.tsx",
 			"src/routes/_site",
+			// The journal's Atom feed (decision 0497).
+			"src/routes/feed[.]xml.ts",
 			"src/features/portfolio",
 			// The "Himal" design system, its archival pictures and its design records (Task 40, decisions 0179–0184).
 			"src/styles/himal.css",
@@ -70,6 +72,7 @@ export const SPECS: Record<Layer, LayerSpec> = {
 			"tests/unit/portfolio-og.test.ts",
 			"tests/server/portfolio-admin.test.ts",
 			"tests/server/portfolio-public.test.ts",
+			"tests/server/portfolio-feed.test.ts",
 			"tests/server/portfolio-ask.test.ts",
 			"tests/server/portfolio-split-write-migration.test.ts",
 			"e2e/flows/portfolio.spec.ts",

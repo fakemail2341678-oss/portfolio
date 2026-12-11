@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { JournalPage } from "@/features/portfolio/components/pages/journal-page";
+import { journalFeedLink } from "@/features/portfolio/lib/feed";
 import { portfolioOgImage } from "@/features/portfolio/lib/og-image";
 import { authorInput, blogJsonLd } from "@/features/portfolio/lib/structured-data";
 import { staticCrumb } from "@/lib/breadcrumbs";
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/_site/journal/")({
 		return { author: authorInput(profile) };
 	},
 	staticData: { breadcrumb: staticCrumb(m.portfolio_nav_journal) },
-	head: ({ loaderData }) =>
-		seo({
+	head: ({ loaderData }) => {
+		const head = seo({
 			title: m.portfolio_journal_title(),
 			image: portfolioOgImage("journal", m.portfolio_journal_title()),
 			description: m.portfolio_journal_description(),
@@ -32,6 +33,9 @@ export const Route = createFileRoute("/_site/journal/")({
 						author: loaderData.author,
 					})
 				: [],
-		}),
+		});
+		// The feed in the page's language (decision 0497).
+		return { ...head, links: [...head.links, journalFeedLink()] };
+	},
 	component: JournalPage,
 });

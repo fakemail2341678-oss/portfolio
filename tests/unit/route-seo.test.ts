@@ -21,7 +21,7 @@ import { type HeadContext, INDEXABLE, type Meta } from "../utils/indexable-pages
  */
 
 const { sampleAuthor, sampleHome, samplePerson, samplePost, sampleProject } = samples; // @portfolio
-type Link = { rel?: string; hrefLang?: string; href?: string };
+type Link = { rel?: string; hrefLang?: string; href?: string; type?: string };
 type Head = { meta?: Array<Meta | undefined>; links?: Array<Link | undefined> };
 
 const SITE = "http://localhost:3000";
@@ -108,7 +108,8 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					where,
 				).toEqual([localized(page.path, locale)]);
 				const alternates = Object.fromEntries(
-					head.links.filter((link) => link.rel === "alternate").map((link) => [link.hrefLang, link.href]),
+					// A language version; a feed is an alternate too, of another type (decision 0497).
+					head.links.filter((link) => link.rel === "alternate" && !link.type).map((link) => [link.hrefLang, link.href]),
 				);
 				expect(alternates, where).toEqual({
 					en: localized(page.path, "en"),
@@ -267,6 +268,17 @@ describe.each(locales)("route SEO (%s)", (locale) => {
 					);
 				}
 			}
+		});
+	});
+
+	it("the journal links its Atom feed in the page's language (decision 0497)", () => {
+		withLocale(() => {
+			const route = byTo.get("/journal");
+			if (!route) throw new Error("journal");
+			const feeds = headFor(route, { loaderData: sampleAuthor }).links.filter(
+				(link) => link.type === "application/atom+xml",
+			);
+			expect(feeds).toEqual([expect.objectContaining({ rel: "alternate", href: localized("/feed.xml", locale) })]);
 		});
 	});
 

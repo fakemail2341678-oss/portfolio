@@ -417,6 +417,50 @@ export async function listSitemap(db: Db): Promise<{
 		posts: posts.map(({ slug, updatedAt, title, body }) => ({ slug, updatedAt, written: writtenIn(title, body) })),
 	};
 }
+
+/** The most posts the journal's feed carries (decision 0497): the newest. */
+const FEED_POSTS = 20;
+
+/** A post as the journal's feed lists it: its text in the feed's language and its dates. */
+export type FeedPost = {
+	slug: string;
+	title: string;
+	excerpt: string;
+	/** "en" when the post has no text in the feed's language and shows the English. */
+	lang?: "en";
+	tags: string[];
+	published: Date;
+	/** The last edit, never before `published` (as the article's dateModified). */
+	updated: Date;
+	/** The languages the post is written in (decision 0493): its address is in one of them. */
+	written: Locale[];
+};
+
+/**
+ * The journal's feed (decision 0497): the author's name and the newest published posts in
+ * the feed's language, newest first. A post without a Nepali title and body keeps its English
+ * text, marked `lang: "en"`.
+ */
+export async function listFeed(db: Db, locale: Locale): Promise<{ author: string | null; posts: FeedPost[] }> {
+	const [profile, rows] = await Promise.all([findProfileRow(db), publishedPosts(db, FEED_POSTS)]);
+	return {
+		author: profile ? resolveLocalized({ name: profile.name }, locale).name : null,
+		posts: rows.map((row) => {
+			const text = resolveLocalized({ title: row.title, excerpt: row.excerpt }, locale);
+			const published = row.publishedAt ?? row.updatedAt;
+			return {
+				slug: row.slug,
+				title: text.title,
+				excerpt: text.excerpt,
+				...(text.lang ? { lang: text.lang } : {}),
+				tags: row.tags,
+				published,
+				updated: row.updatedAt > published ? row.updatedAt : published,
+				written: writtenIn(row.title, row.body),
+			};
+		}),
+	};
+}
 // apps:start
 
 /**

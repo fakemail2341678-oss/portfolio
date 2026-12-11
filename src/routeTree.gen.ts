@@ -21,6 +21,7 @@ import { Route as SikaiRouteRouteImport } from './routes/_sikai/route'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as TasklineRouteRouteImport } from './routes/_taskline/route'
 import { Route as DevRouteRouteImport } from './routes/dev/route'
+import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminAdminRouteRouteImport } from './routes/_admin/admin/route'
@@ -328,6 +329,11 @@ const TasklineRouteRoute = TasklineRouteRouteImport.update({
 const DevRouteRoute = DevRouteRouteImport.update({
   id: '/dev',
   path: '/dev',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
+  id: '/feed.xml',
+  path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -1757,6 +1763,7 @@ const TasklineAppTasklineShellWsPKeySprintsSprintIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/dev': typeof DevRouteRouteWithChildren
+  '/feed.xml': typeof FeedDotxmlRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AdminAdminRouteRouteWithChildren
@@ -2018,6 +2025,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof SiteIndexRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
@@ -2264,6 +2272,7 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
   '/_site': typeof SiteRouteWithChildren
+  '/feed.xml': typeof FeedDotxmlRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_admin/admin': typeof AdminAdminRouteRouteWithChildren
@@ -2529,6 +2538,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dev'
+    | '/feed.xml'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/admin'
@@ -2790,6 +2800,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/feed.xml'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/forgot-password'
@@ -3035,6 +3046,7 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/_public'
     | '/_site'
+    | '/feed.xml'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_admin/admin'
@@ -3309,6 +3321,7 @@ export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
   SiteRoute: typeof SiteRouteWithChildren
+  FeedDotxmlRoute: typeof FeedDotxmlRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiClientErrorsRoute: typeof ApiClientErrorsRoute
@@ -3405,6 +3418,13 @@ declare module '@tanstack/react-router' {
       path: '/dev'
       fullPath: '/dev'
       preLoaderRoute: typeof DevRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feed.xml': {
+      id: '/feed.xml'
+      path: '/feed.xml'
+      fullPath: '/feed.xml'
+      preLoaderRoute: typeof FeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -6193,6 +6213,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
   SiteRoute: SiteRouteWithChildren,
+  FeedDotxmlRoute: FeedDotxmlRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiClientErrorsRoute: ApiClientErrorsRoute,

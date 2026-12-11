@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { absoluteUrl } from "@/lib/seo";
 import { baseLocale, locales } from "@/paraglide/runtime";
+import { journalFeedPaths } from "@/server/portfolio/feed"; // @portfolio
 
 /**
  * robots.txt: everything public is crawlable; the admin area and machine
@@ -16,6 +17,7 @@ export function robotsTxt(): string {
 		...disallow.map((path) => `Disallow: ${path}`),
 		"",
 		`Sitemap: ${absoluteUrl("/sitemap.xml")}`,
+		...journalFeedPaths().map((path) => `Sitemap: ${absoluteUrl(path)}`), // @portfolio
 		"",
 	].join("\n");
 }

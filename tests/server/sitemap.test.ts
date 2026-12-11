@@ -126,7 +126,7 @@ describe("sitemap", () => {
 });
 
 describe("robots.txt", () => {
-	it("points to the sitemap and keeps crawlers out of the admin area and endpoints", () => {
+	it("points to the sitemap and the journal's feeds, keeps crawlers out of the admin area and endpoints", () => {
 		expect(robotsTxt()).toBe(
 			[
 				"User-agent: *",
@@ -137,6 +137,8 @@ describe("robots.txt", () => {
 				"Disallow: /_serverFn/",
 				"",
 				"Sitemap: http://localhost:3000/sitemap.xml",
+				"Sitemap: http://localhost:3000/feed.xml", // @portfolio
+				"Sitemap: http://localhost:3000/ne/feed.xml", // @portfolio
 				"",
 			].join("\n"),
 		);

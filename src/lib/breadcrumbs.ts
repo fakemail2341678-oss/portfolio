@@ -76,15 +76,16 @@ export function crumbsFromMatches(matches: ReadonlyArray<CrumbMatch>): Crumb[] {
  * for seo({ jsonLd }), which adds it. A page whose visible trail isn't its routes' (a case
  * study: Home › Work › its title) passes its crumbs here from its head (decision 0496).
  */
-export const breadcrumbList = (crumbs: ReadonlyArray<Crumb>): Exclude<BreadcrumbList, string> => ({
-	"@type": "BreadcrumbList",
-	itemListElement: crumbs.map((crumb, index) => ({
-		"@type": "ListItem",
-		position: index + 1,
-		name: crumb.label,
-		item: absoluteUrl(localizeHref(crumb.path)),
-	})),
-});
+export const breadcrumbList = (crumbs: ReadonlyArray<Crumb>) =>
+	({
+		"@type": "BreadcrumbList",
+		itemListElement: crumbs.map((crumb, index) => ({
+			"@type": "ListItem",
+			position: index + 1,
+			name: crumb.label,
+			item: absoluteUrl(localizeHref(crumb.path)),
+		})),
+	}) satisfies Exclude<BreadcrumbList, string>;
 
 /** The same as a whole JSON-LD document, for <Breadcrumbs jsonLd>'s own script. */
 export const breadcrumbJsonLd = (crumbs: ReadonlyArray<Crumb>) => ({

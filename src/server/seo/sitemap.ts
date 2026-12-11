@@ -23,7 +23,8 @@ const SITEMAP_SOURCES: ReadonlyArray<(services: Pick<Services, "db">) => Promise
 ];
 // learn:end sources
 
-const escapeXml = (value: string) =>
+/** Text or an attribute value made safe inside XML: the sitemap and any other XML a route answers. */
+export const escapeXml = (value: string) =>
 	value.replace(/[<>&'"]/g, (char) => `&${{ "<": "lt", ">": "gt", "&": "amp", "'": "apos", '"': "quot" }[char]};`);
 
 /**
