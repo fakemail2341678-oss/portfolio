@@ -1,0 +1,68 @@
+name: Bug
+description: Something that doesn't work as it should.
+labels: [bug]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        # portfolio:start
+        - The portfolio (/)
+        # portfolio:end
+        # apps:start
+        - The apps (/apps)
+        # apps:end
+        # taskline:start
+        - Taskline
+        # taskline:end
+        # marquee:start
+        - Marquee
+        # marquee:end
+        # chaal:start
+        - Chaal
+        # chaal:end
+        # kharcha:start
+        - Kharcha
+        # kharcha:end
+        - The admin
+        - Sign-in and accounts
+        - Development (scripts, tests, /dev)
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Address
+      description: The page's address, if it happened on one.
+      placeholder: https://amritkuikel.com.np/ne/apps/habits
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, one step a line, from a page anyone can open.
+      placeholder: |
+        1. Open /apps/habits and press "Try it now"
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English
+        - Nepali
+        - Both
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 143 on Android, Safari 19 on macOS, or `pnpm dev` on Windows 11

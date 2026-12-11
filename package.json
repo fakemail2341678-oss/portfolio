@@ -1,5 +1,9 @@
 {
-	"name": "start-template",
+	"name": "portfolio",
+	"description": "A bilingual (English + Nepali), server-rendered portfolio with showcase apps, on TanStack Start",
+	"homepage": "https://amritkuikel.com.np",
+	"repository": "github:fakemail2341678-oss/portfolio",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -185,6 +189,7 @@
 		"drizzle-kit": "^0.31.11",
 		"fake-indexeddb": "^6.2.9",
 		"fast-check": "4.11.0",
+		"gifenc": "1.0.3",
 		"jsdom": "^31.0.1",
 		"knip": "^6.53.0",
 		"lefthook": "^2.3.2",

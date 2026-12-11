@@ -28,12 +28,13 @@ How it works: each layer's files, package scripts, crons, knip entries and table
 
 ## 3. Make it yours
 
-- [ ] **Name:** `name` in `package.json`, the README title and intro, `VITE_APP_TITLE`, `site_description` and the landing page's `landing_*` messages in `messages/en.json` and `messages/ne.json`, and the landing page itself.
+- [ ] **Name:** `name`, `description`, `homepage` and `repository` in `package.json`, the README title, badges (they name this repository's workflows), live address and intro, `VITE_APP_TITLE`, `site_description` and the landing page's `landing_*` messages in `messages/en.json` and `messages/ne.json`, and the landing page itself.
 - [ ] **Icons and social image:** replace the files in `public/` (same names and sizes: `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `og-default.png`). The manifest reads the app title from env.
 - [ ] **Theme:** follow [design-system.md](design-system.md), "Theming a new project": pick the default accent, radius and density, or change the Graphite tokens in `src/styles/app.css`, run `tests/unit/styles-tokens.test.ts`, and match `THEME_COLORS` in `src/routes/__root.tsx` to `--background`.
 - [ ] **Uploads folder:** `CLOUDINARY_FOLDER` (it defaults to `portfolio`).
 - [ ] **CLAUDE.md:** the first paragraph ("What this is") and the plan status line describe the template; rewrite them for your app. Keep the golden rules and pitfalls.
 - [ ] **License:** `LICENSE` and the README's license section.
+- [ ] **GitHub's pages:** `CONTRIBUTING.md`, the issue forms in `.github/ISSUE_TEMPLATE/` (the bug form's address placeholder, and `config.yml`'s security link, which names this repository) and `.github/pull_request_template.md`. With the portfolio kept, `pnpm portfolio:og` renders your social preview (`.github/readme/social-preview.png`) and, with the apps kept too, `pnpm portfolio:screens --gif` your README's tour (0475); upload the preview in the repository's settings.
 
 ## 4. Database and first admin
 

@@ -1,6 +1,10 @@
 # Portfolio
 
-A bilingual (English + Nepali), server-rendered portfolio app built on TanStack Start.
+[![CI](https://github.com/fakemail2341678-oss/portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fakemail2341678-oss/portfolio/actions/workflows/ci.yml)
+[![Security](https://github.com/fakemail2341678-oss/portfolio/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/fakemail2341678-oss/portfolio/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A bilingual (English + Nepali), server-rendered portfolio app built on TanStack Start. Live at **[amritkuikel.com.np](https://amritkuikel.com.np)**.
 
 Public pages render fully on the server (and without JavaScript), every string, email, validation message, meta tag and formatted value exists in both languages, and an admin area manages content. **Test CRUD** is the reference feature to copy for new ones.
 
@@ -14,6 +18,25 @@ What it holds, each a removable layer (`pnpm strip-demo`, [docs/guides/new-proje
 - **Kharcha** at `/app/kharcha`: an expense tracker and bill splitter with groups, budgets, recurring expenses and insights ([guide](docs/guides/kharcha.md)). <!-- @kharcha -->
 
 Every non-obvious choice is recorded in [docs/decisions/](docs/decisions/README.md). Start with [CLAUDE.md](CLAUDE.md) (stack, commands, golden rules, solved pitfalls), then the [guides](#guides). With `pnpm dev`, `/dev/docs` is the course through it all (its text is [docs/manual/](docs/manual/course.md)) with a reference of every shared export built from the source, and `/dev/examples` has one working page per module.
+
+<!-- portfolio:start -->
+## Showcase
+
+<img src=".github/readme/habits-tour.gif" width="100%" alt="A guest presses Try it on Habits, checks a habit in for today (the streak goes from 9 to 10), opens its year of check-ins, switches the page to Nepali and turns on the dark theme."> <!-- @apps -->
+
+A guest tries Habits with no sign-up: a check-in shows at once and the server answers with the new streak, the habit's year is drawn on the server, and the same page reads in Nepali and in the dark theme. <!-- @apps -->
+
+<p>
+<a href="docs/guides/taskline.md"><img src="public/portfolio/screens/taskline-board/en-light-720.webp" width="49%" alt="Taskline: a project's board, in English and the light theme."></a> <!-- @taskline -->
+<a href="docs/guides/kharcha.md"><img src="public/portfolio/screens/kharcha-expense/ne-light-720.webp" width="49%" alt="Kharcha: a trip group's expenses with one open beside them, in Nepali."></a> <!-- @kharcha -->
+<a href="docs/guides/chaal.md"><img src="public/portfolio/screens/chaal-analysis/en-dark-720.webp" width="49%" alt="Chaal: the analysis board after 1. e4, in the dark theme."></a> <!-- @chaal -->
+<a href="docs/guides/marquee.md"><img src="public/portfolio/screens/marquee-title/ne-dark-720.webp" width="49%" alt="Marquee: a film's page, in Nepali."></a> <!-- @marquee -->
+<a href="docs/guides/apps.md"><img src="public/portfolio/screens/forms-builder/en-light-720.webp" width="49%" alt="Forms: the builder of a published form with every kind of question."></a> <!-- @apps -->
+<a href="docs/guides/kharcha.md"><img src="public/portfolio/screens/kharcha-spend/en-dark-720.webp" width="49%" alt="Kharcha: everything you spent, with saved searches and filters, in the dark theme."></a> <!-- @kharcha -->
+</p>
+
+Each picture opens its product's guide. They are taken from a production build with the demo data by `pnpm portfolio:screens` (the GIF by `pnpm portfolio:screens --gif`); Marquee's posters are drawn stand-ins, since the build under test has no TMDB images.
+<!-- portfolio:end -->
 
 ## Requirements
 
@@ -184,6 +207,8 @@ Production runs as a Docker image (`Dockerfile`) on a VPS with Coolify (decision
 | `pnpm api:contracts` | Check that TMDB and Lichess still answer as the fixtures say (weekly on GitHub). |
 | `pnpm engine:copy` | Copy Stockfish into `public/app/chaal/engine/` and `public/ne/app/chaal/engine/` (Vite runs it before dev and build). <!-- @chaal --> |
 | `pnpm chaal:sounds` | Make Chaal's sound files in `public/chaal/sounds/`. <!-- @chaal --> |
+| `pnpm portfolio:screens` | Retake the products' screenshots in `public/portfolio/screens/` from the e2e build (`<id>` narrows, `narrow` the phone-sized ones); `--gif` records the README's tour, `.github/readme/habits-tour.gif`. <!-- @portfolio --> |
+| `pnpm portfolio:og` | Render the portfolio's social cards in `public/portfolio/og/` and the repository's social preview, `.github/readme/social-preview.png`. <!-- @portfolio --> |
 | `pnpm i18n:translate` | Machine-translate Nepali for messages that have none (review the diff). |
 | `pnpm i18n:check` | Report missing or empty translations, variables and plural forms. |
 | `pnpm auth:schema` | Regenerate `src/server/db/schema/auth.ts` after changing Better Auth plugins. |
@@ -283,6 +308,10 @@ pnpm dlx shadcn@latest add <component>
 ```
 
 The shadcn CLI (4.21.0) currently writes `import { cn } from "cn"`. Replace it with `import { cn } from "@/lib/utils"` after adding a component. `pnpm typecheck` fails until you do. Never install the `cn` npm package to make it pass: it's an unrelated library (decision 0118). Delete the `"use client"` line the CLI puts on some components: it means nothing here, and the server build warns about each one (decision 0293).
+
+## Contributing
+
+Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) has the setup (on Windows, a short path), the checks to run and what a pull request needs.
 
 ## License
 

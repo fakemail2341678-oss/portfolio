@@ -1,0 +1,6 @@
+# The issue forms; a blank issue is off so every report says where and how (CONTRIBUTING.md).
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/fakemail2341678-oss/portfolio/security/advisories/new
+    about: Privately, through the Security tab. Never in a public issue.

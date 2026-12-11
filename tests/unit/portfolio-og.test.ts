@@ -40,6 +40,13 @@ describe("the pages' social cards (pnpm portfolio:og, decision 0343)", () => {
 		expect(walk(path.join("public", "portfolio", "og")).sort()).toEqual([...files].sort());
 	});
 
+	it("renders the repository's social preview at GitHub's size, under its 1 MB limit (decision 0475)", () => {
+		const file = path.join(".github", "readme", "social-preview.png");
+		expect(existsSync(file), `${file}: run pnpm portfolio:og social`).toBe(true);
+		expect(pngSize(readFileSync(file))).toEqual({ width: 1280, height: 640 });
+		expect(statSync(file).size).toBeLessThan(1_000_000);
+	});
+
 	it("draws a card for each of the owner's projects, and a newer project shares the work index's", () => {
 		expect([...PORTFOLIO_OG_PROJECTS].sort()).toEqual(projects.map((project) => project.slug).sort());
 		expect(projectOgImage("taskline", "Taskline").url).toBe("/portfolio/og/work/taskline/en.png");

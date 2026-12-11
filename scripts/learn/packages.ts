@@ -150,6 +150,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	"@stryker-mutator/vitest-runner": "Stryker's Vitest runner",
 	"@playwright/test": "End-to-end flows and the browser review (`pnpm test:e2e`)",
 	playwright: "Chrome automation for the scripts (`marquee:probe`, screenshots)",
+	gifenc: "The README's tour as a GIF (`pnpm portfolio:screens --gif`, `e2e/screens/tour/gif.ts`)",
 	"@axe-core/playwright": "Accessibility checks in the browser review",
 	ws: "WebSockets in the e2e harness (the realtime stand-in)",
 	storybook: "Storybook (`pnpm storybook`)",

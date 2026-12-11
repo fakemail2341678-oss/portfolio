@@ -56,6 +56,7 @@ const SPECS: Record<Layer, LayerSpec> = {
 			// The products' screenshots and the script that takes them (decision 0342).
 			"public/portfolio",
 			"e2e/screens",
+			".github/readme",
 			"PRODUCT.md",
 			"DESIGN.md",
 			".impeccable/design.json",
@@ -133,6 +134,8 @@ const SPECS: Record<Layer, LayerSpec> = {
 			"e2e/flows/forms.spec.ts",
 			"tests/components/apps",
 			"e2e/flows/apps.spec.ts",
+			"e2e/screens/tour",
+			".github/readme/habits-tour.gif",
 			"docs/guides/apps.md",
 		],
 		packageScripts: [],
