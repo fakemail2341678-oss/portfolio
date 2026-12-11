@@ -3,6 +3,7 @@ allowBuilds:
   lightningcss: true
 # Supply chain (decision 0423): a version must be a day old before pnpm resolves it, and a
 # package whose publishing evidence got weaker than in its earlier releases fails the install.
+# nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age -- one day, not a week: Dependabot's cooldown waits seven days, and a week would block an urgent fix added by hand (decision 0423)
 minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 # Exact versions only, each with its reason; drop a line once nothing resolves to that version.
