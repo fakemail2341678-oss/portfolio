@@ -3,25 +3,35 @@
  * service worker of an installable section in that language (src/server/pwa/worker.ts, decision
  * 0470), which also shows the section's push notifications (decision 0380). Its scope is the
  * section's path (`/ne/app/kharcha`): that section's pages in that language. Without a build
- * (dev, tests) the worker caches nothing.
+ * (dev, tests) the worker caches nothing. Each keeps the reads the build lists for it, and Chaal's
+ * its engine, pieces and sounds too (decision 0472).
  */
 import build from "virtual:pwa-build";
+import { chaalOfflineFiles } from "@/features/chaal/lib/offline"; // @chaal
 import { AppError } from "@/lib/errors";
 import type { Locale } from "@/paraglide/runtime";
 import { appsManifest } from "../apps/manifest"; // @apps
 import { chaalManifest } from "../chaal/manifest"; // @chaal
 import { defineApiRoute } from "../http/api-route";
+import { SERVER_FN_BASE } from "../http/server-fn-path";
 import { staticOfflinePage } from "../http/static-pages";
 import { kharchaManifest } from "../kharcha/manifest"; // @kharcha
 import { appWorker } from "../pwa/worker";
 import { tasklineManifest } from "../taskline/manifest"; // @taskline
 
-/** Each installable section by its folder's name, with its manifest: the offline page shows its short name. */
-const SECTIONS: Readonly<Record<string, (locale: Locale) => { short_name: string }>> = {
-	taskline: tasklineManifest, // @taskline
-	kharcha: kharchaManifest, // @kharcha
-	chaal: chaalManifest, // @chaal
-	apps: appsManifest, // @apps
+type Section = {
+	/** Its manifest: the offline page shows its short name. */
+	manifest: (locale: Locale) => { short_name: string };
+	/** Files outside the build its worker keeps, in a language. */
+	fixed?: (locale: Locale) => ReadonlyArray<string>;
+};
+
+/** Each installable section by its folder's name. */
+const SECTIONS: Readonly<Record<string, Section>> = {
+	taskline: { manifest: tasklineManifest }, // @taskline
+	kharcha: { manifest: kharchaManifest }, // @kharcha
+	chaal: { manifest: chaalManifest, fixed: chaalOfflineFiles }, // @chaal
+	apps: { manifest: appsManifest }, // @apps
 };
 
 /** Each path's script, made once: nothing in it changes while the server runs. */
@@ -39,7 +49,10 @@ const scriptFor = (path: string, locale: Locale): string | undefined => {
 		build: build.id,
 		assets: build.assets,
 		shell: build.shells[name] ?? [],
-		offline: staticOfflinePage(locale, section(locale).short_name),
+		fixed: section.fixed?.(locale) ?? [],
+		serverFns: SERVER_FN_BASE,
+		reads: build.reads[name] ?? [],
+		offline: staticOfflinePage(locale, section.manifest(locale).short_name),
 	});
 	scripts.set(path, script);
 	return script;

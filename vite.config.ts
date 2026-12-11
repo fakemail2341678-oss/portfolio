@@ -34,6 +34,9 @@ const ENGINE_HEADERS = {
 } as const;
 // chaal:end
 
+/** The session's read: every section's worker keeps it, so a page opened offline knows who is signed in (decision 0472). */
+const SESSION_READ = { file: "src/functions/auth.ts", name: "getSession" } as const;
+
 // The first four are Nitro's own list (decision 0005). The last is our loaders' `await import(…)`
 // of a module the page imports statically (decisions 0194, 0197): it is about the client's chunks,
 // and the server's bundle has none to move (decision 0293).
@@ -163,16 +166,32 @@ export default defineConfig(async ({ command, mode }) => {
 			learnPlugin({ enabled: command === "serve" || process.env.VITE_DEV_ROUTES === "true" }),
 			preloads.plugin,
 			// Each build's hashed files and id, for the installable sections' service workers (decision 0470):
-			// a section's shell is the entry, the root and the layouts in its folder.
+			// a section's shell is the entry, the root and the layouts in its folder. Its reads are kept for
+			// offline: the session in each (the root asks for it on every visit), and Chaal's local play
+			// works offline (decision 0472).
 			pwaBuild({
 				sections: {
-					taskline: "src/routes/_taskline", // @taskline
-					kharcha: "src/routes/_kharcha", // @kharcha
-					chaal: "src/routes/_chaal", // @chaal
-					apps: "src/routes/_apps", // @apps
+					taskline: { folder: "src/routes/_taskline", reads: [SESSION_READ] }, // @taskline
+					kharcha: { folder: "src/routes/_kharcha", reads: [SESSION_READ] }, // @kharcha
+					// chaal:start
+					chaal: {
+						folder: "src/routes/_chaal",
+						routes: ["src/routes/_chaal/app/chaal/play.tsx", "src/routes/_chaal/app/chaal/local/$id.tsx"],
+						loads: ["src/features/chaal"],
+						reads: [
+							SESSION_READ,
+							{ file: "src/functions/chaal/status.ts", name: "getChaalStatus" },
+							{ file: "src/functions/chaal/connection.ts", name: "getChaalConnection" },
+							{ file: "src/functions/chaal/preferences.ts", name: "getChaalPreferences" },
+							{ file: "src/functions/chaal/local-games.ts", name: "listChaalLocalGames" },
+							{ file: "src/functions/chaal/local-games.ts", name: "getChaalLocalGame" },
+						],
+					},
+					// chaal:end
+					apps: { folder: "src/routes/_apps", reads: [SESSION_READ] }, // @apps
 				},
 			}),
-			// Chaal's engine: copied from the stockfish package into public/chaal/engine/ (decision 0263).
+			// Chaal's engine: copied from the stockfish package into each language's Chaal in public/ (decisions 0263, 0472).
 			chaalEngine(), // @chaal
 			devtools(),
 			nitro({
@@ -276,7 +295,9 @@ export default defineConfig(async ({ command, mode }) => {
 					// chaal:start
 					// Chaal's engine (decisions 0257 and 0263): hashed names, so a year's cache; a dedicated worker
 					// follows its own response's CSP, so only these files may compile WebAssembly.
-					"/chaal/engine/**": { headers: ENGINE_HEADERS },
+					// Served inside each language's Chaal, so its service worker can keep them (decision 0472).
+					"/app/chaal/engine/**": { headers: ENGINE_HEADERS },
+					"/ne/app/chaal/engine/**": { headers: ENGINE_HEADERS },
 					// chaal:end
 					// marquee:start
 					// Parda was renamed Marquee (decision 0345): its old addresses move for good.

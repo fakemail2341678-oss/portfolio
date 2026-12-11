@@ -3,7 +3,22 @@
  * stay silent until the visitor has interacted with the page: the browser's
  * `navigator.userActivation` says so, and a browser without it lets `play()` refuse.
  */
-export type ChaalSound = "move" | "capture" | "check" | "start" | "end" | "low-time" | "notify" | "correct" | "wrong";
+/** Every sound Chaal plays. */
+export const CHAAL_SOUNDS = [
+	"move",
+	"capture",
+	"check",
+	"start",
+	"end",
+	"low-time",
+	"notify",
+	"correct",
+	"wrong",
+] as const;
+export type ChaalSound = (typeof CHAAL_SOUNDS)[number];
+
+/** Where a sound is served. */
+export const soundFile = (sound: ChaalSound) => `/chaal/sounds/${sound}.wav`;
 
 const loaded = new Map<ChaalSound, HTMLAudioElement>();
 
@@ -13,7 +28,7 @@ export function playSound(sound: ChaalSound, volume: number) {
 	if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
 	let audio = loaded.get(sound);
 	if (!audio) {
-		audio = new Audio(`/chaal/sounds/${sound}.wav`);
+		audio = new Audio(soundFile(sound));
 		loaded.set(sound, audio);
 	}
 	audio.volume = Math.min(1, volume / 100);

@@ -33,8 +33,9 @@ e2e/.auth
 
 # generated
 src/paraglide
-# Chaal's engine, copied from the stockfish package (pnpm engine:copy, decision 0263)
-public/chaal/engine
+# Chaal's engine, copied from the stockfish package into each language's Chaal (pnpm engine:copy, decisions 0263 and 0472)
+public/app/chaal/engine
+public/ne/app/chaal/engine
 
 # os / editor
 .DS_Store

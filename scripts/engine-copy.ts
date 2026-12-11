@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * pnpm engine:copy: copies Chaal's engine into public/chaal/engine/ ("The
- * engine"; decisions 0257 and 0263). From the `stockfish` package (GPL-3.0) it takes the
+ * pnpm engine:copy: copies Chaal's engine into public/app/chaal/engine/ and
+ * public/ne/app/chaal/engine/, inside each language's Chaal so its service worker can keep it
+ * ("The engine"; decisions 0257, 0263 and 0472). From the `stockfish` package (GPL-3.0) it takes the
  * lite single-threaded build only, `stockfish-19-lite-single.js` (28 KB) and its `.wasm`
  * (1.85 MB), unmodified, and the licence as COPYING.txt; the package's other builds (about
  * 200 MB) stay in node_modules. The copies are named with a hash of both files, so they
  * can be cached for a year; a file whose hash isn't ENGINE_HASH
  * (src/features/chaal/engine/lib/files.ts) is refused, so a new package version is a
- * deliberate change there. The folder is gitignored.
+ * deliberate change there. The folders are gitignored; the old one (public/chaal/engine/) is
+ * deleted.
  *
  * `chaalEngine()` is the Vite plugin that runs this before `vite dev` and `vite build`
  * (vite.config.ts), so a checkout, CI and Vercel need no extra step. It does nothing when
@@ -19,22 +21,17 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
-import {
-	ENGINE_DIR,
-	ENGINE_HASH,
-	ENGINE_LICENCE,
-	ENGINE_PACKAGE,
-	ENGINE_SCRIPT,
-	ENGINE_WASM,
-} from "../src/features/chaal/engine/lib/files.ts";
+import { ENGINE_DIRS, ENGINE_HASH, ENGINE_PACKAGE, engineFiles } from "../src/features/chaal/engine/lib/files.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const target = (served: string) => path.join(ROOT, "public", ...served.split("/").filter(Boolean));
 
 /** Copies the engine when it isn't there yet; returns what it did. Throws on a package that isn't the expected one. */
 export function copyEngine(): "copied" | "present" {
-	const out = target(ENGINE_DIR);
-	const wanted = [ENGINE_SCRIPT, ENGINE_WASM, ENGINE_LICENCE].map(target);
+	// Where the engine was served before decision 0472.
+	rmSync(target("/chaal/engine"), { recursive: true, force: true });
+	const copies = ["en", "ne"].map(engineFiles);
+	const wanted = copies.flatMap((files) => [files.script, files.wasm, files.licence]).map(target);
 	if (wanted.every((file) => existsSync(file) && statSync(file).size > 0)) return "present";
 
 	const require = createRequire(import.meta.url);
@@ -55,13 +52,16 @@ export function copyEngine(): "copied" | "present" {
 		throw new Error(`engine-copy: the engine's files hash to ${hash}, expected ${ENGINE_HASH}`);
 	}
 
-	mkdirSync(out, { recursive: true });
-	// Older copies (another hash) go: only the current engine is served.
 	const keep = new Set(wanted.map((file) => path.basename(file)));
-	for (const name of readdirSync(out)) if (!keep.has(name)) rmSync(path.join(out, name), { force: true });
-	copyFileSync(script, target(ENGINE_SCRIPT));
-	copyFileSync(wasm, target(ENGINE_WASM));
-	copyFileSync(path.join(dir, "Copying.txt"), target(ENGINE_LICENCE));
+	for (const files of copies) {
+		const out = target(files.dir);
+		mkdirSync(out, { recursive: true });
+		// Older copies (another hash) go: only the current engine is served.
+		for (const name of readdirSync(out)) if (!keep.has(name)) rmSync(path.join(out, name), { force: true });
+		copyFileSync(script, target(files.script));
+		copyFileSync(wasm, target(files.wasm));
+		copyFileSync(path.join(dir, "Copying.txt"), target(files.licence));
+	}
 	return "copied";
 }
 
@@ -77,5 +77,5 @@ export function chaalEngine(): Plugin {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const result = copyEngine();
-	console.log(`engine-copy: ${result} ${ENGINE_SCRIPT} and ${ENGINE_WASM}`);
+	console.log(`engine-copy: ${result} the engine in ${ENGINE_DIRS.join(" and ")}`);
 }

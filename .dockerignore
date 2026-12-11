@@ -17,7 +17,8 @@ test-results
 playwright-report
 e2e/.auth
 src/paraglide
-public/chaal/engine
+public/app/chaal/engine
+public/ne/app/chaal/engine
 .claude
 .playwright-mcp
 .impeccable/cache

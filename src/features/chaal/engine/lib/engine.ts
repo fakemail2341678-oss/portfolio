@@ -1,12 +1,13 @@
 import { trustedScriptUrl } from "@/lib/trusted-types";
+import { getLocale } from "@/paraglide/runtime";
 import { turnOf } from "../../chess/lib/rules";
-import { ENGINE_SCRIPT, ENGINE_WASM_BYTES } from "./files";
+import { ENGINE_WASM_BYTES, engineFiles } from "./files";
 import { type EngineInfo, levelOf, readBestMove, readInfo } from "./uci";
 
 /**
  * Chaal's engine client (decision 0263): Stockfish in a dedicated
  * worker, spoken to in UCI over postMessage. Loaded only by the pages that use it, with
- * `await import()`, and its files are outside the bundle (public/chaal/engine/).
+ * `await import()`, and its files are outside the bundle (`engineFiles`: in the page's language's Chaal, decision 0472).
  *
  * One search at a time, as UCI has it: a new `analyse` or `bestMove` stops the one
  * running, waits for its `bestmove`, then starts. A search that's replaced ends with
@@ -69,7 +70,8 @@ type Job = {
 const READY_TIMEOUT_MS = 30_000;
 
 // The DOM's Worker types its handlers with `this` and an ErrorEvent only: the client's own shape takes any Event, as its fakes send.
-const browserWorker = (): EngineWorker => new Worker(trustedScriptUrl(ENGINE_SCRIPT)) as unknown as EngineWorker;
+const browserWorker = (): EngineWorker =>
+	new Worker(trustedScriptUrl(engineFiles(getLocale()).script)) as unknown as EngineWorker;
 
 export function createEngine({
 	createWorker = browserWorker,

@@ -2,7 +2,8 @@ import { ExternalLinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { MAIN_CONTENT } from "@/components/layout/skip-link";
 import { m } from "@/paraglide/messages";
-import { ENGINE_LICENCE } from "../../engine/lib/files";
+import { getLocale } from "@/paraglide/runtime";
+import { engineFiles } from "../../engine/lib/files";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
 	const headingId = `${id}-title`;
@@ -115,7 +116,7 @@ export function ChaalAbout() {
 						</li>
 						<li>
 							{/* The copy shipped beside the engine's files (pnpm engine:copy, decision 0263). */}
-							<a href={ENGINE_LICENCE} className="underline underline-offset-4">
+							<a href={engineFiles(getLocale()).licence} className="underline underline-offset-4">
 								{m.chaal_about_stockfish_copying()}
 							</a>
 						</li>

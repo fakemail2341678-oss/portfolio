@@ -1,5 +1,5 @@
 import { trustedScriptUrl } from "@/lib/trusted-types";
-import { isPagesCache } from "./caches";
+import { isPrivateCache } from "./caches";
 
 /**
  * An installable section's service worker in the browser (decision 0470): registered at the
@@ -147,32 +147,32 @@ export function onInstallPrompt(scope: string, onPrompt: (prompt: InstallPrompt)
 	return () => window.removeEventListener("beforeinstallprompt", listener);
 }
 
-/** Deletes every page a section's worker saved on this device. */
-export async function clearSavedPages(): Promise<void> {
+/** Deletes every page and read a section's worker saved on this device (decision 0472). */
+export async function clearSavedData(): Promise<void> {
 	if (typeof caches === "undefined") return;
 	const names = await caches.keys().catch(() => []);
-	await Promise.all(names.filter(isPagesCache).map((name) => caches.delete(name)));
+	await Promise.all(names.filter(isPrivateCache).map((name) => caches.delete(name)));
 }
 
-/** Who the saved pages belong to: the id of the user signed in when they were saved, "" for no one. */
+/** Who the saved pages and reads belong to: the id of the user signed in when they were saved, "" for no one. */
 const OWNER_KEY = "app-worker-owner";
 
 /**
- * Deletes the saved pages when `owner` (the signed-in user's id, "" for no one) is not the person
+ * Deletes the saved pages and reads when `owner` (the signed-in user's id, "" for no one) is not the person
  * they were saved for: a session that ended without signing out, then someone else signing in.
  * Signing out deletes them too (useSignOut).
  */
-export async function keepPagesFor(owner: string): Promise<void> {
+export async function keepSavedFor(owner: string): Promise<void> {
 	let saved: string | null;
 	try {
 		saved = localStorage.getItem(OWNER_KEY);
 	} catch {
 		// Storage refused: whose pages they are can't be known, so none is kept.
-		await clearSavedPages();
+		await clearSavedData();
 		return;
 	}
 	if (saved === owner) return;
-	await clearSavedPages();
+	await clearSavedData();
 	try {
 		localStorage.setItem(OWNER_KEY, owner);
 	} catch {

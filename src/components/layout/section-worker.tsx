@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useSession } from "@/hooks/use-session";
-import { keepPagesFor, onInstallPrompt, registerWhenIdle, workerScope } from "@/lib/pwa/browser";
+import { keepSavedFor, onInstallPrompt, registerWhenIdle, workerScope } from "@/lib/pwa/browser";
 import { sectionWorkerOf } from "@/lib/section-brand";
 import { localizeHref } from "@/paraglide/runtime";
 
@@ -19,7 +19,7 @@ export function SectionWorker() {
 	const owner = useSession()?.user.id ?? "";
 	useEffect(() => {
 		if (!import.meta.env.PROD || !worker) return;
-		void keepPagesFor(owner);
+		void keepSavedFor(owner);
 		const localized = localizeHref(worker);
 		const scope = workerScope(localized);
 		const stopRegistering = registerWhenIdle(localized, (waiting) => {

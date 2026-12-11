@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (470 entries)</summary>
+<summary>Index (471 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -484,5 +484,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0469](10-after-the-plan.md#0469-phone-sized-screens-for-the-manifests): Phone-sized screens for the manifests
 - [0470](10-after-the-plan.md#0470-a-service-worker-per-installable-section-its-shell-its-pages-network-first-an-offline-page): A service worker per installable section: its shell, its pages network first, an offline page
 - [0471](10-after-the-plan.md#0471-a-new-build-waits-for-a-reload-toast-the-install-offer-is-a-toast-too): A new build waits for a Reload toast; the install offer is a toast too
+- [0472](10-after-the-plan.md#0472-chaal-plays-offline-its-engine-inside-each-languages-scope-fixed-files-and-kept-reads-in-its-worker): Chaal plays offline: its engine inside each language's scope, fixed files and kept reads in its worker
 
 </details>

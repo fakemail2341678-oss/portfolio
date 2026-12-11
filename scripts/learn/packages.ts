@@ -160,7 +160,7 @@ export const PACKAGE_USES: Readonly<Record<string, string>> = {
 	shiki: "Highlights the Learn course's code when its data is built; the page gets tokens, not a highlighter",
 
 	// Chaal's engine.
-	stockfish: "Chaal's chess engine, copied to `public/chaal/engine/` (`pnpm engine:copy`)",
+	stockfish: "Chaal's chess engine, copied into each language's Chaal (`pnpm engine:copy`)",
 };
 
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };

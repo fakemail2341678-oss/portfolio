@@ -34,7 +34,13 @@ const INPUTS = [
 	".env.production.local",
 ];
 /** Written by the build itself or by `pnpm install`: the same for the same inputs. */
-const GENERATED = new Set(["src/paraglide", "src/routeTree.gen.ts", "public/chaal/engine", "project.inlang/cache"]);
+const GENERATED = new Set([
+	"src/paraglide",
+	"src/routeTree.gen.ts",
+	"public/app/chaal/engine",
+	"public/ne/app/chaal/engine",
+	"project.inlang/cache",
+]);
 const STAMP = ".output/.e2e-build-hash";
 
 function buildHash(env: Record<string, string>) {

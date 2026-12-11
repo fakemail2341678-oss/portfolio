@@ -3,7 +3,9 @@
  * home's diagram and, from Task 74, every MiniBoard. Legal moves, SAN and the rest come
  * from chess.js in Task 74's game model.
  */
-export type PieceCode = "wK" | "wQ" | "wR" | "wB" | "wN" | "wP" | "bK" | "bQ" | "bR" | "bB" | "bN" | "bP";
+/** Every piece, as its picture is named (`/chaal/pieces/<set>/wK.svg`). */
+export const PIECE_CODES = ["wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP"] as const;
+export type PieceCode = (typeof PIECE_CODES)[number];
 export type Square = `${"a" | "b" | "c" | "d" | "e" | "f" | "g" | "h"}${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
 
 export const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;

@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 
-const BASE = "/_serverFn/";
+/** Where server functions are called: `/_serverFn/<id>`. */
+export const SERVER_FN_BASE = "/_serverFn/";
 
 /**
  * Answers a call to the server functions' base with no function id (`/_serverFn/`,
@@ -10,6 +11,6 @@ const BASE = "/_serverFn/";
  */
 export function refuseEmptyServerFnId(request: Request): Response | null {
 	const { pathname } = new URL(request.url);
-	if (!pathname.startsWith(BASE) || pathname.slice(BASE.length).split("/")[0]) return null;
+	if (!pathname.startsWith(SERVER_FN_BASE) || pathname.slice(SERVER_FN_BASE.length).split("/")[0]) return null;
 	return new Response(null, { status: 404 });
 }

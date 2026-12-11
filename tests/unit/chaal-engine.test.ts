@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatScore, winChance } from "@/features/chaal/chess/lib/eval";
 import { createEngine, type EngineWorker } from "@/features/chaal/engine/lib/engine";
-import { ENGINE_HASH, ENGINE_SCRIPT, ENGINE_WASM } from "@/features/chaal/engine/lib/files";
+import { ENGINE_HASH, engineFiles } from "@/features/chaal/engine/lib/files";
 import { type EngineInfo, levelOf, readBestMove, readInfo } from "@/features/chaal/engine/lib/uci";
 
 /**
@@ -87,9 +87,12 @@ describe("reading UCI", () => {
 		expect(skills).toEqual([...skills].sort((a, b) => a - b));
 	});
 
-	it("names the files with the hash of both", () => {
-		expect(ENGINE_SCRIPT).toBe(`/chaal/engine/stockfish-19-lite-single.${ENGINE_HASH}.js`);
-		expect(ENGINE_WASM).toBe(ENGINE_SCRIPT.replace(/\.js$/, ".wasm"));
+	it("names the files with the hash of both, inside each language's Chaal (decision 0472)", () => {
+		const en = engineFiles("en");
+		expect(en.script).toBe(`/app/chaal/engine/stockfish-19-lite-single.${ENGINE_HASH}.js`);
+		expect(en.wasm).toBe(en.script.replace(/\.js$/, ".wasm"));
+		expect(engineFiles("ne").script).toBe(`/ne${en.script}`);
+		expect(engineFiles("ne").licence).toBe("/ne/app/chaal/engine/COPYING.txt");
 	});
 });
 
