@@ -206,6 +206,62 @@ describe("projects", () => {
 		expect(await projects.reorder(services(), [c.id, a.id, b.id])).toEqual({ moved: 0 });
 	});
 
+	it("announces the public pages a write changed to IndexNow, after the commit (decision 0498)", async () => {
+		const announce = vi.fn<(urls: ReadonlyArray<string>) => void>();
+		const writing = () => ({ ...services(), announce });
+		const url = (path: string) => new URL(path, "http://localhost:3000").href;
+		const around = [url("/"), url("/ne/"), url("/work"), url("/ne/work")];
+		const announced = () => announce.mock.calls.map(([urls]) => [...urls].sort());
+		const expected = (...pages: string[]) => [...around, ...pages.map(url)].sort();
+
+		// A draft's create and edits change nothing public.
+		const draft = await projects.create(writing(), project());
+		const edited = await projects.update(writing(), {
+			...project({ title: "Ledgerline 2" }),
+			id: draft.id,
+			updatedAt: draft.updatedAt,
+		});
+		expect(announce).not.toHaveBeenCalled();
+
+		// Publishing: the page in the languages it is written in (English only here), its list and home.
+		await projects.setStatus(writing(), { id: draft.id, status: "published" });
+		expect(announced()).toEqual([expected("/work/ledgerline")]);
+
+		// An edit of a published project that renames it: the old address and the new one, in both languages now.
+		announce.mockClear();
+		const current = await projects.get(services(), draft.id);
+		await projects.update(writing(), {
+			...project({
+				slug: "ledger",
+				status: "published",
+				summary: text("A dashboard.", "ड्यासबोर्ड।"),
+				blocks: [{ id: "b1", type: "quote", text: text("Hello", "नमस्ते"), cite: "" }],
+			}),
+			id: draft.id,
+			updatedAt: current.updatedAt,
+		});
+		expect(announced()).toEqual([expected("/work/ledgerline", "/work/ledger", "/ne/work/ledger")]);
+
+		// Unpublishing and deleting a published one announce the page that is gone; deleting a draft doesn't.
+		announce.mockClear();
+		await projects.setStatus(writing(), { id: draft.id, status: "draft" });
+		await projects.remove(writing(), [draft.id]);
+		expect(announced()).toEqual([expected("/work/ledger", "/ne/work/ledger")]);
+		const live = await projects.create(writing(), project({ slug: "live", status: "published" }));
+		await projects.remove(writing(), [live.id]);
+		expect(announced().slice(1)).toEqual([expected("/work/live"), expected("/work/live", "/ne/work/live")]);
+		expect(edited.status).toBe("draft");
+
+		// A post: its journal page, the journal and home; a save that changes nothing announces nothing.
+		announce.mockClear();
+		const article = await posts.create(writing(), post({ status: "published" }));
+		await posts.update(writing(), { ...post({ status: "published" }), id: article.id, updatedAt: article.updatedAt });
+		const journal = [url("/"), url("/ne/"), url("/journal"), url("/ne/journal")];
+		expect(announce.mock.calls.map(([urls]) => [...urls].sort())).toEqual([
+			[...journal, url("/journal/postgres-is-enough"), url("/ne/journal/postgres-is-enough")].sort(),
+		]);
+	});
+
 	it("uses media-library images by id, and refuses anything else on its field", async () => {
 		const cover = await libraryImage();
 		const created = await projects.create(services(), project({ coverId: cover.id, gallery: [cover.id] }));

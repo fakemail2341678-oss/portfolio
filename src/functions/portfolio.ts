@@ -26,13 +26,16 @@ import { withServices } from "@/middleware/services";
 import * as posts from "@/server/portfolio/posts/service";
 import * as profile from "@/server/portfolio/profile/service";
 import * as projects from "@/server/portfolio/projects/service";
+import { indexNow } from "@/server/seo/indexnow";
 
 /**
  * The portfolio admin's server functions (/admin/portfolio, decision 0176): the
  * permission check first, the input validated with the shared schema, then one
  * service call. Writes need portfolio:create, portfolio:update (a reorder too)
  * or portfolio:delete (decision 0441). Changing a status (in a save or from the
- * list) needs portfolio:publish on top; the services check it.
+ * list) needs portfolio:publish on top; the services check it. A write to a
+ * project or post passes `indexNow`, which tells the search engines about the
+ * public pages it changed once it committed (decision 0498).
  */
 
 // Profile ---------------------------------------------------------------------
@@ -72,22 +75,26 @@ export const isProjectSlugFree = createServerFn({ method: "GET" })
 export const createProject = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:create"), withServices])
 	.validator(zodInput(projectInputSchema))
-	.handler(({ data, context }): Promise<ProjectDetail> => projects.create(context, data));
+	.handler(({ data, context }): Promise<ProjectDetail> => projects.create({ ...context, announce: indexNow }, data));
 
 export const updateProject = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:update"), withServices])
 	.validator(zodInput(projectUpdateSchema))
-	.handler(({ data, context }): Promise<ProjectDetail> => projects.update(context, data));
+	.handler(({ data, context }): Promise<ProjectDetail> => projects.update({ ...context, announce: indexNow }, data));
 
 export const setProjectStatus = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:publish"), withServices])
 	.validator(zodInput(statusUpdateSchema))
-	.handler(({ data, context }): Promise<ProjectListItem> => projects.setStatus(context, data));
+	.handler(
+		({ data, context }): Promise<ProjectListItem> => projects.setStatus({ ...context, announce: indexNow }, data),
+	);
 
 export const deleteProjects = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:delete"), withServices])
 	.validator(zodInput(bulkIdsSchema()))
-	.handler(({ data, context }): Promise<{ deleted: number }> => projects.remove(context, data.ids));
+	.handler(
+		({ data, context }): Promise<{ deleted: number }> => projects.remove({ ...context, announce: indexNow }, data.ids),
+	);
 
 export const reorderProjects = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:update"), withServices])
@@ -114,19 +121,21 @@ export const isPostSlugFree = createServerFn({ method: "GET" })
 export const createPost = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:create"), withServices])
 	.validator(zodInput(postInputSchema))
-	.handler(({ data, context }): Promise<PostDetail> => posts.create(context, data));
+	.handler(({ data, context }): Promise<PostDetail> => posts.create({ ...context, announce: indexNow }, data));
 
 export const updatePost = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:update"), withServices])
 	.validator(zodInput(postUpdateSchema))
-	.handler(({ data, context }): Promise<PostDetail> => posts.update(context, data));
+	.handler(({ data, context }): Promise<PostDetail> => posts.update({ ...context, announce: indexNow }, data));
 
 export const setPostStatus = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:publish"), withServices])
 	.validator(zodInput(statusUpdateSchema))
-	.handler(({ data, context }): Promise<PostListItem> => posts.setStatus(context, data));
+	.handler(({ data, context }): Promise<PostListItem> => posts.setStatus({ ...context, announce: indexNow }, data));
 
 export const deletePosts = createServerFn({ method: "POST" })
 	.middleware([requirePermission("portfolio:delete"), withServices])
 	.validator(zodInput(bulkIdsSchema()))
-	.handler(({ data, context }): Promise<{ deleted: number }> => posts.remove(context, data.ids));
+	.handler(
+		({ data, context }): Promise<{ deleted: number }> => posts.remove({ ...context, announce: indexNow }, data.ids),
+	);

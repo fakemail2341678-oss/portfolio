@@ -141,7 +141,7 @@ export async function setPostStatus(
 	status: PortfolioStatus,
 	store: ImageStore | null,
 	now = new Date(),
-): Promise<{ item: PostListItem; changed: boolean }> {
+): Promise<{ item: PostListItem; changed: boolean; row: typeof portfolioPost.$inferSelect }> {
 	const [row] = await tx
 		.update(portfolioPost)
 		.set({ status, publishedAt: publishedAt(status, now) })
@@ -149,15 +149,24 @@ export async function setPostStatus(
 		.returning();
 	const current = row ?? (await findOrThrow(tx, portfolioPost, id, WHAT));
 	const [entry] = await withCovers(tx, store, [current]);
-	return { item: postListItemSchema.parse({ ...current, cover: entry?.cover ?? null }), changed: Boolean(row) };
+	return {
+		item: postListItemSchema.parse({ ...current, cover: entry?.cover ?? null }),
+		changed: Boolean(row),
+		row: current,
+	};
 }
 
 export async function deletePosts(
 	tx: Tx,
 	ids: ReadonlyArray<string>,
-): Promise<Array<{ id: string; title: Localized; status: PortfolioStatus }>> {
+): Promise<Array<{ id: string; title: Localized; slug: string; status: PortfolioStatus }>> {
 	return tx
 		.delete(portfolioPost)
 		.where(inArray(portfolioPost.id, [...ids]))
-		.returning({ id: portfolioPost.id, title: portfolioPost.title, status: portfolioPost.status });
+		.returning({
+			id: portfolioPost.id,
+			title: portfolioPost.title,
+			slug: portfolioPost.slug,
+			status: portfolioPost.status,
+		});
 }

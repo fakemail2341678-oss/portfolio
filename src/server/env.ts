@@ -120,6 +120,17 @@ export const serverEnvSchema = {
 		.toLowerCase()
 		.regex(/^[a-z0-9-]+$/, "A header name, e.g. x-real-ip.")
 		.optional(),
+	/**
+	 * IndexNow's key (decision 0498): served at /indexnow.txt, and sent with the addresses of the
+	 * portfolio's pages when a project or post is published, edited while published, unpublished or
+	 * deleted, so Bing, Yandex and the others crawl them soon. 8 to 128 letters, digits or dashes:
+	 * `openssl rand -hex 16`. Set it only where the site is public; unset, nothing is sent and the file is a 404.
+	 */
+	INDEXNOW_KEY: z
+		.string()
+		.trim()
+		.regex(/^[A-Za-z0-9-]{8,128}$/, "8 to 128 letters, digits or dashes. Generate one with: openssl rand -hex 16")
+		.optional(),
 	/** Bearer token for scheduled jobs (/api/cron/*): Vercel Cron or the Docker image's cron.mjs sends it. Unset: the routes answer 404. */
 	CRON_SECRET: z.string().trim().min(16).optional(),
 	/**

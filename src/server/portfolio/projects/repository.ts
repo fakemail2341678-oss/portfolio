@@ -164,14 +164,14 @@ export async function updateProject(
 	}
 }
 
-/** Publish / unpublish from the list: the project as it is now, and whether its status changed. */
+/** Publish / unpublish from the list: the project as it is now, whether its status changed, and its row (for IndexNow). */
 export async function setProjectStatus(
 	tx: Tx,
 	id: string,
 	status: PortfolioStatus,
 	store: ImageStore | null,
 	now = new Date(),
-): Promise<{ item: ProjectListItem; changed: boolean }> {
+): Promise<{ item: ProjectListItem; changed: boolean; row: typeof portfolioProject.$inferSelect }> {
 	const [row] = await tx
 		.update(portfolioProject)
 		.set({ status, publishedAt: publishedAt(status, now) })
@@ -180,17 +180,22 @@ export async function setProjectStatus(
 	const current = row ?? (await findOrThrow(tx, portfolioProject, id, WHAT));
 	const [item] = await withCovers(tx, store, [current]);
 	if (!item) throw notFound(WHAT);
-	return { item, changed: Boolean(row) };
+	return { item, changed: Boolean(row), row: current };
 }
 
 export async function deleteProjects(
 	tx: Tx,
 	ids: ReadonlyArray<string>,
-): Promise<Array<{ id: string; title: string; status: PortfolioStatus }>> {
+): Promise<Array<{ id: string; title: string; slug: string; status: PortfolioStatus }>> {
 	return tx
 		.delete(portfolioProject)
 		.where(inArray(portfolioProject.id, [...ids]))
-		.returning({ id: portfolioProject.id, title: portfolioProject.title, status: portfolioProject.status });
+		.returning({
+			id: portfolioProject.id,
+			title: portfolioProject.title,
+			slug: portfolioProject.slug,
+			status: portfolioProject.status,
+		});
 }
 
 /**

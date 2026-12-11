@@ -84,6 +84,7 @@ Add a builder there for a new type, and assert its output in the route test.
 | --- | --- | --- |
 | `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` → `src/server/seo/sitemap.ts` | The home page and every section's public pages (listed below the table); one `<url>` per language, each listing every `hreflang` alternate. A case study or article not written in Nepali (`SitemapEntry.written`) is listed once, at its English URL, with no alternates (0493). Nothing under `/dev` (0101, 0162). |
 | `/robots.txt` | `src/server/seo/robots.ts` | One `User-agent: *` group for every crawler, search, AI and training agents alike: no named groups, no `llms.txt` (0492). Disallows `/admin`, `/ne/admin`, `/api/`, `/_serverFn/`; points to the sitemap and to the journal's two feeds, which Google and Bing read as sitemaps of the newest posts (0497). Other private pages stay crawlable so crawlers can read their `noindex`. |
+| `/indexnow.txt` | `src/routes/indexnow[.]txt.ts` → `src/server/seo/indexnow.ts` | IndexNow's key, as plain text, when `INDEXNOW_KEY` is set; a 404 otherwise, and at `/ne/indexnow.txt` (0498). See "IndexNow" below. |
 | `/feed.xml`, `/ne/feed.xml` <!-- @portfolio --> | `src/routes/feed[.]xml.ts` → `src/server/portfolio/feed.ts` | The journal's Atom feed (RFC 4287) in that language: the 20 newest published posts, newest first, each with its title, excerpt (not the body), tags and dates. In the Nepali feed a post not written in Nepali links to its English page and is marked `xml:lang="en"` (0493). The journal page's head links the current language's feed (`journalFeedLink()`, `rel="alternate"` with `type="application/atom+xml"`). Any other address of the route is a 404 (0497). |
 | `/manifest.webmanifest` | `src/server/routes/manifest.ts` (Nitro) → `src/server/seo/manifest.ts` | Localized (`/ne/manifest.webmanifest`); the root head links the current language's. Id `/`, scope the whole site in both languages, shortcuts to Work, Journal, Contact and Apps (0468). |
 | `/apps/manifest.webmanifest` <!-- @apps --> | the same route → `src/server/apps/manifest.ts` | The showcase apps installed on their own: `_apps` sets `staticData.manifest`, which the root links in place of the app's; a shortcut per app (0468). |
@@ -118,6 +119,14 @@ The sitemap and robots are Start server routes (`.ts` files with only `server.ha
 
 **Adding pages to the sitemap:** add them to `sitemapEntries()` (published rows only; a list's later pages as `?page=N`, as `listSeo()` makes them) and to `INDEXABLE` (`tests/utils/indexable-pages.ts`), which the route test and the sitemap test both read. The sitemap test fails when the sitemap lists a path no indexable route matches, or leaves out an indexable page's `path`. A page listed once per published row says `sitemap: "rows"` (its feature's own test checks the rows). One that is indexable but not listed says `sitemap: { unlisted: "<why>" }`: today Marquee's credits, person and TMDB collection pages (0491).
 
+## IndexNow
+
+Bing, Yandex, Naver, Seznam and the others that take part in IndexNow crawl an address soon after they are told it changed; Google doesn't take part and reads the sitemap (0498). With `INDEXNOW_KEY` set:
+
+- **What is sent.** A write to a portfolio project or post that changes a public page: a create or edit of a published one, a publish, an unpublish, a delete of a published one. A draft's edits send nothing, nor does a save that changes nothing. The addresses are the item's page in the languages it is indexed in (every language for a page that is gone), its list (`/work` or `/journal`) and the home page, in both languages; an edit that renames the slug sends the old address too (`src/server/portfolio/announce.ts`). <!-- @portfolio -->
+- **How.** One POST of `{ host, key, keyLocation, urlList }` to `https://api.indexnow.org/indexnow` through `createOutbound` (5 s, sent once), after the write's transaction committed, in the background: the server function passes `indexNow` as the service's `announce` (`announceAfter`, as `deliverAfter` does for emails); tests leave it out. A refusal (403 key, 422 host, 429) or a failure is one `indexnow.refused` or `indexnow.failed` warning; the write is never affected. Addresses on another host than `VITE_SITE_URL`'s are left out.
+- **The key.** Served at `/indexnow.txt` and named as `keyLocation` in every submission: at the root, it covers every address of the host. Set the same key on every host that serves the domain, and only there: a laptop or a preview would announce addresses it can't prove.
+
 ## Icons and images (`public/`)
 
 | File | Use |
@@ -144,4 +153,5 @@ To rebrand, replace these files at the same sizes. `theme-color` follows the the
 Moved here from CLAUDE.md, which keeps only the ones that apply everywhere. Don't reintroduce them.
 
 - **Duplicate meta names:** `head()` keeps one `<meta>` per `name`/`property` (the deepest route's). Tags that need several of the same name (`theme-color` per colour scheme) are rendered in `__root.tsx`'s `<head>`.
+- **IndexNow's key file is at a fixed address:** `/indexnow.txt`, not `/<key>.txt`. The protocol allows any file of the host named as `keyLocation`, and a file at the root covers the whole host; a fixed path needs no route with a parameter in its file name (0498).
 - **A feed link is an `alternate` too:** `<link rel="alternate" type="application/atom+xml">` on the journal sits beside the `hreflang` alternates. Code that reads the language versions from a head takes the alternates without a `type` (`tests/unit/route-seo.test.ts`), or a feed counts as a language (0497).

@@ -106,6 +106,7 @@ Everything is validated at startup with T3 Env (`src/server/env.ts` and `src/lib
 | `LICHESS_APP_TOKEN` | no | A Lichess personal token with no scopes, server only: the opening explorer refuses calls without one. <!-- @chaal --> |
 | `GEMINI_API_KEY` | no | Google AI Studio key (aistudio.google.com/apikey, the free tier): turns on "Ask about my work", Kharcha's receipt reading and Taskline's summaries and suggested subtasks (0378); unset, they are hidden. `AI_DAILY_LIMIT` (200) caps the calls a day; 0 turns them off. |
 | `CRON_SECRET` | no | Bearer token for `/api/cron/*`: Coolify's scheduled tasks send it through `node cron.mjs <job>`, Vercel Cron through `vercel.json`; unset, the routes answer 404. |
+| `INDEXNOW_KEY` | no | IndexNow key (8–128 letters, digits or dashes; `openssl rand -hex 16`), served at `/indexnow.txt`: published portfolio pages are announced to Bing and the other IndexNow engines when they change (0498). Set it only on the hosts that serve the domain; unset, nothing is sent. |
 | `REQUEST_TIMEOUT_MS` | no | How long a server function or route may take before it answers `TIMEOUT` (default 30000; 0: no limit). Keep it under the host's function limit. |
 | `VITE_MONETAG_TAG_URL`, `VITE_MONETAG_ZONE` | no | Monetag's MultiTag (script URL and `data-zone`): ads in Marquee only, after consent, never for a kids' profile (0301). |
 | `MONETAG_PUSH_DOMAIN`, `MONETAG_PUSH_ZONE` | no | The push zone's `sw.js` options, served at `/sw.js` for Monetag's push notifications (0301). |

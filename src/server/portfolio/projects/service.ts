@@ -11,6 +11,7 @@ import type { ProjectListInput } from "@/features/portfolio/search";
 import { changes } from "@/server/audit/record";
 import { withAudit } from "@/server/db/crud";
 import type { Services } from "@/server/services";
+import { announcePages, type PortfolioWrite, projectPage } from "../announce";
 import { assertMayPublish, canPublish } from "../publish";
 import * as repo from "./repository";
 
@@ -65,8 +66,9 @@ export const get = ({ db, imageStore }: Reads, id: string): Promise<ProjectDetai
 export const isSlugFree = ({ db }: Pick<Services, "db">, input: { slug: string; id?: string | undefined }) =>
 	repo.isSlugFree(db, input.slug, input.id);
 
-export function create({ db, actor, imageStore }: Services, input: ProjectInput): Promise<ProjectDetail> {
-	return withAudit(db, actor, async (tx, audit) => {
+export async function create(services: PortfolioWrite, input: ProjectInput): Promise<ProjectDetail> {
+	const { db, actor, imageStore } = services;
+	const item = await withAudit(db, actor, async (tx, audit) => {
 		const created = await repo.createProject(tx, input, {
 			userId: actor.id,
 			store: imageStore,
@@ -79,14 +81,17 @@ export function create({ db, actor, imageStore }: Services, input: ProjectInput)
 		});
 		return created;
 	});
+	if (item.status === "published") announcePages(services, [projectPage(item)]);
+	return item;
 }
 
 /** Saves the project if nobody changed it since `updatedAt` (else a stale CONFLICT). */
-export function update(
-	{ db, actor, imageStore }: Services,
+export async function update(
+	services: PortfolioWrite,
 	{ id, updatedAt, ...input }: ProjectInput & { id: string; updatedAt: string },
 ): Promise<ProjectDetail> {
-	return withAudit(db, actor, async (tx, audit) => {
+	const { db, actor, imageStore } = services;
+	const outcome = await withAudit(db, actor, async (tx, audit) => {
 		const saved = await repo.updateProject(tx, id, input, {
 			userId: actor.id,
 			store: imageStore,
@@ -95,16 +100,25 @@ export function update(
 		});
 		const changed = changes(summary(saved.before), summary(saved.item), COMPARED, SUMMARIZED);
 		if (changed) audit({ action: "project.update", target: target(saved.item), ...changed });
-		return saved.item;
+		return { ...saved, changed: Boolean(changed) };
 	});
+	// What was public before the save and what is now: a new slug leaves the old address behind.
+	if (outcome.changed) {
+		announcePages(
+			services,
+			[outcome.before, outcome.item].filter((item) => item.status === "published").map(projectPage),
+		);
+	}
+	return outcome.item;
 }
 
 /** Publish / unpublish; setting the status it already has records nothing. */
-export function setStatus(
-	{ db, actor, imageStore }: Services,
+export async function setStatus(
+	services: PortfolioWrite,
 	{ id, status }: { id: string; status: PortfolioStatus },
 ): Promise<ProjectListItem> {
-	return withAudit(db, actor, async (tx, audit) => {
+	const { db, actor, imageStore } = services;
+	const outcome = await withAudit(db, actor, async (tx, audit) => {
 		const result = await repo.setProjectStatus(tx, id, status, imageStore);
 		if (result.changed) {
 			audit({
@@ -114,12 +128,15 @@ export function setStatus(
 				after: { status },
 			});
 		}
-		return result.item;
+		return result;
 	});
+	if (outcome.changed) announcePages(services, [projectPage(outcome.row)]);
+	return outcome.item;
 }
 
 /** Deletes one or many, one audit row each; missing ids are ignored. Their media stays in the library. */
-export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
+export async function remove(services: PortfolioWrite, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
+	const { db, actor } = services;
 	const items = await withAudit(db, actor, async (tx, audit) => {
 		const deleted = await repo.deleteProjects(tx, ids);
 		// Deleting what is published takes it off the site, as unpublishing does (decision 0358).
@@ -133,6 +150,11 @@ export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>
 		);
 		return deleted;
 	});
+	// The pages are gone in every language.
+	announcePages(
+		services,
+		items.filter((item) => item.status === "published").map((item) => ({ kind: "project" as const, slug: item.slug })),
+	);
 	return { deleted: items.length };
 }
 

@@ -5,6 +5,7 @@ import { type Localized, localizedValue } from "@/lib/i18n/localized";
 import { changes } from "@/server/audit/record";
 import { withAudit } from "@/server/db/crud";
 import type { Services } from "@/server/services";
+import { announcePages, type PortfolioWrite, postPage } from "../announce";
 import { assertMayPublish, canPublish } from "../publish";
 import * as repo from "./repository";
 
@@ -41,8 +42,9 @@ export const get = ({ db, imageStore }: Reads, id: string): Promise<PostDetail> 
 export const isSlugFree = ({ db }: Pick<Services, "db">, input: { slug: string; id?: string | undefined }) =>
 	repo.isSlugFree(db, input.slug, input.id);
 
-export function create({ db, actor, imageStore }: Services, input: PostInput): Promise<PostDetail> {
-	return withAudit(db, actor, async (tx, audit) => {
+export async function create(services: PortfolioWrite, input: PostInput): Promise<PostDetail> {
+	const { db, actor, imageStore } = services;
+	const item = await withAudit(db, actor, async (tx, audit) => {
 		const created = await repo.createPost(tx, input, {
 			userId: actor.id,
 			store: imageStore,
@@ -55,13 +57,16 @@ export function create({ db, actor, imageStore }: Services, input: PostInput): P
 		});
 		return created;
 	});
+	if (item.status === "published") announcePages(services, [postPage(item)]);
+	return item;
 }
 
-export function update(
-	{ db, actor, imageStore }: Services,
+export async function update(
+	services: PortfolioWrite,
 	{ id, updatedAt, ...input }: PostInput & { id: string; updatedAt: string },
 ): Promise<PostDetail> {
-	return withAudit(db, actor, async (tx, audit) => {
+	const { db, actor, imageStore } = services;
+	const outcome = await withAudit(db, actor, async (tx, audit) => {
 		const saved = await repo.updatePost(tx, id, input, {
 			userId: actor.id,
 			store: imageStore,
@@ -70,15 +75,21 @@ export function update(
 		});
 		const changed = changes(summary(saved.before), summary(saved.item), COMPARED, SUMMARIZED);
 		if (changed) audit({ action: "post.update", target: target(saved.item), ...changed });
-		return saved.item;
+		return { ...saved, changed: Boolean(changed) };
 	});
+	// What was public before the save and what is now: a new slug leaves the old address behind.
+	if (outcome.changed) {
+		announcePages(services, [outcome.before, outcome.item].filter((item) => item.status === "published").map(postPage));
+	}
+	return outcome.item;
 }
 
-export function setStatus(
-	{ db, actor, imageStore }: Services,
+export async function setStatus(
+	services: PortfolioWrite,
 	{ id, status }: { id: string; status: PortfolioStatus },
 ): Promise<PostListItem> {
-	return withAudit(db, actor, async (tx, audit) => {
+	const { db, actor, imageStore } = services;
+	const outcome = await withAudit(db, actor, async (tx, audit) => {
 		const result = await repo.setPostStatus(tx, id, status, imageStore);
 		if (result.changed) {
 			audit({
@@ -88,11 +99,14 @@ export function setStatus(
 				after: { status },
 			});
 		}
-		return result.item;
+		return result;
 	});
+	if (outcome.changed) announcePages(services, [postPage(outcome.row)]);
+	return outcome.item;
 }
 
-export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
+export async function remove(services: PortfolioWrite, ids: ReadonlyArray<string>): Promise<{ deleted: number }> {
+	const { db, actor } = services;
 	const items = await withAudit(db, actor, async (tx, audit) => {
 		const deleted = await repo.deletePosts(tx, ids);
 		// Deleting what is published takes it off the site, as unpublishing does (decision 0358).
@@ -106,5 +120,10 @@ export async function remove({ db, actor }: Services, ids: ReadonlyArray<string>
 		);
 		return deleted;
 	});
+	// The pages are gone in every language.
+	announcePages(
+		services,
+		items.filter((item) => item.status === "published").map((item) => ({ kind: "post" as const, slug: item.slug })),
+	);
 	return { deleted: items.length };
 }
