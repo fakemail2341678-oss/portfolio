@@ -32,4 +32,4 @@ answer: `thresholds:`
 - **A survivor is a missing test,** never a reason to change the config: open `reports/mutation/mutation.html`, read the change that survived, and write the test that fails on it (usually a boundary or a refusal).
 - **An equivalent mutant** (a change that can't alter behaviour, such as `>= 0` on a length) can't be killed: leave it, and say why in the test file if it keeps coming back.
 - **A new file whose mistakes cost money or access** joins `mutate` (a file's lines can be named: `file.ts:37-56`), and the tests that decide it join `vitest.mutation.config.ts`.
-- **Run part of it:** `pnpm test:mutation --mutate src/lib/list/params.ts`. The whole run takes about an hour (G24 of `pnpm gates --full`, weekly in CI).
+- **Run part of it:** `pnpm test:mutation --mutate src/lib/list/params.ts`. The whole run takes about two hours (G24 of `pnpm gates --full`, weekly in CI).

@@ -1400,3 +1400,10 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 
 - **Why:** Trivy (0421) failed the deploy on 22 HIGH vulnerabilities in the `tar` that npm bundles (7.5.22, fixed in 8.0.x), code the container never runs. Removing npm takes them out of the image for good, rather than waiting for a Node release to bundle a newer tar, and makes the image smaller.
 - **Alternatives considered:** listing the CVEs in a `.trivyignore` (22 entries for code that need not be there, and the next npm advisory fails again); a distroless or other base image (a larger change than the finding asks for).
+
+## 0502: The weekly mutation run uses four runners and may take three hours
+
+**What** (found by the gates of 2026-12-12): `.github/workflows/mutation.yml` runs `pnpm test:mutation --concurrency 4` with `timeout-minutes: 180`. `stryker.config.mjs` keeps `concurrency: "50%"` for a laptop, where the server tests share the machine with everything else.
+
+- **Why:** since 0412 added auth, RBAC and guests the run has 2,095 mutants. The first dispatched run had two runners (50% of the runner's four cores) and reached 2,033 of them, at a score near 91%, when the 120-minute limit cancelled it, so the gate said nothing. Each runner is a process with its own PGlite, so four do not share state, and the runner has the memory for them.
+- **Alternatives considered:** Stryker's incremental mode (a cached report makes later runs short, but the weekly run is meant to check everything); fewer mutated files (that weakens the gate); splitting the run into jobs by file (more workflow for the same answer).
