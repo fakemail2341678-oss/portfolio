@@ -35,6 +35,10 @@ One file, `data-table.tsx`, imports Table: `useTable` with only the features it 
 
 `useWindowVirtualizer` renders only the rows of a feed near the screen, however long it grows ("The cursor contract").
 
+<!-- The AI client is shared by the portfolio, Taskline and Kharcha (strip-demo's SHARED): a stripped checkout without any of them has no @tanstack/ai, so the section goes with each. -->
+<!-- portfolio:start -->
+<!-- taskline:start -->
+<!-- kharcha:start -->
 ## AI: one model, on the server
 
 <!-- table: imports:@tanstack/ai -->
@@ -51,3 +55,6 @@ How does a server test run a service that asks the model?
 
 The model is a service like the database: what the test hands in is what the service uses.
 ```
+<!-- kharcha:end -->
+<!-- taskline:end -->
+<!-- portfolio:end -->

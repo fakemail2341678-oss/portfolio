@@ -46,7 +46,10 @@ export function downloadJson(filename: string, json: string) {
 	saveBlob(filename, new Blob([json], { type: "application/json;charset=utf-8" }));
 }
 
-/** Saves Markdown text as `filename` (UTF-8; Notes' export, Task 55). */
+/**
+ * Saves Markdown text as `filename` (UTF-8; Notes' export, Task 55).
+ * @public core, but only the apps' Notes export Markdown so far.
+ */
 export function downloadMarkdown(filename: string, markdown: string) {
 	saveBlob(filename, new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
 }
