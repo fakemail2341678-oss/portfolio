@@ -117,6 +117,7 @@ export const SPECS: Record<Layer, LayerSpec> = {
 			"e2e/flows/forms.spec.ts",
 			"tests/components/apps",
 			"e2e/flows/apps.spec.ts",
+			"e2e/flows/pwa-apps.spec.ts",
 			"e2e/screens/tour",
 			".github/readme/habits-tour.gif",
 			"docs/guides/apps.md",
@@ -311,6 +312,7 @@ export const SPECS: Record<Layer, LayerSpec> = {
 			"tests/server/chaal-connect.test.ts",
 			"tests/server/chaal-access.test.ts",
 			"e2e/flows/chaal.spec.ts",
+			"e2e/flows/pwa-chaal.spec.ts",
 			"docs/guides/chaal.md",
 			// The "Diagram" design system, its direction contract, pieces and sounds (Task 72, decision 0258).
 			"src/styles/chaal.css",
@@ -414,6 +416,7 @@ export const SPECS: Record<Layer, LayerSpec> = {
 			"src/server/routes/kharcha-manifest.ts",
 			"public/kharcha",
 			"e2e/flows/kharcha.spec.ts",
+			"e2e/flows/pwa-kharcha.spec.ts",
 			// Invites and joining (Task 90, decision 0284).
 			"src/server/email/templates/kharcha-emails.tsx",
 			"tests/server/kharcha-social.test.ts",

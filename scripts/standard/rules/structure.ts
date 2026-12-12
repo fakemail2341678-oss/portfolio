@@ -2,7 +2,7 @@
  * The standard's rules for where files live: a feature folder's shape, the server's file pairs,
  * the tests' folders and names, and how long a file may be (docs/guides/conventions.md, "The standard").
  */
-import { LAYERS } from "../../lib/strip-markers.ts";
+import { LAYERS } from "../../lib/layers.ts";
 import { FILE_SIZE_LIMIT, OVERSIZED_FILES } from "../sizes.ts";
 import {
 	base,

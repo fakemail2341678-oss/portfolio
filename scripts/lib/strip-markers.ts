@@ -10,10 +10,10 @@
  * Mentions in prose (mid-line, or in backticks) are not markers. The records of past
  * work (docs/decisions/) are never edited.
  */
+import { LAYERS, type Layer } from "./layers.ts";
 
-export const LAYERS = ["portfolio", "apps", "taskline", "marquee", "chaal", "kharcha"] as const;
-/** A removable layer, named as its strip markers name it. */
-export type Layer = (typeof LAYERS)[number];
+// The list lives in layers.ts, which the standard reads and strip-demo never removes.
+export { LAYERS, type Layer };
 
 /** Not a layer: what exists only for the script (CI's template job), removed once no layer is left. */
 export const TOOL = "strip-demo";
@@ -80,6 +80,8 @@ export const LEGACY_MARKER =
  */
 export const SHARED: ReadonlyArray<{ paths: string[]; layers: Layer[]; packageScripts?: string[] }> = [
 	{ paths: ["src/components/forms/csv-source.tsx"], layers: ["taskline", "kharcha"] },
+	// The offline flows' helpers (decisions 0470 to 0474): /apps's, Chaal's and Kharcha's pwa-<layer> specs.
+	{ paths: ["e2e/support/offline.ts"], layers: ["apps", "chaal", "kharcha"] },
 	{ paths: ["src/server/db/quota.ts"], layers: ["apps", "portfolio", "taskline", "marquee", "kharcha"] },
 	{ paths: [".impeccable/config.json"], layers: ["portfolio", "marquee"] },
 	{ paths: ["src/components/data-display/scroll-region.tsx"], layers: ["taskline", "marquee", "chaal", "kharcha"] },
