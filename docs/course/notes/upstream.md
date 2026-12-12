@@ -2,6 +2,9 @@
 
 Notes for the lesson "Answers from another service": the core's cache of upstream answers and the wait before a call is tried again, then the products' caches, their one door to the catalogue, a cooldown and a token. Each `##` names a region as a lesson's `<!-- code: … -->` line does; each `###` is the line a note starts at, found by its text.
 
+<!-- The LRU cache is shared by Marquee and Chaal (strip-demo's SHARED): its notes go with either, as its lesson section does. -->
+<!-- marquee:start -->
+<!-- chaal:start -->
 ## src/server/cache/lru.ts
 <!-- lines: all -->
 
@@ -236,6 +239,8 @@ The value, at once, fresh or stale.
 ### `return refresh(key, ttlMs, load, options);`
 
 Nothing servable: the reader waits for the load.
+<!-- chaal:end -->
+<!-- marquee:end -->
 
 ## src/server/http/outbound.ts#retry
 <!-- lines: all -->

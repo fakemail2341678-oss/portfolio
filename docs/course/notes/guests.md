@@ -539,6 +539,12 @@ Each card as the account's. Where the account has read it too, the conflict keep
 
 The guest's rows go: copied or already the account's. The claim then deletes the guest itself.
 
+<!-- The quota is shared by the apps, the portfolio, Taskline, Marquee and Kharcha (strip-demo's SHARED): its notes go with any of them, as its lesson section does. -->
+<!-- apps:start -->
+<!-- portfolio:start -->
+<!-- taskline:start -->
+<!-- marquee:start -->
+<!-- kharcha:start -->
 ## src/server/db/quota.ts
 <!-- lines: all -->
 
@@ -557,6 +563,11 @@ The scope is a string the caller chooses: what is counted, and whose.
 ### `await tx.execute(`
 
 `hashtextextended` turns the scope into a 64-bit number; `pg_advisory_xact_lock` waits until no other transaction holds that number, then holds it until this transaction commits or rolls back.
+<!-- kharcha:end -->
+<!-- marquee:end -->
+<!-- taskline:end -->
+<!-- portfolio:end -->
+<!-- apps:end -->
 
 <!-- apps:start -->
 ## src/server/apps/ownership.ts
