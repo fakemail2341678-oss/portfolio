@@ -507,11 +507,7 @@ The list, as it was when the rule came in and as it has changed since: down by i
 
 ### `"src/components/data-table/data-table.tsx"`
 
-Listed at 607 when the rule came in, now 516: the lessons of the UI kit moved its row keys and its header cell to their own files.
-
-### `"src/features/admin/lib/sections.ts"`
-
-The admin's sections, then the products' long files, each with its layer's marker.
+Listed at 607 when the rule came in, now 516: the lessons of the UI kit moved its row keys and its header cell to their own files. After it, the admin's sections (which `pnpm strip-demo` takes off the list once its products' lines are gone and it is within the limit), then the products' long files, each with its layer's marker.
 
 ## scripts/standard/rules/names.ts#role
 <!-- lines: all -->
