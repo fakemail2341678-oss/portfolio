@@ -1393,3 +1393,10 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 
 - **Why:** 0478 put the calendar library into the shared forms chunk, and with react-day-picker it took the admin's Test CRUD list to 372.5 kB, over the 370 kB route budget (G22). Every page with a form carried a calendar it shows only on a click. Lazy, the list adds 351.3 kB and each form page about 21 kB less.
 - **Alternatives considered:** raising the route budget (a rule changes only by a decision, and the weight was avoidable); lazy-loading the BS conversion too (the trigger's text is part of the server's HTML, so it must be there synchronously).
+
+## 0501: The runtime image carries no npm
+
+**What** (found by CI on 2026-12-12): the `Dockerfile`'s runtime stage deletes the base image's npm, npx and corepack (`/usr/local/lib/node_modules/{npm,corepack}` and their links in `/usr/local/bin`). The server, the migration runner, the health check and `cron.mjs` all run on `node` alone.
+
+- **Why:** Trivy (0421) failed the deploy on 22 HIGH vulnerabilities in the `tar` that npm bundles (7.5.22, fixed in 8.0.x), code the container never runs. Removing npm takes them out of the image for good, rather than waiting for a Node release to bundle a newer tar, and makes the image smaller.
+- **Alternatives considered:** listing the CVEs in a `.trivyignore` (22 entries for code that need not be there, and the next npm advisory fails again); a distroless or other base image (a larger change than the finding asks for).

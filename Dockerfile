@@ -72,6 +72,11 @@ COPY --from=builder --chown=node:node /app/.output ./.output
 COPY --from=builder --chown=node:node /app/drizzle ./drizzle
 COPY --chown=node:node scripts/docker/cron.mjs ./cron.mjs
 
+# The server needs node alone: the base image's npm, npx and corepack go, and with them the
+# packages npm bundles (its tar failed the image scan, decision 0501).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+	/usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
 USER node
 EXPOSE 3000
 

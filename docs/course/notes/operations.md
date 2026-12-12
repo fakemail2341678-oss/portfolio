@@ -443,6 +443,10 @@ The migrations' SQL, which the migration runner reads.
 
 The script a scheduled task runs to call a job's route.
 
+### `The server needs node alone`
+
+The base image's npm, npx and corepack are removed: the server needs node alone, and the packages npm bundles would only be more to scan and patch.
+
 ### `USER node`
 
 The server never runs as root.
