@@ -83,6 +83,7 @@ const PAGES: Page[] = [
 	{ path: "/login", indexed: false, performance: { mobile: 90, desktop: 95 } },
 ];
 
+// apps:start
 /** The member's published review form (the harness makes it on first ask), for `/f/<form>`. */
 async function formSlug(): Promise<string> {
 	const response = await fetch(`${E2E.harnessURL}/e2e/form?email=${encodeURIComponent(E2E.users.member.email)}`);
@@ -90,6 +91,7 @@ async function formSlug(): Promise<string> {
 	if (!row.slug) throw new Error("the harness made no review form");
 	return row.slug;
 }
+// apps:end
 
 const only = process.env.LHCI_PAGES?.split(",");
 const pages = PAGES.filter((page) => !only || only.includes(page.path));

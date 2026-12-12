@@ -170,14 +170,14 @@ export default defineConfig(async ({ command, mode }) => {
 			// offline: the session in each (the root asks for it on every visit), and Chaal's local play
 			// works offline (decision 0472).
 			pwaBuild({
+				everyRead: [SESSION_READ],
 				sections: {
-					taskline: { folder: "src/routes/_taskline", reads: [SESSION_READ] }, // @taskline
+					taskline: { folder: "src/routes/_taskline" }, // @taskline
 					// kharcha:start
 					kharcha: {
 						folder: "src/routes/_kharcha",
 						// The shell's lazy expense and payment dialogs: an expense or payment is added offline (decision 0474).
 						loads: ["src/features/kharcha/expenses", "src/features/kharcha/settle"],
-						reads: [SESSION_READ],
 					},
 					// kharcha:end
 					// chaal:start
@@ -186,7 +186,6 @@ export default defineConfig(async ({ command, mode }) => {
 						routes: ["src/routes/_chaal/app/chaal/play.tsx", "src/routes/_chaal/app/chaal/local/$id.tsx"],
 						loads: ["src/features/chaal"],
 						reads: [
-							SESSION_READ,
 							{ file: "src/functions/chaal/status.ts", name: "getChaalStatus" },
 							{ file: "src/functions/chaal/connection.ts", name: "getChaalConnection" },
 							{ file: "src/functions/chaal/preferences.ts", name: "getChaalPreferences" },
@@ -195,7 +194,7 @@ export default defineConfig(async ({ command, mode }) => {
 						],
 					},
 					// chaal:end
-					apps: { folder: "src/routes/_apps", reads: [SESSION_READ] }, // @apps
+					apps: { folder: "src/routes/_apps" }, // @apps
 				},
 			}),
 			// Chaal's engine: copied from the stockfish package into each language's Chaal in public/ (decisions 0263, 0472).

@@ -13,11 +13,14 @@ import { appsManifest } from "../apps/manifest"; // @apps
 import { defineApiRoute } from "../http/api-route";
 import { manifestResponse, webManifest } from "../seo/manifest";
 
-/** The manifest a path asks for: the app's, or a section's of its own that has no route file of its own. */
-const manifestFor = (path: string, locale: Locale): object => {
-	if (path.endsWith("/apps/manifest.webmanifest")) return appsManifest(locale); // @apps
-	return webManifest(locale);
-};
+/** The sections whose manifest is answered here, as no route file of their own does, by the path's end. */
+const SECTION_MANIFESTS: ReadonlyArray<readonly [string, (locale: Locale) => object]> = [
+	["/apps/manifest.webmanifest", appsManifest], // @apps
+];
+
+/** The manifest a path asks for: a section's own, or the app's. */
+const manifestFor = (path: string, locale: Locale): object =>
+	(SECTION_MANIFESTS.find(([end]) => path.endsWith(end))?.[1] ?? webManifest)(locale);
 
 export default defineApiRoute({
 	name: "manifest",

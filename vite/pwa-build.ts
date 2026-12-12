@@ -54,12 +54,19 @@ const ROOT_LOADS = ["src/features/auth/queries.ts"];
  * shell.
  *
  * A section's reads are server functions named by file and export: the build turns each into the
- * id the client calls and fails when the client's code has no such id.
+ * id the client calls and fails when the client's code has no such id. `everyRead` are read by
+ * every section, before its own (the session: the root asks for it on every visit).
  *
  * Shared by every environment (`sharedDuringBuild`): the client's bundle is read when it is
  * written, and Nitro's environment, built after it, loads the module. Dev and tests get no build.
  */
-export function pwaBuild({ sections }: { sections: Readonly<Record<string, PwaSection>> }): Plugin {
+export function pwaBuild({
+	sections,
+	everyRead = [],
+}: {
+	sections: Readonly<Record<string, PwaSection>>;
+	everyRead?: PwaSection["reads"];
+}): Plugin {
 	let build: PwaBuild | undefined;
 	return {
 		name: "pwa-build",
@@ -103,7 +110,7 @@ export function pwaBuild({ sections }: { sections: Readonly<Record<string, PwaSe
 				};
 				const code = outputs.map((output) => (output.type === "chunk" ? output.code : "")).join("\n");
 				const reads = ({ reads = [] }: PwaSection) =>
-					reads.map(({ file, name }) => {
+					[...everyRead, ...reads].map(({ file, name }) => {
 						const id = serverFnId(file, name);
 						// The client calls a function by this id: one it doesn't hold was renamed, moved or is never called.
 						if (!code.includes(id)) {

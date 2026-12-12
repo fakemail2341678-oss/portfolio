@@ -339,6 +339,7 @@ export const outbox = (): Outbox => {
 /**
  * useCrudMutation's `outbox` for a create of `kind` by `owner` (the signed-in user's id):
  * `outbox: keepCreate("kharcha.expense", userId)`. Only for a create its service finds the repeat of.
+ * @public core, but only Kharcha's dialogs keep their creates offline so far (decision 0474).
  */
 export const keepCreate =
 	(kind: string, owner: string): KeepWrite<unknown> =>

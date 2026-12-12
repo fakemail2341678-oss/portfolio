@@ -43,6 +43,7 @@ export const hasTextIn = (value: unknown, locale: Locale): boolean =>
  * The languages a page's main content is written in: each locale in which every
  * part that has English text has some text of its own. English is always one.
  * `parts` are the texts that make the page (a case study's summary and blocks).
+ * @public core, but only the portfolio's case studies and articles ask it so far (decision 0493).
  */
 export const writtenIn = (...parts: ReadonlyArray<unknown>): Locale[] =>
 	locales.filter((locale) => parts.every((part) => !hasTextIn(part, baseLocale) || hasTextIn(part, locale)));
