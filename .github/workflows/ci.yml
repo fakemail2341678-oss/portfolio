@@ -156,6 +156,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version-file: .nvmrc
+          # pnpm isn't installed yet (only on a cache miss, below): v5's packageManager cache would fail (0415).
+          package-manager-cache: false
       - id: key
         run: echo "key=e2e-build-${RUNNER_OS}-$(node e2e/harness/build.ts --hash)" >> "$GITHUB_OUTPUT"
       - id: cached

@@ -18,6 +18,7 @@
  * `CLAUDE_CONFIG_DIR`; for Claude accounts that share one `projects` folder, once is enough.
  */
 import {
+	constants,
 	copyFileSync,
 	existsSync,
 	lstatSync,
@@ -68,10 +69,14 @@ if (stat?.isDirectory() && !stat.isSymbolicLink()) {
 		const from = path.join(target, name);
 		if (!lstatSync(from).isFile()) continue;
 		const to = path.join(SOURCE, name);
-		if (!existsSync(to)) {
-			copyFileSync(from, to);
+		// Copied only if absent (COPYFILE_EXCL), no check first: nothing can change between a check and the copy.
+		try {
+			copyFileSync(from, to, constants.COPYFILE_EXCL);
 			process.stdout.write(`  copied ${name} into .claude/memory\n`);
-		} else if (!readFileSync(from).equals(readFileSync(to))) differs.push(name);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+			if (!readFileSync(from).equals(readFileSync(to))) differs.push(name);
+		}
 	}
 	const backup = `${target}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 	renameSync(target, backup);

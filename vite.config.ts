@@ -141,7 +141,11 @@ export default defineConfig(async ({ command, mode }) => {
 									// needs (Slot, Primitive) stays there.
 									{
 										name: "radix-overlays",
-										test: /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:@radix-ui\/react-(?:menu|dropdown-menu|popper|collection|roving-focus|focus-scope|focus-guards|dismissable-layer|portal|arrow|use-size|use-rect|use-escape-keydown)|@floating-ui\/[^/]+|react-remove-scroll(?:-bar)?|react-style-singleton|aria-hidden|use-sidecar|use-callback-ref|detect-node-es|get-nonce)\/|\/src\/components\/ui\/dropdown-menu\.tsx$/,
+										// The menu's packages, and the kit's dropdown menu itself.
+										test: (id: string) =>
+											/\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:@radix-ui\/react-(?:menu|dropdown-menu|popper|collection|roving-focus|focus-scope|focus-guards|dismissable-layer|portal|arrow|use-size|use-rect|use-escape-keydown)|@floating-ui\/[^/]+|react-remove-scroll(?:-bar)?|react-style-singleton|aria-hidden|use-sidecar|use-callback-ref|detect-node-es|get-nonce)\/\//.test(
+												id,
+											) || id.endsWith("/src/components/ui/dropdown-menu.tsx"),
 									},
 								],
 							},

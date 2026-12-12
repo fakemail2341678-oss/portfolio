@@ -11,7 +11,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /** What `vite build` reads. Tests, docs, scripts and the harness itself are not in the build. */
@@ -58,11 +58,18 @@ function buildHash(env: Record<string, string>) {
 		}
 	};
 	for (const input of INPUTS) {
-		// One stat, no existsSync first: nothing can change between the check and the read.
-		const stat = statSync(input, { throwIfNoEntry: false });
-		if (!stat) continue;
-		if (stat.isDirectory()) add(input);
-		else hash.update(input).update(readFileSync(input));
+		// Read first, no check before it: nothing can change between a check and the read. A folder
+		// answers EISDIR and is walked; an input that isn't there is skipped.
+		let content: Buffer;
+		try {
+			content = readFileSync(input);
+		} catch (error) {
+			const code = (error as NodeJS.ErrnoException).code;
+			if (code === "EISDIR") add(input);
+			else if (code !== "ENOENT") throw error;
+			continue;
+		}
+		hash.update(input).update(content);
 	}
 	// The public settings are compiled into the bundle.
 	hash.update(JSON.stringify(Object.entries(env).sort()));
