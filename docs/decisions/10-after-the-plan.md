@@ -1407,3 +1407,10 @@ Part of the record of decisions; the index of every file is [README.md](README.m
 
 - **Why:** since 0412 added auth, RBAC and guests the run has 2,095 mutants. The first dispatched run had two runners (50% of the runner's four cores) and reached 2,033 of them, at a score near 91%, when the 120-minute limit cancelled it, so the gate said nothing. Each runner is a process with its own PGlite, so four do not share state, and the runner has the memory for them.
 - **Alternatives considered:** Stryker's incremental mode (a cached report makes later runs short, but the weekly run is meant to check everything); fewer mutated files (that weakens the gate); splitting the run into jobs by file (more workflow for the same answer).
+
+## 0503: The weekly mutation run is three jobs, not more runners in one (replaces 0502)
+
+**What** (found by the gates of 2026-12-12): `.github/workflows/mutation.yml` is a matrix of three jobs. Each runs `node scripts/mutation-shard.ts <n>/3`, which reads `stryker.config.mjs`'s `mutate` list and passes every third entry as `--mutate`; runners, thresholds and reports stay the config's (`concurrency: "50%"`, two on CI's four cores). Each shard must reach the 85% on its own, and its report is the `mutation-report-<n>` artifact when it fails. The limit is back to 120 minutes.
+
+- **Why:** 0502's four runners in one job made the run slower, not faster: the server tests' PGlite is CPU-bound, so mutants timed out (204 against 17 on two runners) and the job reached 97% at 180 minutes. A timed-out mutant also counts as killed, which flatters the score. Three runners of their own share nothing.
+- **Alternatives considered:** a longer limit for one job (three hours a week of one runner, and any new code tips it over); hard-coded globs per job in the workflow (strip-demo removes a layer's entries from the config, which the script reads, but would leave the workflow's); one score over all three shards (a merge job for little gain, since every part measured 89–97%).

@@ -4,7 +4,7 @@
  * at a time (a `<` for a `<=`, a branch taken away) and runs the tests of vitest.mutation.config.ts
  * against each change. A change no test notices "survives": a behaviour nothing pins down.
  * `--mutate <glob>` narrows a run; the report is reports/mutation/mutation.html. G24 of `pnpm gates --full`, and weekly in CI
- * (.github/workflows/mutation.yml): a full run takes about an hour.
+ * (.github/workflows/mutation.yml, in three shards: scripts/mutation-shard.ts): a full run takes over two hours.
  */
 // learn:start what
 export default {

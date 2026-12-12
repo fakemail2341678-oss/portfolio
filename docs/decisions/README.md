@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (501 entries)</summary>
+<summary>Index (502 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -515,5 +515,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0500](10-after-the-plan.md#0500-the-date-fields-load-their-calendar-when-a-picker-is-about-to-open): The date fields load their calendar when a picker is about to open
 - [0501](10-after-the-plan.md#0501-the-runtime-image-carries-no-npm): The runtime image carries no npm
 - [0502](10-after-the-plan.md#0502-the-weekly-mutation-run-uses-four-runners-and-may-take-three-hours): The weekly mutation run uses four runners and may take three hours
+- [0503](10-after-the-plan.md#0503-the-weekly-mutation-run-is-three-jobs-not-more-runners-in-one-replaces-0502): The weekly mutation run is three jobs, not more runners in one (replaces 0502)
 
 </details>

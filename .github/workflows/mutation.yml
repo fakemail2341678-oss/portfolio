@@ -19,11 +19,15 @@ permissions:
 
 jobs:
   mutation:
-    name: Mutation (Stryker)
+    name: Mutation (Stryker, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    # 2,095 mutants took over two hours on the config's two runners (50% of four cores): four
-    # runners and room to finish (decision 0502).
-    timeout-minutes: 180
+    # The whole list (2,095 mutants) took over two hours on one runner, and more runners on its four
+    # cores only timed mutants out: three jobs, each a third of the list (decision 0503).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -39,10 +43,10 @@ jobs:
         with:
           path: node_modules/.cache/vitest-pglite
           key: vitest-pglite-${{ runner.os }}-${{ hashFiles('drizzle/**', 'pnpm-lock.yaml') }}
-      - run: pnpm test:mutation --concurrency 4
+      - run: node scripts/mutation-shard.ts ${{ matrix.shard }}/3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
-          name: mutation-report
+          name: mutation-report-${{ matrix.shard }}
           path: reports/mutation/
           retention-days: 5
