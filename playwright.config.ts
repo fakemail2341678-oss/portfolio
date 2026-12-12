@@ -57,10 +57,22 @@ export default defineConfig({
 		// learn:end suite
 		// learn:start browsers
 		// The flows in Firefox and WebKit (G40), only when `pnpm test:browsers` asks (decision 0407).
+		// The PWA flows stay Chromium's: Playwright supports service workers in Chromium only, and the
+		// install checks are Chrome's own (CDP).
 		...(process.env.BROWSERS
 			? [
-					{ name: "flows-firefox", testMatch: /flows\/.*\.spec\.ts/, use: devices["Desktop Firefox"] },
-					{ name: "flows-webkit", testMatch: /flows\/.*\.spec\.ts/, use: devices["Desktop Safari"] },
+					{
+						name: "flows-firefox",
+						testMatch: /flows\/.*\.spec\.ts/,
+						testIgnore: /flows\/pwa(?:-[a-z]+)?\.spec\.ts/,
+						use: devices["Desktop Firefox"],
+					},
+					{
+						name: "flows-webkit",
+						testMatch: /flows\/.*\.spec\.ts/,
+						testIgnore: /flows\/pwa(?:-[a-z]+)?\.spec\.ts/,
+						use: devices["Desktop Safari"],
+					},
 				]
 			: []),
 		// learn:end browsers

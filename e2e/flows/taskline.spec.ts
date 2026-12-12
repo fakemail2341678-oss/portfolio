@@ -24,7 +24,7 @@
  */
 import type { Page } from "@playwright/test";
 import { E2E } from "../harness/config.ts";
-import { authFetch, expect, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
+import { authFetch, expect, hydrated, RESOURCE_STATUS, signedIn, test } from "../support/fixtures.ts";
 import { activate, goTo, pressMod, pressTo } from "../support/keyboard.ts";
 import { totp } from "../support/totp.ts";
 import { createVerifiedUser, linkIn, uniqueEmail } from "../support/users.ts";
@@ -385,6 +385,8 @@ test.describe("Taskline", () => {
 		await page.getByRole("button", { name: "Sign in" }).click();
 		// The whole address: the login page's own (`?redirect=/app/taskline/home`) ends the same way.
 		await expect(page).toHaveURL(new URL("/app/taskline/home", E2E.baseURL).href);
+		// The home is still loading when the address changes: Firefox aborts a navigation started over it (NS_BINDING_ABORTED).
+		await hydrated(page);
 
 		await sandboxKept(page, "Kept after two-factor");
 	});

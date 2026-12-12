@@ -709,13 +709,17 @@ in Playwright's own Chromium (the container has no installed Chrome).
 
 ### `The flows in Firefox and WebKit`
 
-Two more projects for the flows, only when `pnpm test:browsers` sets `BROWSERS`:
+Two more projects for the flows, only when `pnpm test:browsers` sets `BROWSERS`.
 
-### `{ name: "flows-firefox"`
+### `The PWA flows stay Chromium's`
+
+Each leaves out the PWA flows (`testIgnore`): Playwright runs service workers in Chromium only, and the install checks are Chrome's own.
+
+### `name: "flows-firefox",`
 
 Firefox,
 
-### `{ name: "flows-webkit"`
+### `name: "flows-webkit",`
 
 and WebKit, Safari's engine.
 
