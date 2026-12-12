@@ -37,7 +37,8 @@ const send = (response: ServerResponse, status: number, body: unknown) => {
 const ownerOf = async (query: SeedQuery, email: string | null) => {
 	const { rows } = await query(`select "id" from "user" where "email" = $1`, [email]);
 	const owner = rows[0]?.id;
-	if (!owner) throw new Error(`no user ${email}`);
+	// The address comes from the query string and the error reaches the harness's log: newlines out.
+	if (!owner) throw new Error(`no user ${email?.replace(/\n|\r/g, "")}`);
 	return owner;
 };
 
