@@ -18,16 +18,18 @@
  * `CLAUDE_CONFIG_DIR`; for Claude accounts that share one `projects` folder, once is enough.
  */
 import {
-	constants,
-	copyFileSync,
+	closeSync,
 	existsSync,
+	fstatSync,
 	lstatSync,
 	mkdirSync,
+	openSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
 	renameSync,
 	symlinkSync,
+	writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -66,16 +68,23 @@ const stat = lstatSync(target, { throwIfNoEntry: false });
 if (stat?.isDirectory() && !stat.isSymbolicLink()) {
 	const differs: string[] = [];
 	for (const name of readdirSync(target)) {
-		const from = path.join(target, name);
-		if (!lstatSync(from).isFile()) continue;
-		const to = path.join(SOURCE, name);
-		// Copied only if absent (COPYFILE_EXCL), no check first: nothing can change between a check and the copy.
+		// One open file is checked and read, and the copy is written only if absent (`wx`): nothing can
+		// change between a check and the read or the write.
+		const fd = openSync(path.join(target, name), "r");
+		let content: Buffer;
 		try {
-			copyFileSync(from, to, constants.COPYFILE_EXCL);
+			if (!fstatSync(fd).isFile()) continue;
+			content = readFileSync(fd);
+		} finally {
+			closeSync(fd);
+		}
+		const to = path.join(SOURCE, name);
+		try {
+			writeFileSync(to, content, { flag: "wx" });
 			process.stdout.write(`  copied ${name} into .claude/memory\n`);
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-			if (!readFileSync(from).equals(readFileSync(to))) differs.push(name);
+			if (!content.equals(readFileSync(to))) differs.push(name);
 		}
 	}
 	const backup = `${target}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;

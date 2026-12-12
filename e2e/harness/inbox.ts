@@ -516,7 +516,7 @@ export async function serveHarness(port: number, query: SeedQuery, build: string
 		} catch (error) {
 			// The detail goes to the harness's own output (Playwright shows its stderr), not into the answer (0425).
 			// The route is the request's method and path: line breaks out, so it can't forge a log line.
-			console.error(`[e2e] ${route.replace(/[\r\n]/g, " ")} failed:`, error);
+			console.error(`[e2e] ${route.replace(/\n|\r/g, "")} failed:`, error);
 			return send(response, 500, { error: `${route} failed; the harness output has the detail` });
 		}
 	};
