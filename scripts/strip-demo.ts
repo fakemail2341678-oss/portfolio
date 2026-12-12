@@ -27,6 +27,7 @@ import path from "node:path";
 import { allowFindings, MIGRATIONS_DIR, migrationFiles, recordShipped, SHIPPED_FILE } from "./lib/migrations.ts";
 import { SPECS } from "./lib/strip-layers.ts";
 import { LAYERS, RECORDS, SHARED, stripLayer, TEXT, TOOL } from "./lib/strip-markers.ts";
+import { FILE_SIZE_LIMIT } from "./standard/sizes.ts";
 
 /** Written when the portfolio goes: the home page becomes a neutral landing page. */
 const LANDING = {
@@ -138,6 +139,25 @@ for (const file of tracked.stdout.split("\0")) {
 if (present.length === 0 && markedFiles === 0) {
 	console.log(`strip-demo: nothing to strip (${stripped.join(", ") || "every layer kept"}).`);
 	process.exit(0);
+}
+
+// 2b. The file-size list (scripts/standard/sizes.ts, decision 0439): a listed file the strip shortened
+// takes its new length, and leaves the list once within the limit, as the rule asks of a file without
+// layer lines. A product's own entries already went with their markers.
+const SIZES = "scripts/standard/sizes.ts";
+if (existsSync(at(SIZES))) {
+	const lines = (text: string) => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+	const sizes = readFileSync(at(SIZES), "utf8");
+	const next = sizes.replace(/^\t"([^"]+)": (\d+),(.*)\n/gm, (entry, file: string, listed: string, rest: string) => {
+		if (!existsSync(at(file))) return "";
+		const length = lines(readFileSync(at(file), "utf8"));
+		if (length <= FILE_SIZE_LIMIT) return "";
+		return length < Number(listed) ? `\t"${file}": ${length},${rest}\n` : entry;
+	});
+	if (next !== sizes) {
+		writeFileSync(at(SIZES), next);
+		changed.add(SIZES);
+	}
 }
 
 // 3. Config that can't hold markers: package scripts, crons, knip entries

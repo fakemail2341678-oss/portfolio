@@ -2,6 +2,9 @@
 
 A product built on someone else's API (a film catalogue, a chess server) has two problems a feature on its own database doesn't: the other service is slow and far, and it decides how often it will answer. The core gives every such product a cache that serves an old answer while it fetches a new one and asks once for everyone waiting, and its calls out wait as long as the other side asks before trying again. This lesson reads both, then how two products build on them: what they cache and for how long, the one door every read goes through, a cooldown when the other side says "too many", and a user's token opened only for the call that needs it.
 
+<!-- The LRU cache is shared by Marquee and Chaal (strip-demo's SHARED): the section goes with either. -->
+<!-- marquee:start -->
+<!-- chaal:start -->
 ## A cache that answers at once
 
 The cache lives in the server's memory, one per service:
@@ -35,6 +38,8 @@ answer: `.finally(() => inFlight.delete(key));`
 
 A failed load never reaches `.then`, so nothing is kept in the map. `.finally` takes the failed promise out of `inFlight`, so the next reader starts a new load instead of getting the old failure.
 ```
+<!-- chaal:end -->
+<!-- marquee:end -->
 
 ## Waiting as long as the other side asks
 

@@ -19,6 +19,12 @@ A learner's browser sends `submitSikaiAnswer` with another learner's id added to
 Inputs are `z.strictObject`, so an unknown key fails validation. Even with a loose schema, the service would never read it: the owner comes from the session, which the server reads itself.
 ```
 
+<!-- The quota is shared by the apps, the portfolio, Taskline, Marquee and Kharcha (strip-demo's SHARED): the section goes with any of them. -->
+<!-- apps:start -->
+<!-- portfolio:start -->
+<!-- taskline:start -->
+<!-- marquee:start -->
+<!-- kharcha:start -->
 ## A limit that holds under a race
 
 A limit on how many rows an owner may have is a count, then an insert. Two requests can both count 99 of 100 before either inserts, and both insert. A lock on the owner stops that:
@@ -35,6 +41,11 @@ A service counts an owner's rows, then calls `lockQuota`, then inserts. Can two 
 
 The lock serializes what comes after it. Counted before it, both requests see the same count; the second only waits to insert. The lock comes first, then the count, then the insert.
 ```
+<!-- kharcha:end -->
+<!-- marquee:end -->
+<!-- taskline:end -->
+<!-- portfolio:end -->
+<!-- apps:end -->
 
 <!-- apps:start -->
 ## The apps: `ownedBy` everywhere
