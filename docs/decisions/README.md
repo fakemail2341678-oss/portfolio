@@ -12,7 +12,7 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [10-after-the-plan.md](10-after-the-plan.md): After the plan (from 2026-12-02)
 
 <details>
-<summary>Index (504 entries)</summary>
+<summary>Index (505 entries)</summary>
 
 - [0001](01-core.md#0001-project-has-its-own-git-repository): Project has its own git repository
 - [0002](01-core.md#0002-default-deployment-target-is-vercel-assumption): Default deployment target is Vercel (assumption)
@@ -518,5 +518,6 @@ Every non-obvious choice, numbered: **What**, **Why**, **Alternatives considered
 - [0503](10-after-the-plan.md#0503-the-weekly-mutation-run-is-three-jobs-not-more-runners-in-one-replaces-0502): The weekly mutation run is three jobs, not more runners in one (replaces 0502)
 - [0504](10-after-the-plan.md#0504-marquee-plays-and-features-only-titles-that-are-out): Marquee plays and features only titles that are out
 - [0505](10-after-the-plan.md#0505-the-server-marks-a-title-not-out-yet-on-its-card): The server marks a title not out yet on its card
+- [0506](10-after-the-plan.md#0506-the-title-page-says-coming-soon-where-play-would-be): The title page says "Coming soon" where Play would be
 
 </details>

@@ -4356,6 +4356,7 @@
 	"marquee_opens_new_tab": "(opens in a new tab)",
 	"marquee_rating": "Rated {value} out of 10",
 	"marquee_coming_on": "Coming {date}",
+	"marquee_coming_soon_on": "Coming soon · {date}",
 	"marquee_certificate": "Certificate",
 	"marquee_progress": "{percent}% watched",
 	"marquee_episode_code": "S{season} · E{episode}",

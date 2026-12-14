@@ -4356,6 +4356,7 @@
 	"marquee_opens_new_tab": "(नयाँ ट्याबमा खुल्छ)",
 	"marquee_rating": "१० मध्ये {value} रेटिङ",
 	"marquee_coming_on": "{date} मा आउँदै",
+	"marquee_coming_soon_on": "चाँडै आउँदै · {date}",
 	"marquee_certificate": "प्रमाणपत्र",
 	"marquee_progress": "{percent}% हेरिएको",
 	"marquee_episode_code": "सिजन {season} · भाग {episode}",

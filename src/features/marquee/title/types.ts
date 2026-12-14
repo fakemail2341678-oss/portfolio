@@ -102,7 +102,12 @@ export type TitlePageData =
 			recommendations: ListTitle[];
 			similar: ListTitle[];
 			reviews: TitleReview[];
-			/** False when playback is off or no source can play it: no Play. */
+			/**
+			 * Whether the title is out on the server's day (`isReleased`, decision 0504). False:
+			 * the hero says "Coming soon" where Play would be.
+			 */
+			released: boolean;
+			/** False when the title isn't out, playback is off or no source can play it: no Play. */
 			playable: boolean;
 			/** The server's date (UTC), so "new" and "upcoming" read the same in the HTML and in the browser. */
 			today: TmdbDate;

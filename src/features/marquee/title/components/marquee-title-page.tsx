@@ -47,6 +47,7 @@ function TitleContent({ data }: { data: Extract<TitlePageData, { configured: tru
 			<TitleHero
 				title={title}
 				imageBase={imageBase}
+				released={data.released}
 				playable={data.playable}
 				progress={progress}
 				shape={shape}

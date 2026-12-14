@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError, isAppError } from "@/lib/errors";
+import { addDays } from "@/lib/i18n/date-only";
 import * as schema from "@/server/db/schema";
 import { collectionPage, personPage, surprise } from "@/server/marquee/catalog/people";
-import { type CatalogServices, popularTitles } from "@/server/marquee/catalog/service";
+import { type CatalogServices, popularTitles, titleDetails } from "@/server/marquee/catalog/service";
 import { marqueeSitemapEntries } from "@/server/marquee/catalog/sitemap";
 import { creditsPage, seasonPage, titlePage } from "@/server/marquee/catalog/title-page";
 import { createMarqueeControls } from "@/server/marquee/controls";
@@ -87,6 +88,7 @@ describe("the title page", () => {
 		expect(data.cast.length).toBeGreaterThan(0);
 		expect(data.crew.some((person) => person.jobs.includes("Director"))).toBe(true);
 		expect(data.videos.every((video) => /^[\w-]+$/.test(video.key))).toBe(true);
+		expect(data.released).toBe(true);
 		expect(data.playable).toBe(true);
 		expect(data.seasons).toEqual([]);
 		expect(data.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -110,6 +112,19 @@ describe("the title page", () => {
 		await env.db.update(schema.pdSettings).set({ playbackEnabled: false });
 		later();
 		expect((await titlePage(services(), EN, "movie", movie.id)).playable).toBe(false);
+	});
+
+	it("says a title isn't out until its release day, UTC, and has no Play before it (Task 79)", async () => {
+		for (const media of ["movie", "tv"] as const) {
+			const { id } = await firstOf(media);
+			const { releaseDate } = await titleDetails(services(), EN, media, id);
+			if (!releaseDate) throw new Error("the fixture has no release date");
+			const eve = await titlePage(services(), EN, media, id, new Date(`${addDays(releaseDate, -1)}T23:59:00Z`));
+			expect(eve).toMatchObject({ released: false, playable: false, today: addDays(releaseDate, -1) });
+			expect(eve.title.releaseDate).toBe(releaseDate);
+			const day = await titlePage(services(), EN, media, id, new Date(`${releaseDate}T00:00:00Z`));
+			expect(day).toMatchObject({ released: true, playable: true, today: releaseDate });
+		}
 	});
 
 	it("names countries and languages in Nepali and fills TMDB's English in, but never the tagline", async () => {

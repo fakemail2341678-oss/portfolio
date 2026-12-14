@@ -5,7 +5,7 @@ import { isAppError } from "@/lib/errors";
 import type { MarqueeMedia } from "@/server/db/schema";
 import { errorFields, log } from "@/server/log";
 import { cut, toHubTitle } from "./hubs";
-import { firstSeason, isPlayable } from "./playable";
+import { firstSeason, isPlayable, isReleased, releaseToday } from "./playable";
 import { type CatalogScope, type CatalogServices, titleCredits, titleDetails, titleSeason } from "./service";
 
 /**
@@ -17,7 +17,8 @@ import { type CatalogScope, type CatalogServices, titleCredits, titleDetails, ti
 
 type Locale = CatalogScope["locale"];
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today's UTC day: the release rule's (decision 0504), so "new" and "upcoming" agree with it. */
+const today = (now: Date = new Date()) => releaseToday(now);
 
 /** Country and language names in the page's language, made on the server so the browser's ICU data can't differ. */
 export function namer(locale: Locale, type: "region" | "language") {
@@ -41,10 +42,12 @@ export async function titlePage(
 	scope: CatalogScope,
 	media: MarqueeMedia,
 	id: number,
+	now: Date = new Date(),
 ): Promise<Extract<TitlePageData, { configured: true }>> {
 	const details = await titleDetails(services, scope, media, id);
 	const country = namer(scope.locale, "region");
 	const language = namer(scope.locale, "language");
+	const day = today(now);
 	return {
 		configured: true,
 		imageBase: services.tmdb.config.imageBase,
@@ -88,8 +91,9 @@ export async function titlePage(
 		recommendations: details.recommendations.map(toHubTitle),
 		similar: details.similar.map(toHubTitle),
 		reviews: details.reviews,
-		playable: await isPlayable(services, details, scope.locale, today()),
-		today: today(),
+		released: isReleased(details, day),
+		playable: await isPlayable(services, details, scope.locale, day),
+		today: day,
 	};
 }
 

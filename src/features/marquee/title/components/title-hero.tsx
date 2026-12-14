@@ -1,4 +1,4 @@
-import { Share2Icon, TvIcon } from "lucide-react";
+import { CalendarClockIcon, Share2Icon, TvIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/i18n/intl";
@@ -41,6 +41,23 @@ const lengthOf = (title: TitleFacts) =>
 export const trailerOf = (videos: ReadonlyArray<TitleVideo>) =>
 	videos.find((video) => video.type === "Trailer") ?? videos.find((video) => video.type === "Teaser") ?? null;
 
+/**
+ * Where Play would be on a title not out yet (decision 0504): "Coming soon" and its date, a
+ * ruled label rather than a button, so it reads as a fact. A title with no date gets none:
+ * TMDB leaves many old titles undated too (0505).
+ */
+function ComingSoon({ date }: { date: string }) {
+	return (
+		<p
+			className="inline-flex h-10 items-center gap-2 border border-current px-4 font-medium text-pd-ink text-sm"
+			data-testid="title-coming"
+		>
+			<CalendarClockIcon aria-hidden className="size-4" />
+			{m.marquee_coming_soon_on({ date: formatTmdbDate(date) })}
+		</p>
+	);
+}
+
 function ShareButton({ title }: { title: string }) {
 	const share = async () => {
 		const url = window.location.href.split("?")[0] ?? window.location.href;
@@ -69,11 +86,13 @@ function ShareButton({ title }: { title: string }) {
  * The title's screen and lower mask: the backdrop between the masks with
  * the tagline as a subtitle, then the poster, the logo or title, the facts and the
  * actions. Play goes to the watch page, as the profile's progress says: *Resume*,
- * *Next* or *Rewatch* (Task 64); a movie's bar sits under the picture.
+ * *Next* or *Rewatch* (Task 64); a movie's bar sits under the picture. A title not out yet
+ * with a date says *Coming soon* and that date there instead (0504).
  */
 export function TitleHero({
 	title,
 	imageBase,
+	released,
 	playable,
 	progress,
 	shape,
@@ -81,6 +100,8 @@ export function TitleHero({
 }: {
 	title: TitleFacts;
 	imageBase: string;
+	/** Out on the server's day: false shows *Coming soon* where Play would be. */
+	released: boolean;
 	playable: boolean;
 	progress: TitleProgressData;
 	/** A series' seasons and last aired episode: what *Mark series watched* marks at once. */
@@ -177,7 +198,11 @@ export function TitleHero({
 							) : null}
 						</div>
 						<div className="flex flex-wrap items-center gap-2 xl:max-w-[55%] xl:justify-end">
-							{playable ? <PlayAction title={ref} progress={progress} /> : null}
+							{playable ? (
+								<PlayAction title={ref} progress={progress} />
+							) : !released && title.releaseDate ? (
+								<ComingSoon date={title.releaseDate} />
+							) : null}
 							{trailer ? (
 								<VideoDialog video={trailer} title={title.title}>
 									<Button variant={playable ? "outline" : "default"} size="lg" data-testid="title-trailer">
