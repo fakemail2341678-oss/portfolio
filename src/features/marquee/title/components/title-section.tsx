@@ -9,6 +9,7 @@ import { m } from "@/paraglide/messages";
 import { HEADING, POSTER_ITEM, POSTER_SIZES, toPosterItem } from "../../home/components/title-rail";
 import { PersonCard, PosterCard } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
+import { formatTmdbDate } from "../../kit/lib/dates";
 import { tmdbImage } from "../../kit/lib/image";
 import { CardListToggle } from "../../library/components/save-button";
 import { marqueeLinks } from "../../links";
@@ -24,7 +25,6 @@ import type {
 	TitleVideo,
 	WatchProviders,
 } from "../types";
-import { formatTmdbDate } from "./title-hero";
 import { VideoCard } from "./video-dialog";
 
 /**

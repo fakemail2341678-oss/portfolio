@@ -40,7 +40,7 @@ export const OVERSIZED_FILES: Readonly<Record<string, number>> = {
 	"src/server/kharcha/groups/service.ts": 531, // @kharcha
 	"src/server/kharcha/guest-data.ts": 546, // @kharcha
 	"src/server/marquee/admin/curation.ts": 564, // @marquee
-	"src/server/marquee/tmdb/mappers.ts": 650, // @marquee
+	"src/server/marquee/tmdb/mappers.ts": 570, // @marquee
 	"src/server/taskline/admin/projects.ts": 551, // @taskline
 	"src/server/taskline/sandbox/seed.ts": 787, // @taskline
 	"src/server/taskline/tasks/repository.ts": 630, // @taskline

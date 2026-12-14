@@ -4355,6 +4355,7 @@
 	"marquee_about_takedowns_body": "A title can be taken down at a rights holder's request. It then leaves every list, page and search on Marquee.",
 	"marquee_opens_new_tab": "(opens in a new tab)",
 	"marquee_rating": "Rated {value} out of 10",
+	"marquee_coming_on": "Coming {date}",
 	"marquee_certificate": "Certificate",
 	"marquee_progress": "{percent}% watched",
 	"marquee_episode_code": "S{season} · E{episode}",

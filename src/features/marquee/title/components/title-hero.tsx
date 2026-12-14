@@ -1,11 +1,12 @@
 import { Share2Icon, TvIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatNumber } from "@/lib/i18n/intl";
+import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import { CertBadge, ProgressBar, RatingBadge } from "../../kit/components/title-badge";
 import { formatYear } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
+import { formatTmdbDate } from "../../kit/lib/dates";
 import { preloadHero } from "../../kit/lib/hero-preload";
 import { tmdbImage } from "../../kit/lib/image";
 import { GENRE_LABELS } from "../../lib/genres";
@@ -16,10 +17,6 @@ import type { TitleProgressData } from "../../library/types";
 import { statusLabel } from "../labels";
 import type { TitleFacts, TitleVideo } from "../types";
 import { VideoDialog } from "./video-dialog";
-
-/** A TMDB air date (a plain date): read at noon UTC, so no time zone moves it to another day. */
-export const formatTmdbDate = (date: string, style: "medium" | "long" = "medium") =>
-	formatDate(`${date}T12:00:00Z`, { dateStyle: style });
 
 export const episodeCode = (season: number, episode: number) =>
 	m.marquee_episode_code({ season: formatNumber(season), episode: formatNumber(episode) });

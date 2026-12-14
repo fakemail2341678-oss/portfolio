@@ -6,7 +6,8 @@ import { isAppError } from "@/lib/errors";
 import { PAGE_LAYOUTS, railContext } from "@/server/marquee/catalog/rails";
 import { createTmdbCache, TMDB_TTL, tmdbCacheKey } from "@/server/marquee/tmdb/cache";
 import { createTmdb } from "@/server/marquee/tmdb/client";
-import { fillIn, fillInDetails, fillInList, mapDetails, mapList, nepaliName } from "@/server/marquee/tmdb/mappers";
+import { fillIn, fillInDetails, fillInList, nepaliName } from "@/server/marquee/tmdb/fill-in";
+import { mapDetails, mapList } from "@/server/marquee/tmdb/mappers";
 import { fixtureName } from "../../e2e/harness/tmdb";
 
 const fixture = (name: string): unknown =>
@@ -161,7 +162,19 @@ describe("the mappers", () => {
 	it("keeps only what pages use", () => {
 		const [item] = mapList("movie", fixture("movie_popular.en-US")).results;
 		expect(Object.keys(item ?? {}).sort()).toEqual(
-			["backdrop", "genres", "id", "media", "overview", "poster", "rating", "slug", "title", "year"].sort(),
+			[
+				"backdrop",
+				"genres",
+				"id",
+				"media",
+				"overview",
+				"poster",
+				"rating",
+				"releaseDate",
+				"slug",
+				"title",
+				"year",
+			].sort(),
 		);
 	});
 
@@ -228,6 +241,7 @@ describe("the mappers", () => {
 			id: 1,
 			slug: "title",
 			year: null,
+			releaseDate: null,
 			poster: null,
 			backdrop: null,
 			genres: [],

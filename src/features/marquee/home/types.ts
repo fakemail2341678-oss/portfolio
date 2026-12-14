@@ -20,6 +20,11 @@ export type HubTitle = {
 	genres: number[];
 	/** Out of 10; 0 when nobody has voted (the badge then shows nothing). */
 	rating: number;
+	/**
+	 * Its release date ("YYYY-MM-DD") while that is after today, the server's release rule
+	 * (decision 0505): the card's "Coming <date>". Absent once it is out, or with no date.
+	 */
+	coming?: string;
 };
 
 /** A billboard slide: a title with the facts its lower mask shows. */

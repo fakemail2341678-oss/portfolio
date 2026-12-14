@@ -3,9 +3,10 @@ import { UserRoundIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatNumber } from "@/lib/i18n/intl";
+import { formatNumber } from "@/lib/i18n/intl";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { comingLabel, formatTmdbDate } from "../lib/dates";
 import type { MarqueeImage } from "../lib/image";
 import { ProgressBar, RatingBadge } from "./title-badge";
 import { TmdbImage } from "./tmdb-image";
@@ -23,6 +24,8 @@ export type PosterCardItem = {
 	/** Genre names, already in the page's language. */
 	genres?: string[];
 	rating?: number | null;
+	/** Its release date while it is not out (`HubTitle.coming`): the detail line says "Coming <date>" instead of the year. */
+	coming?: string;
 };
 
 /** Every card's link: the whole card is one target, with the focus ring around the picture's box. */
@@ -69,6 +72,19 @@ function CaptionSkeleton({ title, detail }: { title: string; detail: string }) {
 export const formatYear = (year: number | null) => (year === null ? "" : formatNumber(year, { useGrouping: false }));
 
 /**
+ * A poster's detail line: "Coming <date>" in ink while the title is not out (decision 0505),
+ * else the year. Text in the mask, never a badge on the picture (0232).
+ */
+export function TitleDetail({ item }: { item: Pick<PosterCardItem, "year" | "coming"> }) {
+	if (!item.coming) return formatYear(item.year);
+	return (
+		<span className="font-medium text-pd-ink" data-testid="coming-badge">
+			{comingLabel(item.coming)}
+		</span>
+	);
+}
+
+/**
  * A title's poster (2:3) and caption. With a fine pointer, resting on it opens a
  * preview: the backdrop, the year and genres, the score and the overview. Touch never
  * opens it (Radix ignores touch), so a tap simply follows the link.
@@ -98,7 +114,7 @@ export function PosterCard({
 		<Link {...link} className={cn(cardLink, action ? null : className)} data-testid="poster-card">
 			<TmdbImage image={item.poster} alt="" label={item.title} aspect="poster" sizes={sizes} priority={priority} />
 			{progress !== undefined ? <ProgressBar value={progress} /> : null}
-			<Caption title={item.title} detail={formatYear(item.year)} />
+			<Caption title={item.title} detail={<TitleDetail item={item} />} />
 		</Link>
 	);
 	const card =
@@ -127,7 +143,11 @@ function PosterPreview({ item, children }: { item: PosterCardItem; children: Rea
 				<div className="flex flex-col gap-2 p-4">
 					<p className="pd-display text-lg">{item.title}</p>
 					<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-pd-muted text-xs">
-						{item.year ? <span>{formatYear(item.year)}</span> : null}
+						{item.coming || item.year ? (
+							<span>
+								<TitleDetail item={item} />
+							</span>
+						) : null}
 						{item.genres?.length ? <span>{item.genres.slice(0, 3).join(" · ")}</span> : null}
 						<RatingBadge rating={item.rating ?? null} className="text-pd-ink" />
 					</p>
@@ -177,9 +197,6 @@ export type EpisodeCardItem = {
 	overview: string;
 };
 
-/** A TMDB air date (a plain date): read at noon UTC, so no time zone moves it to another day. */
-const formatAirDate = (date: string) => formatDate(`${date}T12:00:00Z`, { dateStyle: "medium" });
-
 /**
  * One episode in a season's list: the still (16:9) at the start, its number, name,
  * length and air date, two lines of overview, and how much was watched.
@@ -198,7 +215,7 @@ export function EpisodeCard({
 	const code = m.marquee_episode_code({ season: formatNumber(item.season), episode: formatNumber(item.episode) });
 	const facts = [
 		item.runtime ? m.marquee_runtime_minutes({ minutes: formatNumber(item.runtime) }) : null,
-		item.airDate ? formatAirDate(item.airDate) : null,
+		item.airDate ? formatTmdbDate(item.airDate) : null,
 	].filter(Boolean);
 	return (
 		<Link {...link} className={cn(cardLink, "flex gap-3 sm:gap-4", className)} data-testid="episode-card">

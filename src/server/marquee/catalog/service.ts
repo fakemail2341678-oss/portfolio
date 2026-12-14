@@ -6,9 +6,8 @@ import type { MarqueeMedia } from "@/server/db/schema";
 import { type MarqueeControls, titleKey } from "../controls";
 import type { TmdbCache, TmdbCacheClass } from "../tmdb/cache";
 import type { Tmdb, TmdbParams } from "../tmdb/client";
+import { fillInDetails, fillInList } from "../tmdb/fill-in";
 import {
-	fillInDetails,
-	fillInList,
 	type ListMedia,
 	mapDetails,
 	mapList,

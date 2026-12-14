@@ -3,7 +3,7 @@ import { Rail, RailItem, RailSkeleton } from "@/components/data-display/rail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
-import { formatYear, type MarqueeLink, type PosterCardItem } from "./title-card";
+import { type MarqueeLink, type PosterCardItem, TitleDetail } from "./title-card";
 import { TmdbImage } from "./tmdb-image";
 
 const ITEM = "w-36 sm:w-44 lg:w-48";
@@ -52,7 +52,9 @@ export function Top10Rail({
 								<span className="line-clamp-2 font-medium text-sm leading-snug group-hover:underline group-hover:underline-offset-4">
 									{item.title}
 								</span>
-								<span className="text-pd-muted text-xs">{formatYear(item.year)}</span>
+								<span className="truncate text-pd-muted text-xs">
+									<TitleDetail item={item} />
+								</span>
 							</span>
 						</span>
 					</Link>

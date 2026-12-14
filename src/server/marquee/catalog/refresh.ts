@@ -8,7 +8,8 @@ import { inTransaction } from "@/server/db/transaction";
 import type { Db } from "@/server/db/types";
 import { errorFields, log } from "@/server/log";
 import type { Tmdb } from "../tmdb/client";
-import { fillInList, mapList, parse } from "../tmdb/mappers";
+import { fillInList } from "../tmdb/fill-in";
+import { mapList, parse } from "../tmdb/mappers";
 
 /** TMDB lists 20 titles a page: 25 pages are the top 500 of each media type. */
 const PAGES = 25;

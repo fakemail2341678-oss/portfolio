@@ -110,7 +110,7 @@ export async function collectionPage(
 			poster: collection.poster,
 			backdrop: collection.backdrop,
 		},
-		parts: collection.parts.map(({ date: _date, ...part }) => toHubTitle(part)),
+		parts: collection.parts.map(toHubTitle),
 	};
 }
 

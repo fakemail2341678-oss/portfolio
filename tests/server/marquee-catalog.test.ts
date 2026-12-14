@@ -226,6 +226,31 @@ describe("the home and the hubs", () => {
 		expect(isAppError(error) && error.code).toBe("NOT_FOUND");
 	});
 
+	it("mark a title not out yet with its date, until its day starts in UTC (Task 78)", async () => {
+		const upcoming = async (now: string) => {
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(new Date(now));
+			try {
+				return (await hubRail(services(), EN, "home", "upcoming")).titles ?? [];
+			} finally {
+				vi.useRealTimers();
+			}
+		};
+		// Long ago, every dated title is still to come; far ahead, none is.
+		const early = await upcoming("2000-01-01T12:00:00Z");
+		const dates = early.flatMap((title) => (title.coming ? [title.coming] : [])).sort();
+		expect(dates.length, "run pnpm tmdb:record").toBeGreaterThan(1);
+		expect(dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))).toBe(true);
+		expect((await upcoming("2100-01-01T12:00:00Z")).some((title) => title.coming)).toBe(false);
+		// On a release day, from midnight UTC, that title is out and the later ones still say when.
+		const day = dates[Math.floor(dates.length / 2)] ?? "";
+		const onTheDay = await upcoming(`${day}T00:00:00Z`);
+		for (const title of onTheDay) {
+			const before = early.find((each) => each.id === title.id)?.coming;
+			expect(title.coming, title.title).toBe(before && before > day ? before : undefined);
+		}
+	});
+
 	it("degrade to rails that couldn't load when TMDB is down, and refuse an unknown rail", async () => {
 		const down: Tmdb = { ...tmdb, get: () => Promise.reject(new AppError("UPSTREAM_UNAVAILABLE", "down")) };
 		const data = await hubPage({ ...services(), tmdb: down }, EN, "movies");

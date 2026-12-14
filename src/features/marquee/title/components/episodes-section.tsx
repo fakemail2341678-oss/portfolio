@@ -12,6 +12,7 @@ import { getLocale } from "@/paraglide/runtime";
 import { ProgressBar, RatingBadge } from "../../kit/components/title-badge";
 import { EpisodeCard, PersonCard } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
+import { formatTmdbDate } from "../../kit/lib/dates";
 import { tmdbImage } from "../../kit/lib/image";
 import { MarkButton } from "../../library/components/title-progress-button";
 import { airedEpisodes, hasAired, type SeriesShape } from "../../library/lib/progress";
@@ -19,7 +20,7 @@ import type { EpisodeProgress } from "../../library/types";
 import { marqueeLinks } from "../../links";
 import { marqueeSeasonQueryOptions } from "../../queries";
 import type { EpisodeRef, SeasonData, SeasonEpisode, SeasonSummary } from "../types";
-import { episodeCode, formatTmdbDate } from "./title-hero";
+import { episodeCode } from "./title-hero";
 
 const route = getRouteApi("/_marquee/app/marquee/$type/$id/");
 

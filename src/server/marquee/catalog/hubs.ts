@@ -47,6 +47,10 @@ export const cut = (text: string, max = OVERVIEW_MAX) => {
 	return `${text.slice(0, space > max / 2 ? space : max).trimEnd()}…`;
 };
 
+/**
+ * A title as a card shows it. `coming` is decided here, on today's UTC day (`releaseToday`),
+ * so the page and the client agree and no browser clock moves it (decision 0505).
+ */
 export const toHubTitle = (title: TitleSummary): HubTitle => ({
 	media: title.media,
 	id: title.id,
@@ -58,6 +62,7 @@ export const toHubTitle = (title: TitleSummary): HubTitle => ({
 	overview: cut(title.overview),
 	genres: title.genres,
 	rating: title.rating,
+	...(title.releaseDate && !isReleased(title, releaseToday()) ? { coming: title.releaseDate } : {}),
 });
 
 /** TMDB failing (UPSTREAM_UNAVAILABLE) is logged and becomes null; anything else is a bug and throws. */

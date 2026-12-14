@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { z } from "zod";
-import { fillIn, itemSchema, parse, summaries, type TitleSummary } from "./mappers";
+import { fillIn } from "./fill-in";
+import { itemSchema, parse, summaries, type TitleSummary } from "./mappers";
 
 /**
  * TMDB's search answers (Task 66, decision 0239) as lean DTOs: `search/multi` mixes

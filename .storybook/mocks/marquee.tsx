@@ -55,7 +55,7 @@ const TITLES = [
 	["A Quiet Hour in Patan", 2023, "The city keeps its own time."],
 	["Night Shift at the Observatory", 2018, "Somebody has to watch the sky."],
 	["Under the Old Pipal", 2020, ""],
-	["Frontier Radio", 2025, "Broadcasting to nobody, for now."],
+	["Frontier Radio", 2027, "Broadcasting to nobody, for now."],
 	["The Salt Road", 2017, "Seven hundred miles of nothing to lose."],
 	["Lantern Season", 2024, "Light one for everyone who left."],
 	["Echo Valley", 2016, ""],
@@ -74,7 +74,13 @@ const GENRES = [
 const OVERVIEW =
 	"When the last ferry stops running, a lighthouse keeper and a stranded surveyor have one winter to decide what the island is worth, and to whom.";
 
-/** Twelve titles with pictures, one without a poster and one without a backdrop (the designed empty states). */
+/** The release date of the one title not out yet ("Frontier Radio"): its card says "Coming <date>". */
+export const SAMPLE_COMING = "2027-03-19";
+
+/**
+ * Twelve titles with pictures, one without a poster and one without a backdrop (the designed
+ * empty states), and one not out yet.
+ */
 export const sampleTitles: Array<PosterCardItem & { key: string; tagline: string }> = TITLES.map(
 	([title, year, tagline], index) => ({
 		key: `movie-${index + 1}`,
@@ -86,6 +92,7 @@ export const sampleTitles: Array<PosterCardItem & { key: string; tagline: string
 		overview: OVERVIEW,
 		genres: [...(GENRES[index % GENRES.length] ?? [])],
 		rating: index === 4 ? null : 6 + ((index * 7) % 30) / 10,
+		...(index === 7 ? { coming: SAMPLE_COMING } : {}),
 	}),
 );
 

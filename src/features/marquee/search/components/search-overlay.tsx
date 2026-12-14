@@ -14,6 +14,7 @@ import { getLocale } from "@/paraglide/runtime";
 import type { HubTitle } from "../../home/types";
 import { formatYear } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
+import { comingLabel } from "../../kit/lib/dates";
 import { tmdbImage } from "../../kit/lib/image";
 import { MARQUEE_PATHS, marqueeLinks } from "../../links";
 import { marqueeRailQueryOptions } from "../../queries";
@@ -60,7 +61,10 @@ function Row({ title, detail }: { title: string; detail: string }) {
 	);
 }
 
-const titleDetail = (title: HubTitle) => [mediaLabel(title.media), formatYear(title.year)].filter(Boolean).join(" · ");
+const titleDetail = (title: HubTitle) =>
+	[mediaLabel(title.media), title.coming ? comingLabel(title.coming) : formatYear(title.year)]
+		.filter(Boolean)
+		.join(" · ");
 const personDetail = (person: PersonHit) =>
 	[person.department ? departmentLabel(person.department) : "", person.knownFor.join(", ")].filter(Boolean).join(" · ");
 

@@ -34,6 +34,7 @@ export function toPosterItem(title: HubTitle, imageBase: string): PosterCardItem
 			return label ? [label()] : [];
 		}),
 		rating: title.rating,
+		...(title.coming ? { coming: title.coming } : {}),
 	};
 }
 

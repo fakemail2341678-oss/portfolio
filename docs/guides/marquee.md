@@ -84,6 +84,7 @@ Cards take links as `LinkOptions` (what `marqueeLinks` returns). Captions sit un
 - **Failure:** a rail TMDB can't answer is `null` and says "couldn't load" in a box of a rail's height; in the browser a `CatchBoundary` does the same. An empty rail isn't shown. Only `UPSTREAM_UNAVAILABLE` degrades.
 - **Lean answers:** pictures are TMDB paths plus one `imageBase`, overviews are cut to 280 characters, genres are ids, rail labels are structured and named on the client.
 - **Only released titles on the billboard** (0504): a title not out yet is left out, an admin's slot included, and the rail's next released title takes its place. The rails keep unreleased titles.
+- **"Coming <date>" on a card** (0505): `toHubTitle` sets `HubTitle.coming` to the release date while it is after today's UTC day (`isReleased`), so the server decides and no browser clock moves it. A poster's detail line (`TitleDetail` in `kit/components/title-card.tsx`), the Top 10's and the search overlay's say "Coming 18 Dec 2026" in ink in place of the year. A title with no date shows its year (none) and no badge.
 - **"See all":** a rail whose request Discover can repeat (genre, language and keyword rails) carries `more`, Discover's filters, and its heading links there (Task 66).
 - **Adding a rail:** add it to the page's list in `rails.ts` (and its label to `RailLabelKey` and `rail-labels.ts` if it's new), then `pnpm tmdb:record`. `tests/server/marquee-catalog.test.ts` fails for a rail without a recording. A page whose layout was saved shows the new rail last until the admin moves it.
 
@@ -233,7 +234,8 @@ TMDB, read through `src/server/marquee/catalog/service.ts` only: that module app
 | --- | --- |
 | `tmdb/client.ts` | `createTmdb(config, fetcher)`: 8 s timeout, one retry on 5xx, one `Retry-After` wait on 429 (at most 10 s), `include_adult=false`. Failures are `UPSTREAM_UNAVAILABLE` (503); a 404 is `NOT_FOUND` |
 | `tmdb/cache.ts` | LRU, a TTL per class (configuration 7 d, details 24 h, lists 1 h, search 10 min), stale for one more TTL while refreshing, concurrent reads coalesced |
-| `tmdb/mappers.ts` | Zod to lean DTOs, only the fields pages use, plus the Nepali fill-in from English (`nepaliName`: a Nepali title counts only in Devanagari, 0244) |
+| `tmdb/mappers.ts` | Zod to lean DTOs, only the fields pages use; every title's `releaseDate` (TMDB's primary release or first air date) |
+| `tmdb/fill-in.ts` | The Nepali fill-in from English (`nepaliName`: a Nepali title counts only in Devanagari, 0244; `fillIn`, `fillInList`, `fillInDetails`) |
 | `tmdb/store.ts` | The singletons: `marqueeTmdb` (null without `TMDB_READ_TOKEN`), `marqueeControls` and `marqueeCache` |
 | `catalog/context.ts`, `src/middleware/marquee.ts` | `withMarqueePublic`: the services, the region and the cap (a kids' profile's, decision 0240), null when not configured; anonymous calls over HTTP limited to 300 per 5 minutes per IP (SSR isn't counted) |
 | `controls.ts` | Takedowns, settings and sources from Postgres, at most every 30 s per process (the core's `cachedRead`, 0312) |

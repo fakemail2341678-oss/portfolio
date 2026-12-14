@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/i18n/intl";
 import { m } from "@/paraglide/messages";
 import {
+	SAMPLE_COMING,
 	sampleBillboard,
 	sampleEpisodes,
 	samplePeople,
 	sampleTitles,
 	withMarquee,
 } from "../../../../../.storybook/mocks/marquee";
+import { comingLabel } from "../lib/dates";
 import { Billboard, BillboardSkeleton } from "./billboard-hero";
 import { CertBadge, ProgressBar, RatingBadge } from "./title-badge";
 import {
@@ -43,7 +45,7 @@ function Ground({ children }: { children: ReactNode }) {
 	return <div className="min-h-dvh bg-pd-ground py-8 text-pd-ink">{children}</div>;
 }
 
-/** Posters in a rail: one without a poster (the title on a piece of mask), one with progress. */
+/** Posters in a rail: one without a poster (the title on a piece of mask), one with progress, one not out yet. */
 export const Posters: Story = {
 	render: () => (
 		<Ground>
@@ -61,6 +63,8 @@ export const Posters: Story = {
 		await expect(within(region).getAllByTestId("poster-card")).toHaveLength(sampleTitles.length);
 		await expect(within(region).getByTestId("tmdb-image-missing")).toHaveTextContent("Under the Old Pipal");
 		await expect(within(region).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
+		// A title not out yet says when, in place of its year (decision 0505).
+		await expect(within(region).getByTestId("coming-badge")).toHaveTextContent(comingLabel(SAMPLE_COMING));
 		// The rail starts at its beginning: back is off until it moves.
 		await expect(within(region).getByRole("button", { name: m.rail_previous({ title: "Popular" }) })).toBeDisabled();
 	},
@@ -97,6 +101,7 @@ export const Top10: Story = {
 		const region = canvas.getByRole("region", { name: "Top 10 today" });
 		await expect(within(region).getAllByRole("link")).toHaveLength(10);
 		await expect(within(region).getByText(m.marquee_top10_rank({ rank: formatNumber(1) }))).toBeInTheDocument();
+		await expect(within(region).getByTestId("coming-badge")).toHaveTextContent(comingLabel(SAMPLE_COMING));
 	},
 };
 

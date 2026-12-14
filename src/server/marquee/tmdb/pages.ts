@@ -1,7 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { z } from "zod";
 import type { CreditPerson, ExternalLinks } from "@/features/marquee/title/types";
-import type { MarqueeMedia } from "@/server/db/schema";
+import { fillIn, nepaliName, ownName } from "./fill-in";
 import {
 	castOf,
 	castSchema,
@@ -9,11 +9,8 @@ import {
 	crewOf,
 	crewSchema,
 	dateOf,
-	fillIn,
 	itemSchema,
 	linksOf,
-	nepaliName,
-	ownName,
 	parse,
 	summaries,
 	type TitleSummary,
@@ -203,12 +200,11 @@ const personDetailsSchema = z.object({
 const creditOf = (item: z.output<typeof personCreditSchema>, department: string, role: string): PersonCredit | null => {
 	const [summary] = summaries("mixed", [item]);
 	if (!summary) return null;
-	const media: MarqueeMedia = summary.media;
 	return {
 		...summary,
 		department,
 		role,
-		date: dateOf(media === "movie" ? item.release_date : item.first_air_date),
+		date: summary.releaseDate,
 		votes: item.vote_count,
 		...(item.episode_count === undefined ? {} : { episodes: item.episode_count }),
 		appearance: (item.genre_ids ?? []).some((genre) => APPEARANCE_GENRES.has(genre)),
@@ -258,7 +254,7 @@ export type CollectionDetails = {
 	overview: string;
 	poster: string | null;
 	backdrop: string | null;
-	parts: Array<TitleSummary & { date: string | null }>;
+	parts: TitleSummary[];
 };
 
 const collectionSchema = z.object({
@@ -272,7 +268,6 @@ const collectionSchema = z.object({
 
 export const mapCollection = (raw: unknown): CollectionDetails => {
 	const collection = parse(collectionSchema, raw, "collection");
-	const dates = new Map(collection.parts.map((part) => [part.id, dateOf(part.release_date)]));
 	return {
 		id: collection.id,
 		name: collection.name,
@@ -280,9 +275,8 @@ export const mapCollection = (raw: unknown): CollectionDetails => {
 		poster: collection.poster_path ?? null,
 		backdrop: collection.backdrop_path ?? null,
 		parts: summaries("movie", collection.parts)
-			.map((part) => ({ ...part, date: dates.get(part.id) ?? null }))
 			// In release order; an unreleased part (no date) last.
-			.sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999")),
+			.sort((a, b) => (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999")),
 	};
 };
 

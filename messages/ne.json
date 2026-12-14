@@ -4355,6 +4355,7 @@
 	"marquee_about_takedowns_body": "अधिकारवालाको अनुरोधमा कुनै शीर्षक हटाउन सकिन्छ। त्यसपछि त्यो मार्कीका हरेक सूची, पृष्ठ र खोजबाट हट्छ।",
 	"marquee_opens_new_tab": "(नयाँ ट्याबमा खुल्छ)",
 	"marquee_rating": "१० मध्ये {value} रेटिङ",
+	"marquee_coming_on": "{date} मा आउँदै",
 	"marquee_certificate": "प्रमाणपत्र",
 	"marquee_progress": "{percent}% हेरिएको",
 	"marquee_episode_code": "सिजन {season} · भाग {episode}",

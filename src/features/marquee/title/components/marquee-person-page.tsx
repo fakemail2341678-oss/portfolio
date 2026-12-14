@@ -9,6 +9,7 @@ import { getLocale } from "@/paraglide/runtime";
 import { CatalogUnconfigured } from "../../home/components/catalog-unconfigured-panel";
 import { formatYear } from "../../kit/components/title-card";
 import { TmdbImage } from "../../kit/components/tmdb-image";
+import { formatTmdbDate } from "../../kit/lib/dates";
 import { tmdbImage } from "../../kit/lib/image";
 import { PersonHeartButton } from "../../library/components/save-button";
 import { marqueeLinks } from "../../links";
@@ -16,7 +17,6 @@ import { marqueePersonQueryOptions } from "../../queries";
 import { useRememberViewed } from "../../search/hooks/use-remember-viewed";
 import { departmentLabel } from "../labels";
 import type { FilmographyEntry, PersonPageData } from "../types";
-import { formatTmdbDate } from "./title-hero";
 import { ExternalLinks, INSET, PosterRail, roleOf } from "./title-section";
 
 const route = getRouteApi("/_marquee/app/marquee/person/$id");
