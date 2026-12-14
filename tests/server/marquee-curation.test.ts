@@ -2,12 +2,14 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { billboardInputSchema, collectionInputSchema } from "@/features/marquee/admin/schema";
 import { AppError } from "@/lib/errors";
+import { addDays } from "@/lib/i18n/date-only";
 import * as schema from "@/server/db/schema";
 import type { MarqueeCurator } from "@/server/marquee/admin/context";
 import * as curation from "@/server/marquee/admin/curation";
 import { getOverview } from "@/server/marquee/admin/overview";
 import { hubPage, hubRail } from "@/server/marquee/catalog/hubs";
 import { curatedPage } from "@/server/marquee/catalog/people";
+import { isReleased, releaseToday } from "@/server/marquee/catalog/playable";
 import { PAGE_LAYOUTS } from "@/server/marquee/catalog/rails";
 import { type CatalogServices, titleDetails } from "@/server/marquee/catalog/service";
 import { marqueeSitemapEntries } from "@/server/marquee/catalog/sitemap";
@@ -177,6 +179,29 @@ describe("billboard slots", () => {
 		const page = await hubPage(services(), EN, "home", NOW);
 		expect(page.billboard.map((each) => each.id)).not.toContain(id);
 		expect(page.billboard).toHaveLength(5);
+	});
+
+	it("leave out a title not out yet, the admin's slot included, and the rail's next released title fills in (Task 77)", async () => {
+		// The newest recorded film: on its eve, the rest of the rail is mostly out.
+		const dated = await Promise.all(
+			recorded.movie.map(async (each) => ({
+				id: each,
+				releaseDate: (await titleDetails(services(), EN, "movie", each)).releaseDate ?? "",
+			})),
+		);
+		const { id, releaseDate } = dated.reduce((newest, each) => (each.releaseDate > newest.releaseDate ? each : newest));
+		if (!releaseDate) throw new Error("the fixtures have no release date");
+		await curation.createBillboard(curator(), { ...SLOT, title: `movie:${id}` });
+		const eve = new Date(`${addDays(releaseDate, -1)}T12:00:00Z`);
+		const before = await hubPage(services(), EN, "home", eve);
+		expect(before.billboard.map((each) => each.id)).not.toContain(id);
+		expect(before.billboard).toHaveLength(5);
+		for (const slide of before.billboard) {
+			const shown = await titleDetails(services(), EN, slide.media, slide.id);
+			expect(isReleased(shown, releaseToday(eve))).toBe(true);
+		}
+		const onTheDay = await hubPage(services(), EN, "home", new Date(`${releaseDate}T00:00:00Z`));
+		expect(onTheDay.billboard[0]?.id).toBe(id);
 	});
 
 	it("reorder as a whole, per page, and refuse anything else", async () => {

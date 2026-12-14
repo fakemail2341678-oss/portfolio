@@ -88,7 +88,7 @@ export async function titlePage(
 		recommendations: details.recommendations.map(toHubTitle),
 		similar: details.similar.map(toHubTitle),
 		reviews: details.reviews,
-		playable: await isPlayable(services, details, scope.locale),
+		playable: await isPlayable(services, details, scope.locale, today()),
 		today: today(),
 	};
 }

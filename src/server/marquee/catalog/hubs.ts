@@ -10,6 +10,7 @@ import type {
 } from "@/features/marquee/home/types";
 import type { MarqueePage } from "@/features/marquee/search";
 import { AppError, internalError, isAppError } from "@/lib/errors";
+import type { IsoDate } from "@/lib/i18n/date-only";
 import { type Localized, localizedValue } from "@/lib/i18n/localized";
 import { errorFields, log } from "@/server/log";
 import {
@@ -22,7 +23,7 @@ import {
 } from "../curation";
 import type { TitleDetails, TitleSummary } from "../tmdb/mappers";
 import { discoverOfRail } from "./discover-requests";
-import { isPlayable } from "./playable";
+import { isPlayable, isReleased, releaseToday } from "./playable";
 import { AWAITED_RAILS, BILLBOARD_SIZE, PAGE_LAYOUTS, type RailContext, type RailSpec, railContext } from "./rails";
 import { type CatalogScope, type CatalogServices, listTitles, titleDetails } from "./service";
 
@@ -99,6 +100,7 @@ async function slideOf(
 	services: CatalogServices,
 	details: TitleDetails,
 	locale: CatalogScope["locale"],
+	today: IsoDate,
 	tagline?: Localized | null,
 ): Promise<BillboardSlide> {
 	const slide: HubSlide = {
@@ -109,13 +111,14 @@ async function slideOf(
 		seasons: details.seasons,
 		certification: details.certification,
 	};
-	return { ...slide, playable: await isPlayable(services, details, locale) };
+	return { ...slide, playable: await isPlayable(services, details, locale, today) };
 }
 
 /**
  * A page's billboard: the admin's slots showing today, in their order, then the first
- * titles with a backdrop in its rail, each once. A slot's title that can't be shown, or
- * has no backdrop, is left out, and the rail fills its place.
+ * titles with a backdrop in its rail, each once. A slot's title that can't be shown, has
+ * no backdrop or isn't out yet (`isReleased`, an admin's slot included) is left out, and
+ * the rail's next released title fills its place.
  */
 async function billboard(
 	services: CatalogServices,
@@ -123,31 +126,41 @@ async function billboard(
 	slots: ReadonlyArray<BillboardRow>,
 	spec: RailSpec,
 	context: RailContext,
+	today: IsoDate,
 ): Promise<BillboardSlide[]> {
 	const curated = await Promise.all(
 		slots.slice(0, BILLBOARD_SIZE).map((slot) =>
 			degrade(`billboard ${slot.media}/${slot.tmdbId}`, async (): Promise<BillboardSlide | null> => {
 				const details = await shownDetails(services, scope, slot.media, slot.tmdbId);
-				return details?.backdrop ? slideOf(services, details, scope.locale, slot.tagline) : null;
+				return details?.backdrop && isReleased(details, today)
+					? slideOf(services, details, scope.locale, today, slot.tagline)
+					: null;
 			}),
 		),
 	);
 	const chosen = curated.filter((slide): slide is BillboardSlide => slide !== null);
-	const room = BILLBOARD_SIZE - chosen.length;
-	if (room <= 0) return chosen;
+	if (chosen.length >= BILLBOARD_SIZE) return chosen;
 	const taken = new Set(chosen.map((slide) => `${slide.media}:${slide.id}`));
 	const titles = (await railTitles(services, scope, spec, context)) ?? [];
-	const picked = titles.filter((title) => title.backdrop && !taken.has(`${title.media}:${title.id}`)).slice(0, room);
-	const slides = await Promise.all(
-		picked.map((title) =>
-			degrade(`${title.media}/${title.id}`, async (): Promise<BillboardSlide | null> => {
-				// A title a kids' cap refuses (its US certificate disagrees with the list's) is left out.
-				const details = await shownDetails(services, scope, title.media, title.id);
-				return details ? slideOf(services, details, scope.locale) : null;
-			}),
-		),
-	);
-	return [...chosen, ...slides.filter((slide): slide is BillboardSlide => slide !== null)];
+	const candidates = titles.filter((title) => title.backdrop && !taken.has(`${title.media}:${title.id}`));
+	const slides: BillboardSlide[] = [];
+	// A rail title left out (refused, or not out yet) hands its place to the next one: read in
+	// batches of the room still left, so a rail of released titles costs no extra TMDB call.
+	for (let at = 0; at < candidates.length && chosen.length + slides.length < BILLBOARD_SIZE; ) {
+		const batch = candidates.slice(at, at + BILLBOARD_SIZE - chosen.length - slides.length);
+		at += batch.length;
+		const read = await Promise.all(
+			batch.map((title) =>
+				degrade(`${title.media}/${title.id}`, async (): Promise<BillboardSlide | null> => {
+					// A title a kids' cap refuses (its US certificate disagrees with the list's) is left out.
+					const details = await shownDetails(services, scope, title.media, title.id);
+					return details && isReleased(details, today) ? slideOf(services, details, scope.locale, today) : null;
+				}),
+			),
+		);
+		slides.push(...read.filter((slide): slide is BillboardSlide => slide !== null));
+	}
+	return [...chosen, ...slides];
 }
 
 /** How many of a collection's titles are read at once: TMDB allows about 40 calls a second. */
@@ -222,7 +235,7 @@ export async function hubPage(
 		Promise.all(
 			rails.slice(0, AWAITED_RAILS).map((rail): Promise<HubRailTitles> => titlesOf(services, scope, rail, context)),
 		),
-		billboard(services, scope, liveBillboards(page, curation, now), from, context),
+		billboard(services, scope, liveBillboards(page, curation, now), from, context, releaseToday(now)),
 	]);
 	return {
 		configured: true,

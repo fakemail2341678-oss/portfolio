@@ -14,7 +14,7 @@ import type { Db } from "@/server/db/types";
 import { serverEnv } from "@/server/env";
 import { errorFields, log } from "@/server/log";
 import { catalogScope, type MarqueeCatalog } from "../catalog/context";
-import { firstSeason } from "../catalog/playable";
+import { firstSeason, isReleased, releaseToday } from "../catalog/playable";
 import { titleDetails, titleSeason } from "../catalog/service";
 import type { MarqueeSourceRow } from "../controls";
 import * as library from "../library/repository";
@@ -146,8 +146,10 @@ export async function watchPage(
 	const settings = await services.controls.settings();
 	const base = serverEnv.MARQUEE_PLAYER_BASE;
 	const baseOrigin = originOf(base);
-	const sourceRows = settings.playbackEnabled ? await services.controls.sources() : [];
-	const standings: ReadonlyMap<string, SourceStanding> = settings.playbackEnabled
+	// A title that isn't out yet has no source: the page answers as playback "none".
+	const released = isReleased(details, releaseToday(options.now));
+	const sourceRows = settings.playbackEnabled && released ? await services.controls.sources() : [];
+	const standings: ReadonlyMap<string, SourceStanding> = sourceRows.length
 		? await services.controls.standings()
 		: new Map();
 	const playable: MarqueeSourceRow[] = [];

@@ -77,11 +77,13 @@ Cards take links as `LinkOptions` (what `marqueeLinks` returns). Captions sit un
 | --- | --- |
 | `src/server/marquee/catalog/rails.ts` | The layout of each page: its rails in order (id, `top10` or `poster`, label, the TMDB request), and the rail that fills the billboard. No runtime imports, so `pnpm tmdb:record` records exactly these requests. The admin orders and hides them (`pd_rail`, see "Curation and the overview") |
 | `src/server/marquee/catalog/hubs.ts` | `hubPage` (the billboard with each title's details, and the first `AWAITED_RAILS` rails) and `hubRail` (one later rail) |
+| `src/server/marquee/catalog/playable.ts` | `isReleased` (out on TMDB's primary release or first air date, the UTC day; no date is not out, 0504) and `isPlayable` (out, playback on, and a source can fill its template) |
 | `src/features/marquee/home/` | `load.ts` (the loader: awaits the page, then every later rail at once, returns nothing), `head.ts` (`seo()`, JSON-LD), `components/title-rail.tsx` (`TitleRail`, `StreamedRail`), `rail-labels.ts`, `types.ts` (the DTOs) |
 
 - **Every rail is in the server's HTML** (0332): the first two come with the page; each later one is its own `getMarqueeRail` query, which the loader awaits, all at once, after the page. A rail stays under `<Suspense>` with a skeleton of its size for a read the loader didn't make (a rail that failed there is read again).
 - **Failure:** a rail TMDB can't answer is `null` and says "couldn't load" in a box of a rail's height; in the browser a `CatchBoundary` does the same. An empty rail isn't shown. Only `UPSTREAM_UNAVAILABLE` degrades.
 - **Lean answers:** pictures are TMDB paths plus one `imageBase`, overviews are cut to 280 characters, genres are ids, rail labels are structured and named on the client.
+- **Only released titles on the billboard** (0504): a title not out yet is left out, an admin's slot included, and the rail's next released title takes its place. The rails keep unreleased titles.
 - **"See all":** a rail whose request Discover can repeat (genre, language and keyword rails) carries `more`, Discover's filters, and its heading links there (Task 66).
 - **Adding a rail:** add it to the page's list in `rails.ts` (and its label to `RailLabelKey` and `rail-labels.ts` if it's new), then `pnpm tmdb:record`. `tests/server/marquee-catalog.test.ts` fails for a rail without a recording. A page whose layout was saved shows the new rail last until the admin moves it.
 
@@ -100,7 +102,7 @@ Cards take links as `LinkOptions` (what `marqueeLinks` returns). Captions sit un
 
 - **The title page, in order:** the hero (backdrop, tagline, poster, logo or title, facts, status and next episode; Play, Trailer, Share), the overview, a series' "New episode" banner and episodes, the cast rail and key crew, details, where to watch legally (with JustWatch's credit), videos, the gallery, the franchise banner, More like this, Similar, reviews and links.
 - **The URL holds the episodes' state:** `?season`, `?page` (30 a page; some seasons have over a thousand) and `?episode` (its sheet). Season and page links don't scroll.
-- **Play** is a link to the watch page, saying what the profile's progress says (*Resume · 23 min left*, *Next: S2 E6*, *Rewatch*); none when the kill switch is off or no source can play the title (`playable`). Trailers play in YouTube's privacy-enhanced embed inside a dialog, created only when it opens.
+- **Play** is a link to the watch page, saying what the profile's progress says (*Resume · 23 min left*, *Next: S2 E6*, *Rewatch*); none when the kill switch is off, the title isn't out yet (`isReleased`, 0504) or no source can play it (`playable`). Trailers play in YouTube's privacy-enhanced embed inside a dialog, created only when it opens.
 - **A blocked or unknown title, person or collection** is Marquee's 404, TMDB failing a 503; a season TMDB can't answer says so inside its block.
 - **"Surprise me"** (`/app/marquee/surprise?from=`) redirects to a random title from the page's popular and top rated lists. Its link is never preloaded.
 - **Progress on the page** (Task 64): a movie's bar under the picture; each episode's bar, Play and watched mark; each season's bar and mark; *Mark series watched* in the hero.
@@ -114,7 +116,7 @@ Cards take links as `LinkOptions` (what `marqueeLinks` returns). Captions sit un
 | File | Holds |
 | --- | --- |
 | `src/server/marquee/player/service.ts` | The watch functions' services (0332): the page and a party's page for the browsing profile (`playerViewer`), a play's measurements and *Report a problem*, rate limited; unconfigured, a page says so and a write does nothing |
-| `src/server/marquee/player/watch.ts` | `watchPage`: the title, the episode and its neighbours, every enabled source filled except `{start}`, the `ok` and `slow` orders (see "Ranking"), the deadlines, the resume |
+| `src/server/marquee/player/watch.ts` | `watchPage`: the title, the episode and its neighbours, every enabled source filled except `{start}` (none for a title not out yet, `isReleased`, 0504), the `ok` and `slow` orders (see "Ranking"), the deadlines, the resume |
 | `src/features/marquee/player/lib/machine.ts` | The pure choices: the order, the next source (another CDN group first), the start position, stuttering, Up next |
 | `src/features/marquee/player/hooks/use-watch-player.ts` | The player's life: picks on mount, loads, falls back, saves progress and `pd_play`, offers a smoother server, the redirect guard |
 | `src/features/marquee/player/components/watch-page.tsx`, `components/watch-panel.tsx` | The page (0334): the box, the click shield, and the lower mask: the progress line, Marquee's controls, episodes, theater and the library's buttons, then the title, the servers as buttons (`ServerButtons`), the ad-blocker button and *Report a problem*; Up next, the episodes sheet |

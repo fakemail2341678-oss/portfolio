@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addDays } from "@/lib/i18n/date-only";
 import * as schema from "@/server/db/schema";
 import { defineApiRoute } from "@/server/http/api-route";
 import * as settings from "@/server/marquee/admin/settings";
 import * as adminSources from "@/server/marquee/admin/sources";
 import type { MarqueeCatalog } from "@/server/marquee/catalog/context";
-import { type CatalogServices, popularTitles } from "@/server/marquee/catalog/service";
+import { type CatalogServices, popularTitles, titleDetails } from "@/server/marquee/catalog/service";
 import { createMarqueeControls } from "@/server/marquee/controls";
 import { runMarqueeCron } from "@/server/marquee/cron";
 import { recordPlay } from "@/server/marquee/player/plays";
@@ -334,6 +335,23 @@ describe("the watch page's orders", () => {
 		await scoreAll();
 		expect((await watch({ random: () => 0 })).order.ok[0]).toBe(idOf(4));
 		expect((await watch({ random: () => 0.5 })).order.ok[0]).toBe(idOf(3));
+	});
+
+	it("offers no source for a title not out yet, until its day starts in UTC (Task 77)", async () => {
+		const { releaseDate } = await titleDetails(
+			services(),
+			{ locale: "en", region: "US", cap: null },
+			"movie",
+			await movie(),
+		);
+		if (!releaseDate) throw new Error("the fixture has no release date");
+		const eve = new Date(`${addDays(releaseDate, -1)}T23:59:00Z`);
+		const before = await watch({ now: eve });
+		expect(before.playback).toBe("none");
+		expect(before.sources).toEqual([]);
+		const on = await watch({ now: new Date(`${releaseDate}T00:00:00Z`) });
+		expect(on.playback).toBe("on");
+		expect(on.sources).toHaveLength(4);
 	});
 });
 
