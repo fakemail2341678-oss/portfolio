@@ -1,7 +1,7 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
-import { ClientOnly, createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
+import { ClientOnly, createRootRouteWithContext, HeadContent, redirect, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { Analytics } from "@vercel/analytics/react";
 import { lazy, type ReactNode, Suspense } from "react";
@@ -19,6 +19,7 @@ import { loadSession } from "@/features/auth/load";
 import { ThisPagePanel } from "@/features/learn/components/this-page-panel";
 import { useSectionBrand } from "@/hooks/use-section-brand";
 import { maintenanceError } from "@/lib/errors";
+import { needsOwnDocument } from "@/lib/http/policy-sections";
 import {
 	APP_ICONS,
 	APP_THEME_COLORS,
@@ -49,7 +50,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 	// null without a lookup; navigating on to any other page looks it up again.
 	// The page request's id goes in the context for the status pages' reference (server-rendered
 	// pages only), and the maintenance switch answers every page with its 503 (decision 0308).
-	beforeLoad: async ({ context, matches }): Promise<{ session: Session | null; requestId: string | undefined }> => {
+	// A section with its own Content Security Policy opened from outside it is a full load, so the
+	// browser gets that policy (decision 0507).
+	beforeLoad: async ({
+		context,
+		matches,
+		location,
+		preload,
+	}): Promise<{ session: Session | null; requestId: string | undefined }> => {
+		if (!preload && needsOwnDocument(location.pathname)) {
+			throw redirect({ href: location.publicHref, reloadDocument: true });
+		}
 		const { requestId, maintenance } = await readPageRequest();
 		if (maintenance) {
 			const error = maintenanceError(requestId);

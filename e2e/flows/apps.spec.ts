@@ -52,6 +52,27 @@ test("a guest started in the apps gets Taskline's sandbox from its Home (decisio
 });
 // taskline:end
 
+test("a product opened from the gallery is a new document, with the product's own policy (decision 0507)", async ({
+	page,
+}) => {
+	const products: ReadonlyArray<string> = [
+		"taskline", // @taskline
+		"marquee", // @marquee
+		"chaal", // @chaal
+		"kharcha", // @kharcha
+	];
+	for (const product of products) {
+		await open(page, "/apps");
+		const loaded = page.waitForResponse(
+			(response) => response.request().isNavigationRequest() && new URL(response.url()).pathname === `/app/${product}`,
+		);
+		await page.getByTestId(`apps-product-${product}`).click();
+		expect((await loaded).headers()["content-security-policy"], product).toBeTruthy();
+		await expect(page).toHaveURL(new RegExp(`/app/${product}`));
+		await page.waitForLoadState("networkidle");
+	}
+});
+
 test("the gallery lists the products at their own addresses, and the keys reach every app (Task 111a)", async ({
 	page,
 }) => {

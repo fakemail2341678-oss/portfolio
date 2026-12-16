@@ -9,6 +9,14 @@ import {
 	reportingEndpoints,
 	upgradesInsecureRequests,
 } from "@/lib/http/csp";
+import {
+	APPS_PAGE, // @apps
+	CHAAL_PAGE, // @chaal
+	KHARCHA_PAGE, // @kharcha
+	MARQUEE_LAB, // @marquee
+	MARQUEE_PAGE, // @marquee
+	TASKLINE_PAGE, // @taskline
+} from "@/lib/http/policy-sections";
 import { analyticsAssetsHostOf, analyticsHost, analyticsKey } from "@/lib/observability/analytics";
 
 /** Sentry ingest and PostHog hosts (events and remote config), only when those services are configured. */
@@ -52,15 +60,14 @@ const loadTurnstileOrigins = () => {
  * (`/app/<product>/sw.js`, `/apps/sw.js`; decisions 0380 and 0470): they get `worker-src 'self'`.
  */
 const WORKER_PAGES: ReadonlyArray<RegExp> = [
-	/^(?:\/ne)?\/app\/taskline(?:\/|$)/, // @taskline
-	/^(?:\/ne)?\/app\/kharcha(?:\/|$)/, // @kharcha
-	/^(?:\/ne)?\/app\/chaal(?:\/|$)/, // @chaal
-	/^(?:\/ne)?\/apps(?:\/|$)/, // @apps
+	TASKLINE_PAGE, // @taskline
+	KHARCHA_PAGE, // @kharcha
+	CHAAL_PAGE, // @chaal
+	APPS_PAGE, // @apps
 ];
 
 // taskline:start
 /** Taskline's pages may open their project's live channel (decision 0383), while TASKLINE_REALTIME_KEY is set. */
-const TASKLINE_PAGE = /^(?:\/ne)?\/app\/taskline(?:\/|$)/;
 let tasklineLiveOrigins: Promise<string[]> | undefined;
 const loadTasklineLiveOrigins = () => {
 	tasklineLiveOrigins ??= Promise.all([import("@/server/env"), import("@/server/realtime/ably")]).then(
@@ -70,18 +77,11 @@ const loadTasklineLiveOrigins = () => {
 };
 // taskline:end
 
-// marquee:start
-/** Marquee's pages may frame its enabled sources; the player lab also its disabled ones (decision 0230). */
-const MARQUEE_PAGE = /^(?:\/ne)?\/(?:app|admin)\/marquee(?:\/|$)/;
-const MARQUEE_LAB = /^(?:\/ne)?\/admin\/marquee\/player-lab(?:\/|$)/;
-// marquee:end
-
 // chaal:start
-/** Chaal's pages may start its engine, a worker from this origin (decisions 0257 and 0263). */
-const CHAAL_PAGE = /^(?:\/ne)?\/app\/chaal(?:\/|$)/;
 /**
- * And read Lichess's public live data from the browser (the TV, a game being played, a
- * broadcast's PGN: Task 82, decision 0272): LICHESS_API_BASE's origin, lichess.org in production.
+ * Chaal's pages may start its engine, a worker from this origin (decisions 0257 and 0263), and
+ * read Lichess's public live data from the browser (the TV, a game being played, a broadcast's
+ * PGN: Task 82, decision 0272): LICHESS_API_BASE's origin, lichess.org in production.
  */
 let chaalLiveOrigin: Promise<string[]> | undefined;
 const loadChaalLiveOrigin = () => {
@@ -153,6 +153,7 @@ export const securityHeadersMiddleware = createMiddleware().server(async ({ next
 		// learn:end middleware
 		// marquee:start
 		const { pathname } = new URL(request.url);
+		// They may frame its enabled sources; the player lab also its disabled ones (decision 0230).
 		if (MARQUEE_PAGE.test(pathname)) {
 			const { marqueeCspOrigins } = await import("@/server/marquee/player/csp");
 			Object.assign(section, await marqueeCspOrigins({ includeDisabled: MARQUEE_LAB.test(pathname) }));
