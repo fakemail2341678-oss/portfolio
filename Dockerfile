@@ -12,7 +12,7 @@
 # Both base images are pinned by digest (decision 0421): a tag can be moved to other bytes, a digest
 # cannot. Dependabot's docker ecosystem opens a pull request when the tag's digest changes. The tags
 # are written out, not built from an ARG, because Dependabot cannot resolve one in a FROM line.
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS builder
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS builder
 WORKDIR /app
 # DEPLOY_TARGET: the build refuses VITE_DEV_ROUTES (decision 0344).
 # BUILD_HEAP_MB: a full build of every layer needs more than Node's default heap.
@@ -60,7 +60,7 @@ RUN pnpm build \
 # scheduled tasks run `sh -c`) and BusyBox wget (Coolify's own HTTP healthcheck runs curl or wget):
 # a distroless image has neither.
 # learn:start runtime
-FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS runtime
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
 	DEPLOY_TARGET=docker \
